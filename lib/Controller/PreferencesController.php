@@ -137,12 +137,7 @@ class PreferencesController extends Controller {
 	 * @return string|null
 	 */
 	private function storedPreference(PreferenceTarget $target): ?string {
-		$value = $this->config->getUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey,
-			default: ''
-		);
+		$value = $this->config->getUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey, default: '');
 
 		if ($value === '') {
 			return null;
@@ -159,11 +154,7 @@ class PreferencesController extends Controller {
 	 * @return void
 	 */
 	private function clearPreference(PreferenceTarget $target): void {
-		$this->config->deleteUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey
-		);
+		$this->config->deleteUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey);
 	}//end clearPreference()
 
 	/**
@@ -175,12 +166,7 @@ class PreferencesController extends Controller {
 	 * @return void
 	 */
 	private function writePreference(PreferenceTarget $target, string $value): void {
-		$this->config->setUserValue(
-			userId: $target->userId,
-			appName: AppIdentity::APP_ID,
-			key: $target->configKey,
-			value: $value
-		);
+		$this->config->setUserValue(userId: $target->userId, appName: AppIdentity::APP_ID, key: $target->configKey, value: $value);
 	}//end writePreference()
 
 	/**

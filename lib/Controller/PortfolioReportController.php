@@ -86,14 +86,26 @@ class PortfolioReportController extends Controller {
 		$format = (string)$this->request->getParam('format', 'json');
 
 		try {
-			if ($format === 'csv') {
-				$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
-				return new DataDownloadResponse($csv, 'portfolio-report-' . $organisation . '.csv', 'text/csv');
-			}
-
-			return new JSONResponse($this->reportService->buildReport(organisationUuid: $organisation));
+			return $this->report(organisation: $organisation, format: $format);
 		} catch (Exception $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}//end index()
+
+	/**
+	 * Build the report of an organisation as a CSV download or as JSON.
+	 *
+	 * @param string $organisation The organisation uuid.
+	 * @param string $format       `csv` or `json`.
+	 *
+	 * @return DataDownloadResponse|JSONResponse The report.
+	 */
+	private function report(string $organisation, string $format): DataDownloadResponse|JSONResponse {
+		if ($format === 'csv') {
+			$csv = $this->reportService->buildCsv(organisationUuid: $organisation);
+			return new DataDownloadResponse($csv, 'portfolio-report-' . $organisation . '.csv', 'text/csv');
+		}
+
+		return new JSONResponse($this->reportService->buildReport(organisationUuid: $organisation));
+	}//end report()
 }//end class

@@ -235,11 +235,7 @@ class ReviewService implements ReviewServiceInterface {
 		$clean['auteur'] = $authorName;
 		$clean['status'] = self::STATUS_PENDING;
 
-		$relationField = 'diensten';
-		if ($submission['subjectType'] === 'module') {
-			$relationField = 'modules';
-		}
-
+		$relationField = (['module' => 'modules'][$submission['subjectType']] ?? 'diensten');
 		$clean[$relationField] = [$submission['subjectId']];
 
 		return $clean;
@@ -261,17 +257,9 @@ class ReviewService implements ReviewServiceInterface {
 			return 'too many fields';
 		}
 
-		$reason = $this->validateRequiredFields(payload: $payload);
-		if ($reason !== null) {
-			return $reason;
-		}
-
-		$reason = $this->validateRating(payload: $payload);
-		if ($reason !== null) {
-			return $reason;
-		}
-
-		return $this->validateFieldSizes(payload: $payload);
+		return $this->validateRequiredFields(payload: $payload)
+			?? $this->validateRating(payload: $payload)
+			?? $this->validateFieldSizes(payload: $payload);
 	}//end validate()
 
 	/**

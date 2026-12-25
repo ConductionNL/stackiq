@@ -80,7 +80,23 @@ final class ShellState {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public function forUser(?IUser $user): array {
-		$state = ['permissions' => $this->permissions->forUser(user: $user)];
+		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user);
+		if ($this->config !== null && $user !== null) {
+			$state += $this->preferenceState(user: $user);
+		}
+
+		return $state;
+	}//end forUser()
+
+	/**
+	 * The organisations, catalogue and organisation source the page carries, when each is available.
+	 *
+	 * @param IUser|null $user The signed-in user, or null.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function describedState(?IUser $user): array {
+		$state = [];
 		if ($this->organisations !== null) {
 			$state['organisations'] = $this->organisations->forUser(user: $user);
 		}
@@ -94,12 +110,8 @@ final class ShellState {
 			$state['organisation_source'] = $organisationSource;
 		}
 
-		if ($this->config !== null && $user !== null) {
-			$state += $this->preferenceState(user: $user);
-		}
-
 		return $state;
-	}//end forUser()
+	}//end describedState()
 
 	/**
 	 * The preferences the page carries for a signed-in user: the walkthrough's two and every stored one.

@@ -133,18 +133,9 @@ class StackiqEventListener implements IEventListener {
 			$contactSvc = $this->container->get(ContactpersoonServiceInterface::class);
 			$settingsService = $this->container->get(SettingsServiceInterface::class);
 
-			$logger->info(
-				'Stackiq: Processing event',
-				[
-					'eventType' => get_class($event),
-					'timestamp' => date('Y-m-d H:i:s'),
-				]
-			);
+			$logger->info('Stackiq: Processing event', ['eventType' => get_class($event), 'timestamp' => date('Y-m-d H:i:s')]);
 
-			$this->dispatchEvent(
-				event: $event,
-				services: ['contactSvc' => $contactSvc, 'settings' => $settingsService, 'logger' => $logger]
-			);
+			$this->dispatchEvent(event: $event, services: ['contactSvc' => $contactSvc, 'settings' => $settingsService, 'logger' => $logger]);
 		} catch (\Exception $e) {
 			try {
 				$logger = $this->container->get(LoggerInterface::class);
@@ -512,23 +503,11 @@ class StackiqEventListener implements IEventListener {
 	private function onOrganisationCreated(array $ctx): void {
 		$status = strtolower($ctx['object']->getObject()['status'] ?? '');
 		if ($this->isActiveStatus(status: $status) === false) {
-			$ctx['logger']->debug(
-				'Stackiq: Skipping non-active organization creation',
-				[
-					'objectId' => $ctx['objectId'],
-					'status' => $status,
-				]
-			);
+			$ctx['logger']->debug('Stackiq: Skipping non-active organization creation', ['objectId' => $ctx['objectId'], 'status' => $status]);
 			return;
 		}
 
-		$ctx['logger']->info(
-			'Stackiq: Processing active organization creation',
-			[
-				'objectId' => $ctx['objectId'],
-				'status' => $status,
-			]
-		);
+		$ctx['logger']->info('Stackiq: Processing active organization creation', ['objectId' => $ctx['objectId'], 'status' => $status]);
 
 		$this->runOrganizationSync(object: $ctx['object'], phase: 'creation', logger: $ctx['logger']);
 	}//end onOrganisationCreated()

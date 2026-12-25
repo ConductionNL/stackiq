@@ -67,22 +67,37 @@ final class EntryMove {
 		$user = $this->userSession->getUser();
 		try {
 			$permissions = $this->container->get(EntryTypeService::PERMISSIONS);
-			$schemas = $this->container->get(EntryReferences::SCHEMA_MAPPER);
-			$entity = $context['entity'];
-			// OpenRegister takes one PermissionAsk; a null user is the signed-in one.
-			$update = (new PermissionAsk(schema: $schemas->find($context['sourceSchemaId']), action: 'update'))
-				->askedBy(userId: null, objectOwner: $entity->getOwner())
-				->about(object: $entity, register: null);
-			$create = new PermissionAsk(schema: $schemas->find($context['targetSchemaId']), action: 'create');
+			$asks = $this->permissionAsks(context: $context);
 			return $user !== null
-				&& $permissions->hasPermission(ask: $update) === true
-				&& $permissions->hasPermission(ask: $create) === true;
+				&& $permissions->hasPermission(ask: $asks['update']) === true
+				&& $permissions->hasPermission(ask: $asks['create']) === true;
 		} catch (Throwable $e) {
 			$this->logger->warning('EntryTypeService: the permission check failed', ['exception' => $e->getMessage()]);
 			return false;
 		}
 
 	}//end isAllowed()
+
+	/**
+	 * The two permission questions of a move: update the source entry, create in the target schema.
+	 *
+	 * @param array<string, mixed> $context The change.
+	 *
+	 * @return array{update: PermissionAsk, create: PermissionAsk}
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-change-entry-type/specs/entry-type-change/spec.md#requirement-req-etc-001-an-entry-changes-type-and-keeps-its-identity
+	 */
+	private function permissionAsks(array $context): array {
+		$schemas = $this->container->get(EntryReferences::SCHEMA_MAPPER);
+		$entity = $context['entity'];
+		// OpenRegister takes one PermissionAsk; a null user is the signed-in one.
+		$update = (new PermissionAsk(schema: $schemas->find($context['sourceSchemaId']), action: 'update'))
+			->askedBy(userId: null, objectOwner: $entity->getOwner())
+			->about(object: $entity, register: null);
+		$create = new PermissionAsk(schema: $schemas->find($context['targetSchemaId']), action: 'create');
+
+		return ['update' => $update, 'create' => $create];
+	}//end permissionAsks()
 
 	/**
 	 * Call OpenRegister's move for the entry.

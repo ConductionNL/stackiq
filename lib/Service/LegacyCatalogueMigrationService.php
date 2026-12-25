@@ -230,8 +230,7 @@ class LegacyCatalogueMigrationService {
 		$matchable = array_values(array_filter($mapped, static fn (array $row): bool => $row['skipped'] === false));
 		$candidates = $this->openRegister->candidates()->forRows(rows: array_column($matchable, 'match'));
 		$matcher = new LegacyCatalogueMatcher(
-			organisations: $candidates['organisations'],
-			modules: $candidates['modules'],
+			organisations: $candidates['organisations'], modules: $candidates['modules'],
 			versions: $candidates['versions']
 		);
 
@@ -302,16 +301,30 @@ class LegacyCatalogueMigrationService {
 				continue;
 			}
 
-			foreach (['supplier', 'product', 'version'] as $object) {
-				$decision = $row[$object]['decision'];
-				if (isset($summary[$object][$decision]) === true) {
-					$summary[$object][$decision]++;
-				}
-			}
+			$summary = self::countDecisions(summary: $summary, row: $row);
 		}
 
 		return $summary;
 	}//end summary()
+
+	/**
+	 * Add the decisions of one previewed row to the summary.
+	 *
+	 * @param array<string, mixed> $summary The summary so far.
+	 * @param array<string, mixed> $row     A previewed row that is not skipped.
+	 *
+	 * @return array<string, mixed> The summary with the row counted.
+	 */
+	private static function countDecisions(array $summary, array $row): array {
+		foreach (['supplier', 'product', 'version'] as $object) {
+			$decision = $row[$object]['decision'];
+			if (isset($summary[$object][$decision]) === true) {
+				$summary[$object][$decision]++;
+			}
+		}
+
+		return $summary;
+	}//end countDecisions()
 
 	/**
 	 * The workbook reader.

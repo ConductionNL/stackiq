@@ -78,16 +78,29 @@ class ProbeCheck {
 			'checkedAt'               => $now->format(DATE_ATOM),
 			'expectedIntervalMinutes' => (int) ceil($interval / 60),
 		];
+		return $row + $this->optionalFields(environment: $environment, latencyMs: $latencyMs);
+	}//end row()
+
+	/**
+	 * The row fields that are only present when known.
+	 *
+	 * @param array<string, mixed> $environment The environment object.
+	 * @param int|null             $latencyMs   The measured latency.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function optionalFields(array $environment, ?int $latencyMs): array {
+		$fields = [];
 		if (is_string($environment['client'] ?? null) === true && $environment['client'] !== '') {
-			$row['client'] = $environment['client'];
+			$fields['client'] = $environment['client'];
 		}
 
 		if ($latencyMs !== null) {
-			$row['latencyMs'] = $latencyMs;
+			$fields['latencyMs'] = $latencyMs;
 		}
 
-		return $row;
-	}//end row()
+		return $fields;
+	}//end optionalFields()
 
 	/**
 	 * Whether a probe is due: not paused and its last result older than its interval.

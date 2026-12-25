@@ -104,10 +104,7 @@ final class RenameDutchShardTables {
 				[$this->registerSlug]
 			)->fetchOne();
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'RenameDutchCatalogColumns: could not resolve the register; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchCatalogColumns: could not resolve the register; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end registerId()
@@ -121,10 +118,7 @@ final class RenameDutchShardTables {
 		try {
 			return $this->listShardTables();
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'RenameDutchCatalogColumns: could not list tables; skipping.',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('RenameDutchCatalogColumns: could not list tables; skipping.', ['exception' => $e->getMessage()]);
 			return null;
 		}
 	}//end shardTableStatement()
@@ -135,9 +129,7 @@ final class RenameDutchShardTables {
 	 * @return IPreparedStatement The executed listing.
 	 */
 	private function listShardTables(): IPreparedStatement {
-		$stmt = $this->db->prepare(
-			'SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern'
-		);
+		$stmt = $this->db->prepare('SELECT table_name FROM information_schema.tables WHERE table_name LIKE :pattern');
 		$stmt->bindValue('pattern', '%openregister\_table\_%');
 		$stmt->execute();
 
@@ -202,11 +194,9 @@ final class RenameDutchShardTables {
 	private function wireSchemaIds(): array {
 		$placeholders = implode(',', array_fill(0, count($this->wireSchemaSlugs), '?'));
 
+		$sql = 'SELECT id FROM `*PREFIX*openregister_schemas` WHERE slug IN (' . $placeholders . ')';
 		try {
-			$ids = $this->db->executeQuery(
-				'SELECT id FROM `*PREFIX*openregister_schemas` WHERE slug IN (' . $placeholders . ')',
-				$this->wireSchemaSlugs
-			)->fetchAll(\PDO::FETCH_COLUMN);
+			$ids = $this->db->executeQuery($sql, $this->wireSchemaSlugs)->fetchAll(\PDO::FETCH_COLUMN);
 		} catch (Exception $e) {
 			// Fail CLOSED: if the exempt set cannot be resolved, migrate nothing
 			// rather than risk rewriting the GEMMA import contract.

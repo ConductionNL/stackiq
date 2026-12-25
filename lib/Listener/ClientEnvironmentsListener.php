@@ -92,17 +92,26 @@ class ClientEnvironmentsListener implements IEventListener {
 			return;
 		}
 
-		try {
-			$environments = $this->environmentsOf(client: $client);
-		} catch (Throwable $e) {
-			$this->logger->warning('ClientEnvironmentsListener: environments not readable, none offered', ['error' => $e->getMessage()]);
-			return;
-		}
-
-		foreach (self::rows(environments: $environments, client: $client) as $row) {
+		foreach (self::rows(environments: $this->offered(client: $client), client: $client) as $row) {
 			$event->addEnvironment($row['ref'], $row['label']);
 		}
 	}//end handle()
+
+	/**
+	 * The client's environments, or none (logged) when they cannot be read.
+	 *
+	 * @param string $client The pipelinq client id.
+	 *
+	 * @return list<array<string, mixed>> The environments.
+	 */
+	private function offered(string $client): array {
+		try {
+			return $this->environmentsOf(client: $client);
+		} catch (Throwable $e) {
+			$this->logger->warning('ClientEnvironmentsListener: environments not readable, none offered', ['error' => $e->getMessage()]);
+			return [];
+		}
+	}//end offered()
 
 	/**
 	 * The rows to answer: active or suspended environments of the client with an id and an address. Pure.

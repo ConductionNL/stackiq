@@ -93,34 +93,27 @@ class PeerCatalogClient {
 	 *
 	 * @return array{ok:bool, reason:string, organisation:?string, entries:array<int,array<string,mixed>>}
 	 *
+	 * @SuppressWarnings(PHPMD.CountInLoopExpression) The entries merged so far are the loop's own running total against the cap.
+	 *
 	 * @spec openspec/specs/federated-catalog-sync/spec.md#requirement-a-pull-reads-the-peers-own-published-catalogue-req-fed-010
 	 */
 	public function fetch(string $peerUrl): array {
 		$cap = $this->config->getMaxEntries();
 		$entries = [];
-		$total = 0;
 		$organisation = null;
-		$page = 1;
+		$page = 0;
 
 		do {
-			$answer = $this->fetchPage(peerUrl: $peerUrl, page: $page, limit: min(self::PAGE_SIZE, ($cap - $total)));
+			$answer = $this->fetchPage(peerUrl: $peerUrl, page: ++$page, limit: min(self::PAGE_SIZE, ($cap - count($entries))));
 			if ($answer['ok'] === false) {
 				return ['ok' => false, 'reason' => $answer['reason'], 'organisation' => null, 'entries' => []];
 			}
 
 			$organisation ??= $answer['organisation'];
 			$entries = array_merge($entries, $answer['entries']);
-			$total += count($answer['entries']);
-			$more = ($answer['entries'] !== [] && $page < $answer['pages'] && $total < $cap);
-			$page++;
-		} while ($more === true);
+		} while ($answer['entries'] !== [] && $page < $answer['pages'] && count($entries) < $cap);
 
-		return [
-			'ok' => true,
-			'reason' => 'ok',
-			'organisation' => $organisation,
-			'entries' => array_slice($entries, 0, $cap),
-		];
+		return ['ok' => true, 'reason' => 'ok', 'organisation' => $organisation, 'entries' => array_slice($entries, 0, $cap)];
 	}//end fetch()
 
 	/**
@@ -136,16 +129,9 @@ class PeerCatalogClient {
 	 */
 	private function fetchPage(string $peerUrl, int $page, int $limit): array {
 		try {
-			$response = $this->clientService->newClient()->get(
-				$this->listingUrl(peerUrl: $peerUrl),
-				[
-					'query' => ['_page' => $page, '_limit' => $limit],
-					'timeout' => $this->config->getPeerTimeout(),
-					'http_errors' => false,
-					'headers' => ['Accept' => 'application/json'],
-					'nextcloud' => ['allow_local_address' => $this->isAllowlisted(peerUrl: $peerUrl)],
-				]
-			);
+			$options = ['query' => ['_page' => $page, '_limit' => $limit], 'timeout' => $this->config->getPeerTimeout(), 'http_errors' => false];
+			$options += ['headers' => ['Accept' => 'application/json'], 'nextcloud' => ['allow_local_address' => $this->isAllowlisted(peerUrl: $peerUrl)]];
+			$response = $this->clientService->newClient()->get($this->listingUrl(peerUrl: $peerUrl), $options);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[Federation] peer not reachable', ['peer' => $peerUrl, 'error' => $e::class]);
 			return $this->failure(reason: 'not reachable');
@@ -184,13 +170,8 @@ class PeerCatalogClient {
 			return $this->failure(reason: 'peer answered no JSON listing');
 		}
 
-		return [
-			'ok' => true,
-			'reason' => 'ok',
-			'organisation' => $this->organisationName(listing: $listing),
-			'entries' => array_values(array_filter($entries, 'is_array')),
-			'pages' => max(1, (int)($listing['pages'] ?? 1)),
-		];
+		$head = ['ok' => true, 'reason' => 'ok', 'organisation' => $this->organisationName(listing: $listing)];
+		return $head + ['entries' => array_values(array_filter($entries, 'is_array')), 'pages' => max(1, (int)($listing['pages'] ?? 1))];
 	}//end readListing()
 
 	/**

@@ -377,6 +377,39 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testClientEnvironmentReadsAsALabelledCard()
 
 	/**
+	 * The client's environment asks the portal to mark each installed app
+	 * against the app store (board conduction/PtHome 'Je omgeving': a state
+	 * pill per app), on the projected apps list and Nextcloud version; the
+	 * app line declares the use note and the state the card shows.
+	 *
+	 * @return void
+	 */
+	public function testClientEnvironmentMarksItsAppsAgainstTheAppStore(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$environment = $manifest['collections'][0];
+		$this->assertSame(expected: ['field' => 'apps', 'platformField' => 'nextcloudVersion'], actual: $environment['appStore']);
+		$this->assertContains(needle: 'apps', haystack: $environment['fields']);
+		$this->assertContains(needle: 'nextcloudVersion', haystack: $environment['fields']);
+
+		$path   = dirname(__DIR__, 3).'/lib/Settings/register.d/client-environment-installation.json';
+		$schema = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+		$line   = $schema['components']['schemas']['clientEnvironment']['properties']['apps']['items']['properties'];
+		foreach (['appId', 'installedVersion', 'usage', 'state', 'plannedFor'] as $key) {
+			$this->assertArrayHasKey(key: $key, array: $line, message: $key.' is not declared on an app line');
+		}
+
+		$this->assertSame(expected: ['planned', 'trial'], actual: $line['state']['enum']);
+
+		// The apps table reads the store's newest version, its state and the use.
+		$columns = $environment['fieldConfigs']['apps']['columns'];
+		$this->assertSame(
+			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'usage'],
+			actual: array_column($columns, 'field')
+		);
+		$this->assertSame(expected: 'Update klaar', actual: $columns[3]['valueLabels']['update']);
+	}//end testClientEnvironmentMarksItsAppsAgainstTheAppStore()
+
+	/**
 	 * Planned maintenance labels every field and reads its impact, status and
 	 * agreement as words (boards conduction/PtHome 'Volgende update',
 	 * commonground/PtStart).
@@ -500,12 +533,50 @@ class PortalContributionProviderTest extends TestCase {
 				'label' => 'Environment',
 				'menu' => false,
 				'record' => ['collection' => 'clientEnvironments', 'titleFields' => ['host'], 'heading' => 'record'],
-				'blocks' => [['type' => 'detail', 'collection' => 'clientEnvironments']],
+				'blocks' => [
+					['type' => 'detail', 'collection' => 'clientEnvironments'],
+					['type' => 'collection', 'collection' => 'clientMaintenance', 'recordField' => 'environment', 'label' => 'Onderhoudsvenster', 'limit' => 1],
+					['type' => 'collection', 'collection' => 'clientEnvironmentBackups', 'recordField' => 'environment', 'label' => 'Back-ups', 'limit' => 3],
+					['type' => 'collection', 'collection' => 'clientEnvironmentEvents', 'recordField' => 'environment', 'label' => 'Laatste wijzigingen', 'limit' => 5],
+				],
 			],
 			$pages['environment']
 		);
 
 		// The other audiences still let the portal synthesise their pages.
 		$this->assertArrayNotHasKey('pages', $this->provider->getContribution(['audience' => 'vendor-org']));
+	}
+	/**
+	 * The back-ups and changes cards read in the client's words: one line per
+	 * row with what it was and when, every field labelled in Dutch.
+	 *
+	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-client-opens-one-environment-on-its-own-page
+	 *
+	 * @return void
+	 */
+	public function testEnvironmentCardsReadInTheClientsWords(): void {
+		$manifest = $this->provider->getContribution(['audience' => 'client']);
+		$this->assertIsArray($manifest);
+		$collections = array_column($manifest['collections'], null, 'id');
+
+		$backups = $collections['clientEnvironmentBackups'];
+		$this->assertContains('text', $backups['fields']);
+		$this->assertSame([['field' => 'text'], ['field' => 'finishedAt', 'render' => 'datetime']], $backups['columns']);
+		$this->assertSame('Gelukt', $backups['fieldConfigs']['result']['valueLabels']['succeeded']);
+
+		$this->assertSame(
+			['title', 'startsAt', 'endsAt', 'impact', 'agreement'],
+			array_column($collections['clientMaintenance']['columns'], 'field')
+		);
+
+		$events = $collections['clientEnvironmentEvents'];
+		$this->assertSame([['field' => 'label'], ['field' => 'occurredAt', 'render' => 'date']], $events['columns']);
+		$this->assertSame('Storing', $events['fieldConfigs']['tone']['valueLabels']['incident']);
+
+		foreach ([$backups, $events] as $collection) {
+			foreach ($collection['fields'] as $field) {
+				$this->assertArrayHasKey($field, $collection['fieldConfigs'], $collection['id'].'.'.$field.' needs a Dutch label');
+			}
+		}
 	}
 }

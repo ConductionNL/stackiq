@@ -213,18 +213,28 @@ class ModerationService implements ModerationServiceInterface {
 		return $this->decide(
 			uuid: $uuid,
 			type: $type,
-			mutator: static function (array $data) use ($config): array {
-				$data[$config['statusField']] = self::STATUS_REJECTED;
-				if ($config['stampPublication'] === true) {
-					$data['publicationDate'] = null;
-				}
-
-				return $data;
-			},
+			mutator: static fn (array $data): array => self::rejectedData(data: $data, config: $config),
 			status: self::STATUS_REJECTED,
 			action: 'rejected'
 		);
 	}//end reject()
+
+	/**
+	 * The entry's data once rejected: the moderation field says so, and a type that is published by date loses it.
+	 *
+	 * @param array<string, mixed> $data   The entry's data.
+	 * @param array<string, mixed> $config The type's moderation configuration.
+	 *
+	 * @return array<string, mixed> The data to save.
+	 */
+	private static function rejectedData(array $data, array $config): array {
+		$data[$config['statusField']] = self::STATUS_REJECTED;
+		if ($config['stampPublication'] === true) {
+			$data['publicationDate'] = null;
+		}
+
+		return $data;
+	}//end rejectedData()
 
 	/**
 	 * Per-type moderation configuration: which field carries the moderation

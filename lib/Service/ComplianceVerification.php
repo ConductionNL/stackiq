@@ -174,24 +174,18 @@ final class ComplianceVerification {
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public static function refusal(array $groups, string $organisation, ?string $supplier, array $record): ?array {
-		if (array_intersect(self::REVIEW_GROUPS, $groups) === []) {
-			return [403, 'Only a reviewer may mark a claim verified'];
-		}
-
-		if ($organisation === '') {
-			return [403, 'A reviewer needs an active organisation'];
-		}
-
-		if ($supplier === null || $supplier === '') {
-			return [409, 'The supplier of this claim is not known'];
-		}
-
-		if ($organisation === $supplier) {
-			return [403, 'A supplier cannot verify its own claim'];
-		}
-
-		if (self::hasEvidence(record: $record) === false) {
-			return [422, 'A claim without evidence cannot be verified'];
+		// In order: the first refusal that applies wins.
+		$refusals = [
+			[403, 'Only a reviewer may mark a claim verified', array_intersect(self::REVIEW_GROUPS, $groups) === []],
+			[403, 'A reviewer needs an active organisation', $organisation === ''],
+			[409, 'The supplier of this claim is not known', $supplier === null || $supplier === ''],
+			[403, 'A supplier cannot verify its own claim', $organisation === $supplier],
+			[422, 'A claim without evidence cannot be verified', self::hasEvidence(record: $record) === false],
+		];
+		foreach ($refusals as [$status, $message, $applies]) {
+			if ($applies === true) {
+				return [$status, $message];
+			}
 		}
 
 		return null;

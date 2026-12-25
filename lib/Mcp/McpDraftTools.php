@@ -67,10 +67,7 @@ class McpDraftTools {
 	 * @spec openspec/specs/architecture-assistant-views/spec.md#requirement-req-aav-001-stackiq-shall-offer-a-read-tool-that-finds-architecture-elements-for-a-draft
 	 */
 	public function searchArchitectureElements(array $args): array {
-		$refusal = ($this->validator->string(args: $args, name: 'query', max: 200)
-			?? $this->validator->optionalInt(args: $args, name: 'limit', min: 1, max: ArchitectureViewDraftService::MAX_SEARCH)
-			?? $this->stringList(args: $args, name: 'types')
-			?? $this->session->requireUser());
+		$refusal = $this->searchRefusal(args: $args);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -87,6 +84,20 @@ class McpDraftTools {
 	}//end searchArchitectureElements()
 
 	/**
+	 * The refusal for a search whose arguments or caller are not acceptable, or null.
+	 *
+	 * @param array<string, mixed> $args The tool arguments.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function searchRefusal(array $args): ?array {
+		return ($this->validator->string(args: $args, name: 'query', max: 200)
+			?? $this->validator->optionalInt(args: $args, name: 'limit', min: 1, max: ArchitectureViewDraftService::MAX_SEARCH)
+			?? $this->stringList(args: $args, name: 'types')
+			?? $this->session->requireUser());
+	}//end searchRefusal()
+
+	/**
 	 * Write a drafted view.
 	 *
 	 * @param array<string, mixed> $args `name`, optional `description`, `elements`, optional `relations`.
@@ -98,8 +109,7 @@ class McpDraftTools {
 	public function draftView(array $args): array {
 		$refusal = ($this->validator->string(args: $args, name: 'name', max: 255)
 			?? $this->validator->string(args: $args, name: 'description', max: 2000, required: false)
-			?? $this->list(args: $args, name: 'elements', required: true)
-			?? $this->list(args: $args, name: 'relations', required: false)
+			?? $this->list(args: $args, name: 'elements', required: true) ?? $this->list(args: $args, name: 'relations', required: false)
 			?? $this->session->requireUser());
 		if ($refusal !== null) {
 			return $refusal;
@@ -107,10 +117,8 @@ class McpDraftTools {
 
 		return $this->run(
 			step: fn (): array => $this->drafts->draftView(
-				name: (string)$args['name'],
-				description: (string)($args['description'] ?? ''),
-				elements: array_values((array)$args['elements']),
-				relations: array_values((array)($args['relations'] ?? []))
+				name: (string)$args['name'], description: (string)($args['description'] ?? ''),
+				elements: array_values((array)$args['elements']), relations: array_values((array)($args['relations'] ?? []))
 			)
 		);
 	}//end draftView()

@@ -101,10 +101,7 @@ class MaintenanceCompletedListener implements IEventListener {
 				$client = $data['client'];
 			}
 
-			$this->jobList->add(
-				EnvironmentEventsJob::class,
-				['environment' => $data['environment'], 'client' => $client, 'events' => [$payload]]
-			);
+			$this->jobList->add(EnvironmentEventsJob::class, ['environment' => $data['environment'], 'client' => $client, 'events' => [$payload]]);
 		} catch (Throwable $e) {
 			$context = ['uuid' => $new->getUuid(), 'error' => $e->getMessage()];
 			$this->logger->error('MaintenanceCompletedListener: could not queue the maintenance-completed event', $context);

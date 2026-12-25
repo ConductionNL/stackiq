@@ -103,6 +103,21 @@ class ArchiMateModelReader {
 	}//end propertyDefinitions()
 
 	/**
+	 * One element or relationship of the model: its name, and its fields with its custom properties after them.
+	 *
+	 * @param array<string, string> $fields     The fields read from the file, `name` among them.
+	 * @param array<string, string> $properties The custom properties.
+	 *
+	 * @return array{name: string, fields: array<string, string>} The entry.
+	 */
+	private function entry(array $fields, array $properties): array {
+		return [
+			'name'   => $fields['name'],
+			'fields' => array_merge($fields, $properties),
+		];
+	}//end entry()
+
+	/**
 	 * The elements, keyed by identifier.
 	 *
 	 * @param DOMXPath                                                         $xpath       The file.
@@ -113,16 +128,15 @@ class ArchiMateModelReader {
 	private function elements(DOMXPath $xpath, array $definitions): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='elements']/*[local-name()='element']") as $element) {
-			$name   = $this->text(xpath: $xpath, parent: $element, child: 'name');
 			$fields = [
 				'type' => $element->getAttributeNS(self::XSI, 'type'),
-				'name' => $name,
+				'name' => $this->text(xpath: $xpath, parent: $element, child: 'name'),
 				'documentation' => $this->text(xpath: $xpath, parent: $element, child: 'documentation'),
 			];
-			$items[$element->getAttribute('identifier')] = [
-				'name' => $name,
-				'fields' => array_merge($fields, $this->properties(xpath: $xpath, owner: $element, definitions: $definitions)),
-			];
+			$items[$element->getAttribute('identifier')] = $this->entry(
+				fields: $fields,
+				properties: $this->properties(xpath: $xpath, owner: $element, definitions: $definitions)
+			);
 		}
 
 		return $items;
@@ -139,17 +153,15 @@ class ArchiMateModelReader {
 	private function relationships(DOMXPath $xpath, array $definitions): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='relationships']/*[local-name()='relationship']") as $relationship) {
-			$name   = $this->text(xpath: $xpath, parent: $relationship, child: 'name');
 			$fields = [
 				'type' => $relationship->getAttributeNS(self::XSI, 'type'),
-				'source' => $relationship->getAttribute('source'),
-				'target' => $relationship->getAttribute('target'),
-				'name' => $name,
+				'source' => $relationship->getAttribute('source'), 'target' => $relationship->getAttribute('target'),
+				'name' => $this->text(xpath: $xpath, parent: $relationship, child: 'name'),
 			];
-			$items[$relationship->getAttribute('identifier')] = [
-				'name' => $name,
-				'fields' => array_merge($fields, $this->properties(xpath: $xpath, owner: $relationship, definitions: $definitions)),
-			];
+			$items[$relationship->getAttribute('identifier')] = $this->entry(
+				fields: $fields,
+				properties: $this->properties(xpath: $xpath, owner: $relationship, definitions: $definitions)
+			);
 		}
 
 		return $items;
@@ -246,22 +258,46 @@ class ArchiMateModelReader {
 	private function organizations(DOMXPath $xpath): array {
 		$items = [];
 		foreach ($this->nodes(xpath: $xpath, query: "//*[local-name()='organizations']//*[local-name()='item'][*[local-name()='label']]") as $folder) {
-			$path = [];
-			for ($node = $folder; $node instanceof DOMElement && $node->localName === 'item'; $node = $node->parentNode) {
-				array_unshift($path, $this->text(xpath: $xpath, parent: $node, child: 'label'));
-			}
-
-			$members = [];
-			foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
-				$members[] = $member->getAttribute('identifierRef');
-			}
-
-			$key = implode(' / ', $path);
-			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $members)]];
+			$key = implode(' / ', $this->folderPath(xpath: $xpath, folder: $folder));
+			$items[$key] = ['name' => $key, 'fields' => ['items' => $this->set(values: $this->memberRefs(xpath: $xpath, folder: $folder))]];
 		}
 
 		return $items;
 	}//end organizations()
+
+	/**
+	 * The labels of a folder and its ancestor items, outermost first.
+	 *
+	 * @param DOMXPath   $xpath  The model's XPath
+	 * @param DOMElement $folder The folder item
+	 *
+	 * @return array<int,string> The labels from the outermost item down to the folder
+	 */
+	private function folderPath(DOMXPath $xpath, DOMElement $folder): array {
+		$path = [];
+		for ($node = $folder; $node instanceof DOMElement && $node->localName === 'item'; $node = $node->parentNode) {
+			array_unshift($path, $this->text(xpath: $xpath, parent: $node, child: 'label'));
+		}
+
+		return $path;
+	}//end folderPath()
+
+	/**
+	 * The identifier references of the items a folder holds.
+	 *
+	 * @param DOMXPath   $xpath  The model's XPath
+	 * @param DOMElement $folder The folder item
+	 *
+	 * @return array<int,string> The referenced identifiers
+	 */
+	private function memberRefs(DOMXPath $xpath, DOMElement $folder): array {
+		$members = [];
+		foreach ($this->nodes(xpath: $xpath, query: "./*[local-name()='item'][@identifierRef]", context: $folder) as $member) {
+			$members[] = $member->getAttribute('identifierRef');
+		}
+
+		return $members;
+	}//end memberRefs()
 
 	/**
 	 * Property values by property definition name: `property:<name>` => value(s).

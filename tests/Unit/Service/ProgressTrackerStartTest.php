@@ -151,4 +151,25 @@ class ProgressTrackerStartTest extends TestCase {
 		$this->assertSame(0, $progress['total_items']);
 		$this->assertSame([], $progress['statistics']);
 	}//end testDefaultsTheIdAndTheOwner()
-}//end class
+
+	/**
+	 * The percentage counts the weight of the phases done plus the share of the current phase's items done,
+	 * and the whole of the current phase when it has no items to process.
+	 *
+	 * @return void
+	 */
+	public function testThePercentageFollowsThePhaseWeightsAndTheItemsDone(): void {
+		// The phases before parsing weigh 10 of 105; parsing weighs 10.
+		$tracker = $this->tracker();
+		$tracker->startOperation(operationType: 'import', options: ['total_items' => 4], operationId: 'with_items');
+		$tracker->setPhase('parsing');
+		$tracker->updateProgress(processedItems: 2);
+		$this->assertSame(14, $tracker->getProgress('with_items')['percentage']);
+
+		$empty = $this->tracker();
+		$empty->startOperation(operationType: 'import', options: ['total_items' => 0], operationId: 'no_items');
+		$empty->setPhase('parsing');
+		$empty->updateProgress();
+		$this->assertSame(19, $empty->getProgress('no_items')['percentage']);
+	}//end testThePercentageFollowsThePhaseWeightsAndTheItemsDone()
+}

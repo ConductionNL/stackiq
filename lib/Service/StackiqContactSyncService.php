@@ -131,11 +131,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return [];
 		}
 
-		$results = $this->contactsManager->search(
-			$query,
-			['FN', 'EMAIL', 'TEL', 'ORG'],
-			['limit' => 50]
-		);
+		$results = $this->contactsManager->search($query, ['FN', 'EMAIL', 'TEL', 'ORG'], ['limit' => 50]);
 
 		$vCard    = new RecordVCard();
 		$contacts = [];
@@ -321,11 +317,9 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 			return null;
 		}
 
+		$principal = 'principals/users/' . $uid;
 		$addressBookId = $this->filters->namedAddressBookId(
-			backend: $backend,
-			principal: 'principals/users/' . $uid,
-			uri: $sync->addressBookUri,
-			displayName: $sync->displayName
+			backend: $backend, principal: $principal, uri: $sync->addressBookUri, displayName: $sync->displayName
 		);
 		$contactUid    = ($sync->fixedUid ?? $this->vcards->newUid());
 		$backend->createCard($addressBookId, $contactUid . '.vcf', self::serialiseVCard(uid: $contactUid, properties: $properties));
@@ -632,10 +626,7 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 	private function writableAddressBookKeyFor(string $objectType): ?string {
 		$addressBookKey = $this->firstWritableAddressBookKey();
 		if ($addressBookKey === null) {
-			$this->logger->warning(
-				'[StackiqContactSync] No writable addressbook available; cannot create contact',
-				['objectType' => $objectType]
-			);
+			$this->logger->warning('[StackiqContactSync] No writable addressbook available; cannot create contact', ['objectType' => $objectType]);
 		}
 
 		return $addressBookKey;

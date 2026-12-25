@@ -107,12 +107,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function getAanbod(array $options = []): array {
-		$this->logger->info(
-			'Getting aanbod objects for active organisation',
-			[
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Getting aanbod objects for active organisation', ['options' => $options]);
 
 		try {
 			// Get ObjectService from OpenRegister.
@@ -176,13 +171,7 @@ class AanbodService implements AanbodServiceInterface {
 				'offset' => $requestedOffset,
 			];
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to get aanbod objects',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logger->error('Failed to get aanbod objects', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyPage() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
 		}//end try
@@ -296,13 +285,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function acceptAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Accepting aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Accepting aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['aanbod' => null];
 
@@ -362,13 +345,7 @@ class AanbodService implements AanbodServiceInterface {
 	 */
 	#[Override]
 	public function denyAanbod(string $aanbodId, array $options = []): array {
-		$this->logger->info(
-			'Denying aanbod object',
-			[
-				'aanbod_id' => $aanbodId,
-				'options' => $options,
-			]
-		);
+		$this->logger->info('Denying aanbod object', ['aanbod_id' => $aanbodId, 'options' => $options]);
 
 		$failure = ['deleted' => false];
 
@@ -444,10 +421,7 @@ class AanbodService implements AanbodServiceInterface {
 		}
 
 		// Find the aanbod object across all possible schemas (gebruik, koppeling, module, dienst).
-		$existingAanbod = $this->findAanbodObject(
-			objectService: $objectService,
-			aanbodId: $aanbodId
-		);
+		$existingAanbod = $this->findAanbodObject(objectService: $objectService, aanbodId: $aanbodId);
 
 		if ($existingAanbod === null) {
 			return ['refusal' => $this->refusal(error: 'Aanbod object not found', failure: $failure)];
@@ -508,10 +482,7 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array<string, mixed>
 	 */
 	private function notAllowed(array $roles, string $currentOrg, array $failure): array {
-		$result = $this->refusal(
-			error: 'Operation not allowed: active organization is not the afnemer or aanbieder',
-			failure: $failure
-		);
+		$result = $this->refusal(error: 'Operation not allowed: active organization is not the afnemer or aanbieder', failure: $failure);
 		$result['debug'] = [
 			'afnemer_in_object' => $roles['consumerInfo'],
 			'resolved_afnemer_id' => $roles['consumerId'],
@@ -615,7 +586,18 @@ class AanbodService implements AanbodServiceInterface {
 		$objectService->setSchema(schema: $existingAanbod->getSchema());
 
 		$this->deleteAsSystem(objectService: $objectService, uuid: $aanbodId);
+		$this->logDeniedAanbod(aanbodId: $aanbodId, roles: $roles);
+	}//end removeAanbod()
 
+	/**
+	 * Log that an aanbod object was denied and removed.
+	 *
+	 * @param string $aanbodId The removed aanbod id
+	 * @param array  $roles    The caller's organisation and role flags
+	 *
+	 * @return void
+	 */
+	private function logDeniedAanbod(string $aanbodId, array $roles): void {
 		$this->logger->info(
 			'Successfully denied aanbod object',
 			[
@@ -625,7 +607,7 @@ class AanbodService implements AanbodServiceInterface {
 				'is_aanbieder' => $roles['isProvider'],
 			]
 		);
-	}//end removeAanbod()
+	}//end logDeniedAanbod()
 
 	/**
 	 * Resolve an afnemer / aanbieder party id from its polymorphic shape.
@@ -696,13 +678,7 @@ class AanbodService implements AanbodServiceInterface {
 			}
 		}
 
-		$this->logger->warning(
-			'Aanbod object not found in any schema',
-			[
-				'aanbod_id' => $aanbodId,
-				'schemas_tried' => $schemasToTry,
-			]
-		);
+		$this->logger->warning('Aanbod object not found in any schema', ['aanbod_id' => $aanbodId, 'schemas_tried' => $schemasToTry]);
 
 		return null;
 	}//end findAanbodObject()
@@ -736,21 +712,14 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array Extended query with additional filters
 	 */
 	private function addQueryFilters(array $baseQuery, array $options): array {
-		// Add limit if specified.
-		$limit = $options['_limit'] ?? $options['limit'] ?? null;
-		if ($limit !== null && is_numeric($limit) === true) {
-			$baseQuery['_limit'] = (int)$limit;
-		}
-
-		// Add offset if specified.
-		$offset = $options['_offset'] ?? $options['offset'] ?? null;
-		if ($offset !== null && is_numeric($offset) === true) {
-			$baseQuery['_offset'] = (int)$offset;
-		}
-
-		// Add page if specified.
-		if (isset($options['_page']) === true && is_numeric($options['_page']) === true) {
-			$baseQuery['_page'] = (int)$options['_page'];
+		// Add limit, offset and page when numeric.
+		$paging = [
+			'_limit'  => ($options['_limit'] ?? $options['limit'] ?? null),
+			'_offset' => ($options['_offset'] ?? $options['offset'] ?? null),
+			'_page'   => ($options['_page'] ?? null),
+		];
+		foreach (array_filter($paging, 'is_numeric') as $key => $value) {
+			$baseQuery[$key] = (int)$value;
 		}
 
 		// Add source parameter if specified.

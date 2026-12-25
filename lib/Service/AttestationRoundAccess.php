@@ -107,15 +107,27 @@ class AttestationRoundAccess implements AttestationRoundAccessInterface {
 		}
 
 		foreach ($organisations as $organisation) {
-			// OpenRegister's Organisation serves getUuid() through Entity::__call, so
-			// method_exists() is false for it: ask whether the call works instead.
-			if (is_object($organisation) === true && is_callable([$organisation, 'getUuid']) === true
-				&& (string) $organisation->getUuid() === $organisationUuid
-			) {
+			if ($this->hasUuid(organisation: $organisation, uuid: $organisationUuid) === true) {
 				return true;
 			}
 		}
 
 		return false;
 	}//end isMember()
+
+	/**
+	 * Whether an organisation object carries the uuid.
+	 *
+	 * @param mixed  $organisation The organisation as OpenRegister returns it.
+	 * @param string $uuid         The uuid to match.
+	 *
+	 * @return bool True when it matches.
+	 */
+	private function hasUuid(mixed $organisation, string $uuid): bool {
+		// OpenRegister's Organisation serves getUuid() through Entity::__call, so
+		// method_exists() is false for it: ask whether the call works instead.
+		return is_object($organisation) === true
+			&& is_callable([$organisation, 'getUuid']) === true
+			&& (string) $organisation->getUuid() === $uuid;
+	}//end hasUuid()
 }//end class

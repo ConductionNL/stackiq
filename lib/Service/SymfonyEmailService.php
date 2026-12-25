@@ -545,10 +545,7 @@ class SymfonyEmailService {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function sendRenderedNotice(NoticeEmail $notice): bool {
-		$htmlBody = $this->renderTemplate(
-			templateName: $notice->notice['template'],
-			templateData: $notice->templateData
-		);
+		$htmlBody = $this->renderTemplate(templateName: $notice->notice['template'], templateData: $notice->templateData);
 
 		return $this->sendEmail(parts: [
 			'recipientEmail' => $notice->recipientEmail,
@@ -578,10 +575,7 @@ class SymfonyEmailService {
 		$templates = ($emailSettings['templates'] ?? []);
 		$templateContent = ($templates[$templateName] ?? $this->getDefaultTemplate(templateName: $templateName));
 
-		return $this->processTemplate(
-			template: $templateContent,
-			templateData: $templateData
-		);
+		return $this->processTemplate(template: $templateContent, templateData: $templateData);
 	}//end renderTemplate()
 
 	/**
@@ -972,13 +966,7 @@ class SymfonyEmailService {
 				parts: ['recipientEmail' => $testEmail, 'recipientName' => 'Test Recipient', 'subject' => $subject, 'htmlBody' => $htmlBody]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Test email failed',
-				[
-					'testEmail' => $testEmail,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Test email failed', ['testEmail' => $testEmail, 'error' => $e->getMessage()]);
 			return false;
 		}
 	}//end sendTestEmail()
@@ -1070,10 +1058,7 @@ class SymfonyEmailService {
 
 		$configured = ($hasCredentials === true && $hasTemplates === true);
 
-		$reason = $this->getConfigurationIssues(
-			hasCredentials: $hasCredentials,
-			hasTemplates: $hasTemplates
-		);
+		$reason = $this->getConfigurationIssues(hasCredentials: $hasCredentials, hasTemplates: $hasTemplates);
 		if ($configured === true) {
 			$reason = 'Email system fully configured';
 		}
@@ -1198,10 +1183,7 @@ class SymfonyEmailService {
 
 		$emailSettings = $this->emailSettings->getEmailSettings();
 		if (($emailSettings[$parts['settingsKey']] ?? null) === false) {
-			$this->logger->info(
-				$parts['logPrefix'] . ': Delivery disabled for this message type',
-				$parts['extraLogContext']
-			);
+			$this->logger->info($parts['logPrefix'] . ': Delivery disabled for this message type', $parts['extraLogContext']);
 			return null;
 		}
 

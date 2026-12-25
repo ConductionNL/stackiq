@@ -194,8 +194,7 @@ class ItsmFlowGateway {
 			$found = $this->service(class: self::OBJECTS)->find(
 				id: $id,
 				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: false,
-				_multitenancy: false
+				_rbac: false, _multitenancy: false
 			);
 		} catch (Throwable $e) {
 			return null;
@@ -205,10 +204,7 @@ class ItsmFlowGateway {
 			return null;
 		}
 
-		$object = (array) $found->jsonSerialize();
-		$object['uuid'] = (string) $found->getUuid();
-
-		return $object;
+		return array_merge((array) $found->jsonSerialize(), ['uuid' => (string) $found->getUuid()]);
 	}//end findObject()
 
 	/**

@@ -245,9 +245,9 @@ class UsageClassificationService {
 	private static function levelsOf(array $usage): array {
 		$ranks = [];
 		foreach (self::ASPECTS as $aspect => [$property]) {
-			$rank = array_search($usage[$property] ?? null, self::LEVELS, true);
-			if ($rank !== false) {
-				$ranks[$aspect] = ($rank + 1);
+			$rank = self::rankOf(level: ($usage[$property] ?? null));
+			if ($rank !== null) {
+				$ranks[$aspect] = $rank;
 			}
 		}
 
@@ -255,14 +255,26 @@ class UsageClassificationService {
 			return [];
 		}
 
-		$ranks['overall'] = max($ranks);
-		$overall = array_search($usage['bbnLevel'] ?? null, self::LEVELS, true);
-		if ($overall !== false) {
-			$ranks['overall'] = ($overall + 1);
-		}
+		$ranks['overall'] = (self::rankOf(level: ($usage['bbnLevel'] ?? null)) ?? max($ranks));
 
 		return $ranks;
 	}//end levelsOf()
+
+	/**
+	 * The 1-based rank of a level name, or null when it is not a known level.
+	 *
+	 * @param mixed $level The stored level.
+	 *
+	 * @return int|null The rank.
+	 */
+	private static function rankOf(mixed $level): ?int {
+		$rank = array_search($level, self::LEVELS, true);
+		if ($rank === false) {
+			return null;
+		}
+
+		return ($rank + 1);
+	}//end rankOf()
 
 	/**
 	 * The GEMMA scores 1 to 3 of a reference component per aspect; the aspects it has a score for.
