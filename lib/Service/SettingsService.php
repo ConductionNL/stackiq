@@ -4362,10 +4362,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
 
-			$existingUuids = $this->existingOrganisationUuids(
-				objectService: $objectService,
-				voorzieningenConfig: $voorzieningenConfig,
-				totalOrganisations: count($allOrganisations)
+			$existingUuids = $this->existingOrganisationUuids(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
+			$this->logger->debug(
+				'Deduplication analysis',
+				[
+					'existing_uuids_count' => count($existingUuids),
+					'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
+					'total_openregister_orgs' => count($allOrganisations),
+				]
 			);
 
 			$prepared = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
@@ -4425,14 +4429,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @param object $objectService       The OpenRegister object service.
 	 * @param array  $voorzieningenConfig The voorzieningen register and schema ids.
-	 * @param int    $totalOrganisations  The number of OpenRegister organisations, for the log.
 	 *
 	 * @return array<string, int> The UUIDs as keys.
 	 */
 	private function existingOrganisationUuids(
 		object $objectService,
-		array $voorzieningenConfig,
-		int $totalOrganisations
+		array $voorzieningenConfig
 	): array {
 		// 3. BULK FETCH: Get existing organisaties in one query.
 		$existingOrganisaties = $objectService->searchObjectsPaginated(
@@ -4468,15 +4470,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				},
 				$existingOrganisaties['results'] ?? []
 			)
-		);
-
-		$this->logger->debug(
-			'Deduplication analysis',
-			[
-				'existing_uuids_count' => count($existingUuids),
-				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-				'total_openregister_orgs' => $totalOrganisations,
-			]
 		);
 
 		return $existingUuids;

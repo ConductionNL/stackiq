@@ -181,9 +181,12 @@ export default {
 				})
 
 				// Update only the status using PATCH.
-				await objectStore.patchObject('organization', organisatie.id, {
-					status: newStatus,
-				})
+				await objectStore.patchObject(
+					{ type: 'organization', id: organisatie.id },
+					{
+						status: newStatus,
+					},
+				)
 
 				this.success = true
 

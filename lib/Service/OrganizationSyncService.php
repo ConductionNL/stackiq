@@ -2814,8 +2814,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			foreach ($contactPersons as $index => $contactData) {
 				$this->processNestedEntry(
 					contactData: $contactData,
-					index: $index,
 					run: [
+						'index' => $index,
 						'organizationUuid' => $organizationUuid,
 						'register' => $register,
 						'contactSchema' => $contactSchema,
@@ -2840,16 +2840,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Processes one nested contact person entry; a failure is logged and counted, not thrown.
 	 *
-	 * @param mixed      $contactData The entry: contact data or the UUID of a contact person.
-	 * @param int|string $index       The entry's index, for logging.
-	 * @param array      $run         Keyed by organizationUuid, register, contactSchema, entity, stats (by reference).
+	 * @param mixed $contactData The entry: contact data or the UUID of a contact person.
+	 * @param array $run         Keyed by index (the entry's index, for logging), organizationUuid, register,
+	 *                           contactSchema, entity, stats (by reference).
 	 *
 	 * @return void
 	 */
-	private function processNestedEntry(mixed $contactData, int|string $index, array $run): void {
+	private function processNestedEntry(mixed $contactData, array $run): void {
+		$index = $run['index'];
 		$organizationUuid = $run['organizationUuid'];
 		try {
-			$contactData = $this->resolveNestedContact(contactData: $contactData, index: $index, run: $run);
+			$contactData = $this->resolveNestedContact(contactData: $contactData, run: $run);
 			if ($contactData === null) {
 				return;
 			}
@@ -2892,13 +2893,14 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * A UUID string is fetched from OpenRegister; an inline entry that names an account outside
 	 * the organisation is skipped.
 	 *
-	 * @param mixed      $contactData The entry: contact data or the UUID of a contact person.
-	 * @param int|string $index       The entry's index, for logging.
-	 * @param array      $run         Keyed by organizationUuid, register, contactSchema, entity.
+	 * @param mixed $contactData The entry: contact data or the UUID of a contact person.
+	 * @param array $run         Keyed by index (the entry's index, for logging), organizationUuid, register,
+	 *                           contactSchema, entity.
 	 *
 	 * @return mixed The contact data, or null when the entry is skipped.
 	 */
-	private function resolveNestedContact(mixed $contactData, int|string $index, array $run): mixed {
+	private function resolveNestedContact(mixed $contactData, array $run): mixed {
+		$index = $run['index'];
 		// Handle UUID references - if contactData is a string (UUID), fetch the actual object.
 		if (is_string($contactData) === true) {
 			$this->logger->info(

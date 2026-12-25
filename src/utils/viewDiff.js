@@ -50,12 +50,11 @@ function canonical(value) {
 /**
  * The fields of `before` and `after` that differ.
  *
- * @param {object} before The earlier item.
- * @param {object} after The later item.
+ * @param {{before: object, after: object}} pair The earlier and the later item.
  * @param {string[]} fields The fields to compare.
  * @return {string[]}
  */
-function changedFields(before, after, fields) {
+function changedFields({ before, after }, fields) {
 	return fields.filter(
 		(field) => canonical(before[field]) !== canonical(after[field]),
 	)
@@ -79,7 +78,7 @@ function compare(before, after, { key, fields }) {
 			result.added.push(item)
 			continue
 		}
-		const differs = changedFields(old, item, fields)
+		const differs = changedFields({ before: old, after: item }, fields)
 		if (differs.length)
 			result.changed.push({ id, before: old, after: item, fields: differs })
 		else result.unchanged.push(item)

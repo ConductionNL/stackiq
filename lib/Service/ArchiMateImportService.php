@@ -614,14 +614,16 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			$result = $this->importResult(
 				statistics: $statistics,
-				options: array_merge($options, ['filePath' => $filePath]),
-				timing: [
-					'total' => $totalTime,
-					'validation' => $validationTime,
-					'parse' => $parseTime,
-					'convert' => $convertTime,
-				],
-				memory: ['start' => $startMemory, 'end' => $endMemory, 'peak' => $peakMemory]
+				run: [
+					'options' => array_merge($options, ['filePath' => $filePath]),
+					'timing' => [
+						'total' => $totalTime,
+						'validation' => $validationTime,
+						'parse' => $parseTime,
+						'convert' => $convertTime,
+					],
+					'memory' => ['start' => $startMemory, 'end' => $endMemory, 'peak' => $peakMemory],
+				]
 			);
 
 			$this->logger->info(
@@ -658,14 +660,17 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	/**
 	 * The result of a successful import: file, timings, memory, statistics and errors.
 	 *
+	 * The run holds `options` (the import options; `filePath` is the validated file), `timing`
+	 * (seconds spent: total, validation, parse and convert) and `memory` (bytes in use at the
+	 * start and end, and the peak).
+	 *
 	 * @param array<string,mixed> $statistics The object statistics, per type.
-	 * @param array<string,mixed> $options    The import options; `filePath` is the validated file.
-	 * @param array<string,float> $timing     Seconds spent: total, validation, parse and convert.
-	 * @param array<string,int>   $memory     Bytes in use at the start and end, and the peak.
+	 * @param array{options: array<string,mixed>, timing: array<string,float>, memory: array<string,int>} $run The import run.
 	 *
 	 * @return array<string,mixed> The result.
 	 */
-	private function importResult(array $statistics, array $options, array $timing, array $memory): array {
+	private function importResult(array $statistics, array $run): array {
+		['options' => $options, 'timing' => $timing, 'memory' => $memory] = $run;
 		$counts       = $statistics['omschrijving'];
 		$totalObjects = ($counts['total_objects_created'] + $counts['total_objects_updated']);
 		$itemsPerSec  = 0;

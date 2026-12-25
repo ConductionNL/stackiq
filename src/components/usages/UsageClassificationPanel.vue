@@ -298,7 +298,10 @@ export default {
 				const changes = Object.fromEntries(
 					FIELDS.map((field) => [field, this.form[field] || null]),
 				)
-				await objectStore.patchObject('usage', this.objectId, changes)
+				await objectStore.patchObject(
+					{ type: 'usage', id: this.objectId },
+					changes,
+				)
 				await this.load()
 			} catch {
 				this.error = t('stackiq', 'The classification could not be saved.')

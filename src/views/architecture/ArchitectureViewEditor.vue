@@ -459,11 +459,15 @@ export default {
 			const overlay = this.canvas.nodes.flatMap((node) => {
 				const usage = this.usageByNode[node.id]
 				if (!usage) return []
-				return usageOverlayNodes({ id: node.id, ...usage }, show, {
-					width: node.data?.width ?? 0,
-					height: node.data?.height ?? 0,
-					t,
-				})
+				return usageOverlayNodes(
+					{ id: node.id, ...usage },
+					{
+						show,
+						width: node.data?.width ?? 0,
+						height: node.data?.height ?? 0,
+						t,
+					},
+				)
 			})
 			return [...this.canvas.nodes, ...overlay]
 		},
@@ -805,7 +809,10 @@ export default {
 		 */
 		onConnect(connection) {
 			if (!this.editing) return
-			const edges = connect(this.canvas.edges, connection, this.relationType)
+			const edges = connect(this.canvas.edges, {
+				...connection,
+				type: this.relationType,
+			})
 			if (edges !== this.canvas.edges) {
 				this.canvas = { ...this.canvas, edges }
 				this.dirty = true
