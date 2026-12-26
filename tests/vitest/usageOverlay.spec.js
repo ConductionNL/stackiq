@@ -131,6 +131,62 @@ describe('usageOverlayNodes', () => {
 	})
 })
 
+describe('usageOverlayNodes placement (module-overlay-rendering)', () => {
+	const ownOnly = { own: true, shared: false }
+	const usages = (n) =>
+		Array.from({ length: n }, (_, i) => ({
+			'@self': { id: 'u-' + i },
+			module: 'm-' + i,
+			moduleName: 'App ' + i,
+		}))
+	const place = (n, height = 200, width = 240) =>
+		usageOverlayNodes({ id: 'R1', usage: usages(n) }, ownOnly, { width, height, t })
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-three-modules-stacked-vertically-inside-referentiecomponent
+	it('stacks three applications 28 px apart, the last 6 px above the bottom edge', () => {
+		const nodes = place(3)
+		const ys = nodes.map((node) => node.position.y)
+		expect(ys).toEqual([200 - 6 - 84, 200 - 6 - 56, 200 - 6 - 28])
+		expect(ys[1] - ys[0]).toBe(28)
+		expect(ys[2] - ys[1]).toBe(28)
+		// A row is 4 px shorter than its slot, so no node overlaps the next.
+		expect(nodes[0].style.height).toBe('24px')
+	})
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-single-module-uses-available-space
+	it('lets a single application span the width less 6 px a side on the bottom row', () => {
+		const [node] = place(1, 120, 200)
+		expect(node.style.width).toBe('188px')
+		expect(node.position).toEqual({ x: 6, y: 120 - 6 - 28 })
+	})
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-module-node-respects-parent-bounds
+	it('keeps every node inside the component and below its 32 px header', () => {
+		for (const node of place(3)) {
+			expect(node.position.x).toBe(6)
+			expect(node.position.y).toBeGreaterThanOrEqual(32)
+			expect(node.position.y + 24).toBeLessThanOrEqual(200 - 6)
+			expect(node.parentNode).toBe('R1')
+			expect(node.extent).toBe('parent')
+		}
+		expect(place(1, 120, 300)[0].style.width).toBe('288px')
+	})
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-module-appears-in-multiple-referentiecomponenten
+	it('draws one node per component for an application on three components, with distinct ids', () => {
+		const usage = [{ '@self': { id: 'u-1' }, module: 'm-1', moduleName: 'Topdesk' }]
+		const ids = ['R1', 'R2', 'R3'].flatMap((id) =>
+			usageOverlayNodes({ id, usage }, ownOnly, { width: 200, height: 120, t }),
+		)
+		expect(ids.map((node) => node.id)).toEqual([
+			'R1::usage::u-1',
+			'R2::usage::u-1',
+			'R3::usage::u-1',
+		])
+		expect(ids.map((node) => node.parentNode)).toEqual(['R1', 'R2', 'R3'])
+	})
+})
+
 describe('overlayRows', () => {
 	it('lists own first, then shared', () => {
 		expect(overlayRows(component, both).map((row) => row.shared)).toEqual([
