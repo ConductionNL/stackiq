@@ -961,7 +961,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function getOrganisationObjectsByTimeWindow(array $parts): array {
 		try {
-			$query = $this->organisationTimeWindowQuery(parts: $parts);
+			// A sync tick may genuinely need "all objects" (minutesBack <= 0):
+			// bounded at a documented safe ceiling rather than left unbounded.
+			$query = array_merge($this->organisationTimeWindowQuery(parts: $parts), ['_limit' => 5000]);
 
 			// Use searchObjects method for filtering.
 			$objects = $this->objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
@@ -1003,15 +1005,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The search query.
 	 */
 	private function organisationTimeWindowQuery(array $parts): array {
-		// Build base query for register and schema. A sync tick may
-		// genuinely need "all objects" (minutesBack <= 0) — bounded at a
-		// documented safe ceiling rather than left unbounded.
+		// Build base query for register and schema.
 		$query = [
 			'@self' => [
 				'register' => (int)$parts['register'],
 				'schema' => (int)$parts['organizationSchema'],
 			],
-			'_limit' => 5000,
 		];
 
 		// Add time-based filtering if minutesBack > 0.
