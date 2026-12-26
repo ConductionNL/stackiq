@@ -95,7 +95,8 @@ class ProbeSchedule {
 	 */
 	private function lastChecks(): array {
 		$last = [];
-		foreach ($this->rows(schema: 'environmentCheck', filters: ['service' => IncidentTransition::SERVICE, '_order' => ['checkedAt' => 'DESC']]) as $check) {
+		$filters = ['service' => IncidentTransition::SERVICE, '_order' => ['checkedAt' => 'DESC']];
+		foreach ($this->rows(schema: 'environmentCheck', filters: $filters) as $check) {
 			$last[(string) ($check['environment'] ?? '')] ??= $check['checkedAt'] ?? null;
 		}
 
