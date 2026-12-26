@@ -26,6 +26,7 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\FacetCacheInvalidationListener;
 use OCA\Stackiq\Service\FacetService;
+use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\EventDispatcher\Event;
 use OCP\ICache;
@@ -98,15 +99,15 @@ final class FacetCacheInvalidationListenerTest extends TestCase {
 	}//end entity()
 
 	/**
-	 * Updating a module's GEMMA links clears the facet cache, so the next request recomputes.
+	 * Updating a module's GEMMA links clears the facet and enriched-view caches, so the next request recomputes.
 	 *
 	 * @return void
 	 */
 	public function testAnUpdateInTheVoorzieningenRegisterClearsTheFacetCache(): void {
 		$this->listener()->handle(new ObjectUpdatedEvent($this->entity('7'), $this->entity('7')));
 
-		self::assertSame(1, $this->cleared);
-		self::assertSame([FacetService::CACHE_PREFIX], $this->prefixes);
+		self::assertSame(2, $this->cleared);
+		self::assertSame([FacetService::CACHE_PREFIX, ViewEnrichmentCache::CACHE_PREFIX], $this->prefixes);
 	}//end testAnUpdateInTheVoorzieningenRegisterClearsTheFacetCache()
 
 	/**
@@ -119,7 +120,7 @@ final class FacetCacheInvalidationListenerTest extends TestCase {
 		$listener->handle(new ObjectCreatedEvent($this->entity('7')));
 		$listener->handle(new ObjectDeletedEvent($this->entity('7')));
 
-		self::assertSame(2, $this->cleared);
+		self::assertSame(4, $this->cleared);
 	}//end testACreateAndADeleteClearTheFacetCache()
 
 	/**
