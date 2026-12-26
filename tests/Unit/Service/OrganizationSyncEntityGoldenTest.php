@@ -1253,6 +1253,27 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	}//end testProcessSpecificOrganizationMailsOnCreate()
 
 	/**
+	 * A new organisation is created and mailed when the caller asks for mail, and created without mail when it does not.
+	 *
+	 * @return void
+	 */
+	public function testANewOrganisationIsCreatedAndMailedOnlyWhenAsked(): void {
+		$missing = new \OCP\AppFramework\Db\DoesNotExistException('missing');
+		foreach ([true => 1, false => 0] as $sendEmails => $mails) {
+			$this->trace = [];
+			$this->plan  = ['find' => [null], 'save' => [], 'org' => [$missing], 'slug' => [$missing]];
+			$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0];
+
+			$entity = $this->service()->ensureOrganisationEntityPublic($this->entity(object: ['name' => 'Gemeente Q', 'status' => 'actief'], uuid: 'o-1'), $stats, (bool) $sendEmails);
+
+			self::assertNotNull($entity, 'the entity must be created');
+			self::assertSame(1, $stats['entitiesCreated']);
+			self::assertCount($mails, array_filter($this->trace, fn (array $call) => $call[0] === 'mail.sendOrganizationRegistrationEmail'));
+		}
+
+	}//end testANewOrganisationIsCreatedAndMailedOnlyWhenAsked()
+
+	/**
 	 * A database whose count and batch queries answer the given rows.
 	 *
 	 * @param array<int, array<string, string>> $rows The organisations without an entity.
