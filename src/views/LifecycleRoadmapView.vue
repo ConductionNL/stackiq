@@ -330,12 +330,11 @@ export default {
 						(g) => resolveUuid((g.object || g).consumer) === orgUuid,
 					)
 				: this.usages
-			return eolApproachingUsages(
-				usages,
-				this.moduleVersieIndex,
-				this.eolWindowDays,
+			return eolApproachingUsages(usages, {
+				versions: this.moduleVersieIndex,
+				windowDays: this.eolWindowDays,
 				now,
-			).map(({ usage }) => this.buildEntry(usage, now))
+			}).map(({ usage }) => this.buildEntry(usage, now))
 		},
 
 		/**

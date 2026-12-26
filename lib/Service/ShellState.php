@@ -89,7 +89,7 @@ final class ShellState {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public function forUser(?IUser $user): array {
-		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user);
+		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user) + $this->settingsState();
 		if ($this->config !== null && $user !== null) {
 			$state += $this->preferenceState(user: $user);
 		}
@@ -119,12 +119,23 @@ final class ShellState {
 			$state['organisation_source'] = $organisationSource;
 		}
 
-		if ($this->config !== null) {
-			$state['eol_warning_window_days'] = $this->eolWarningWindowDays();
-		}
-
 		return $state;
 	}//end describedState()
+
+	/**
+	 * The app settings the page carries when the config is at hand: the end-of-support warning window.
+	 *
+	 * @return array<string, int> `eol_warning_window_days`, or nothing without the config.
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	private function settingsState(): array {
+		if ($this->config === null) {
+			return [];
+		}
+
+		return ['eol_warning_window_days' => $this->eolWarningWindowDays()];
+	}//end settingsState()
 
 	/**
 	 * The end-of-support warning window in days: `eol_warning_window_days`, or 180 when unset or not positive.

@@ -86,14 +86,22 @@ describe('eolWarningWindowDays', () => {
 
 describe('eolApproachingUsages', () => {
 	it('keeps only the usages whose version ends support within the window, earliest first', () => {
-		const kept = eolApproachingUsages(USAGES, VERSIONS, 90, NOW)
+		const kept = eolApproachingUsages(USAGES, {
+			versions: VERSIONS,
+			windowDays: 90,
+			now: NOW,
+		})
 
 		expect(kept.map((row) => row.usage.id)).toEqual(['u-sooner', 'u-soon'])
 		expect(kept.map((row) => row.endDate)).toEqual(['2026-07-01', '2026-08-01'])
 	})
 
 	it('widens with the window: 180 days takes in a version ending in 120 days', () => {
-		const kept = eolApproachingUsages(USAGES, VERSIONS, 180, NOW)
+		const kept = eolApproachingUsages(USAGES, {
+			versions: VERSIONS,
+			windowDays: 180,
+			now: NOW,
+		})
 
 		expect(kept.map((row) => row.usage.id)).toEqual([
 			'u-sooner',
@@ -103,9 +111,11 @@ describe('eolApproachingUsages', () => {
 	})
 
 	it('leaves out a version that already passed end-of-support, one without a date and an unlinked usage', () => {
-		const ids = eolApproachingUsages(USAGES, VERSIONS, 10000, NOW).map(
-			(row) => row.usage.id,
-		)
+		const ids = eolApproachingUsages(USAGES, {
+			versions: VERSIONS,
+			windowDays: 10000,
+			now: NOW,
+		}).map((row) => row.usage.id)
 
 		expect(ids).not.toContain('u-passed')
 		expect(ids).not.toContain('u-open')
@@ -116,7 +126,11 @@ describe('eolApproachingUsages', () => {
 	it('copies nothing onto the usage', () => {
 		const record = usage('u-x', 'v-soon')
 		const before = JSON.stringify(record)
-		eolApproachingUsages([record], VERSIONS, 180, NOW)
+		eolApproachingUsages([record], {
+			versions: VERSIONS,
+			windowDays: 180,
+			now: NOW,
+		})
 
 		expect(JSON.stringify(record)).toBe(before)
 	})
