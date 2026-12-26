@@ -33,6 +33,7 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,6 +43,9 @@ use RuntimeException;
  * One pass of the provisioning status job.
  */
 #[CoversClass(ProvisioningStatusRun::class)]
+#[UsesClass(ProbeAddressGuard::class)]
+#[UsesClass(ProvisioningSignals::class)]
+#[UsesClass(ProvisioningStatus::class)]
 class ProvisioningStatusRunTest extends TestCase {
 
 	private const NOW = '2026-12-26T12:00:00+00:00';
