@@ -961,51 +961,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function getOrganisationObjectsByTimeWindow(array $parts): array {
 		try {
-			// Build base query for register and schema. A sync tick may
-			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
-			// documented safe ceiling rather than left unbounded.
-			$query = [
-				'@self' => [
-					'register' => (int)$parts['register'],
-					'schema' => (int)$parts['organizationSchema'],
-				],
-				'_limit' => 5000,
-			];
-
-			// Add time-based filtering if minutesBack > 0.
-			if ($parts['minutesBack'] > 0) {
-				$cutoffTime = new \DateTime();
-				$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
-				$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
-
-				// Add time filtering to the query.
-				// Filter objects that were updated within the time window.
-				$query['@self']['updated'] = ['gte' => $cutoffTimeString];
-
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects with time-based filtering',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'minutesBack' => $parts['minutesBack'],
-						'cutoffTime' => $cutoffTimeString,
-						'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
-						'timeWindowStart' => $cutoffTimeString,
-						'query' => $query,
-					]
-				);
-			}//end if
-
-			if ($parts['minutesBack'] <= 0) {
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects for all objects',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'query' => $query,
-					]
-				);
-			}
+			$query = $this->organisationTimeWindowQuery(parts: $parts);
 
 			// Use searchObjects method for filtering.
 			$objects = $this->objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
@@ -1037,6 +993,64 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end getOrganisatieObjectsByTimeWindow()
+
+	/**
+	 * Builds the search query for the organisatie objects, limited to the time window when there is one.
+	 *
+	 * @param array $parts Keyed by register, organizationSchema, minutesBack: The register ID; The organization schema ID; Number of
+	 *                     minutes to look back (0 = all objects).
+	 *
+	 * @return array The search query.
+	 */
+	private function organisationTimeWindowQuery(array $parts): array {
+		// Build base query for register and schema. A sync tick may
+		// genuinely need "all objects" (minutesBack <= 0) — bounded at a
+		// documented safe ceiling rather than left unbounded.
+		$query = [
+			'@self' => [
+				'register' => (int)$parts['register'],
+				'schema' => (int)$parts['organizationSchema'],
+			],
+			'_limit' => 5000,
+		];
+
+		// Add time-based filtering if minutesBack > 0.
+		if ($parts['minutesBack'] > 0) {
+			$cutoffTime = new \DateTime();
+			$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
+			$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
+
+			// Add time filtering to the query.
+			// Filter objects that were updated within the time window.
+			$query['@self']['updated'] = ['gte' => $cutoffTimeString];
+
+			$this->logger->debug(
+				'OrganizationSyncService: Using searchObjects with time-based filtering',
+				[
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'minutesBack' => $parts['minutesBack'],
+					'cutoffTime' => $cutoffTimeString,
+					'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
+					'timeWindowStart' => $cutoffTimeString,
+					'query' => $query,
+				]
+			);
+		}//end if
+
+		if ($parts['minutesBack'] <= 0) {
+			$this->logger->debug(
+				'OrganizationSyncService: Using searchObjects for all objects',
+				[
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'query' => $query,
+				]
+			);
+		}
+
+		return $query;
+	}//end organisationTimeWindowQuery()
 
 	/**
 	 * Processes a single organisatie object
