@@ -101,4 +101,24 @@ class EnvironmentChangeDiffTest extends TestCase {
 		$this->assertSame('junk', $linked[2]);
 		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, modulesByAppId: ['dossiq' => 'uuid-dossiq']));
 	}//end testAppsLinkToTheCatalogueByNextcloudAppId()
+
+	/**
+	 * @spec openspec/changes/client-environments-app-icon/specs/client-environment-installation/spec.md
+	 */
+	public function testAppsCarryTheIconAndColourOfTheirApplication(): void {
+		$apps = [
+			['appId' => 'dossiq', 'installedVersion' => '2.4.1'],
+			['appId' => 'plainapp', 'installedVersion' => '1.0.0', 'icon' => 'stale', 'color' => '#000000'],
+		];
+		$modules    = ['dossiq' => 'uuid-dossiq', 'plainapp' => 'uuid-plain'];
+		$appearance = ['dossiq' => ['icon' => 'FolderOutline', 'color' => '#0082c9']];
+
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules, appearanceByAppId: $appearance);
+
+		$this->assertSame('FolderOutline', $linked[0]['icon']);
+		$this->assertSame('#0082c9', $linked[0]['color']);
+		$this->assertArrayNotHasKey('icon', $linked[1]);
+		$this->assertArrayNotHasKey('color', $linked[1]);
+		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, modulesByAppId: $modules, appearanceByAppId: $appearance));
+	}//end testAppsCarryTheIconAndColourOfTheirApplication()
 }//end class

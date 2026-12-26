@@ -178,7 +178,8 @@ class EnvironmentEventWriter {
 			return false;
 		}
 
-		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $this->modulesByAppId());
+		$catalogue = $this->catalogueByAppId();
+		$linked    = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $catalogue['modules'], appearanceByAppId: $catalogue['appearance']);
 		if ($linked === $apps) {
 			return false;
 		}
@@ -215,26 +216,34 @@ class EnvironmentEventWriter {
 	}//end saveLinks()
 
 	/**
-	 * Catalogue applications by their Nextcloud app id.
+	 * Catalogue applications by their Nextcloud app id: their uuid, and the icon and colour they carry.
 	 *
-	 * @return array<string, string> Module uuid by app id.
+	 * @return array{modules: array<string, string>, appearance: array<string, array{icon?: string, color?: string}>} Uuid and look by app id.
 	 */
-	private function modulesByAppId(): array {
+	private function catalogueByAppId(): array {
 		$result = $this->searchModules();
+		$out    = ['modules' => [], 'appearance' => []];
 		if (is_array($result) === false) {
-			return [];
+			return $out;
 		}
 
-		$byAppId = [];
 		foreach ($result as $module) {
 			$entry = self::moduleEntry(module: $module);
-			if ($entry !== null) {
-				$byAppId[$entry[0]] = $entry[1];
+			if ($entry === null) {
+				continue;
+			}
+
+			$out['modules'][$entry[0]] = $entry[1];
+			$data = $module->getObject();
+			foreach (['icon', 'color'] as $key) {
+				if (is_string($data[$key] ?? null) === true && $data[$key] !== '') {
+					$out['appearance'][$entry[0]][$key] = $data[$key];
+				}
 			}
 		}
 
-		return $byAppId;
-	}//end modulesByAppId()
+		return $out;
+	}//end catalogueByAppId()
 
 	/**
 	 * The Nextcloud app id and uuid of a catalogue application, or null when it has either missing.
