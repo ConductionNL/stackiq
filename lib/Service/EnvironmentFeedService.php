@@ -73,7 +73,9 @@ class EnvironmentFeedService {
 	 *
 	 * The self-hosted pull runs once a day; its stale limit is 8 days. A platform
 	 * source is the platform portal, whose inventory lists every tenant (S1, change
-	 * environment-provisioning D5); it is read every hour.
+	 * environment-provisioning D5); it is read every hour. The same portal source
+	 * takes the environment orders (environment-provisioning D1): that flow runs
+	 * when a provisioning request is created, so it has no schedule.
 	 *
 	 * @var array<string, array<string, array{template: string, cron: string}>>
 	 */
@@ -87,6 +89,7 @@ class EnvironmentFeedService {
 		],
 		'platform'    => [
 			'inventory' => ['template' => 'environment-platform-inventory.json', 'cron' => '0 * * * *'],
+			'order'     => ['template' => 'environment-provisioning-order.json', 'cron' => ''],
 		],
 	];
 
