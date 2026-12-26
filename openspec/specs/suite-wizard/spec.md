@@ -7,12 +7,14 @@ TBD - created by archiving change suite-wizard. Update Purpose after archive.
 The suite creation wizard MUST present exactly three steps in order — `details` (suite name, short description, long description, website), `applications` (attach existing module applications), `confirm` (review before submit) — using `CnWizardDialog`'s step navigation, and MUST NOT allow creating a brand-new module from within the wizard.
 
 #### Scenario: Opening the wizard starts on the details step
+<!-- @e2e exclude covered in part by tests/vitest/suiteWizardDialogSubmit.spec.js::'seeds empty step data and three steps in order' (vitest) — the dialog's steps are Details, Applications and Confirm in that order; the click on "New suite" that opens it is not driven -->
 - GIVEN the user is on the Suites index page
 - WHEN they click the "New suite" action
 - THEN the wizard dialog MUST open showing the `details` step first
 - AND the progress indicator MUST show three steps: Details, Applications, Confirm
 
 #### Scenario: The applications step only offers modules that already exist
+<!-- @e2e exclude covered in part by tests/vitest/suiteWizardSteps.spec.js::'offers the module collection and keeps the payload selection' (vitest) — the picker's options are the `module` collection of the store and nothing else; that the step has no control to create a module is not asserted -->
 - GIVEN the wizard is on the `applications` step
 - WHEN the user opens the application picker
 - THEN only `module` objects already present in the voorzieningen register MUST be offered
@@ -22,12 +24,14 @@ The suite creation wizard MUST present exactly three steps in order — `details
 Advancing from the `applications` step to `confirm` MUST be blocked with a validation message when zero modules are selected, and MUST succeed once one or more modules are selected.
 
 #### Scenario: Advancing with zero applications is blocked
+<!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js::'blocks the applications step until one is attached' (vitest) — with no application the step answers "Attach at least one existing application before continuing." -->
 - GIVEN the wizard is on the `applications` step with no modules selected
 - WHEN the user clicks Next
 - THEN the wizard MUST NOT advance to the `confirm` step
 - AND a validation error MUST be shown explaining at least one application is required
 
 #### Scenario: Advancing with one or more applications succeeds
+<!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js::'blocks the applications step until one is attached' and tests/vitest/suiteWizardSteps.spec.js::'summarises the details, the website when given, and the applications' (vitest) — one application passes the step, and the confirm step lists the applications it summarises -->
 - GIVEN the wizard is on the `applications` step with at least one module selected
 - WHEN the user clicks Next
 - THEN the wizard MUST advance to the `confirm` step
@@ -37,6 +41,7 @@ Advancing from the `applications` step to `confirm` MUST be blocked with a valid
 On submit, the wizard MUST save a new `suite` object via the voorzieningen register with the entered `naam`/`beschrijvingKort`/`beschrijvingLang`/`website` and an `applicaties` array containing the id of every module attached in the applications step, and MUST enter the result phase showing success or a recoverable error.
 
 #### Scenario: Successful submission creates the suite with its members
+<!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js::'saves the built payload, reports success and emits the new id' (vitest) — the wizard saves a `suite` with the trimmed name and short description and the ids of its applications, reports success and emits the new id; the payload keys are the English `name`, `shortDescription` and `applications` since the vocabulary migration -->
 - GIVEN the wizard is on the `confirm` step with naam "Centric Leefomgeving", beschrijvingKort "Bundled leefomgeving product", and two applications attached
 - WHEN the user clicks Submit
 - THEN a `suite` object MUST be created in the voorzieningen register with `naam` "Centric Leefomgeving" and `beschrijvingKort` "Bundled leefomgeving product"
