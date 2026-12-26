@@ -19,6 +19,7 @@ use OCP\Http\Client\IPromise;
 use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -178,6 +179,84 @@ class ProbeRunnerTest extends TestCase {
 		$this->assertSame(['state' => 'failed', 'text' => 'timeout after 10 s'], ['state' => $rows[0]['state'], 'text' => $rows[0]['text']]);
 		$this->assertArrayNotHasKey('latencyMs', $rows[0]);
 	}//end testATimeoutFailsWithItsReason()
+
+	public function testOnlyTheStartOfALargeBodyIsRead(): void {
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, str_repeat('a', ProbeRunner::MAX_BODY_BYTES).'late-keyword');
+		rewind($stream);
+		$response = $this->createMock(IResponse::class);
+		$response->method('getStatusCode')->willReturn(200);
+		$response->method('getBody')->willReturn($stream);
+		$promise = $this->createMock(IPromise::class);
+		$promise->method('wait')->willReturn($response);
+		$client = $this->createMock(IClient::class);
+		$client->method('getAsync')->willReturn($promise);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($client);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->createMock(ObjectServiceInterface::class));
+		$runner = new ProbeRunner(
+			clientService: $clients,
+			container: $container,
+			parts: new ProbeCollaborators(
+				new ProbeExpectation(),
+				new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
+				new ProbeCheck(),
+				$this->createMock(LoggerInterface::class)
+			)
+		);
+		$environment = $this->env(uuid: self::OK_ENV, url: 'https://big.example.nl/');
+		$environment['probe']['expect'] = ['keyword' => 'late-keyword'];
+
+		$rows = $runner->run(environments: [$environment], now: new DateTimeImmutable());
+
+		$this->assertSame('failed', $rows[0]['state']);
+		$this->assertSame(ProbeRunner::MAX_BODY_BYTES, ftell($stream));
+	}//end testOnlyTheStartOfALargeBodyIsRead()
+
+	public function testAPsrStreamBodyIsReadOnlyUpToTheBound(): void {
+		// IPromise::wait() returns Guzzle's response, whose body is a PSR-7 stream.
+		$size = ProbeRunner::MAX_BODY_BYTES + 12;
+		$offset = 0;
+		$body = $this->createMock(StreamInterface::class);
+		$body->method('isSeekable')->willReturn(true);
+		$body->method('eof')->willReturnCallback(static function () use (&$offset, $size): bool {
+			return $offset >= $size;
+		});
+		$body->method('read')->willReturnCallback(static function (int $length) use (&$offset, $size): string {
+			$chunk = str_repeat('a', min($length, 8192, $size - $offset));
+			$offset += strlen($chunk);
+			return $chunk;
+		});
+		$body->expects($this->never())->method('__toString');
+		$body->expects($this->never())->method('getContents');
+		$response = $this->createMock(IResponse::class);
+		$response->method('getStatusCode')->willReturn(200);
+		$response->method('getBody')->willReturn($body);
+		$promise = $this->createMock(IPromise::class);
+		$promise->method('wait')->willReturn($response);
+		$client = $this->createMock(IClient::class);
+		$client->method('getAsync')->willReturn($promise);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($client);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->createMock(ObjectServiceInterface::class));
+		$runner = new ProbeRunner(
+			clientService: $clients,
+			container: $container,
+			parts: new ProbeCollaborators(
+				new ProbeExpectation(),
+				new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
+				new ProbeCheck(),
+				$this->createMock(LoggerInterface::class)
+			)
+		);
+
+		$rows = $runner->run(environments: [$this->env(uuid: self::OK_ENV, url: 'https://big.example.nl/')], now: new DateTimeImmutable());
+
+		$this->assertSame('ok', $rows[0]['state']);
+		$this->assertSame(ProbeRunner::MAX_BODY_BYTES, $offset);
+	}//end testAPsrStreamBodyIsReadOnlyUpToTheBound()
 
 	private function failingRunner(RuntimeException $error, ObjectServiceInterface $objects, LoggerInterface $logger): ProbeRunner {
 		$promise = $this->createMock(IPromise::class);
