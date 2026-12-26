@@ -27,3 +27,28 @@ A load SHALL hold an exclusive lock for its duration.
 - THEN the response is 409 and nothing is imported
 
 @e2e exclude covered by tests/Unit/Controller/SetupControllerTest.php::testALoadAlreadyRunningIsRefusedAndImportsNothing (phpunit)
+
+### Requirement: The wizard offers the cross-app example sets with a part of this app
+
+The setup status SHALL list, as `exampleSets`, every example set OpenRegister knows that carries a part of this app (such as the Conduction set), and `load-example-set` with `sets` SHALL run those sets through OpenRegister: a check when `dryRun` is set, else an install. A set without a part of this app SHALL be refused, and without OpenRegister's example-set service no set SHALL be offered.
+
+#### Scenario: The Conduction set is offered
+- GIVEN OpenRegister knows the Conduction set, which carries a stackiq part, and a set without one
+- WHEN the setup status is read
+- THEN `exampleSets` lists the Conduction set and not the other
+
+@e2e exclude covered by tests/Unit/Service/Setup/ExampleSetOfferTest.php::testOnlySetsWithAPartOfThisAppAreOffered (phpunit)
+
+#### Scenario: Load the Conduction set
+- GIVEN the Conduction set is offered
+- WHEN `load-example-set` is posted with `sets: ["conduction"]`, first with `dryRun`, then without
+- THEN OpenRegister queues a check, then an install, and each answer is 202
+
+@e2e exclude covered by tests/Unit/Service/Setup/ExampleSetOfferTest.php::testADryRunChecksAndALoadInstalls and tests/Unit/Controller/SetupControllerExampleSetsTest.php::testPostedSetsRunThroughTheOffer (phpunit)
+
+#### Scenario: A set already running
+- GIVEN the Conduction set is running
+- WHEN it is loaded again
+- THEN the answer is 409
+
+@e2e exclude covered by tests/Unit/Service/Setup/ExampleSetOfferTest.php::testASetAlreadyRunningAnswers409 (phpunit)
