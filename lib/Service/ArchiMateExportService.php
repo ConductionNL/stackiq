@@ -941,118 +941,96 @@ XML;
 
 		// Query each schema separately (required for magic table routing).
 		foreach ($schemaIdMap as $schemaId => $schemaType) {
-			$allObjects = array_merge(
-				$allObjects,
-				$this->getSchemaObjects(objectService: $objectService, registerId: $registerId, schemaId: (int)$schemaId, schemaType: (string)$schemaType)
-			);
+			$scope      = ['register' => $registerId, 'schema' => (int)$schemaId, 'type' => (string)$schemaType];
+			$allObjects = array_merge($allObjects, $this->objectsOfSchema(objectService: $objectService, scope: $scope));
 		}
 
 		// Fallback: if no schemaIdMap provided, try querying register directly.
 		if (empty($schemaIdMap) === true) {
-			$allObjects = $this->getRegisterObjects(objectService: $objectService, registerId: $registerId);
+			$allObjects = $this->objectsOfRegister(objectService: $objectService, registerId: $registerId);
 		}
 
-		$this->logger->info(
-			'Objects retrieved successfully from AMEF register',
-			[
-				'total_retrieved_count' => count($allObjects),
-				'register_id' => $registerId,
-			]
-		);
+		$summary = ['total_retrieved_count' => count($allObjects), 'register_id' => $registerId];
+		$this->logger->info('Objects retrieved successfully from AMEF register', $summary);
 
 		return $allObjects;
 	}//end getObjectsFromDatabase()
 
 	/**
-	 * Get the objects of one schema, each carrying its 'section' field.
-	 *
-	 * A failing query is logged and yields no objects, so one broken schema does not stop the export.
+	 * Get the imported objects of one schema, each carrying its section; a failing schema yields none.
 	 *
 	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService OpenRegister ObjectService.
-	 * @param int $registerId AMEF register ID.
-	 * @param int $schemaId Schema ID.
-	 * @param string $schemaType Schema type, used as the section name.
+	 * @param array $scope The register id, schema id and schema type (the section name).
 	 *
-	 * @return array The schema's objects.
+	 * @return array The objects of that schema.
 	 */
-	private function getSchemaObjects(
-		\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService,
-		int $registerId,
-		int $schemaId,
-		string $schemaType,
-	): array {
-		$query = [
-			'@self' => [
-				'register' => $registerId,
-				'schema' => $schemaId,
-			],
-			'_limit' => 10000,
-		];
+	private function objectsOfSchema(\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService, array $scope): array {
+		$query = ['@self' => ['register' => $scope['register'], 'schema' => (int)$scope['schema']], '_limit' => 10000];
+		$log   = ['schema_id' => $scope['schema'], 'schema_type' => $scope['type']];
 
 		try {
-			// Read across organisations, so only GEMMA content: drawn objects stay with their organisation.
-			$schemaObjects = (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
-
-			// Inject 'section' field if missing (magic table objects don't store it).
-			foreach ($schemaObjects as &$obj) {
-				if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
-					$obj = $obj->jsonSerialize();
-				}
-
-				if (isset($obj['section']) === false) {
-					$obj['section'] = $schemaType;
-				}
-			}
-
-			unset($obj);
-
-			$this->logger->info(
-				'Objects retrieved for schema',
-				[
-					'schema_id' => $schemaId,
-					'schema_type' => $schemaType,
-					'count' => count($schemaObjects),
-				]
-			);
-
-			return $schemaObjects;
+			$found   = $this->searchImported(objectService: $objectService, query: $query);
+			$objects = $this->withSection(objects: $found, section: $scope['type']);
+			$this->logger->info('Objects retrieved for schema', $log + ['count' => count($objects)]);
+			return $objects;
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'Failed to retrieve objects for schema',
-				[
-					'schema_id' => $schemaId,
-					'schema_type' => $schemaType,
-					'error' => $e->getMessage(),
-				]
-			);
-
+			$this->logger->warning('Failed to retrieve objects for schema', $log + ['error' => $e->getMessage()]);
 			return [];
-		}//end try
-	}//end getSchemaObjects()
+		}
+	}//end objectsOfSchema()
 
 	/**
-	 * Get every object of the register without a schema filter.
+	 * Get the imported objects of a whole register.
 	 *
 	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService OpenRegister ObjectService.
 	 * @param int $registerId AMEF register ID.
 	 *
-	 * @return array The register's objects.
+	 * @return array The objects.
 	 *
 	 * @throws \RuntimeException If retrieval fails.
 	 */
-	private function getRegisterObjects(\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService, int $registerId): array {
-		$query = [
-			'@self' => ['register' => $registerId],
-			'_limit' => 10000,
-		];
-
+	private function objectsOfRegister(\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService, int $registerId): array {
 		try {
-			return (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+			return $this->searchImported(objectService: $objectService, query: ['@self' => ['register' => $registerId], '_limit' => 10000]);
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to retrieve objects from AMEF register', ['register_id' => $registerId, 'error' => $e->getMessage()]);
 			throw new \RuntimeException('Failed to retrieve objects from database: ' . $e->getMessage());
 		}
-	}//end getRegisterObjects()
+	}//end objectsOfRegister()
+
+	/**
+	 * Search across organisations, keeping only GEMMA content: drawn objects stay with their organisation.
+	 *
+	 * @param \OCA\OpenRegister\Contract\ObjectServiceInterface $objectService OpenRegister ObjectService.
+	 * @param array $query The search query.
+	 *
+	 * @return array The imported (and legacy) objects.
+	 */
+	private function searchImported(\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService, array $query): array {
+		return (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+	}//end searchImported()
+
+	/**
+	 * Serialize objects and inject the 'section' field when missing (magic table objects do not store it).
+	 *
+	 * @param array $objects The objects.
+	 * @param string $section The section name.
+	 *
+	 * @return array The objects as arrays carrying a section.
+	 */
+	private function withSection(array $objects, string $section): array {
+		return array_map(
+			static function ($obj) use ($section) {
+				if (is_object($obj) === true && method_exists($obj, 'jsonSerialize') === true) {
+					$obj = $obj->jsonSerialize();
+				}
+
+				$obj['section'] ??= $section;
+				return $obj;
+			},
+			$objects
+		);
+	}//end withSection()
 
 	/**
 	 * Add property definitions to XML.
