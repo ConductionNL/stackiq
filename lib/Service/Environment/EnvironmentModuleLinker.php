@@ -31,32 +31,41 @@ class EnvironmentModuleLinker {
 	 * copied onto the row; an app the catalogue does not know keeps the module it had, and an application
 	 * without an icon or colour leaves its row without one.
 	 *
-	 * @param array<int, mixed>                                   $apps               The environment's apps.
-	 * @param array<string, string>                               $modulesByAppId     Module uuid by Nextcloud app id.
-	 * @param array<string, array{icon?: string, color?: string}> $appearanceByAppId  Icon and colour by Nextcloud app id.
+	 * @param array<int, mixed> $apps The environment's apps.
+	 * @param array{modules: array<string, string>, appearance?: array<string, array{icon?: string, color?: string}>} $catalogue Uuid and look by app id.
 	 *
 	 * @return array<int, mixed> The apps.
 	 *
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-002-an-environment-holds-its-nextcloud-version-and-its-apps-with-installed-versions
 	 */
-	public function link(array $apps, array $modulesByAppId, array $appearanceByAppId = []): array {
+	public function link(array $apps, array $catalogue): array {
 		foreach ($apps as $index => $app) {
-			if (is_array($app) === false || is_string($app['appId'] ?? null) === false) {
-				continue;
-			}
-
-			$module = ($modulesByAppId[$app['appId']] ?? null);
-			if ($module !== null && ($app['module'] ?? null) !== $module) {
-				$apps[$index]['module'] = $module;
-			}
-
-			if ($module !== null) {
-				$apps[$index] = $this->withAppearance(app: $apps[$index], appearance: ($appearanceByAppId[$app['appId']] ?? []));
+			if (is_array($app) === true && is_string($app['appId'] ?? null) === true) {
+				$apps[$index] = $this->linkApp(app: $app, catalogue: $catalogue);
 			}
 		}
 
 		return $apps;
 	}//end link()
+
+	/**
+	 * One app row linked to its application.
+	 *
+	 * @param array<string, mixed> $app       The app row.
+	 * @param array<string, mixed> $catalogue The catalogue lookups.
+	 *
+	 * @return array<string, mixed> The app row.
+	 */
+	private function linkApp(array $app, array $catalogue): array {
+		$module = ($catalogue['modules'][$app['appId']] ?? null);
+		if ($module === null) {
+			return $app;
+		}
+
+		$app['module'] = $module;
+
+		return $this->withAppearance(app: $app, appearance: ($catalogue['appearance'][$app['appId']] ?? []));
+	}//end linkApp()
 
 	/**
 	 * The app row with exactly the icon and colour the application has.

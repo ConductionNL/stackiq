@@ -94,12 +94,12 @@ class EnvironmentChangeDiffTest extends TestCase {
 			'junk',
 		];
 
-		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: ['dossiq' => 'uuid-dossiq']);
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, catalogue: ['modules' => ['dossiq' => 'uuid-dossiq']]);
 
 		$this->assertSame('uuid-dossiq', $linked[0]['module']);
 		$this->assertSame('kept', $linked[1]['module']);
 		$this->assertSame('junk', $linked[2]);
-		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, modulesByAppId: ['dossiq' => 'uuid-dossiq']));
+		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, catalogue: ['modules' => ['dossiq' => 'uuid-dossiq']]));
 	}//end testAppsLinkToTheCatalogueByNextcloudAppId()
 
 	/**
@@ -113,12 +113,12 @@ class EnvironmentChangeDiffTest extends TestCase {
 		$modules    = ['dossiq' => 'uuid-dossiq', 'plainapp' => 'uuid-plain'];
 		$appearance = ['dossiq' => ['icon' => 'FolderOutline', 'color' => '#0082c9']];
 
-		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $modules, appearanceByAppId: $appearance);
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, catalogue: ['modules' => $modules, 'appearance' => $appearance]);
 
 		$this->assertSame('FolderOutline', $linked[0]['icon']);
 		$this->assertSame('#0082c9', $linked[0]['color']);
 		$this->assertArrayNotHasKey('icon', $linked[1]);
 		$this->assertArrayNotHasKey('color', $linked[1]);
-		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, modulesByAppId: $modules, appearanceByAppId: $appearance));
+		$this->assertSame($linked, (new EnvironmentModuleLinker())->link(apps: $linked, catalogue: ['modules' => $modules, 'appearance' => $appearance]));
 	}//end testAppsCarryTheIconAndColourOfTheirApplication()
 }//end class
