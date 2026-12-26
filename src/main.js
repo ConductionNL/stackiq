@@ -46,6 +46,7 @@ import {
 	pointOrganisationPages,
 	readOrganisationSource,
 } from './utils/organisationSource.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
 // Library CSS: templates/index.php links css/nextcloud-vue.css (LibraryStylesheetCopy in
@@ -120,8 +121,12 @@ registerDashboardWidget('api-documentation', {
 	icon: 'Api',
 	card: true,
 })
+// With the app id, a library that reads its strings from stackiq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'stackiq' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	// eslint-disable-next-line no-console
@@ -287,7 +292,7 @@ async function bootstrap() {
 	// but under Vue 3 the same selector would nest the whole app inside core's
 	// chrome. `templates/index.php` already emits the app's own host element,
 	// so mount onto that and stop reasoning about which div wins.
-	app.mount('#stackiq')
+	whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#stackiq'))
 }
 
 bootstrap()

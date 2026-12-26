@@ -705,13 +705,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		$assignedRole = '';
 
 		try {
-			$roles = $objectData['roles'] ?? [];
 			$organizationId = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-
-			// Ensure roles is an array.
-			if (is_array($roles) === false) {
-				$roles = [$roles];
-			}
 
 			// A first contact is NOT added to the organisation admin groups.
 			// That automatic assignment was switched off on purpose in commit
@@ -724,27 +718,12 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			// Assign role based on organization type.
 			$assignment   = $this->assignRoleByOrganizationType(user: $user, organizationId: $organizationId);
 			$assignedRole = $assignment['assignedRole'];
-			$roleGroup    = $assignment['roleGroup'];
-			$organizationType = $assignment['organizationType'];
 
 			// Users are now tied to organisation entities in OpenRegister.
 			// No need to add to organization-specific groups.
-			$organizationAdminGroupsValue = [];
-			if ($isFirstContact === true) {
-				$organizationAdminGroupsValue = ['gebruik-beheerder'];
-			}
-
-			$this->_logger->info(
-				'Successfully assigned user groups based on organization type',
-				[
-					'username' => $user->getUID(),
-					'isFirstContact' => $isFirstContact,
-					'organizationAdminGroups' => $organizationAdminGroupsValue,
-					'organizationId' => $organizationId,
-					'roleGroup' => $roleGroup ?? 'none',
-					'organizationType' => $organizationType ?? 'unknown',
-					'assignedRollenEnum' => $assignedRole,
-				]
+			$this->logGroupAssignment(
+				user: $user,
+				assignment: $assignment + ['organizationId' => $organizationId, 'isFirstContact' => $isFirstContact]
 			);
 		} catch (\Exception $e) {
 			$this->_logger->error(
@@ -760,6 +739,34 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end assignUserGroups()
 
 	/**
+	 * Log the outcome of a user group assignment.
+	 *
+	 * @param \OCP\IUser $user       The user that was assigned.
+	 * @param array       $assignment The role assignment result, with organizationId (the organisation the contact
+	 *                                belongs to) and isFirstContact (whether this is the first contact of the
+	 *                                organization).
+	 *
+	 * @return void
+	 */
+	private function logGroupAssignment(\OCP\IUser $user, array $assignment): void {
+		// Users are tied to organisation entities in OpenRegister, so only a first contact gets the admin group name logged.
+		$organizationAdminGroupsValue = [];
+		if ($assignment['isFirstContact'] === true) {
+			$organizationAdminGroupsValue = ['gebruik-beheerder'];
+		}
+
+		$this->_logger->info(
+			'Successfully assigned user groups based on organization type',
+			[
+				'username' => $user->getUID(), 'isFirstContact' => $assignment['isFirstContact'],
+				'organizationAdminGroups' => $organizationAdminGroupsValue, 'organizationId' => $assignment['organizationId'],
+				'roleGroup' => $assignment['roleGroup'] ?? 'none', 'organizationType' => $assignment['organizationType'] ?? 'unknown',
+				'assignedRollenEnum' => $assignment['assignedRole'],
+			]
+		);
+	}//end logGroupAssignment()
+
+	/**
 	 * Put the user in the role group that belongs to the organisation's type.
 	 *
 	 * @param \OCP\IUser $user           The user.
@@ -769,47 +776,44 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 *                                                                                type behind it (null without organisation).
 	 */
 	private function assignRoleByOrganizationType(\OCP\IUser $user, mixed $organizationId): array {
-		$result = ['assignedRole' => '', 'roleGroup' => null, 'organizationType' => null];
 		if (empty($organizationId) === true) {
-			return $result;
+			return ['assignedRole' => '', 'roleGroup' => null, 'organizationType' => null];
 		}
 
 		$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
 		$roleGroup        = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
-
-		$result['roleGroup']        = $roleGroup;
-		$result['organizationType'] = $organizationType;
+		$result           = ['assignedRole' => '', 'roleGroup' => $roleGroup, 'organizationType' => $organizationType];
+		$context          = ['username' => $user->getUID(), 'organizationId' => $organizationId, 'organizationType' => $organizationType];
 
 		if (empty($roleGroup) === true) {
-			$this->_logger->warning(
-				'No role mapping found for organization type',
-				[
-					'username' => $user->getUID(),
-					'organizationId' => $organizationId,
-					'organizationType' => $organizationType,
-				]
-			);
+			$this->_logger->warning('No role mapping found for organization type', $context);
 			return $result;
 		}
 
-		$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
-
-		// Map the lowercase group name to the title-case enum value for the rollen field.
-		$result['assignedRole'] = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
-
-		$this->_logger->info(
-			'Assigned role based on organization type',
-			[
-				'username' => $user->getUID(),
-				'organizationId' => $organizationId,
-				'organizationType' => $organizationType,
-				'assignedRole' => $roleGroup,
-				'rollenEnumValue' => $result['assignedRole'],
-			]
-		);
+		$result['assignedRole'] = $this->applyOrganizationTypeRole(user: $user, context: ($context + ['assignedRole' => $roleGroup]));
 
 		return $result;
 	}//end assignRoleByOrganizationType()
+
+	/**
+	 * Add the user to the role group of the organisation's type and log the assignment.
+	 *
+	 * @param \OCP\IUser          $user    The user.
+	 * @param array<string, mixed> $context The log context: username, organizationId, organizationType and the
+	 *                                      `assignedRole` group name.
+	 *
+	 * @return string The roles enum value (title case) of the group.
+	 */
+	private function applyOrganizationTypeRole(\OCP\IUser $user, array $context): string {
+		$roleGroup = $context['assignedRole'];
+		$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
+
+		// Map the lowercase group name to the title-case enum value for the rollen field.
+		$enumValue = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
+		$this->_logger->info('Assigned role based on organization type', ($context + ['rollenEnumValue' => $enumValue]));
+
+		return $enumValue;
+	}//end applyOrganizationTypeRole()
 
 	/**
 	 * Maps a lowercase group name to the title-case rollen enum value
@@ -1385,23 +1389,9 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function assignBeheerderRole(object $contactPersonObject, string $username, string $organizationUuid): void {
 		try {
-			$objectData = $contactPersonObject->getObject();
-			$currentRoles = $objectData['roles'] ?? [];
+			$currentRoles = $this->addMaintainerRoleToObject(contactPersonObject: $contactPersonObject);
 
-			if (is_array($currentRoles) === false) {
-				$currentRoles = [];
-			}
-
-			// Add beheerder role if not already present.
-			if (in_array('maintainer', array_map('strtolower', $currentRoles)) === false) {
-				$currentRoles[] = 'maintainer';
-
-				// Update the contactpersoon object (but don't save to prevent event loops).
-				$objectData['roles'] = $currentRoles;
-				$contactPersonObject->setObject($objectData);
-
-				// Note: NOT saving the object here to prevent infinite event loops.
-				// The original API call/operation will handle persistence.
+			if ($currentRoles !== null) {
 				$this->_logger->info(
 					'Beheerder role added to contactpersoon object, but not saved to prevent event loops',
 					[
@@ -1434,6 +1424,32 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end assignBeheerderRole()
+
+	/**
+	 * Add the maintainer role to the object's roles without saving (saving would loop events).
+	 *
+	 * @param object $contactPersonObject The contactpersoon object
+	 *
+	 * @return array<int, mixed>|null The new roles, or null when the role was already present
+	 */
+	private function addMaintainerRoleToObject(object $contactPersonObject): ?array {
+		$objectData = $contactPersonObject->getObject();
+		$currentRoles = $objectData['roles'] ?? [];
+
+		if (is_array($currentRoles) === false) {
+			$currentRoles = [];
+		}
+
+		if (in_array('maintainer', array_map('strtolower', $currentRoles)) === true) {
+			return null;
+		}
+
+		$currentRoles[] = 'maintainer';
+		$objectData['roles'] = $currentRoles;
+		$contactPersonObject->setObject($objectData);
+
+		return $currentRoles;
+	}//end addMaintainerRoleToObject()
 
 	/**
 	 * Add a user to the maintainer (beheerder) group, creating the group when it is missing.
@@ -2419,74 +2435,19 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			$objectData = $contactPersonObject->getObject();
 			// Use override if provided (useful when organisatie field was removed from object).
 			$organizationUuid = $orgUuidOverride ?? $objectData['organisation'] ?? $objectData['organization'] ?? '';
+			$log = [
+				'objectId' => $contactPersonObject->getId(),
+				'username' => $username,
+			];
 
 			if (empty($organizationUuid) === true) {
-				$this->_logger->warning(
-					'ContactPersonHandler: No organization reference found for contact person',
-					[
-						'objectId' => $contactPersonObject->getId(),
-						'username' => $username,
-					]
-				);
+				$this->_logger->warning('ContactPersonHandler: No organization reference found for contact person', $log);
 				return;
 			}
 
-			$this->_logger->info(
-				'ContactPersonHandler: Adding user to organization entity',
-				[
-					'objectId' => $contactPersonObject->getId(),
-					'username' => $username,
-					'organizationUuid' => $organizationUuid,
-				]
-			);
-
-			try {
-				$organisationMapper = $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
-
-				$organisation = $this->findOrCreateOrganisationEntity(organisationMapper: $organisationMapper, organizationUuid: $organizationUuid);
-				if ($organisation === null) {
-					return;
-				}
-
-				// Add user to the organisation entity.
-				$currentUsers = $organisation->getUsers() ?? [];
-				if (in_array($username, $currentUsers) === true) {
-					$this->_logger->info(
-						'ContactPersonHandler: User already in organization entity',
-						[
-							'objectId' => $contactPersonObject->getId(),
-							'username' => $username,
-							'organizationUuid' => $organizationUuid,
-						]
-					);
-					return;
-				}
-
-				$currentUsers[] = $username;
-				$organisation->setUsers($currentUsers);
-				$organisationMapper->update($organisation);
-
-				$this->_logger->info(
-					'ContactPersonHandler: Successfully added user to organization entity',
-					[
-						'objectId' => $contactPersonObject->getId(),
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-						'totalUsers' => count($currentUsers),
-					]
-				);
-			} catch (\Exception $e) {
-				$this->_logger->error(
-					'ContactPersonHandler: Failed to add user to organization entity',
-					[
-						'objectId' => $contactPersonObject->getId(),
-						'username' => $username,
-						'organizationUuid' => $organizationUuid,
-						'error' => $e->getMessage(),
-						'trace' => $e->getTraceAsString(),
-					]
-				);
-			}//end try
+			$log['organizationUuid'] = $organizationUuid;
+			$this->_logger->info('ContactPersonHandler: Adding user to organization entity', $log);
+			$this->addUserToOrganisationEntityOf(log: $log);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'ContactPersonHandler: Exception in addUserToOrganizationEntity',
@@ -2500,47 +2461,87 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end addUserToOrganizationEntity()
 
 	/**
-	 * Find the organisation entity by UUID, creating it from the object data when it does not exist.
+	 * Adds the user to the organisation entity the log context names, creating the entity when it is missing.
 	 *
-	 * @param object $organisationMapper The OpenRegister organisation mapper.
-	 * @param string $organizationUuid   The organisation UUID.
+	 * @param array{objectId: mixed, username: string, organizationUuid: string} $log The contact person's id, the username and the organisation uuid.
 	 *
-	 * @return object|null The entity, or null when there is none and none could be made.
+	 * @return void
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
 	 */
-	private function findOrCreateOrganisationEntity(object $organisationMapper, string $organizationUuid): ?object
-	{
+	private function addUserToOrganisationEntityOf(array $log): void {
 		try {
-			$organisation = $organisationMapper->findByUuid($organizationUuid);
+			$organisation = $this->organisationEntityFor(organizationUuid: $log['organizationUuid']);
+			if ($organisation !== null) {
+				$this->addUserTo(organisation: $organisation, log: $log);
+			}
+		} catch (\Exception $e) {
+			$context = [...$log, 'error' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->_logger->error('ContactPersonHandler: Failed to add user to organization entity', $context);
+		}
+	}//end addUserToOrganisationEntityOf()
 
-			$this->_logger->info(
-				'ContactPersonHandler: Found existing organization entity',
-				[
-					'organizationUuid' => $organizationUuid,
-					'organizationName' => $organisation->getName(),
-				]
-			);
+	/**
+	 * Adds the username of the log context to an organisation entity's users, once.
+	 *
+	 * @param object                                                            $organisation The organisation entity.
+	 * @param array{objectId: mixed, username: string, organizationUuid: string} $log          The log context of the contact person.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
+	 */
+	private function addUserTo(object $organisation, array $log): void {
+		$currentUsers = $organisation->getUsers() ?? [];
+		if (in_array($log['username'], $currentUsers) === true) {
+			$this->_logger->info('ContactPersonHandler: User already in organization entity', $log);
+			return;
+		}
 
+		$currentUsers[] = $log['username'];
+		$organisation->setUsers($currentUsers);
+		$this->organisationMapper()->update($organisation);
+		$this->_logger->info('ContactPersonHandler: Successfully added user to organization entity', [...$log, 'totalUsers' => count($currentUsers)]);
+	}//end addUserTo()
+
+	/**
+	 * The organisation entity of a uuid, created from the organisation object when it does not exist yet.
+	 *
+	 * @param string $organizationUuid The organisation uuid.
+	 *
+	 * @return object|null The organisation entity, or null when none could be created.
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
+	 */
+	private function organisationEntityFor(string $organizationUuid): ?object {
+		try {
+			$organisation = $this->organisationMapper()->findByUuid($organizationUuid);
+			$context = ['organizationUuid' => $organizationUuid, 'organizationName' => $organisation->getName()];
+			$this->_logger->info('ContactPersonHandler: Found existing organization entity', $context);
 			return $organisation;
 		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
-			// Organization entity doesn't exist, create it from the object data.
-			$this->_logger->info(
-				'ContactPersonHandler: Organization entity not found, creating it',
-				['organizationUuid' => $organizationUuid]
-			);
+			$this->_logger->info('ContactPersonHandler: Organization entity not found, creating it', ['organizationUuid' => $organizationUuid]);
+		}
 
-			$organisation = $this->ensureOrganizationEntity(organizationUuid: $organizationUuid);
+		$organisation = $this->ensureOrganizationEntity(organizationUuid: $organizationUuid);
+		// The reason there is none is logged by ensureOrganizationEntity().
+		if ($organisation === null) {
+			$this->_logger->info('ContactPersonHandler: No organization entity, user not added', ['organizationUuid' => $organizationUuid]);
+		}
 
-			// The reason there is none is logged by ensureOrganizationEntity().
-			if ($organisation === null) {
-				$this->_logger->info(
-					'ContactPersonHandler: No organization entity, user not added',
-					['organizationUuid' => $organizationUuid]
-				);
-			}
+		return $organisation;
+	}//end organisationEntityFor()
 
-			return $organisation;
-		}//end try
-	}//end findOrCreateOrganisationEntity()
+	/**
+	 * OpenRegister's organisation mapper.
+	 *
+	 * @return object The mapper.
+	 *
+	 * @spec openspec/specs/sc-handlers/spec.md
+	 */
+	private function organisationMapper(): object {
+		return $this->_container->get('OCA\\OpenRegister\\Db\\OrganisationMapper');
+	}//end organisationMapper()
 
 	/**
 	 * Ensures an organization entity exists in OpenRegister

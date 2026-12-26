@@ -68,19 +68,19 @@ class AvailabilityRollup {
 			return ['patch' => [], 'closed' => null];
 		}
 
-		return $this->roll(date: $date, old: $old, new: $new);
+		return $this->roll(date: $date, results: ['old' => $old, 'new' => $new]);
 	}//end count()
 
 	/**
 	 * Fold a result of the given day into the counters: open, extend or close the counted day, or ignore a late result.
 	 *
-	 * @param string               $date The UTC date of the result.
-	 * @param array<string, mixed> $old  The stored check.
-	 * @param array<string, mixed> $new  The check as it will be stored.
+	 * @param string                                                        $date    The UTC date of the result.
+	 * @param array{old: array<string, mixed>, new: array<string, mixed>} $results The stored check, and the check as it will be stored.
 	 *
 	 * @return array{patch: array<string, mixed>, closed: array<string, mixed>|null} The counters and the closed day.
 	 */
-	private function roll(string $date, array $old, array $new): array {
+	private function roll(string $date, array $results): array {
+		['old' => $old, 'new' => $new] = $results;
 		$failed  = (int) (($new['state'] ?? null) === 'failed');
 		$counted = $this->counters(check: $old);
 		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0) {
@@ -88,16 +88,14 @@ class AvailabilityRollup {
 		}
 
 		if ($date === $counted['dayDate']) {
-			return ['patch' => self::nextSample(date: $date, counted: $counted, failed: $failed), 'closed' => null];
+			return ['patch' => self::nextSample(counted: $counted, sample: ['date' => $date, 'failed' => $failed]), 'closed' => null];
 		}
 
 		if ($date < $counted['dayDate']) {
 			return ['patch' => [], 'closed' => null];
 		}
 
-		$closed = $this->closed(check: $old + $new, counters: $counted);
-
-		return ['patch' => self::firstSample(date: $date, failed: $failed), 'closed' => $closed];
+		return ['patch' => self::firstSample(date: $date, failed: $failed), 'closed' => $this->closed(check: ($old + $new), counters: $counted)];
 	}//end roll()
 
 	/**
@@ -115,17 +113,16 @@ class AvailabilityRollup {
 	/**
 	 * The counters of one more sample on the counted day.
 	 *
-	 * @param string               $date    The UTC date.
-	 * @param array<string, mixed> $counted The counters so far.
-	 * @param int                  $failed  1 when the sample failed, else 0.
+	 * @param array<string, mixed>              $counted The counters so far.
+	 * @param array{date: string, failed: int} $sample  The UTC date of the sample, and 1 when it failed, else 0.
 	 *
 	 * @return array<string, mixed> The counters to store.
 	 */
-	private static function nextSample(string $date, array $counted, int $failed): array {
+	private static function nextSample(array $counted, array $sample): array {
 		return [
-			'dayDate'          => $date,
+			'dayDate'          => $sample['date'],
 			'daySamples'       => ($counted['daySamples'] + 1),
-			'dayFailedSamples' => ($counted['dayFailedSamples'] + $failed),
+			'dayFailedSamples' => ($counted['dayFailedSamples'] + $sample['failed']),
 		];
 	}//end nextSample()
 
@@ -138,19 +135,41 @@ class AvailabilityRollup {
 	 * @return string|null Y-m-d.
 	 */
 	private function newResultDate(array $old, array $new): ?string {
-		if (($new['service'] ?? null) !== IncidentTransition::SERVICE
-			|| in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === false
-		) {
+		if ($this->isRecordedResult(new: $new) === false) {
 			return null;
 		}
 
 		$checkedAt = ($new['checkedAt'] ?? null);
-		if (is_string($checkedAt) === false || $checkedAt === '' || $checkedAt === ($old['checkedAt'] ?? null)) {
+		if ($this->isNewTime(checkedAt: $checkedAt, previous: ($old['checkedAt'] ?? null)) === false) {
 			return null;
 		}
 
 		return $this->dateOf(time: $checkedAt);
 	}//end newResultDate()
+
+	/**
+	 * Whether a check time is a non-empty string that differs from the stored one.
+	 *
+	 * @param mixed $checkedAt The new check time.
+	 * @param mixed $previous  The stored check time.
+	 *
+	 * @return bool
+	 */
+	private function isNewTime(mixed $checkedAt, mixed $previous): bool {
+		return is_string($checkedAt) === true && $checkedAt !== '' && $checkedAt !== $previous;
+	}//end isNewTime()
+
+	/**
+	 * Whether a check is the availability service holding a result state.
+	 *
+	 * @param array<string, mixed> $new The new check.
+	 *
+	 * @return bool
+	 */
+	private function isRecordedResult(array $new): bool {
+		return ($new['service'] ?? null) === IncidentTransition::SERVICE
+			&& in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === true;
+	}//end isRecordedResult()
 
 	/**
 	 * The day a check still counts when no result came in on a later date.
@@ -168,12 +187,24 @@ class AvailabilityRollup {
 		}
 
 		$counted = $this->counters(check: $check);
-		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0 || $counted['dayDate'] >= $today) {
+		if ($this->dayIsOpen(counted: $counted, today: $today) === true) {
 			return null;
 		}
 
 		return $this->closed(check: $check, counters: $counted);
 	}//end stale()
+
+	/**
+	 * Whether the counted day is empty, absent or today, so nothing is closed.
+	 *
+	 * @param array<string, mixed> $counted The check's counters.
+	 * @param string               $today   Today's date (Y-m-d, UTC).
+	 *
+	 * @return bool
+	 */
+	private function dayIsOpen(array $counted, string $today): bool {
+		return $counted['dayDate'] === '' || $counted['daySamples'] === 0 || $counted['dayDate'] >= $today;
+	}//end dayIsOpen()
 
 	/**
 	 * The availabilityDay row of a closed day.

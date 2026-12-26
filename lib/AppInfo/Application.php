@@ -440,12 +440,12 @@ class Application extends App implements IBootstrap {
 	 * @return string The numeric register id, or '' when none is configured.
 	 */
 	private function resolveVoorzieningenRegisterId(IAppConfig $appConfig): string {
-		$fromConfig = $this->registerFromBlob(appConfig: $appConfig, key: 'voorzieningen_config', envelope: false);
+		$fromConfig = $this->registerFromBlob(json: $appConfig->getValueString(self::APP_ID, 'voorzieningen_config', ''), envelope: false);
 		if ($fromConfig !== '') {
 			return $fromConfig;
 		}
 
-		$fromEnvelope = $this->registerFromBlob(appConfig: $appConfig, key: 'voorzieningen', envelope: true);
+		$fromEnvelope = $this->registerFromBlob(json: $appConfig->getValueString(self::APP_ID, 'voorzieningen', ''), envelope: true);
 		if ($fromEnvelope !== '') {
 			return $fromEnvelope;
 		}
@@ -456,18 +456,12 @@ class Application extends App implements IBootstrap {
 	/**
 	 * Read a register id out of one JSON config blob.
 	 *
-	 * @param IAppConfig $appConfig The app config service.
-	 * @param string     $key       The app config key holding the JSON blob.
-	 * @param bool       $envelope  True when the id sits under `configured.register`.
+	 * @param string $json     The JSON blob ('' when the key is not set).
+	 * @param bool   $envelope True when the id sits under `configured.register`.
 	 *
 	 * @return string The register id, or '' when the blob does not carry one.
 	 */
-	private function registerFromBlob(IAppConfig $appConfig, string $key, bool $envelope): string {
-		$json = $appConfig->getValueString(self::APP_ID, $key, '');
-		if ($json === '') {
-			return '';
-		}
-
+	private function registerFromBlob(string $json, bool $envelope): string {
 		$decoded = json_decode($json, true);
 		if (is_array($decoded) === false) {
 			return '';
@@ -476,10 +470,6 @@ class Application extends App implements IBootstrap {
 		$register = $decoded['register'] ?? '';
 		if ($envelope === true) {
 			$register = $decoded['configured']['register'] ?? '';
-		}
-
-		if ($register === '') {
-			return '';
 		}
 
 		return (string)$register;

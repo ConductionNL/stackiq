@@ -134,8 +134,7 @@ export default {
 			this.processingIds.push(item.id)
 			try {
 				await objectStore.patchObject(
-					'organization',
-					item.id,
+					{ type: 'organization', id: item.id },
 					acceptPayload(),
 				)
 				await this.fetchData()

@@ -53,6 +53,15 @@ class OfferObjectAccessTest extends TestCase {
 			public function call(string $method, array $arguments): mixed {
 				return $this->$method(...$arguments);
 			}
+
+			/**
+			 * The trait's lookups are not used by these helpers.
+			 *
+			 * @return array{0: null, 1: null}
+			 */
+			private function lookupServices(): array {
+				return [null, null];
+			}
 		};
 	}//end access()
 

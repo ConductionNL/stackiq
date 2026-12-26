@@ -273,6 +273,7 @@ merged at all.
 A review SHALL be readable by others only once its status is approved. The Reviews index SHALL show a pending review only to its author and the catalogue admins. The review form SHALL NOT let its author set the status.
 
 #### Scenario: A colleague does not see a pending review
+@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) - read access is a register rule, not a page; the test merges the register and asserts every read rule except the moderators' matches approved reviews only, and goes red when a group outside the admins reads pending ones.
 @e2e tests/e2e/workflows/review-moderation.spec.ts
 
 - **GIVEN** a pending review written by an application owner of Gemeente Voorbeeld
@@ -280,6 +281,7 @@ A review SHALL be readable by others only once its status is approved. The Revie
 - **THEN** the pending review SHALL NOT be listed
 
 #### Scenario: The author cannot approve their own review
+@e2e exclude covered by tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewFormDoesNotOfferTheStatus (phpunit) and tests/Unit/Service/ReviewServiceTest.php::testSubmissionLandsPending (phpunit) - the first asserts the status field is hidden on the form (mutation: hideOnForm false fails it), the second that the saved review reads pending.
 @e2e tests/e2e/workflows/review-moderation.spec.ts
 
 - **GIVEN** an application owner adding a review on the Reviews index

@@ -39,6 +39,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Stackiq\Service\ServiceRegistrar
  * @uses   \OCA\Stackiq\Service\ContractBindings
  * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
+ * @uses   \OCA\Stackiq\Service\Registration\EolServiceFactories
  */
 class ServiceRegistrarTest extends TestCase {
 

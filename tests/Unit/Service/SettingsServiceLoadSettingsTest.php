@@ -259,6 +259,20 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 	}//end testAFailingForcedImportIsThrown()
 
 	/**
+	 * A failing import forced only by a stored version mismatch is thrown too.
+	 *
+	 * @return void
+	 */
+	public function testAFailingImportForcedByAVersionMismatchIsThrown(): void {
+		$this->storedVersion = '0.0.1';
+		$this->importFailure = new \RuntimeException('schema conflict');
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Failed to load settings: Force import failed: schema conflict');
+		$this->service()->loadSettings(false);
+	}//end testAFailingImportForcedByAVersionMismatchIsThrown()
+
+	/**
 	 * After the import every shipped schema slug is looked up and the object
 	 * types this app tracks are resolved; what is missing is recorded.
 	 *

@@ -67,8 +67,6 @@ SHALL NOT mark the contract approved or active.
 
 #### Scenario: decidesk unavailable blocks approval
 
-<!-- @e2e exclude covered by tests/Unit/Service/ContractApprovalServiceTest.php::testSubmitFailsClosedWhenDelegationNotConfigured (phpunit) - without the decision app's event class the submit throws before any event is dispatched, so the contract keeps its status and approvalState; the test goes red when the throw is removed -->
-
 - **GIVEN** an `In onderhandeling` contract and no resolvable decidesk endpoint
 - **WHEN** a user clicks "Submit for approval"
 - **THEN** the action fails with a visible error
@@ -164,8 +162,6 @@ catalog-local and is NOT a decision delegated to decidesk.
 Stackiq SHALL refuse a create or an edit that sets a contract's status to Active while its `approvalState` is not `approved`. The approved outcome of the decision SHALL remain the only way a contract becomes Active.
 
 #### Scenario: A user cannot create an Active contract
-
-<!-- @e2e exclude covered by tests/Unit/Settings/ContractApprovalGuardTest.php::testCreatingAnActiveContractIsRefused and ::testCreatingAnActiveContractWithoutApprovalStateIsRefused (phpunit) - the refusal is a listener on the object event that stops the save and carries the message that an approved decision is needed; the tests assert both, and go red when the listener no longer stops the event -->
 
 - **GIVEN** an application owner on the Contracts page
 - **WHEN** they create a contract with status Active

@@ -22,8 +22,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "Active"
 				}
@@ -78,8 +80,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "Inactive"
 				}
@@ -126,8 +130,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"status": "Active"
 				}
@@ -182,8 +188,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"status": "Active"
 				}
@@ -238,8 +246,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "active"
 				}
@@ -484,8 +494,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "Active"
 				}
@@ -534,8 +546,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "Inactive"
 				}
@@ -584,8 +598,10 @@
 			],
 			[
 				"objectStore.patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"status": "Inactive"
 				}

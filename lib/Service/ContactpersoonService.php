@@ -178,17 +178,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			self::$processingContacts[$contactId] = true;
 
 			$emailValue = $this->contactPersonEmailOf(contactData: $contactData);
-			$hasEmail = empty($emailValue) === false;
-			$hasOrganisation = empty($contactData['organisation']) === false;
-			$this->logger->info(
-				'ContactpersoonService: Starting contactpersoon processing',
-				[
-					'contactId' => $contactId,
-					'isUpdate' => $isUpdate,
-					'hasEmail' => $hasEmail,
-					'hasOrganisation' => $hasOrganisation,
-				]
-			);
+			$this->logContactProcessingStart(contactId: $contactId, isUpdate: $isUpdate, contactData: $contactData, emailValue: $emailValue);
 
 			// Check if contactpersoon has required data.
 			// The linked Nextcloud contact holds the address; older records carry
@@ -210,39 +200,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 
 				if (empty($organizationUuid) === false) {
-					return $this->createUserForOrganisation(
-						contactPersonObject: $contactPersonObject,
-						contactData: $contactData,
-						username: $username,
-						organizationUuid: $organizationUuid
-					);
+					return $this->createUserForOrganisation(contactPersonObject: $contactPersonObject, username: $username);
 				}
 
 				$this->logger->info('ContactpersoonService: User account already exists', ['contactId' => $contactId, 'username' => $username]);
 			}//end if
 
-			// Update user groups based on contactpersoon data.
-			$this->updateUserGroups(contactPersonObject: $contactPersonObject, username: $username);
-
-			// Ensure organization has at least one beheerder.
-			$this->ensureOrganizationBeheerder(contactPersonObject: $contactPersonObject, username: $username);
-
-			// Update the contactpersoon object with username if not set.
-			if (empty($contactData['username']) === true) {
-				$this->updateContactPersonUsername(contactPersonObject: $contactPersonObject, username: $username);
-			}
-
-			$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
-			$this->logger->info(
-				'ContactpersoonService: Successfully processed contactpersoon',
-				[
-					'contactId' => $contactId,
-					'username' => $username,
-					'processingTime' => (string) $processingTime . 'ms',
-				]
-			);
-
-			return true;
+			return $this->syncContactPersonUser(contactPersonObject: $contactPersonObject, username: $username, startTime: $startTime);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to process contactpersoon object',
@@ -263,34 +227,84 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	}//end processContactpersoon()
 
 	/**
+	 * Log that the processing of a contactpersoon starts.
+	 *
+	 * @param mixed                $contactId   The contactpersoon object id.
+	 * @param bool                 $isUpdate    Whether this is an update operation.
+	 * @param array<string, mixed> $contactData The contactpersoon object data.
+	 * @param mixed                $emailValue  The email address found on the contactpersoon.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isUpdate is a simple create-vs-update toggle
+	 */
+	private function logContactProcessingStart(mixed $contactId, bool $isUpdate, array $contactData, mixed $emailValue): void {
+		$this->logger->info(
+			'ContactpersoonService: Starting contactpersoon processing',
+			[
+				'contactId' => $contactId,
+				'isUpdate' => $isUpdate,
+				'hasEmail' => empty($emailValue) === false,
+				'hasOrganisation' => empty($contactData['organisation']) === false,
+			]
+		);
+	}//end logContactProcessingStart()
+
+	/**
+	 * Bring the user of a contactpersoon in line: groups, beheerder and the username on the object.
+	 *
+	 * @param object $contactPersonObject The contactpersoon object.
+	 * @param string $username            The username of the contactpersoon's user.
+	 * @param float  $startTime           When the processing started, for the timing log.
+	 *
+	 * @return bool Always true.
+	 */
+	private function syncContactPersonUser(object $contactPersonObject, string $username, float $startTime): bool {
+		$contactData = $contactPersonObject->getObject();
+
+		// Update user groups based on contactpersoon data.
+		$this->updateUserGroups(contactPersonObject: $contactPersonObject, username: $username);
+
+		// Ensure organization has at least one beheerder.
+		$this->ensureOrganizationBeheerder(contactPersonObject: $contactPersonObject, username: $username);
+
+		// Update the contactpersoon object with username if not set.
+		if (empty($contactData['username']) === true) {
+			$this->updateContactPersonUsername(contactPersonObject: $contactPersonObject, username: $username);
+		}
+
+		$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
+		$this->logger->info(
+			'ContactpersoonService: Successfully processed contactpersoon',
+			[
+				'contactId' => $contactPersonObject->getId(),
+				'username' => $username,
+				'processingTime' => (string) $processingTime . 'ms',
+			]
+		);
+
+		return true;
+	}//end syncContactPersonUser()
+
+	/**
 	 * Create the user of a contact person whose organisation is active, and link it to that organisation.
 	 *
 	 * Always answers false: the caller treats the contact as handled once a user is created or refused.
 	 *
 	 * @param object $contactPersonObject The contact person object.
-	 * @param array<string, mixed> $contactData The contact person data.
 	 * @param string $username The username.
-	 * @param mixed $organizationUuid The organisation uuid.
 	 *
 	 * @return bool False.
 	 */
-	private function createUserForOrganisation(
-		object $contactPersonObject,
-		array $contactData,
-		string $username,
-		mixed $organizationUuid,
-	): bool {
+	private function createUserForOrganisation(object $contactPersonObject, string $username): bool {
 		$contactId = $contactPersonObject->getId();
+		$contactData = $contactPersonObject->getObject();
+		$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 		$organisationEntity = $this->findOrganisationEntity(contactId: $contactId, organizationUuid: $organizationUuid);
 
 		try {
 			if ($organisationEntity !== null && $organisationEntity->getActive() === true) {
-				$this->createAccountForActiveOrganisation(
-					contactPersonObject: $contactPersonObject,
-					contactData: $contactData,
-					username: $username,
-					organizationUuid: $organizationUuid
-				);
+				$this->createAccountForActiveOrganisation(contactPersonObject: $contactPersonObject, username: $username);
 			}
 
 			if ($organisationEntity === null || $organisationEntity->getActive() !== true) {
@@ -417,21 +431,16 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * Create the user account of a contact person of an active organisation, link it to the organisation and make the user the contact's owner.
 	 *
 	 * @param object $contactPersonObject The contact person object.
-	 * @param array<string, mixed> $contactData The contact person data.
 	 * @param string $username The username.
-	 * @param mixed $organizationUuid The organisation uuid.
 	 *
 	 * @return void
 	 *
 	 * @throws \Exception When no user account could be created.
 	 */
-	private function createAccountForActiveOrganisation(
-		object $contactPersonObject,
-		array $contactData,
-		string $username,
-		mixed $organizationUuid,
-	): void {
+	private function createAccountForActiveOrganisation(object $contactPersonObject, string $username): void {
 		$contactId = $contactPersonObject->getId();
+		$contactData = $contactPersonObject->getObject();
+		$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 		$isFirstContact = $this->contactPersonHandler->isFirstContactForOrganization(contactObject: $contactPersonObject, objectData: $contactData);
 
 		$this->logger->info(
@@ -1141,11 +1150,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			);
 
 			$selfMetadata = $this->stampOwnerMetadata(contactObject: $contactObject, userUID: $userUID);
-			$this->saveOwnerThroughObjectService(
-				contactObject: $contactObject,
-				userUID: $userUID,
-				organizationUuid: ($selfMetadata['organisation'] ?? '')
-			);
+			$this->saveOwnerThroughObjectService(contactObject: $contactObject, userUID: $userUID);
 
 			$this->logger->info(
 				'ContactpersoonService: Successfully updated contactpersoon object owner and organisation',
