@@ -961,51 +961,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function getOrganisationObjectsByTimeWindow(array $parts): array {
 		try {
-			// Build base query for register and schema. A sync tick may
-			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
-			// documented safe ceiling rather than left unbounded.
-			$query = [
-				'@self' => [
-					'register' => (int)$parts['register'],
-					'schema' => (int)$parts['organizationSchema'],
-				],
-				'_limit' => 5000,
-			];
-
-			// Add time-based filtering if minutesBack > 0.
-			if ($parts['minutesBack'] > 0) {
-				$cutoffTime = new \DateTime();
-				$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
-				$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
-
-				// Add time filtering to the query.
-				// Filter objects that were updated within the time window.
-				$query['@self']['updated'] = ['gte' => $cutoffTimeString];
-
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects with time-based filtering',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'minutesBack' => $parts['minutesBack'],
-						'cutoffTime' => $cutoffTimeString,
-						'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
-						'timeWindowStart' => $cutoffTimeString,
-						'query' => $query,
-					]
-				);
-			}//end if
-
-			if ($parts['minutesBack'] <= 0) {
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects for all objects',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'query' => $query,
-					]
-				);
-			}
+			// A sync tick may genuinely need "all objects" (minutesBack <= 0):
+			// bounded at a documented safe ceiling rather than left unbounded.
+			$query = array_merge($this->organisationTimeWindowQuery(parts: $parts), ['_limit' => 5000]);
 
 			// Use searchObjects method for filtering.
 			$objects = $this->objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
@@ -1037,6 +995,61 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end getOrganisatieObjectsByTimeWindow()
+
+	/**
+	 * Builds the search query for the organisatie objects, limited to the time window when there is one.
+	 *
+	 * @param array $parts Keyed by register, organizationSchema, minutesBack: The register ID; The organization schema ID; Number of
+	 *                     minutes to look back (0 = all objects).
+	 *
+	 * @return array The search query.
+	 */
+	private function organisationTimeWindowQuery(array $parts): array {
+		// Build base query for register and schema.
+		$query = [
+			'@self' => [
+				'register' => (int)$parts['register'],
+				'schema' => (int)$parts['organizationSchema'],
+			],
+		];
+
+		// Add time-based filtering if minutesBack > 0.
+		if ($parts['minutesBack'] > 0) {
+			$cutoffTime = new \DateTime();
+			$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
+			$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
+
+			// Add time filtering to the query.
+			// Filter objects that were updated within the time window.
+			$query['@self']['updated'] = ['gte' => $cutoffTimeString];
+
+			$this->logger->debug(
+				'OrganizationSyncService: Using searchObjects with time-based filtering',
+				[
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'minutesBack' => $parts['minutesBack'],
+					'cutoffTime' => $cutoffTimeString,
+					'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
+					'timeWindowStart' => $cutoffTimeString,
+					'query' => $query,
+				]
+			);
+		}//end if
+
+		if ($parts['minutesBack'] <= 0) {
+			$this->logger->debug(
+				'OrganizationSyncService: Using searchObjects for all objects',
+				[
+					'register' => $parts['register'],
+					'schema' => $parts['organizationSchema'],
+					'query' => $query,
+				]
+			);
+		}
+
+		return $query;
+	}//end organisationTimeWindowQuery()
 
 	/**
 	 * Processes a single organisatie object
@@ -4254,6 +4267,59 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end organisationActiveValue()
 
 	/**
+	 * The totals of a manual sync before the first round.
+	 *
+	 * @return array The empty totals, stamped with the start time.
+	 */
+	private function emptyManualSyncResults(): array {
+		return [
+			'totalRounds' => 0,
+			'organizationsProcessed' => 0,
+			'contactPersonsProcessed' => 0,
+			'entitiesCreated' => 0,
+			'entitiesUpdated' => 0,
+			'usersCreated' => 0,
+			'usersUpdated' => 0,
+			'totalExecutionTime' => 0,
+			'timeoutReached' => false,
+			'roundsCompleted' => [],
+			'errors' => [],
+			'startTime' => date('Y-m-d H:i:s'),
+		];
+	}//end emptyManualSyncResults()
+
+	/**
+	 * Adds one sync round to the running totals and to the list of completed rounds.
+	 *
+	 * @param array $allResults  The running totals of the manual sync.
+	 * @param array $roundResult The round, duration, org results and contact results of this round.
+	 *
+	 * @return array The totals with this round added.
+	 */
+	private function accumulateSyncRound(array $allResults, array $roundResult): array {
+		$orgResults     = $roundResult['org'];
+		$contactResults = $roundResult['contact'];
+
+		$allResults['organizationsProcessed']   += $orgResults['organizationsProcessed'];
+		$allResults['contactPersonsProcessed']  += $contactResults['contactPersonsProcessed'];
+		$allResults['entitiesCreated']          += $orgResults['entitiesCreated'];
+		$allResults['entitiesUpdated']          += $orgResults['entitiesUpdated'];
+		$allResults['usersCreated']             += $contactResults['usersCreated'] ?? 0;
+		$allResults['usersUpdated']             += $contactResults['usersUpdated'] ?? 0;
+
+		$allResults['roundsCompleted'][] = [
+			'round' => $roundResult['round'],
+			'organizationsProcessed' => $orgResults['organizationsProcessed'],
+			'contactPersonsProcessed' => $contactResults['contactPersonsProcessed'],
+			'duration' => $roundResult['duration'],
+			'orgTimeoutReached' => $orgResults['timeoutReached'] ?? false,
+			'contactTimeoutReached' => $contactResults['timeoutReached'] ?? false,
+		];
+
+		return $allResults;
+	}//end accumulateSyncRound()
+
+	/**
 	 * Performs optimized manual synchronization for large datasets
 	 *
 	 * This method processes organizations in multiple batches to handle large numbers
@@ -4268,20 +4334,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
-		$allResults = [
-			'totalRounds' => 0,
-			'organizationsProcessed' => 0,
-			'contactPersonsProcessed' => 0,
-			'entitiesCreated' => 0,
-			'entitiesUpdated' => 0,
-			'usersCreated' => 0,
-			'usersUpdated' => 0,
-			'totalExecutionTime' => 0,
-			'timeoutReached' => false,
-			'roundsCompleted' => [],
-			'errors' => [],
-			'startTime' => date('Y-m-d H:i:s'),
-		];
+		$allResults = $this->emptyManualSyncResults();
 
 		$this->logger->info(
 			'[MANUAL] OrganizationSyncService: Starting optimized manual sync',
@@ -4306,22 +4359,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactResults = $this->performContactSync(batchSize: $batchSize, maxExecutionSeconds: 15);
 
 			// Accumulate results.
-			$allResults['organizationsProcessed'] += $orgResults['organizationsProcessed'];
-			$allResults['contactPersonsProcessed'] += $contactResults['contactPersonsProcessed'];
-			$allResults['entitiesCreated'] += $orgResults['entitiesCreated'];
-			$allResults['entitiesUpdated'] += $orgResults['entitiesUpdated'];
-			$allResults['usersCreated'] += $contactResults['usersCreated'] ?? 0;
-			$allResults['usersUpdated'] += $contactResults['usersUpdated'] ?? 0;
-
-			$roundTime = (time() - $roundStartTime);
-			$allResults['roundsCompleted'][] = [
-				'round' => $round,
-				'organizationsProcessed' => $orgResults['organizationsProcessed'],
-				'contactPersonsProcessed' => $contactResults['contactPersonsProcessed'],
-				'duration' => $roundTime,
-				'orgTimeoutReached' => $orgResults['timeoutReached'] ?? false,
-				'contactTimeoutReached' => $contactResults['timeoutReached'] ?? false,
-			];
+			$allResults = $this->accumulateSyncRound(
+				allResults: $allResults,
+				roundResult: [
+					'round' => $round,
+					'duration' => (time() - $roundStartTime),
+					'org' => $orgResults,
+					'contact' => $contactResults,
+				]
+			);
 
 			// If no items were processed in this round, we're done.
 			if ($orgResults['organizationsProcessed'] === 0 && $contactResults['contactPersonsProcessed'] === 0) {

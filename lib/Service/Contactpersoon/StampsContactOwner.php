@@ -142,4 +142,25 @@ trait StampsContactOwner {
 			actor: new SaveActor(currentUser: $actingUser)
 		);
 	}//end ownerSaveOptions()
+
+	/**
+	 * Normalize contact data types to match schema expectations.
+	 * This ensures numeric strings are properly typed as strings.
+	 *
+	 * @param array $data The contact data to normalize
+	 *
+	 * @return array The normalized contact data
+	 */
+	private function normalizeContactDataTypes(array $data): array {
+		// Fields that should always be strings according to the contactpersoon schema.
+		$stringFields = ['voornaam', 'tussenvoegsel', 'achternaam', 'role', 'telefoonnummer', 'username'];
+
+		foreach ($stringFields as $field) {
+			if (isset($data[$field]) === true && (is_int($data[$field]) === true || is_float($data[$field]) === true)) {
+				$data[$field] = (string)$data[$field];
+			}
+		}
+
+		return $data;
+	}//end normalizeContactDataTypes()
 }//end trait
