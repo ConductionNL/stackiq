@@ -104,22 +104,26 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 Gebruiksobjecten MUST have a `deelnemers` field that contains an array of participating organization identifiers.
 
 #### Scenario: Gebruiksobject with deelnemers array of UUIDs
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAParticipantListOfIdsSharesTheUsageWithEachOfThem (phpunit) - which usages a participant is given is a service result, not a page; the test shares a usage listing two organisation ids with each of them and with no third organisation.
 - GIVEN a gebruiksobject with `deelnemers: ["uuid-org-a", "uuid-org-b"]`
 - WHEN organization A queries for deelnames gebruik
 - THEN this gebruiksobject MUST be returned in the results
 
 #### Scenario: Gebruiksobject with deelnemers array of objects
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAParticipantListOfObjectsSharesTheUsageWithTheNamedOrganisation (phpunit) - which usages a participant is given is a service result, not a page; the test shares a usage whose participant is an organisation object with the organisation named by its id, and not by its name.
 - GIVEN a gebruiksobject with `deelnemers: [{"id": "uuid-org-a", "name": "Org A"}]`
 - WHEN organization A queries for deelnames gebruik
 - THEN this gebruiksobject MUST be returned in the results
 
 #### Scenario: Gebruiksobject without deelnemers field
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAUsageWithoutParticipantsIsSharedWithNobody (phpunit) - which usages a participant is given is a service result, not a page; the test asserts a usage with no participants field is shared with no organisation, owner included.
 - GIVEN a gebruiksobject without a `deelnemers` field
 - WHEN any organization queries for deelnames gebruik
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
 - AND it MAY still appear in regular gebruik results if the querying organization owns it
 
 #### Scenario: Gebruiksobject with empty deelnemers array
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAUsageWithoutParticipantsIsSharedWithNobody (phpunit) - which usages a participant is given is a service result, not a page; the test asserts a usage with an empty participants list is shared with no organisation.
 - GIVEN a gebruiksobject with `deelnemers: []`
 - WHEN any organization queries for deelnames gebruik
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
