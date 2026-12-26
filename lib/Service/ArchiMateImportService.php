@@ -638,24 +638,36 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			return $result;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ArchiMate XML import failed',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-					'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
-				]
-			);
-
-			return [
-				'success' => false,
-				'message' => 'Import failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-				'step_failed' => 'unknown',
-				// Will be refined with better error tracking.
-			];
+			return $this->importFailure(exception: $e, options: $options);
 		}//end try
 	}//end importArchiMateFileFromPath()
+
+	/**
+	 * Log a failed ArchiMate import and build the failure result.
+	 *
+	 * @param \Exception $exception The failure.
+	 * @param array      $options   The import options, naming the file when given.
+	 *
+	 * @return array The failure result: `success` false, a `message` and the `error`.
+	 */
+	private function importFailure(\Exception $exception, array $options): array {
+		$this->logger->error(
+			'ArchiMate XML import failed',
+			[
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+				'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
+			]
+		);
+
+		return [
+			'success' => false,
+			'message' => 'Import failed: ' . $exception->getMessage(),
+			'error' => $exception->getMessage(),
+			'step_failed' => 'unknown',
+			// Will be refined with better error tracking.
+		];
+	}//end importFailure()
 
 	/**
 	 * The result of a successful import: file, timings, memory, statistics and errors.
@@ -2093,38 +2105,36 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Statistics with created, updated, unchanged counts and summary.
 	 */
 	private function buildStatisticsFromSaveResult(): array {
-		// Initialize empty statistics.
-		$statistics = [
-			'elements' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'relationships' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'organizations' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'views' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'property_definitions' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
+		$statistics = $this->emptyStatistics();
+
+		// If no save result available, return empty statistics.
+		if ($this->lastSaveResult === null) {
+			return $statistics;
+		}
+
+		// Use per-schema counts if available (reliable — objects are saved per-schema-group,.
+		// so we know which schema each count belongs to without inspecting serialized objects).
+		if (empty($this->lastSaveResult['countsBySchema']) === false && $this->cachedConfig !== null) {
+			$statistics = $this->addCountsBySchema(statistics: $statistics, countsBySchema: $this->lastSaveResult['countsBySchema']);
+		}
+
+		return $this->addStatisticsSummary(statistics: $statistics);
+	}//end buildStatisticsFromSaveResult()
+
+	/**
+	 * The statistics structure with every count at zero.
+	 *
+	 * @return array One section per object type, plus the `omschrijving` summary.
+	 */
+	private function emptyStatistics(): array {
+		$section = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => []];
+
+		return [
+			'elements' => $section,
+			'relationships' => $section,
+			'organizations' => $section,
+			'views' => $section,
+			'property_definitions' => $section,
 			'omschrijving' => [
 				'total_objects_created' => 0,
 				'total_objects_updated' => 0,
@@ -2133,44 +2143,53 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				'total_errors' => 0,
 			],
 		];
+	}//end emptyStatistics()
 
-		// If no save result available, return empty statistics.
-		if ($this->lastSaveResult === null) {
-			return $statistics;
+	/**
+	 * Add the save result's per-schema counts to the section each schema belongs to.
+	 *
+	 * @param array $statistics     The statistics so far.
+	 * @param array $countsBySchema Counts (`saved`, `updated`, `unchanged`, `invalid`) by schema id.
+	 *
+	 * @return array The statistics with the counts added.
+	 */
+	private function addCountsBySchema(array $statistics, array $countsBySchema): array {
+		$sectionMap = [
+			'model' => 'elements',
+			'element' => 'elements',
+			'relationship' => 'relationships',
+			'organization' => 'organizations',
+			'view' => 'views',
+			'property_definition' => 'property_definitions',
+		];
+
+		// Build reverse map: schema ID → plural section name.
+		$schemaToSection = [];
+		foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
+			$schemaToSection[(int)$schemaId] = $sectionMap[$type] ?? 'elements';
 		}
 
-		$saveResult = $this->lastSaveResult;
-
-		// Use per-schema counts if available (reliable — objects are saved per-schema-group,.
-		// so we know which schema each count belongs to without inspecting serialized objects).
-		if (empty($saveResult['countsBySchema']) === false && $this->cachedConfig !== null) {
-			$sectionMap = [
-				'model' => 'elements',
-				'element' => 'elements',
-				'relationship' => 'relationships',
-				'organization' => 'organizations',
-				'view' => 'views',
-				'property_definition' => 'property_definitions',
-			];
-
-			// Build reverse map: schema ID → plural section name.
-			$schemaToSection = [];
-			foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
-				$schemaToSection[(int)$schemaId] = $sectionMap[$type] ?? 'elements';
+		foreach ($countsBySchema as $schemaId => $counts) {
+			$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
+			$statistics[$sectionKey]['created'] += $counts['saved'] ?? 0;
+			$statistics[$sectionKey]['updated'] += $counts['updated'] ?? 0;
+			$statistics[$sectionKey]['unchanged'] += $counts['unchanged'] ?? 0;
+			if (($counts['invalid'] ?? 0) > 0) {
+				$statistics[$sectionKey]['errors'][] = "{$counts['invalid']} validation error(s)";
 			}
+		}
 
-			foreach ($saveResult['countsBySchema'] as $schemaId => $counts) {
-				$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
-				$statistics[$sectionKey]['created'] += $counts['saved'] ?? 0;
-				$statistics[$sectionKey]['updated'] += $counts['updated'] ?? 0;
-				$statistics[$sectionKey]['unchanged'] += $counts['unchanged'] ?? 0;
-				if (($counts['invalid'] ?? 0) > 0) {
-					$statistics[$sectionKey]['errors'][] = "{$counts['invalid']} validation error(s)";
-				}
-			}
-		}//end if
+		return $statistics;
+	}//end addCountsBySchema()
 
-		// Calculate summary totals.
+	/**
+	 * Add the summary totals of every section to `omschrijving`.
+	 *
+	 * @param array $statistics The statistics with their section counts.
+	 *
+	 * @return array The statistics with the summary totals set.
+	 */
+	private function addStatisticsSummary(array $statistics): array {
 		foreach ($statistics as $section => $sectionStats) {
 			if ($section === 'omschrijving') {
 				continue;
@@ -2183,7 +2202,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		}
 
 		return $statistics;
-	}//end buildStatisticsFromSaveResult()
+	}//end addStatisticsSummary()
 
 	/**
 	 * Get section structure configuration for XML parsing
