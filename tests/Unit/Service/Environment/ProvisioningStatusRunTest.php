@@ -234,7 +234,8 @@ class ProvisioningStatusRunTest extends TestCase {
 	public function testAStoredReadingIsReadBack(): void {
 		$request = ['signals' => ['pr' => ['state' => 'merged', 'number' => '812'], 'argo' => ['health' => 'Healthy', 'sync' => 'Synced']]];
 
-		$signals = $this->statusRun(requests: $this->createMock(ProvisioningRequestService::class))->signals(request: $request, installed: true, now: new DateTimeImmutable(self::NOW));
+		$reading = $this->statusRun(requests: $this->createMock(ProvisioningRequestService::class))->reading(request: $request);
+		$signals = new ProvisioningSignals(...$reading, installed: true, now: new DateTimeImmutable(self::NOW));
 
 		$this->assertSame('merged', $signals->prState());
 		$this->assertSame(['pullRequest' => 812], $signals->prNumber());
@@ -249,13 +250,15 @@ class ProvisioningStatusRunTest extends TestCase {
 	 */
 	public function testEmptyFieldsAreNoSignal(): void {
 		$run     = $this->statusRun(requests: $this->createMock(ProvisioningRequestService::class));
-		$signals = $run->signals(request: ['signals' => ['pr' => ['state' => '', 'number' => ''], 'argo' => ['health' => '', 'sync' => null]]], installed: null, now: new DateTimeImmutable());
+		$reading = $run->reading(request: ['signals' => ['pr' => ['state' => '', 'number' => ''], 'argo' => ['health' => '', 'sync' => null]]]);
+		$signals = new ProvisioningSignals(...$reading, installed: null, now: new DateTimeImmutable());
 
 		$this->assertSame('', $signals->prState());
 		$this->assertSame([], $signals->prNumber());
 		$this->assertFalse($signals->argoKnows());
 
 		$request = ['status' => 'pr-open', 'pullRequest' => 812];
-		$this->assertSame([], (new ProvisioningStatus())->decide(request: $request, signals: $run->signals(request: $request, installed: null, now: new DateTimeImmutable())));
+		$this->assertSame(['pr' => [], 'argo' => null], $run->reading(request: $request));
+		$this->assertSame([], (new ProvisioningStatus())->decide(request: $request, signals: new ProvisioningSignals(...$run->reading(request: $request), installed: null, now: new DateTimeImmutable())));
 	}
 }//end class

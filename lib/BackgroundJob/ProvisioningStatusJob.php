@@ -23,6 +23,7 @@ namespace OCA\Stackiq\BackgroundJob;
 use DateTimeImmutable;
 use OCA\Stackiq\Service\Environment\ProvisioningStatusRun;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -54,6 +55,8 @@ class ProvisioningStatusJob extends TimedJob {
 	) {
 		parent::__construct(time: $timeFactory);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
+		// Like the environment probe: a request waiting on readiness should not sit out a maintenance window.
+		$this->setTimeSensitivity(sensitivity: IJob::TIME_SENSITIVE);
 	}//end __construct()
 
 	/**
@@ -67,10 +70,21 @@ class ProvisioningStatusJob extends TimedJob {
 	 */
 	#[Override]
 	protected function run($argument): void {
+		$this->pass(now: new DateTimeImmutable('@'.$this->time->getTime()));
+	}//end run()
+
+	/**
+	 * One status pass at the given time; a failure is logged so the next run tries again.
+	 *
+	 * @param DateTimeImmutable $now The time of the pass.
+	 *
+	 * @return void
+	 */
+	private function pass(DateTimeImmutable $now): void {
 		try {
-			$this->statusRun->run(now: new DateTimeImmutable('@'.$this->time->getTime()));
+			$this->statusRun->run(now: $now);
 		} catch (Throwable $e) {
 			$this->logger->warning('[ProvisioningStatusJob] Could not move the provisioning requests: '.$e->getMessage());
 		}
-	}//end run()
+	}//end pass()
 }//end class

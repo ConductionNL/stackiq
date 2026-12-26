@@ -27,6 +27,7 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -51,6 +52,13 @@ class ProvisioningStatusRun {
 	private const DEPLOYING = ['approved', 'syncing'];
 
 	/**
+	 * The time of the current pass, set by run().
+	 *
+	 * @var DateTimeImmutable
+	 */
+	private DateTimeImmutable $now;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface         $container     Gives OpenRegister's object service, read as the system.
@@ -66,6 +74,7 @@ class ProvisioningStatusRun {
 		private readonly ProbeAddressGuard $guard,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->now = new DateTimeImmutable();
 	}//end __construct()
 
 	/**
@@ -78,15 +87,13 @@ class ProvisioningStatusRun {
 	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
 	 */
 	public function run(DateTimeImmutable $now): array {
-		$moved = [];
+		$this->now = $now;
+		$moved     = [];
 		foreach ($this->waiting() as $uuid => $request) {
-			$patch = $this->advance(uuid: $uuid, request: $request, now: $now);
-			if ($patch !== []) {
-				$moved[$uuid] = $patch;
-			}
+			$moved[$uuid] = $this->advance(uuid: $uuid, request: $request);
 		}
 
-		return $moved;
+		return array_filter($moved);
 	}//end run()
 
 	/**
@@ -97,19 +104,8 @@ class ProvisioningStatusRun {
 	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
 	 */
 	public function waiting(): array {
-		$query   = ['@self' => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA], '_limit' => 500];
-		$objects = $this->container->get(ObjectServiceInterface::class);
-		$result  = $objects->searchObjects(query: $query, _rbac: false, _multitenancy: false);
-		if (is_array($result) === false) {
-			return [];
-		}
-
 		$waiting = [];
-		foreach ($result as $entity) {
-			if ($entity instanceof ObjectEntityInterface === false) {
-				continue;
-			}
-
+		foreach ($this->entities() as $entity) {
 			$row = (array) ($entity->getObject() ?? []);
 			if (in_array(($row['status'] ?? 'requested'), ProvisioningStatus::FINAL, true) === false && empty($row['signals']) === false) {
 				$waiting[(string) $entity->getUuid()] = $row;
@@ -120,20 +116,18 @@ class ProvisioningStatusRun {
 	}//end waiting()
 
 	/**
-	 * The reading the status flow stored on a request, with the probe result and the time of this pass.
+	 * The pull request and Argo reading the status flow stored on a request.
 	 *
-	 * An empty Argo reading (no health and no sync) means Argo does not have the application yet.
-	 * A pull request number that arrived as a numeric text is read as a number.
+	 * Empty fields are no signal: an Argo reading without health or sync means Argo does not have the
+	 * application yet (null). A pull request number that arrived as a numeric text is read as a number.
 	 *
-	 * @param array<string, mixed> $request   The stored request, with its signals field.
-	 * @param bool|null            $installed What status.php answered, null when unread.
-	 * @param DateTimeImmutable    $now       The time of this pass.
+	 * @param array<string, mixed> $request The stored request, with its signals field.
 	 *
-	 * @return ProvisioningSignals
+	 * @return array{pr: array<string, mixed>, argo: array<string, mixed>|null}
 	 *
 	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
 	 */
-	public function signals(array $request, ?bool $installed, DateTimeImmutable $now): ProvisioningSignals {
+	public function reading(array $request): array {
 		$signals = (array) ($request['signals'] ?? []);
 		$filled  = static fn ($value): bool => $value !== null && $value !== '';
 		$pr      = array_filter((array) ($signals['pr'] ?? []), $filled);
@@ -142,12 +136,9 @@ class ProvisioningStatusRun {
 		}
 
 		$argo = array_filter((array) ($signals['argo'] ?? []), $filled);
-		if ($argo === []) {
-			$argo = null;
-		}
 
-		return new ProvisioningSignals(pr: $pr, argo: $argo, installed: $installed, now: $now);
-	}//end signals()
+		return ['pr' => $pr, 'argo' => (array_filter([$argo])[0] ?? null)];
+	}//end reading()
 
 	/**
 	 * What status.php on the host answers: true when installed, false when it answers otherwise, null when unread.
@@ -170,32 +161,53 @@ class ProvisioningStatusRun {
 			return null;
 		}
 
-		if ($response->getStatusCode() !== 200) {
-			return false;
-		}
+		return $this->saysInstalled(response: $response);
+	}//end installed()
 
+	/**
+	 * Whether a status.php answer says the instance is installed.
+	 *
+	 * @param IResponse $response The answer.
+	 *
+	 * @return boolean
+	 */
+	private function saysInstalled(IResponse $response): bool {
 		$body = json_decode((string) $response->getBody(), true);
 
-		return is_array($body) === true && ($body['installed'] ?? false) === true;
-	}//end installed()
+		return $response->getStatusCode() === 200 && is_array($body) === true && ($body['installed'] ?? false) === true;
+	}//end saysInstalled()
+
+	/**
+	 * The stored provisioning requests, read as the system.
+	 *
+	 * @return list<ObjectEntityInterface>
+	 */
+	private function entities(): array {
+		$query  = ['@self' => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA], '_limit' => 500];
+		$result = $this->container->get(ObjectServiceInterface::class)->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		return array_values(array_filter($result, static fn ($entity): bool => $entity instanceof ObjectEntityInterface));
+	}//end entities()
 
 	/**
 	 * Move one request on; a failure is logged and the next pass tries again.
 	 *
 	 * @param string               $uuid    The request uuid.
 	 * @param array<string, mixed> $request The stored request.
-	 * @param DateTimeImmutable    $now     The time of this pass.
 	 *
 	 * @return array<string, mixed> The stored patch, empty when nothing changed.
 	 */
-	private function advance(string $uuid, array $request, DateTimeImmutable $now): array {
+	private function advance(string $uuid, array $request): array {
 		$installed = null;
 		if (in_array(($request['status'] ?? 'requested'), self::DEPLOYING, true) === true) {
 			$installed = $this->installed(host: (string) ($request['host'] ?? ''));
 		}
 
 		try {
-			$signals = $this->signals(request: $request, installed: $installed, now: $now);
+			$signals = new ProvisioningSignals(...$this->reading(request: $request), installed: $installed, now: $this->now);
 			return ($this->requests->advance(uuid: $uuid, signals: $signals) ?? []);
 		} catch (Throwable $e) {
 			$this->logger->warning('[ProvisioningStatusRun] Could not move request '.$uuid.': '.$e->getMessage());
