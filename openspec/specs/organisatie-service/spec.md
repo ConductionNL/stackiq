@@ -35,36 +35,42 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 
 `updateOrganizationStatus(organizationUuid, objectData)` MUST find the OpenRegister `Organisation` by SC UUID via `OrganisationMapper::findByUuid`, map `objectData['beoordeling']` (default `'actief'`) through `mapStatus` to a boolean, call `setActive` + `save`. On success it MUST return `true`; on any exception it MUST log + return `false` (never propagate).
 
-`mapStatus(status)` MUST normalise its input (lowercase + trim) and return: `true` for `actief` / `active`; `false` for `inactief` / `inactive` / `deactief`; `false` for `samengevoegd` (the organisation-merge tombstone status — a merged-away organisation MUST NOT be reported as active); `true` for any other unrecognised value (default-active for unknown statuses).
+`mapStatus(status)` MUST normalise its input (lowercase + trim) and return: `true` for `actief` / `active`; `false` for `inactief` / `inactive` / `deactief`; `false` for `merged` (the organisation-merge tombstone status — a merged-away organisation MUST NOT be reported as active); `true` for any other unrecognised value (default-active for unknown statuses).
 
 #### Scenario: Active status maps to true
 - WHEN `mapStatus('Actief')` is called
 - THEN the return value MUST be `true`
+- @e2e exclude backend status mapping, no UI; covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit), which maps `Active`
 
 #### Scenario: Inactive variants map to false
 - WHEN `mapStatus(' inactief ')` is called
 - THEN the return value MUST be `false`
 - AND `mapStatus('deactief')` MUST also return `false`
+- @e2e exclude backend status mapping, no UI; covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit)
 
 #### Scenario: Merged (tombstoned) status maps to false
-- WHEN `mapStatus('samengevoegd')` is called
+- WHEN `mapStatus('merged')` is called
 - THEN the return value MUST be `false`
+- @e2e exclude backend status mapping, no UI; covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusMergedReturnsFalse (phpunit)
 
 #### Scenario: Unknown status defaults to active
 - WHEN `mapStatus('pending')` is called
 - THEN the return value MUST be `true`
+- @e2e exclude backend status mapping, no UI; covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit)
 
 #### Scenario: Update success
 - GIVEN an organisation exists in OR with the supplied UUID
 - WHEN `updateOrganizationStatus('uuid-1', ['beoordeling' => 'inactief'])` is called
 - THEN the OR organisation's `active` flag MUST be `false` after the call
 - AND the method MUST return `true`
+- @e2e exclude backend status update, no UI; covered by tests/Unit/Service/OrganisatieServiceStatusAndLinkTest.php::testStatusUpdateSucceeds (phpunit), which sets an organisation inactive through `updateOrganizationStatus` and asserts `true` and `active` false
 
 #### Scenario: Tombstoning via merge also deactivates the OR entity
 - GIVEN an organisation exists in OR with the supplied UUID
-- WHEN `updateOrganizationStatus('uuid-1', ['beoordeling' => 'samengevoegd'])` is called (as part of `organisation-merge` tombstoning the source)
+- WHEN `updateOrganizationStatus('uuid-1', ['beoordeling' => 'merged'])` is called (as part of `organisation-merge` tombstoning the source)
 - THEN the OR organisation's `active` flag MUST be `false` after the call
 - AND the method MUST return `true`
+- @e2e exclude backend status update, no UI; covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testUpdateOrganizationStatusSamengevoegdDeactivatesOrEntity (phpunit)
 
 ### Requirement: The system SHALL map SoftwareCatalog organisation data to the OpenRegister payload shape (REQ-003)
 
@@ -103,11 +109,13 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 - GIVEN the `admin` group exists with members `[admin1, admin2]`
 - WHEN `getAdminGroupUsernames()` is called
 - THEN the returned array MUST equal `['admin1', 'admin2']`
+- @e2e exclude backend group lookup, no UI; covered by tests/Unit/Service/OrganisatieServiceStatusAndLinkTest.php::testAdminGroupUsernames (phpunit)
 
 #### Scenario: Admin group missing returns empty
 - GIVEN `IGroupManager::get('admin')` returns `null`
 - WHEN `getAdminGroupUsernames()` is called
 - THEN the returned array MUST equal `[]`
+- @e2e exclude backend group lookup, no UI; covered by tests/Unit/Service/OrganisatieServiceStatusAndLinkTest.php::testAdminGroupUsernames (phpunit), whose second call finds no admin group and returns `[]`
 
 ### Requirement: New organisations MUST inherit a parent linkage from the active organisation
 When a user with an active organisation creates a new organisation via `OrganisatieService`, the new organisation's `parent` MUST be set to the active organisation's uuid, and the creating user MUST retain read/write access to the newly created organisation.
