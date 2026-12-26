@@ -2067,68 +2067,12 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			// Security: validate filename to prevent path traversal.
-			if (strpos(haystack: $fileName, needle: '..') !== false
-				|| strpos(haystack: $fileName, needle: '/') !== false
-			) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Invalid filename',
-						'error' => 'INVALID_FILENAME',
-					],
-					400
-				);
+			$file = $this->findDownloadFile(fileName: $fileName);
+			if ($file instanceof JSONResponse) {
+				return $file;
 			}
 
-			// Get user folder.
-			$userSession = $this->container->get(\OCP\IUserSession::class);
-			$rootFolder = $this->container->get(\OCP\Files\IRootFolder::class);
-			$userFolder = $rootFolder->getUserFolder($userSession->getUser()->getUID());
-
-			// Check if file exists.
-			if ($userFolder->nodeExists($fileName) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'File not found',
-						'error' => 'FILE_NOT_FOUND',
-					],
-					404
-				);
-			}
-
-			$file = $userFolder->get($fileName);
-
-			if (($file instanceof \OCP\Files\File) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Invalid file type',
-						'error' => 'INVALID_FILE_TYPE',
-					],
-					400
-				);
-			}
-
-			// Determine content type based on file extension.
-			$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-			$contentType = match ($extension) {
-				'xml', 'archimate' => 'application/xml',
-				'json' => 'application/json',
-				default => 'application/octet-stream'
-			};
-
-			// Create download response.
-			$response = new StreamResponse($file->fopen('r'));
-			$response->addHeader('Content-Type', $contentType);
-			$response->addHeader(
-				'Content-Disposition',
-				'attachment; filename="' . addslashes($fileName) . '"; filename*=UTF-8\'\'' . rawurlencode($fileName)
-			);
-			$response->addHeader('Content-Length', (string)$file->getSize());
-
-			return $response;
+			return $this->buildFileDownloadResponse(file: $file, fileName: $fileName);
 		} catch (\Exception $e) {
 			$this->logger->error('ArchiMate download failed', ['fileName' => $fileName, 'error' => $e->getMessage()]);
 
@@ -2142,6 +2086,98 @@ class SettingsController extends Controller {
 			);
 		}//end try
 	}//end downloadArchiMate()
+
+	/**
+	 * Find a download in the caller's own folder, or the refusal that answers it.
+	 *
+	 * @param string $fileName The requested file name.
+	 *
+	 * @return \OCP\Files\File|JSONResponse The file, or the refusal for an invalid name, a missing file or a folder.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function findDownloadFile(string $fileName): \OCP\Files\File|JSONResponse {
+		// Security: validate filename to prevent path traversal.
+		if ($this->isTraversalFileName(fileName: $fileName) === true) {
+			return $this->downloadRefusal(message: 'Invalid filename', code: 'INVALID_FILENAME', status: 400);
+		}
+
+		// Get user folder.
+		$userSession = $this->container->get(\OCP\IUserSession::class);
+		$rootFolder = $this->container->get(\OCP\Files\IRootFolder::class);
+		$userFolder = $rootFolder->getUserFolder($userSession->getUser()->getUID());
+
+		// Check if file exists.
+		if ($userFolder->nodeExists($fileName) === false) {
+			return $this->downloadRefusal(message: 'File not found', code: 'FILE_NOT_FOUND', status: 404);
+		}
+
+		$file = $userFolder->get($fileName);
+		if (($file instanceof \OCP\Files\File) === false) {
+			return $this->downloadRefusal(message: 'Invalid file type', code: 'INVALID_FILE_TYPE', status: 400);
+		}
+
+		return $file;
+	}//end findDownloadFile()
+
+	/**
+	 * Whether a download file name could leave the user's folder (`..` or `/`).
+	 *
+	 * @param string $fileName The requested file name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function isTraversalFileName(string $fileName): bool {
+		return strpos(haystack: $fileName, needle: '..') !== false
+			|| strpos(haystack: $fileName, needle: '/') !== false;
+	}//end isTraversalFileName()
+
+	/**
+	 * A refused ArchiMate download: the standard failure body with its code and status.
+	 *
+	 * @param string $message The message for the user.
+	 * @param string $code    The machine-readable error code.
+	 * @param int    $status  The HTTP status.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function downloadRefusal(string $message, string $code, int $status): JSONResponse {
+		return new JSONResponse(['success' => false, 'message' => $message, 'error' => $code], $status);
+	}//end downloadRefusal()
+
+	/**
+	 * Stream a stored file as an attachment, typed by its extension.
+	 *
+	 * @param \OCP\Files\File $file     The file in the user's folder.
+	 * @param string           $fileName The name to offer for the download.
+	 *
+	 * @return StreamResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function buildFileDownloadResponse(\OCP\Files\File $file, string $fileName): StreamResponse {
+		// Determine content type based on file extension.
+		$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+		$contentType = match ($extension) {
+			'xml', 'archimate' => 'application/xml',
+			'json' => 'application/json',
+			default => 'application/octet-stream'
+		};
+
+		$response = new StreamResponse($file->fopen('r'));
+		$response->addHeader('Content-Type', $contentType);
+		$response->addHeader(
+			'Content-Disposition',
+			'attachment; filename="' . addslashes($fileName) . '"; filename*=UTF-8\'\'' . rawurlencode($fileName)
+		);
+		$response->addHeader('Content-Length', (string)$file->getSize());
+
+		return $response;
+	}//end buildFileDownloadResponse()
 
 	// ===.
 	// EMAIL MANAGEMENT METHODS.
