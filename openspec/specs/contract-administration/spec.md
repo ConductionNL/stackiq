@@ -107,12 +107,14 @@ contract cost per application and per organisation in their detail views. The
 derived figures SHALL never be persisted on the objects.
 
 #### Scenario: Contract list shows annualised cost
+<!-- @e2e exclude covered by tests/vitest/contractCostCell.spec.js (vitest) — the Contracten index renders the cost column through the contractCost cell widget; the test shows a monthly 1000 as 12.000, a yearly 6000 as 6.000 and a one-off 5000 as '5.000 (one-off)', and goes red when the period factor or the one-off marking changes -->
 
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
 
 #### Scenario: Application detail totals its contract cost
+<!-- @e2e exclude covered by tests/vitest/applicationContractsPanelCost.spec.js (vitest) — the Contracts panel on the application page sums the annualised cost of its contracts into 'Total per year' and keeps one-off amounts in a separate total; the test goes red when a contract is left out of the sum or a one-off amount is annualised -->
 
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts

@@ -7234,7 +7234,10 @@ OC.L10N.register(
         "Whether the environment sends mail.": "Of de omgeving mail verstuurt.",
         "Why the request failed.": "Waarom de aanvraag mislukte.",
         "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Leest elk uur alle omgevingen op het platform, met hun versie en apps, uit het platformportaal.",
-        "The feed for {host} is set up.": "De feed voor {host} is ingesteld."
+        "The feed for {host} is set up.": "De feed voor {host} is ingesteld.",
+        "Total per year": "Totaal per jaar",
+        "One-off total": "Totaal eenmalig",
+        "{amount} (one-off)": "{amount} (eenmalig)"
     },
     "nplurals=2; plural=(n != 1);"
 )
