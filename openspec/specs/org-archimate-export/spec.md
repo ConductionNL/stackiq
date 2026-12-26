@@ -263,6 +263,7 @@ The export MUST be triggered via `GET /api/archimate/export/organization/{organi
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerOrgExportTest.php::testAMemberExportsTheirOwnOrganisation, tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportFailures and ::testOrgExportRefusesAnAnonymousCaller, and tests/Unit/Controller/SettingsControllerOrgExportTest.php::testAMemberIsRefusedAnotherOrganisationBeforeTheExportRuns (phpunit) — 200 for a permitted caller, 404 for an unknown organisation, 401 anonymous, 403 for another organisation.
 
 #### Scenario: Valid organization UUID provided
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportIsAnXmlAttachment (phpunit) - a permitted export answers 200 with Content-Type application/xml, an attachment Content-Disposition naming the export's file name, and the exported XML as its body.
 - GIVEN a valid organization UUID "uuid-123"
 - WHEN `GET /api/archimate/export/organization/uuid-123` is called
 - THEN the response MUST have status 200
@@ -271,12 +272,14 @@ The export MUST be triggered via `GET /api/archimate/export/organization/{organi
 - AND the body MUST contain valid ArchiMate XML
 
 #### Scenario: Valid organization UUID with query parameters
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportPassesTheOptions (phpunit) - the modules, deelnames and connections query flags reach exportOrgArchiMate() as options and the XML comes back; which layers the XML holds per option is pinned by tests/Unit/Service/ArchiMateOrgExportGoldenTest.php.
 - GIVEN a valid organization UUID "uuid-123"
 - WHEN `GET /api/archimate/export/organization/uuid-123?modules=true&deelnames=true` is called
 - THEN the response MUST have status 200
 - AND the XML MUST include both module and deelname data
 
 #### Scenario: Non-existent organization UUID
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportFailures (phpunit) - an export that reports the organisation not found answers 404 with the message "Organisation not found" (the code's spelling).
 - GIVEN a UUID that does not match any organization
 - WHEN `GET /api/archimate/export/organization/uuid-invalid` is called
 - THEN the response MUST have status 404
@@ -382,6 +385,7 @@ Deelname gebruik objects are owned by other organisations. The query MUST bypass
 @e2e exclude pure backend contract - covered by PHPUnit/Newman
 
 #### Scenario: Deelname query filters on deelnemers field
+@e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportGoldenTest.php::testExportMatchesTheRecording, case "deelnames" (phpunit) - the recording pins searchObjects() on the gebruik schema of the voorzieningen register with _rbac and _multitenancy false and the organisation as the filter value; the field is now called participants, the renamed deelnemers.
 - GIVEN organisation "Zeist" with UUID "uuid-zeist"
 - WHEN the deelname query is executed
 - THEN ObjectService.searchObjects MUST be called with `_rbac: false` and `_multitenancy: false`
@@ -389,6 +393,7 @@ Deelname gebruik objects are owned by other organisations. The query MUST bypass
 - AND the query MUST target the gebruik schema in the voorzieningen register
 
 #### Scenario: Deelname query handles no results gracefully
+@e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportGoldenTest.php::testExportMatchesTheRecording, case "deelnames, nothing found" (phpunit) - with no deelname results the recording shows only an info log with count 0, the export still runs with an empty deelname list, and the result is a success.
 - GIVEN an organisation with no deelname usage
 - WHEN the deelname query returns empty results
 - THEN the export MUST continue without deelname data
@@ -407,6 +412,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 - AND all corresponding relationships and view enrichments MUST be present
 
 #### Scenario: No parameters provided (default behavior)
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly (phpunit) - without query parameters the options are modules true and deelnames, usage and connections false.
 - GIVEN a valid organisation UUID
 - WHEN the export is requested without any query parameters
 - THEN the export MUST behave as if `modules=true` (current default behavior)
@@ -420,6 +426,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 - AND module elements from the organisation's own gebruik MUST NOT be included
 
 #### Scenario: Boolean parameters accept various truthy values
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly (phpunit) - 1, yes, true and TRUE all turn a layer on (the gebruik flag is called usage in the code).
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?modules=1&deelnames=yes&gebruik=TRUE`
 - THEN all three data layers MUST be included
