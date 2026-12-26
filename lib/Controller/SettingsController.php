@@ -1781,13 +1781,7 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$rawInput = file_get_contents('php://input');
-			$data = json_decode($rawInput, true);
-
-			$organization = $this->request->getParam('organization', null);
-			if (json_last_error() === JSON_ERROR_NONE) {
-				$organization = $data['organization'] ?? null;
-			}
+			$organization = $this->requestedExportOrganization();
 
 			if ($organization !== null && is_string($organization) === false) {
 				return new JSONResponse(
@@ -1799,26 +1793,10 @@ class SettingsController extends Controller {
 			$result = $this->archiMateService->exportToArchiMate($organization);
 
 			if ($result['success'] === false) {
-				$statusCode = $this->getHttpStatusForErrorMessage(message: $result['error'] ?? 'Export failed');
-				return new JSONResponse(
-					['success' => false, 'message' => $result['error'] ?? 'Export failed', 'error' => $result['error'] ?? 'EXPORT_FAILED'],
-					$statusCode
-				);
+				return $this->exportFailureResponse(result: $result);
 			}
 
-			$fileName = $result['file_name'] ?? 'archimate_export_' . date('Y-m-d_H-i-s') . '.xml';
-			$xmlContent = $result['xml'] ?? '<?xml version="1.0" encoding="UTF-8"?><model></model>';
-
-			$this->logger->info(
-				'ArchiMate export completed',
-				[
-					'fileName' => $fileName,
-					'size' => strlen($xmlContent),
-					'objects_exported' => $result['statistics']['objects_exported'] ?? 0,
-				]
-			);
-
-			return $this->buildXmlDownloadResponse(xmlContent: $xmlContent, fileName: $fileName);
+			return $this->completedExportResponse(result: $result);
 		} catch (\Exception $e) {
 			$this->logger->error('ArchiMate export failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 			$statusCode = $this->getHttpStatusForException(e: $e);
@@ -1828,6 +1806,67 @@ class SettingsController extends Controller {
 			);
 		}//end try
 	}//end exportArchiMate()
+
+	/**
+	 * The organisation an export names: the JSON body value when the body parses, else the request parameter.
+	 *
+	 * @return mixed The raw value, null when none was given.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function requestedExportOrganization(): mixed {
+		$rawInput = file_get_contents('php://input');
+		$data = json_decode($rawInput, true);
+
+		$organization = $this->request->getParam('organization', null);
+		if (json_last_error() === JSON_ERROR_NONE) {
+			$organization = $data['organization'] ?? null;
+		}
+
+		return $organization;
+	}//end requestedExportOrganization()
+
+	/**
+	 * The answer to an export the service reported as failed.
+	 *
+	 * @param array $result The service result, with `success` false and an `error`.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function exportFailureResponse(array $result): JSONResponse {
+		$statusCode = $this->getHttpStatusForErrorMessage(message: $result['error'] ?? 'Export failed');
+		return new JSONResponse(
+			['success' => false, 'message' => $result['error'] ?? 'Export failed', 'error' => $result['error'] ?? 'EXPORT_FAILED'],
+			$statusCode
+		);
+	}//end exportFailureResponse()
+
+	/**
+	 * Log a finished export and answer it as an XML download.
+	 *
+	 * @param array $result The service result, with the `xml`, `file_name` and `statistics`.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function completedExportResponse(array $result): Response {
+		$fileName = $result['file_name'] ?? 'archimate_export_' . date('Y-m-d_H-i-s') . '.xml';
+		$xmlContent = $result['xml'] ?? '<?xml version="1.0" encoding="UTF-8"?><model></model>';
+
+		$this->logger->info(
+			'ArchiMate export completed',
+			[
+				'fileName' => $fileName,
+				'size' => strlen($xmlContent),
+				'objects_exported' => $result['statistics']['objects_exported'] ?? 0,
+			]
+		);
+
+		return $this->buildXmlDownloadResponse(xmlContent: $xmlContent, fileName: $fileName);
+	}//end completedExportResponse()
 
 	/**
 	 * Read a boolean export query flag; `1`, `true`, `yes` and `on` (any case) are truthy.
