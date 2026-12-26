@@ -28,6 +28,8 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's objects API (`/apps/openregister/api/objects/{register}/{schema}`) reads and writes it under the schema's authorization rules. stackiq's own routes under `/api/*` SHALL apply the same rules, and the stackiq pages SHALL use the same API as an outside client. Provider: OpenRegister.
 
 #### Scenario: An outside client reads applications
+<!-- @e2e exclude covered by tests/Unit/Settings/ModuleReadAuthorizationTest.php (phpunit) — OpenRegister applies the module schema's read rules for both the objects API and the Applications page; the test reads the shipped schema and asserts an outside client reads only published applications, a supplier only its own organisation, and a manager all -->
+
 - GIVEN a signed-in user with read access to the module schema
 - WHEN the client calls GET on the objects API for the catalogue register and the module schema
 - THEN it receives the same applications the Applications page lists for that user
