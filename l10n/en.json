@@ -3159,6 +3159,9 @@
         "Whether the environment sends mail.": "Whether the environment sends mail.",
         "Why the request failed.": "Why the request failed.",
         "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Reads every environment on the platform, with its version and apps, from the platform portal every hour.",
-        "The feed for {host} is set up.": "The feed for {host} is set up."
+        "The feed for {host} is set up.": "The feed for {host} is set up.",
+        "Total per year": "Total per year",
+        "One-off total": "One-off total",
+        "{amount} (one-off)": "{amount} (one-off)"
 }
 }

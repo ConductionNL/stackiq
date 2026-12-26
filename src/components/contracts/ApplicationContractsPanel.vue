@@ -31,6 +31,7 @@
 						<th scope="col">{{ t('stackiq', 'Contract type') }}</th>
 						<th scope="col">{{ t('stackiq', 'End date') }}</th>
 						<th scope="col">{{ t('stackiq', 'Status') }}</th>
+						<th scope="col">{{ t('stackiq', 'Annualised cost') }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -50,8 +51,25 @@
 						<td>{{ contract.contractType || '' }}</td>
 						<td>{{ contract.endDate || '' }}</td>
 						<td>{{ contract.status || '' }}</td>
+						<td>{{ costLabel(contract) }}</td>
 					</tr>
 				</tbody>
+				<tfoot>
+					<tr>
+						<th scope="row" colspan="4">
+							{{ t('stackiq', 'Total per year') }}
+						</th>
+						<td class="application-contracts-panel__total">
+							{{ formatAmount(total.annual) }}
+						</td>
+					</tr>
+					<tr v-if="total.oneOff > 0">
+						<th scope="row" colspan="4">
+							{{ t('stackiq', 'One-off total') }}
+						</th>
+						<td>{{ formatAmount(total.oneOff) }}</td>
+					</tr>
+				</tfoot>
 			</table>
 		</div>
 	</CnWidgetWrapper>
@@ -59,10 +77,11 @@
 
 <script>
 import { CnIcon, CnWidgetWrapper } from '@conduction/nextcloud-vue'
-import { translate as t } from '@nextcloud/l10n'
+import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
 import { loadApplicationContracts } from '../../utils/applicationContracts.js'
+import { annualisedCost, isOneOff, totalAnnualisedCost } from '../../utils/contractCost.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
 
 /**
@@ -97,6 +116,18 @@ export default {
 		}
 	},
 
+	computed: {
+		/**
+		 * The summed annualised and one-off cost of the listed contracts.
+		 *
+		 * @return {{annual: number, oneOff: number}}
+		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
+		 */
+		total() {
+			return totalAnnualisedCost(this.contracts)
+		},
+	},
+
 	watch: {
 		/**
 		 * Reload when the page moves to another application.
@@ -115,6 +146,31 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * A contract's annualised cost, or its amount marked as one-off.
+		 *
+		 * @param {object} contract The contract
+		 * @return {string}
+		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
+		 */
+		costLabel(contract) {
+			const cost = annualisedCost(contract)
+			if (isOneOff(contract) === true) {
+				return t('stackiq', '{amount} (one-off)', { amount: this.formatAmount(cost.oneOff) })
+			}
+			return this.formatAmount(cost.annual)
+		},
+
+		/**
+		 * An amount in the user's number format.
+		 *
+		 * @param {number} amount The amount
+		 * @return {string}
+		 */
+		formatAmount(amount) {
+			return new Intl.NumberFormat(getCanonicalLocale()).format(amount)
+		},
 
 		/**
 		 * The id of a contract row.
