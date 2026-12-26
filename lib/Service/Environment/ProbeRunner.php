@@ -48,6 +48,13 @@ class ProbeRunner {
 	public const TIMEOUT = 10;
 
 	/**
+	 * The HTTP client of the run in progress; null between runs.
+	 *
+	 * @var IClient|null
+	 */
+	private ?IClient $client = null;
+
+	/**
 	 * Set the collaborators.
 	 *
 	 * @param IClientService     $clientService The HTTP client (blocks local addresses itself as well).
@@ -76,13 +83,16 @@ class ProbeRunner {
 	public function run(array $environments, DateTimeImmutable $now): array {
 		$written = [];
 		// One client for the whole run: a client per probe left a Guzzle handler stack and curl handle behind for every environment.
-		$client = null;
 		if ($environments !== []) {
-			$client = $this->clientService->newClient();
+			$this->client = $this->clientService->newClient();
 		}
 
-		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
-			$written = array_merge($written, $this->runBatch(batch: $batch, now: $now, client: $client));
+		try {
+			foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
+				$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
+			}
+		} finally {
+			$this->client = null;
 		}
 
 		return $written;
@@ -92,14 +102,13 @@ class ProbeRunner {
 	 * Probe one batch of environments together and save each row.
 	 *
 	 * @param array<int, array<string, mixed>> $batch The environments of the batch.
-	 * @param DateTimeImmutable                $now    The run time.
-	 * @param IClient|null                     $client The HTTP client of the run.
+	 * @param DateTimeImmutable                $now   The run time.
 	 *
 	 * @return array<int, array<string, mixed>> The rows written.
 	 */
-	private function runBatch(array $batch, DateTimeImmutable $now, ?IClient $client): array {
+	private function runBatch(array $batch, DateTimeImmutable $now): array {
 		$written = [];
-		$pending = array_map(fn (array $environment): array => $this->start(environment: $environment, client: $client), $batch);
+		$pending = array_map(fn (array $environment): array => $this->start(environment: $environment), $batch);
 		foreach ($pending as $call) {
 			$row = $this->parts->check->row(
 				environment: $call['environment'],
@@ -118,11 +127,10 @@ class ProbeRunner {
 	 * Start one probe call, or record why it may not be made.
 	 *
 	 * @param array<string, mixed> $environment The environment row.
-	 * @param IClient|null         $client      The HTTP client of the run.
 	 *
 	 * @return array<string, mixed> {environment, expect, promise (IPromise|null), refusal (string|null), latency (ProbeLatency)}
 	 */
-	private function start(array $environment, ?IClient $client): array {
+	private function start(array $environment): array {
 		$probe   = (array) ($environment['probe'] ?? []);
 		$url     = (string) ($probe['url'] ?? '');
 		$schemes = $this->schemes(probe: $probe);
@@ -133,8 +141,8 @@ class ProbeRunner {
 			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
 			'latency'     => new ProbeLatency(),
 		];
-		if ($call['refusal'] === null && $client !== null) {
-			$call['promise'] = $client->getAsync($url, $this->options(latency: $call['latency']));
+		if ($call['refusal'] === null && $this->client !== null) {
+			$call['promise'] = $this->client->getAsync($url, $this->options(latency: $call['latency']));
 		}
 
 		return $call;
