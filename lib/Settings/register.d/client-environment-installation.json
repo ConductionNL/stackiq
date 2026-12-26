@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "icon": "Server",
         "required": [
           "host",
@@ -326,6 +326,16 @@
                   "title": "Application",
                   "type": "string",
                   "description": "The catalogue application with this Nextcloud app id, set by stackiq."
+                },
+                "icon": {
+                  "title": "Icon",
+                  "type": "string",
+                  "description": "The application's icon, copied from the catalogue by stackiq. Absent when the application has none."
+                },
+                "color": {
+                  "title": "Colour",
+                  "type": "string",
+                  "description": "The application's colour, copied from the catalogue by stackiq. Absent when the application has none."
                 },
                 "firstSeenAt": {
                   "title": "First seen",
@@ -668,6 +678,23 @@
             "maxLength": 255,
             "facetable": false,
             "order": 90
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon",
+            "description": "The application's icon: an icon name or the address of an image. Copied onto the apps of a client environment, so the portal can draw it.",
+            "maxLength": 2048,
+            "facetable": false,
+            "order": 91
+          },
+          "color": {
+            "type": "string",
+            "title": "Colour",
+            "description": "The application's colour as a hex value, for example #0082c9. Copied onto the apps of a client environment.",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "maxLength": 7,
+            "facetable": false,
+            "order": 92
           }
         }
       }
