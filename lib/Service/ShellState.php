@@ -23,7 +23,6 @@ namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IUser;
 
@@ -37,7 +36,7 @@ use OCP\IUser;
  * preferences nextcloud-vue's CnAppRoot otherwise asks `GET
  * /api/preferences/{key}` for), and once organisations are OpenRegister's
  * shared organisation `organisation_source` (the register and schema ids the
- * organisation pages then read), and when the app config is at hand
+ * organisation pages then read), and when the config is at hand
  * `eol_warning_window_days` (the end-of-support warning window the
  * applications-in-use filter and the roadmap use). With them on the page the
  * shell sends no request of its own before the page's content.
@@ -68,7 +67,6 @@ final class ShellState {
 	 * @param ShellCatalogue|null     $catalogue     Describes the catalogue register
 	 * @param IConfig|null            $config        Holds the per-user preferences
 	 * @param CatalogueLocator|null   $locator       Tells where organisations live
-	 * @param IAppConfig|null         $appConfig     Holds `eol_warning_window_days`
 	 */
 	public function __construct(
 		private readonly ShellPermissions $permissions,
@@ -76,7 +74,6 @@ final class ShellState {
 		private readonly ?ShellCatalogue $catalogue = null,
 		private readonly ?IConfig $config = null,
 		private readonly ?CatalogueLocator $locator = null,
-		private readonly ?IAppConfig $appConfig = null,
 	) {
 	}//end __construct()
 
@@ -122,7 +119,7 @@ final class ShellState {
 			$state['organisation_source'] = $organisationSource;
 		}
 
-		if ($this->appConfig !== null) {
+		if ($this->config !== null) {
 			$state['eol_warning_window_days'] = $this->eolWarningWindowDays();
 		}
 
@@ -137,7 +134,7 @@ final class ShellState {
 	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
 	 */
 	private function eolWarningWindowDays(): int {
-		$days = (int)$this->appConfig?->getValueInt(AppIdentity::APP_ID, 'eol_warning_window_days', self::DEFAULT_EOL_WARNING_WINDOW_DAYS);
+		$days = (int)$this->config?->getAppValue(AppIdentity::APP_ID, 'eol_warning_window_days', (string)self::DEFAULT_EOL_WARNING_WINDOW_DAYS);
 		if ($days <= 0) {
 			return self::DEFAULT_EOL_WARNING_WINDOW_DAYS;
 		}

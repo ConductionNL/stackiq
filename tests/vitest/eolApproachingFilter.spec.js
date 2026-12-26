@@ -6,13 +6,13 @@
 
 /**
  * The "EOL approaching" filter of the applications-in-use list: the window
- * from the app setting, the filter and its ordering, and the page that shows
- * the filtered list.
+ * from the app setting, the filter and its ordering, and the toggle that shows
+ * the filter on the portfolio roadmap.
  *
  * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-eol-approaching-filter-respects-the-window
  */
 
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	DEFAULT_EOL_WARNING_WINDOW_DAYS,
@@ -122,7 +122,7 @@ describe('eolApproachingUsages', () => {
 	})
 })
 
-describe('EolApproachingView', () => {
+describe('LifecycleRoadmapView EOL approaching filter', () => {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['Date'] })
 		vi.setSystemTime(NOW)
@@ -135,43 +135,54 @@ describe('EolApproachingView', () => {
 	})
 
 	/**
-	 * Mount the page with the given window in the initial state.
+	 * Mount the roadmap with the given window in the initial state and switch the filter on.
 	 *
 	 * @param {number|null} days The carried `eol_warning_window_days`.
 	 * @return {Promise<object>} The wrapper.
 	 */
-	async function mountWithWindow(days) {
+	async function filteredWithWindow(days) {
 		initialState.values = days === null ? {} : { eol_warning_window_days: days }
-		const { default: EolApproachingView } =
-			await import('../../src/views/EolApproachingView.vue')
-		const wrapper = mount(EolApproachingView, {
-			global: { stubs: { RouterLink: RouterLinkStub } },
+		const { default: LifecycleRoadmapView } =
+			await import('../../src/views/LifecycleRoadmapView.vue')
+		const wrapper = mount(LifecycleRoadmapView, {
+			global: {
+				stubs: { NcSelect: { template: '<div />' } },
+				mocks: { $router: { push: vi.fn() } },
+			},
 		})
 		await flushPromises()
+		await wrapper.find('[data-testid="eol-approaching-filter"]').trigger('click')
 		return wrapper
 	}
 
 	it('lists the usages within the configured 90-day window, earliest end-of-support first', async () => {
-		const wrapper = await mountWithWindow(90)
-		const rows = wrapper.findAll('tbody tr')
+		const wrapper = await filteredWithWindow(90)
+		const rows = wrapper.findAll('[data-testid="eol-approaching-list"] li')
 
 		expect(rows).toHaveLength(2)
 		expect(rows[0].text()).toContain('2026-07-01')
-		expect(rows[0].text()).toContain('1.0')
 		expect(rows[1].text()).toContain('2026-08-01')
-		expect(wrapper.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({
-			name: 'GebruikDetail',
-			params: { id: 'u-sooner' },
-		})
 		expect(wrapper.find('[data-testid="eol-window"]').text()).toContain('90')
 		vi.useRealTimers()
 	})
 
 	it('uses 180 days without the setting', async () => {
-		const wrapper = await mountWithWindow(null)
+		const wrapper = await filteredWithWindow(null)
 
-		expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+		expect(
+			wrapper.findAll('[data-testid="eol-approaching-list"] li'),
+		).toHaveLength(3)
 		expect(wrapper.find('[data-testid="eol-window"]').text()).toContain('180')
+		vi.useRealTimers()
+	})
+
+	it('shows the phase groups again once the filter is switched off', async () => {
+		const wrapper = await filteredWithWindow(90)
+		await wrapper.find('[data-testid="eol-approaching-filter"]').trigger('click')
+
+		expect(wrapper.find('[data-testid="eol-approaching-list"]').exists()).toBe(
+			false,
+		)
 		vi.useRealTimers()
 	})
 })

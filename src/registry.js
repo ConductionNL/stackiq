@@ -21,7 +21,6 @@ import ContractApprovalPanel from './components/contracts/ContractApprovalPanel.
 import MoveToOrganisationLauncher from './components/organisations/MoveToOrganisationLauncher.vue'
 import OrganisationMergePanel from './components/organisations/OrganisationMergePanel.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
-import EolApproachingView from './views/EolApproachingView.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
 import SoftwareCatalogSettingsPage from './views/settings/StackiqSettings.vue'
@@ -57,12 +56,6 @@ export default {
 	LifecycleRoadmapView: {
 		kind: 'page',
 		component: LifecycleRoadmapView,
-	},
-
-	// --- Lib gap: an index filter on a related record's date (usage → version end-of-support). ---
-	EolApproachingView: {
-		kind: 'page',
-		component: EolApproachingView,
 	},
 
 	// --- Lib gap: filter-first compliance matrix (modules × standards). ---

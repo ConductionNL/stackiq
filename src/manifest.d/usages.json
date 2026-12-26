@@ -5,20 +5,11 @@
 		{
 			"id": "Modules",
 			"children": [
-				{ "id": "Gebruik", "label": "Applications in use", "icon": "OfficeBuilding", "route": "Gebruik", "order": 9 },
-				{ "id": "EolApproaching", "label": "EOL approaching", "icon": "ClockAlert", "route": "EolApproaching", "order": 10 }
+				{ "id": "Gebruik", "label": "Applications in use", "icon": "OfficeBuilding", "route": "Gebruik", "order": 9 }
 			]
 		}
 	],
 	"pages": [
-		{
-			"id": "EolApproaching",
-			"route": "/eol-approaching",
-			"type": "custom",
-			"title": "EOL approaching",
-			"component": "EolApproachingView",
-			"_note": "application-lifecycle-tracking, Scenario: EOL-approaching filter respects the window. The applications-in-use list filtered to the usages whose linked version ends support within stackiq/eol_warning_window_days (default 180), ordered by end-of-support date ascending. A custom page because the filter reads the linked moduleVersion's dateEndSupport, which an index quick filter on the usage cannot express (OpenRegister's list search does not join a related record); the end-of-support facts stay on the version."
-		},
 		{
 			"id": "Gebruik",
 			"route": "/gebruik",
