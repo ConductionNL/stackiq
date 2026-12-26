@@ -330,12 +330,12 @@ class EnvironmentHealthService {
 		$best     = null;
 		$bestTime = null;
 		foreach ($runs as $run) {
-			if ($kind !== null && ($run['kind'] ?? null) !== $kind) {
+			if (self::isOfKind(run: $run, kind: $kind) === false) {
 				continue;
 			}
 
 			$time = self::time(value: $run['startedAt'] ?? null);
-			if ($time !== null && ($bestTime === null || $time > $bestTime)) {
+			if (self::isLater(time: $time, than: $bestTime) === true) {
 				$best     = $run;
 				$bestTime = $time;
 			}
@@ -343,6 +343,30 @@ class EnvironmentHealthService {
 
 		return $best;
 	}//end newest()
+
+	/**
+	 * Whether a run is of the kind asked for; any run is when no kind is asked.
+	 *
+	 * @param array<string, mixed> $run  The run.
+	 * @param string|null          $kind The kind, or null for any.
+	 *
+	 * @return bool
+	 */
+	private static function isOfKind(array $run, ?string $kind): bool {
+		return $kind === null || ($run['kind'] ?? null) === $kind;
+	}//end isOfKind()
+
+	/**
+	 * Whether a time is known and later than the best one so far (which may not exist yet).
+	 *
+	 * @param mixed $time The run's time, or null when it has none.
+	 * @param mixed $than The best time so far, or null.
+	 *
+	 * @return bool
+	 */
+	private static function isLater(mixed $time, mixed $than): bool {
+		return $time !== null && ($than === null || $time > $than);
+	}//end isLater()
 
 	/**
 	 * The minutes a day was down: its downMinutes, or derived from its percentage.
