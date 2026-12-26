@@ -403,9 +403,12 @@ class PortalContributionProviderTest extends TestCase {
 		// The apps table reads the store's newest version, its state and the use.
 		$columns = $environment['fieldConfigs']['apps']['columns'];
 		$this->assertSame(
-			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'usage'],
+			expected: ['name', 'installedVersion', 'updateVersion', 'availableVersionState', 'usage'],
 			actual: array_column($columns, 'field')
 		);
+		// A current app has no release to update to and reads 'geen' (board
+		// conduction/PtEnvironment 'Beschikbaar').
+		$this->assertSame(expected: 'geen', actual: $columns[2]['emptyText']);
 		$this->assertSame(expected: 'Update klaar', actual: $columns[3]['valueLabels']['update']);
 	}//end testClientEnvironmentMarksItsAppsAgainstTheAppStore()
 
