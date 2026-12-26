@@ -14,10 +14,12 @@ Provides the backend service that detects OpenRegister availability and resolves
 `isOpenRegisterInstalled(minVersion)`, `isOpenRegisterEnabled()`, `getObjectService()`, `getRegisterService()`, `getConfigurationService()`, `getSchemaIdForObjectType(type)`, `getRegisterIdForObjectType(type)`, and `getVoorzieningenRegisterId()` MUST resolve OpenRegister availability and its service handles / register-schema ids, returning null when OpenRegister is absent.
 
 #### Scenario: REQ-001 case 1
+@e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorTest.php::testOpenRegisterEnabledFollowsTheAppManager (phpunit) - with the app manager reporting OpenRegister disabled the test asserts isOpenRegisterEnabled() answers false, and true once enabled.
 - WHEN `isOpenRegisterEnabled()` is called with OpenRegister disabled
 - THEN it MUST return false
 
 #### Scenario: REQ-001 case 2
+@e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorTest.php::testTheServiceAccessors (phpunit) - with OpenRegister present the test asserts getObjectService() returns the container's ObjectService itself, and that each accessor throws without OpenRegister.
 - WHEN `getObjectService()` is called with OpenRegister enabled
 - THEN it MUST return the OpenRegister ObjectService
 
@@ -28,16 +30,19 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 (Previously: `getConfigurationStatus` reported general configuration completeness only; it carried no information about whether the most recent register import had actually reached OpenRegister.)
 
 #### Scenario: REQ-002 case 1
+@e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorTest.php::testAVoorzieningenConfigWrittenIsReadBack (phpunit) - the test writes a voorzieningen config, feeds the stored value to a fresh service and asserts the register and schema ids come back.
 
 - WHEN `setVoorzieningenConfig(config)` then `getVoorzieningenConfig()` is called
 - THEN the persisted config MUST be returned
 
 #### Scenario: REQ-002 case 2
+@e2e exclude covered by tests/Unit/Service/SettingsServiceDelegationTest.php::testIsFullyConfiguredNeedsBothOrganisationAndContactSchemas (phpunit) - with both required schema ids resolved the test asserts true, and false when either one is missing.
 
 - WHEN `isFullyConfigured()` is called with all required config present
 - THEN it MUST return true
 
 #### Scenario: REQ-002 case 3 — status payload surfaces a register verification mismatch
+@e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testGetConfigurationStatusCarriesThePersistedMismatch (phpunit) - the test persists a mismatch from an earlier run, calls getConfigurationStatus() and asserts its registerVerification entry carries the missing schema and the unresolved object type.
 
 - GIVEN the most recent `loadSettings()` run recorded a schema slug that failed to resolve in OpenRegister
 - WHEN `getConfigurationStatus()` is called
@@ -50,11 +55,13 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 (Previously: the import version was derived only from the register JSON's own `info.version` field plus a hash of the fragment files — a monolith edit that did not also bump `info.version` produced a byte-identical version string and `importFromApp` silently skipped the import. `initialize` additionally gated entry into `loadSettings` on comparing this app's own semver against the stored register-content version, which could permanently block `loadSettings` from running again at all. No post-import verification existed. After the content-derived version fix (case 3 below) shipped, live verification showed the stored version now legitimately advances on register content changes, but `importFromApp(force: false)` still does not apply the corresponding changes to schemas that already exist — so the instance looked up to date while the schema was stale, and the newly-advanced version additionally gated off any later non-forced retry. `loadSettings` did not yet force the import based on its own version comparison.)
 
 #### Scenario: REQ-003 case 1
+@e2e exclude covered by tests/Unit/Service/SettingsServiceDelegationTest.php::testAutoConfigureForwardsForceAndReturnsTheSummary and tests/Unit/Service/SettingsServiceAutoConfigurationFlowTest.php::testEachFailingStepIsNamedInTheErrors (phpunit) - autoConfigure(true) hands force to the consolidated run and returns its summary; the flow test asserts that run reimports, configures registers, schemas and groups, and returns a summary per step.
 
 - WHEN `autoConfigure(force=true)` is called
 - THEN the registers/schemas MUST be (re)configured and a result summary returned
 
 #### Scenario: REQ-003 case 2
+@e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorTest.php::testIdsAreCachedUntilCleared and tests/Unit/Service/SettingsServiceDelegationTest.php::testSetAmefConfigAndClearCacheForwardToTheCatalogueLocator (phpunit) - cached register and schema ids keep their old value until clearConfigurationCache(), after which the new stored ids are read; SettingsService forwards the call.
 
 - WHEN `clearConfigurationCache()` is called
 - THEN the cached configuration MUST be invalidated
@@ -76,6 +83,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - AND the mismatch MUST be included in the result payload returned by `loadSettings()`/`initialize()`
 
 #### Scenario: REQ-003 case 5 — a prior import never blocks re-attempting a later one
+@e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testShouldLoadSettingsAlwaysReturnsTrue (phpunit) - initialize() gates loadSettings() on shouldLoadSettings(); the test asserts it always answers true, so only importFromApp() compares versions.
 
 - GIVEN a prior successful import stored a register-content version on the app's `Configuration` entity, and this app's own semantic version has since been bumped for an upgrade
 - WHEN `initialize()` runs during that upgrade
@@ -110,10 +118,12 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 `getEmailSettings`/`updateEmailSettings`, `getEmailConfig`/`setEmailConfig`/`getEmailConfigFocused`/`updateEmailConfig`, `getEmailTemplate`/`updateEmailTemplate`/`getDefaultEmailTemplate`/`getAllEmailTemplates`/`getEmailTemplateVariables`, `sendTestEmail`, and `testEmailConnection` MUST manage the email transport configuration + templates and run connectivity/test-send diagnostics.
 
 #### Scenario: REQ-004 case 1
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTestEmailAndManualImportTest.php::testAReachableSmtpServerReceivesTheTestMail (phpunit) - sendTestEmail() against a reachable SMTP server delivers the test message and returns a success result; the sibling tests cover the refusals.
 - WHEN `sendTestEmail(email)` is called
 - THEN a test message MUST be dispatched and the result returned
 
 #### Scenario: REQ-004 case 2
+@e2e exclude covered by tests/Unit/Service/SettingsServiceTemplatesConfigGoldenTest.php::testTemplates (phpunit) - the golden test records getDefaultEmailTemplate() for every template name and fails when a built-in body changes.
 - WHEN `getDefaultEmailTemplate(name)` is called
 - THEN the built-in default template body MUST be returned
 
@@ -122,10 +132,12 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 User-group helpers (`getGenericUserGroups`/`set...`/`update...`, org-admin, super-user, `getAllGroups`, `validateGroups`, `createAndConfigureUserGroups`, `getUserGroupsConfig`/`updateUserGroupsConfig`), ArchiMate-status helpers (`getArchiMateStatus`, `set/clear ArchiMateImportStatus`, `set/clear ArchiMateExportStatus`, `killArchiMateImport`, `cancelArchiMateImport`, `getArchiMateConfig`/`updateArchiMateConfig`), statistics (`getObjectCountsStatistics`, `getObjectsCounts`, `getObjectsStatistics`, `getDebugInfo`, `getVersionInfo`), cronjob config + context (`getCronjobConfig`/`updateCronjobConfig`, `getCronjobContext`, `getAvailableUsersForCronjobs`, `getAvailableOrganisationsForCronjobs`), and `syncOrganisationsToVoorzieningenOptimized` MUST each apply or report the requested state.
 
 #### Scenario: REQ-005 case 1
+@e2e exclude covered by tests/Unit/Service/Settings/RoleGroupSettingsTest.php::testValidationRefusesBadNames (phpunit) - validateGroups() returns the valid and invalid names with a reason per refused name.
 - WHEN `validateGroups(groups)` is called
 - THEN it MUST return which groups exist/are valid
 
 #### Scenario: REQ-005 case 2
+@e2e exclude covered by tests/Unit/Service/SettingsServiceArchiMateStatusFallbackTest.php::testPersistedImportStatusIsReturnedNotDiscarded and tests/Unit/Service/Settings/ArchiMateImportControlTest.php::testTheReadAndTheCancelAreHandedToArchiMateService (phpunit) - the stored import status, including its progress count, is what getArchiMateStatus() reports.
 - WHEN `getArchiMateStatus()` is called during an import
 - THEN it MUST report the in-progress import status
 
@@ -134,12 +146,14 @@ User-group helpers (`getGenericUserGroups`/`set...`/`update...`, org-admin, supe
 The service MUST call `importFromApp` from a single call site with the same, stable app-identifying key on every invocation, so this app's own code can never itself be the cause of multiple `Configuration` rows existing for it. Row-level resolution of "the" configuration for a given `appId` (matching an existing row versus creating a new one) is performed by OpenRegister's `ConfigurationService`, outside this app's control. Where duplicate configuration rows are found to already exist for this app, the service's documentation MUST record how those rows were characterized (root-cause analysis, not just their existence) and either resolve them from this app's side, if the app's own call site is conclusively the cause, or reference a filed upstream issue against the owning system when the true fix belongs there.
 
 #### Scenario: REQ-006 case 1 — this app's own call site is single and stable
+@e2e exclude covered by tests/Unit/Service/SettingsServiceLoadSettingsTest.php::testEveryImportNamesThisAppByItsConstantId (phpunit) - forced and unforced imports all pass Application::APP_ID as the appId.
 
 - GIVEN `loadSettings()` runs an import
 - WHEN the call to `getConfigurationService()->importFromApp()` is inspected
 - THEN it MUST always pass this app's own constant `Application::APP_ID` as the `appId` argument from the same single call site, so no duplication can originate from this app varying its own identity across calls
 
 #### Scenario: REQ-006 case 2 — duplicate rows are documented, not silently ignored
+@e2e exclude documentation requirement, no runtime behaviour: the root cause is recorded in the register-import-reliability note above the importFromApp() call in lib/Service/SettingsService.php, which names the filed upstream issue ConductionNL/openregister#2072.
 
 - GIVEN more than one configuration row is found to already exist for this app's title/appId
 - WHEN the duplication is investigated
