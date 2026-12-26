@@ -110,6 +110,7 @@ parsed component count exceeds 50, the service SHALL start a
 import finishes, exposing the operation id in the import response.
 
 #### Scenario: A large SBOM import reports incremental progress
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'large set, progress tracked' (phpunit) — an import of 60 components starts a progress operation, returns its id, updates the progress after the batch and completes the operation with the created count; the test goes red when the 50-component threshold is raised. The recording holds one batch of 60, so the increasing values over several batches stay with ProgressTracker's own tests -->
 
 - **WHEN** an uploaded SBOM parses into more than 50 components
 - **THEN** the import response includes an operation id
@@ -119,6 +120,7 @@ import finishes, exposing the operation id in the import response.
   when the import finishes
 
 #### Scenario: A small SBOM import completes without a progress operation
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'threshold set, not tracked' (phpunit) — an import of exactly 50 components starts no progress operation, returns a null operation id and the final component count in the response; the test goes red when the threshold comparison counts 50 as large -->
 
 - **WHEN** an uploaded SBOM parses into 50 or fewer components
 - **THEN** the import completes synchronously
