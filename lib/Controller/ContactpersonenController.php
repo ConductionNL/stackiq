@@ -1041,18 +1041,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization($organizationUuid);
 
 			// Convert objects to arrays for JSON response.
-			$contactPersonsData = [];
-			foreach ($contactPersons as $contactPerson) {
-				$contactPersonsData[] = [
-					'id' => $contactPerson->getId(),
-					'uuid' => $contactPerson->getUuid(),
-					'object' => $contactPerson->getObject(),
-					'register' => $contactPerson->getRegister(),
-					'schema' => $contactPerson->getSchema(),
-					'created' => $contactPerson->getCreated(),
-					'modified' => $contactPerson->getModified(),
-				];
-			}
+			$contactPersonsData = $this->contactPersonsAsArrays(contactPersons: $contactPersons);
 
 			$this->logger->info(
 				'ContactpersonenController: Successfully retrieved contact persons with user details',
@@ -1071,24 +1060,60 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersonenController: Failed to get contact persons with user details for organization',
-				[
-					'organizationUuid' => $organizationUuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to get contact persons with user details: ' . $e->getMessage(),
-				],
-				500
-			);
+			return $this->userDetailsFailure(exception: $e, organizationUuid: $organizationUuid);
 		}//end try
 	}//end getContactPersonsWithUserDetailsForOrganization()
+
+	/**
+	 * Contact person objects as the plain arrays the JSON answer carries.
+	 *
+	 * @param iterable $contactPersons The contact person objects.
+	 *
+	 * @return array One array per contact person: id, uuid, object, register, schema, created, modified.
+	 */
+	private function contactPersonsAsArrays(iterable $contactPersons): array {
+		$contactPersonsData = [];
+		foreach ($contactPersons as $contactPerson) {
+			$contactPersonsData[] = [
+				'id' => $contactPerson->getId(),
+				'uuid' => $contactPerson->getUuid(),
+				'object' => $contactPerson->getObject(),
+				'register' => $contactPerson->getRegister(),
+				'schema' => $contactPerson->getSchema(),
+				'created' => $contactPerson->getCreated(),
+				'modified' => $contactPerson->getModified(),
+			];
+		}
+
+		return $contactPersonsData;
+	}//end contactPersonsAsArrays()
+
+	/**
+	 * Log a failed contact person lookup and answer it with a 500.
+	 *
+	 * @param \Exception $exception        The failure.
+	 * @param string     $organizationUuid The organisation the lookup was for.
+	 *
+	 * @return JSONResponse The failure answer.
+	 */
+	private function userDetailsFailure(\Exception $exception, string $organizationUuid): JSONResponse {
+		$this->logger->error(
+			'ContactpersonenController: Failed to get contact persons with user details for organization',
+			[
+				'organizationUuid' => $organizationUuid,
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+		return new JSONResponse(
+			[
+				'success' => false,
+				'message' => 'Failed to get contact persons with user details: ' . $exception->getMessage(),
+			],
+			500
+		);
+	}//end userDetailsFailure()
 
 	/**
 	 * Get user information and available groups for a specific contactpersoon.
