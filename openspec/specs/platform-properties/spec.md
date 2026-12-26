@@ -33,6 +33,8 @@ Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's object
 - THEN it receives the same applications the Applications page lists for that user
 
 #### Scenario: A write without rights is refused
+<!-- @e2e exclude covered by tests/Unit/Settings/UsageWriteAuthorizationTest.php::testAUserWithoutAWriteGroupIsRefused (phpunit) — the refusal is OpenRegister's, applying the usage schema's authorization lists; the test reads the shipped schema and asserts a user in no listed group may not create, update or delete a usage, and that no write list names an open group -->
+
 - GIVEN a user without write access to the usage schema
 - WHEN the client posts a usage to the objects API
 - THEN the call is refused and no usage is stored
