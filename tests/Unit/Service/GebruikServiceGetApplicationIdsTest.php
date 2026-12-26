@@ -169,6 +169,29 @@ class GebruikServiceGetApplicationIdsTest extends TestCase {
 	}//end testGetApplicationIdsWithArrayResultsReturnsIds()
 
 	/**
+	 * Each application of a page yields one entry, the @self id first, the plain id next, null when neither exists.
+	 *
+	 * @spec openspec/specs/gebruik-services/spec.md#each-application-result-yields-a-uuid
+	 *
+	 * @return void
+	 */
+	public function testEveryApplicationOfThePageYieldsItsOwnId(): void {
+		$this->objectService
+			->method('searchObjectsPaginated')
+			->willReturn(
+				[
+					'results' => [
+						['@self' => ['id' => 'self-id'], 'id' => 'plain-id'],
+						['id' => 'plain-only'],
+						['name' => 'no id at all'],
+					],
+				]
+			);
+
+		$this->assertSame(['self-id', 'plain-only', null], $this->service->getApplicationIds([]));
+	}//end testEveryApplicationOfThePageYieldsItsOwnId()
+
+	/**
 	 * A result that cannot serialise itself is read through getObject().
 	 *
 	 * @return void
