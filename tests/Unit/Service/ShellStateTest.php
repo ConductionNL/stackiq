@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\ShellOrganisations;
 use OCA\Stackiq\Service\ShellPermissions;
 use OCA\Stackiq\Service\ShellState;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
+use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -45,6 +46,59 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
  */
 class ShellStateTest extends TestCase {
+
+	/**
+	 * The page carries the end-of-support warning window from the app config.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	public function testTheEolWarningWindowComesFromTheAppConfig(): void {
+		$state = $this->stateWithWindow(stored: 90);
+
+		$this->assertSame(expected: 90, actual: $state->forUser(user: null)['eol_warning_window_days']);
+
+	}//end testTheEolWarningWindowComesFromTheAppConfig()
+
+	/**
+	 * Unset, the window is the app config's default of 180 days; a value that is not positive also means 180.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	public function testTheEolWarningWindowFallsBackTo180Days(): void {
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups->method('getUserGroups')->willReturn([]);
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig->expects($this->once())->method('getValueInt')
+			->with('stackiq', 'eol_warning_window_days', 180)
+			->willReturnArgument(2);
+		$unset = new ShellState(permissions: new ShellPermissions(groupManager: $groups), appConfig: $appConfig);
+
+		$this->assertSame(expected: 180, actual: $unset->forUser(user: null)['eol_warning_window_days']);
+		$this->assertSame(expected: 180, actual: $this->stateWithWindow(stored: 0)->forUser(user: null)['eol_warning_window_days']);
+		$this->assertSame(expected: 180, actual: $this->stateWithWindow(stored: -5)->forUser(user: null)['eol_warning_window_days']);
+
+	}//end testTheEolWarningWindowFallsBackTo180Days()
+
+	/**
+	 * A shell state whose app config stores the given window.
+	 *
+	 * @param int $stored The stored `eol_warning_window_days`.
+	 *
+	 * @return ShellState The state.
+	 */
+	private function stateWithWindow(int $stored): ShellState {
+		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups->method('getUserGroups')->willReturn([]);
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturn($stored);
+
+		return new ShellState(permissions: new ShellPermissions(groupManager: $groups), appConfig: $appConfig);
+
+	}//end stateWithWindow()
 
 	/**
 	 * Without the organisations service only the permissions are provided.

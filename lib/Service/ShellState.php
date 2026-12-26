@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
+use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IUser;
 
@@ -36,8 +37,10 @@ use OCP\IUser;
  * preferences nextcloud-vue's CnAppRoot otherwise asks `GET
  * /api/preferences/{key}` for), and once organisations are OpenRegister's
  * shared organisation `organisation_source` (the register and schema ids the
- * organisation pages then read). With them on the page the shell sends no
- * request of its own before the page's content.
+ * organisation pages then read), and when the app config is at hand
+ * `eol_warning_window_days` (the end-of-support warning window the
+ * applications-in-use filter and the roadmap use). With them on the page the
+ * shell sends no request of its own before the page's content.
  *
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
  */
@@ -51,6 +54,13 @@ final class ShellState {
 	public const WALKTHROUGH_KEY = 'walkthrough_completed_version';
 
 	/**
+	 * The end-of-support warning window when `eol_warning_window_days` is unset or not positive.
+	 *
+	 * @var int
+	 */
+	public const DEFAULT_EOL_WARNING_WINDOW_DAYS = 180;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ShellPermissions        $permissions   Works out the menu permissions
@@ -58,6 +68,7 @@ final class ShellState {
 	 * @param ShellCatalogue|null     $catalogue     Describes the catalogue register
 	 * @param IConfig|null            $config        Holds the per-user preferences
 	 * @param CatalogueLocator|null   $locator       Tells where organisations live
+	 * @param IAppConfig|null         $appConfig     Holds `eol_warning_window_days`
 	 */
 	public function __construct(
 		private readonly ShellPermissions $permissions,
@@ -65,6 +76,7 @@ final class ShellState {
 		private readonly ?ShellCatalogue $catalogue = null,
 		private readonly ?IConfig $config = null,
 		private readonly ?CatalogueLocator $locator = null,
+		private readonly ?IAppConfig $appConfig = null,
 	) {
 	}//end __construct()
 
@@ -110,8 +122,28 @@ final class ShellState {
 			$state['organisation_source'] = $organisationSource;
 		}
 
+		if ($this->appConfig !== null) {
+			$state['eol_warning_window_days'] = $this->eolWarningWindowDays();
+		}
+
 		return $state;
 	}//end describedState()
+
+	/**
+	 * The end-of-support warning window in days: `eol_warning_window_days`, or 180 when unset or not positive.
+	 *
+	 * @return int The window in days.
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	private function eolWarningWindowDays(): int {
+		$days = (int)$this->appConfig?->getValueInt(AppIdentity::APP_ID, 'eol_warning_window_days', self::DEFAULT_EOL_WARNING_WINDOW_DAYS);
+		if ($days <= 0) {
+			return self::DEFAULT_EOL_WARNING_WINDOW_DAYS;
+		}
+
+		return $days;
+	}//end eolWarningWindowDays()
 
 	/**
 	 * The preferences the page carries for a signed-in user: the walkthrough's two and every stored one.

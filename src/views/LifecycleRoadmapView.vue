@@ -145,6 +145,7 @@ import MapClock from 'vue-material-design-icons/MapClock.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { useLiveCollections } from '../composables/useLiveCollections.js'
 import { objectStore } from '../store/store.js'
+import { eolWarningWindowDays } from '../utils/eolWarningWindow.js'
 import {
 	derivePhase,
 	endOfSupportState,
@@ -157,8 +158,6 @@ import {
 	resolveUuid,
 } from '../utils/lifecyclePhase.js'
 import { fetchObjectTypeCollection } from '../utils/objectTypeCollection.js'
-
-const EOL_WINDOW_DAYS = 180
 
 /**
  * @class LifecycleRoadmapView
@@ -213,6 +212,7 @@ export default {
 		return {
 			loading: true,
 			selectedOrg: null,
+			eolWindowDays: eolWarningWindowDays(),
 		}
 	},
 
@@ -416,7 +416,7 @@ export default {
 
 				eol,
 				eolApproaching: versie
-					? isEolApproaching(versie, EOL_WINDOW_DAYS, now)
+					? isEolApproaching(versie, this.eolWindowDays, now)
 					: false,
 
 				phaseOutDate: data.startDateOutPhasing || null,

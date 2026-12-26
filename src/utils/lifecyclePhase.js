@@ -247,6 +247,46 @@ export function isEolApproaching(moduleVersie, windowDays, now = new Date()) {
 }
 
 /**
+ * The usages whose linked version ends support within the window, earliest end first.
+ *
+ * The "EOL approaching" filter of the applications-in-use list. A usage is
+ * kept when its `moduleVersion` resolves in `versionIndex` and that version's
+ * end-of-support falls inside the window (isEolApproaching()); a usage whose
+ * version already passed end-of-support is left out, since the list already
+ * marks it with the end-of-support indicator. The end-of-support facts are
+ * read from the version and never copied onto the usage.
+ *
+ * @param {Array<object>} usages       Usage records (OR objects or data bags).
+ * @param {object}        versionIndex UUID → moduleVersion record.
+ * @param {number}        windowDays   The look-ahead window in days.
+ * @param {Date}          [now]        Reference moment.
+ * @return {Array<{usage: object, version: object, endDate: string}>} The kept usages, ordered by end-of-support ascending.
+ *
+ * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-eol-approaching-filter-respects-the-window
+ */
+export function eolApproachingUsages(
+	usages,
+	versionIndex,
+	windowDays,
+	now = new Date(),
+) {
+	return (usages || [])
+		.map((usage) => {
+			const version = versionIndex?.[resolveUuid(dataOf(usage).moduleVersion)]
+			return { usage, version }
+		})
+		.filter(
+			({ version }) => version && isEolApproaching(version, windowDays, now),
+		)
+		.map(({ usage, version }) => ({
+			usage,
+			version,
+			endDate: dataOf(version).dateEndSupport,
+		}))
+		.sort((a, b) => parseDate(a.endDate) - parseDate(b.endDate))
+}
+
+/**
  * Phase ordering index for grouping/sorting (UNKNOWN sorts first by convention).
  *
  * @param {string} phase A PHASE.* value.

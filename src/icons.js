@@ -37,6 +37,7 @@ import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
 import ClipboardCheckOutline from 'vue-material-design-icons/ClipboardCheckOutline.vue'
 import ClipboardListOutline from 'vue-material-design-icons/ClipboardListOutline.vue'
+import ClockAlert from 'vue-material-design-icons/ClockAlert.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import CogOutline from 'vue-material-design-icons/CogOutline.vue'
 import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
@@ -135,6 +136,7 @@ export default {
 	CheckCircleOutline,
 	ClipboardCheckOutline,
 	ClipboardListOutline,
+	ClockAlert,
 	ClockOutline,
 	CogOutline,
 	CommentOutline,

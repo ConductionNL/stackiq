@@ -63,6 +63,7 @@ import ViewVersionCompare from './views/architecture/ViewVersionCompare.vue'
 import AskView from './views/AskView.vue'
 import AssistantActionsView from './views/AssistantActionsView.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
+import EolApproachingView from './views/EolApproachingView.vue'
 import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
 import FeaturesRoadmapTabs from './views/FeaturesRoadmapTabs.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
@@ -180,6 +181,7 @@ export default {
 	// stored) with EOL badges + planned replacements is a portfolio view no
 	// built-in index/detail type expresses. Stays custom until the lib grows a
 	// grouped-timeline widget.
+	EolApproachingView,
 	LifecycleRoadmapView,
 
 	// --- Lib gap: filter-first compliance matrix. ---
