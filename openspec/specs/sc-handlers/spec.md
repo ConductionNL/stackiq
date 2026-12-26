@@ -19,6 +19,7 @@ ContactPersonHandler MUST derive a username (`generateUsernameFromContactData`, 
 - THEN a Nextcloud user MUST be created and assigned the beheerder role
 
 #### Scenario: REQ-001 case 2
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/ContactPersonHandlerAccountsTest.php::testTheEmailWithoutItsSubaddressIsTheUsername, ::testSanitisingKeepsOnlyUsernameCharacters and ::testWithoutEmailOrFullNameAUserNumberIsMade (phpunit) — the username is the sanitised email without its subaddress, or a `user<number>` when nothing usable is given -->
 - WHEN `generateUsernameFromContactData(data)` is called
 - THEN it MUST return a sanitised, unique username
 
@@ -27,10 +28,12 @@ ContactPersonHandler MUST derive a username (`generateUsernameFromContactData`, 
 GroupHandler MUST read/write the generic user groups (`getGenericUserGroups`/`setGenericUserGroups`/`ensureGenericUserGroupsExist`), create groups on demand (`createGroupIfNotExists`), list/validate groups (`getAllGroups`/`validateGroups`), and reconcile a user's group membership from their roles, organisation and gemeente (`updateUserGroups`, `updateRoleBasedGroups`, `updateOrganizationGroups`, `updateGemeenteGroups`).
 
 #### Scenario: REQ-002 case 1
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/GroupHandlerRoleCaseTest.php::testACapitalisedRoleAddsTheLowerCaseGroup, ::testAMemberWithoutTheRoleLeavesTheGroup and ::testAGenericGroupIsNeverTouched (phpunit) — the user is added to the group of each role it holds and removed from the role group it no longer holds -->
 - WHEN `updateRoleBasedGroups(user, objectData)` is called
 - THEN the user's role-derived group membership MUST be set
 
 #### Scenario: REQ-002 case 2
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/GroupHandlerCreateAndValidateTest.php::testAMissingGroupIsCreatedAndLogged and ::testAnExistingGroupIsReturnedWithoutCreating (phpunit) -->
 - WHEN `createGroupIfNotExists('org-X')` is called for a missing group
 - THEN the group MUST be created and returned
 
@@ -43,6 +46,7 @@ HierarchyHandler MUST ensure an organisation has a beheerder (`ensureOrganizatio
 - THEN each contact's Nextcloud manager MUST be set to its organisation beheerder
 
 #### Scenario: REQ-003 case 2
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/HierarchyHandlerReadsTest.php::testPrimaryManagerHierarchy and ::testManagedUserHierarchy (phpunit), which read the hierarchy of a manager and of a managed user; a failure answers an empty array (::testHierarchyFailureYieldsEmptyArray) -->
 - WHEN `getUserHierarchy(username)` is called
 - THEN it MUST return the user's manager chain
 
@@ -51,10 +55,12 @@ HierarchyHandler MUST ensure an organisation has a beheerder (`ensureOrganizatio
 OrganizationHandler MUST process an organisation (`processOrganization`, `handleNewOrganization`), ensure/create its group with a sanitised name (`ensureOrganizationGroup`, `createGroupIfNotExists`, `sanitizeGroupName`), process its contact persons (`processContactpersonen`), list its beheerders (`getOrganizationBeheerders`), and test organisation membership (`userBelongsToOrganization`).
 
 #### Scenario: REQ-004 case 1
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/OrganizationHandlerGroupAndContactsTest.php::testANewGroupIsCreatedUniquelyAndSaved (phpunit) — an organisation named " Acme  B.V " gets the group `acme_b.v_2`, sanitised and made unique, saved on the organisation -->
 - WHEN `processOrganization(obj)` is called for a new organisation
 - THEN its group MUST be created with a sanitised name
 
 #### Scenario: REQ-004 case 2
+<!-- @e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/OrganizationHandlerBeheerdersTest.php::testMembershipAllowedAndRefused (phpunit) — a member of the organisation's group belongs to it and an outsider does not -->
 - WHEN `userBelongsToOrganization(user, orgUuid)` is called
 - THEN it MUST return whether the user is a member of that organisation
 
