@@ -4268,6 +4268,59 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end organisationActiveValue()
 
 	/**
+	 * The totals of a manual sync before the first round.
+	 *
+	 * @return array The empty totals, stamped with the start time.
+	 */
+	private function emptyManualSyncResults(): array {
+		return [
+			'totalRounds' => 0,
+			'organizationsProcessed' => 0,
+			'contactPersonsProcessed' => 0,
+			'entitiesCreated' => 0,
+			'entitiesUpdated' => 0,
+			'usersCreated' => 0,
+			'usersUpdated' => 0,
+			'totalExecutionTime' => 0,
+			'timeoutReached' => false,
+			'roundsCompleted' => [],
+			'errors' => [],
+			'startTime' => date('Y-m-d H:i:s'),
+		];
+	}//end emptyManualSyncResults()
+
+	/**
+	 * Adds one sync round to the running totals and to the list of completed rounds.
+	 *
+	 * @param array $allResults  The running totals of the manual sync.
+	 * @param array $roundResult The round, duration, org results and contact results of this round.
+	 *
+	 * @return array The totals with this round added.
+	 */
+	private function accumulateSyncRound(array $allResults, array $roundResult): array {
+		$orgResults     = $roundResult['org'];
+		$contactResults = $roundResult['contact'];
+
+		$allResults['organizationsProcessed']   += $orgResults['organizationsProcessed'];
+		$allResults['contactPersonsProcessed']  += $contactResults['contactPersonsProcessed'];
+		$allResults['entitiesCreated']          += $orgResults['entitiesCreated'];
+		$allResults['entitiesUpdated']          += $orgResults['entitiesUpdated'];
+		$allResults['usersCreated']             += $contactResults['usersCreated'] ?? 0;
+		$allResults['usersUpdated']             += $contactResults['usersUpdated'] ?? 0;
+
+		$allResults['roundsCompleted'][] = [
+			'round' => $roundResult['round'],
+			'organizationsProcessed' => $orgResults['organizationsProcessed'],
+			'contactPersonsProcessed' => $contactResults['contactPersonsProcessed'],
+			'duration' => $roundResult['duration'],
+			'orgTimeoutReached' => $orgResults['timeoutReached'] ?? false,
+			'contactTimeoutReached' => $contactResults['timeoutReached'] ?? false,
+		];
+
+		return $allResults;
+	}//end accumulateSyncRound()
+
+	/**
 	 * Performs optimized manual synchronization for large datasets
 	 *
 	 * This method processes organizations in multiple batches to handle large numbers
@@ -4282,20 +4335,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
-		$allResults = [
-			'totalRounds' => 0,
-			'organizationsProcessed' => 0,
-			'contactPersonsProcessed' => 0,
-			'entitiesCreated' => 0,
-			'entitiesUpdated' => 0,
-			'usersCreated' => 0,
-			'usersUpdated' => 0,
-			'totalExecutionTime' => 0,
-			'timeoutReached' => false,
-			'roundsCompleted' => [],
-			'errors' => [],
-			'startTime' => date('Y-m-d H:i:s'),
-		];
+		$allResults = $this->emptyManualSyncResults();
 
 		$this->logger->info(
 			'[MANUAL] OrganizationSyncService: Starting optimized manual sync',
@@ -4320,22 +4360,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactResults = $this->performContactSync(batchSize: $batchSize, maxExecutionSeconds: 15);
 
 			// Accumulate results.
-			$allResults['organizationsProcessed'] += $orgResults['organizationsProcessed'];
-			$allResults['contactPersonsProcessed'] += $contactResults['contactPersonsProcessed'];
-			$allResults['entitiesCreated'] += $orgResults['entitiesCreated'];
-			$allResults['entitiesUpdated'] += $orgResults['entitiesUpdated'];
-			$allResults['usersCreated'] += $contactResults['usersCreated'] ?? 0;
-			$allResults['usersUpdated'] += $contactResults['usersUpdated'] ?? 0;
-
-			$roundTime = (time() - $roundStartTime);
-			$allResults['roundsCompleted'][] = [
-				'round' => $round,
-				'organizationsProcessed' => $orgResults['organizationsProcessed'],
-				'contactPersonsProcessed' => $contactResults['contactPersonsProcessed'],
-				'duration' => $roundTime,
-				'orgTimeoutReached' => $orgResults['timeoutReached'] ?? false,
-				'contactTimeoutReached' => $contactResults['timeoutReached'] ?? false,
-			];
+			$allResults = $this->accumulateSyncRound(
+				allResults: $allResults,
+				roundResult: [
+					'round' => $round,
+					'duration' => (time() - $roundStartTime),
+					'org' => $orgResults,
+					'contact' => $contactResults,
+				]
+			);
 
 			// If no items were processed in this round, we're done.
 			if ($orgResults['organizationsProcessed'] === 0 && $contactResults['contactPersonsProcessed'] === 0) {
