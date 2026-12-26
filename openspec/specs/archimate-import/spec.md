@@ -15,10 +15,12 @@ Imports ArchiMate AMEF XML files into the catalog, parsing elements, relationshi
 `importArchiMateFileFromPath(options)` and `importArchiMateFileFromPathOptimized(options)` MUST read an AMEF XML file (via `xmlToArray(xml)`) and persist the parsed elements/relationships/views/organisations as OpenRegister objects, returning an import-result summary. `getPropertyNameMapping(propDefMap)` MUST resolve property-definition ids to their human names; `getAmefConfig()` MUST return the AMEF register/schema configuration used by the import.
 
 #### Scenario: REQ-001 case 1
+@e2e exclude covered by tests/Unit/Service/ArchiMateImportServiceConvertTest.php::testTheImportSavesWhatTheConversionBuilds and tests/Unit/Service/ArchiMateServiceExportStatusTest.php::testImportsDelegate (phpunit) - an import is a service result, the first asserts what is saved and the second that the facade hands the options to the import service.
 - WHEN `importArchiMateFileFromPath(options)` is called with a valid AMEF file
 - THEN the parsed objects MUST be persisted and a result summary returned
 
 #### Scenario: REQ-001 case 2
+@e2e exclude covered by tests/Unit/Service/ArchiMateParsingGoldenTest.php::testAnAmefFragmentConvertsToItsArrayForm (phpunit) - the conversion has no page; the test asserts the exact array of a small AMEF element.
 - WHEN `xmlToArray(xml)` is called
 - THEN it MUST return the array representation of the AMEF XML
 
@@ -27,6 +29,7 @@ Imports ArchiMate AMEF XML files into the catalog, parsing elements, relationshi
 `ArchiMateService` is the facade: `exportToArchiMate(organization)` and `exportOrgArchiMate(orgUuid,options)` produce exports; `testRoundTrip()` exports-then-imports to validate fidelity; `getArchiMateStatus()` reports the current operation status; `isImportInProgress()`/`isExportInProgress()`/`isOperationInProgress()` report liveness. The typed query helpers (`getElementObjects`, `getOrganizationObjects`, `getViewObjects`, `getRelationshipObjects`, `getModelObjects`, `getPropertyObjects`, `getPropertyDefinitionObjects`) MUST return the matching catalog objects for the supplied query.
 
 #### Scenario: REQ-002 case 1
+@e2e exclude covered by tests/Unit/Service/ArchiMateServiceRoundTripTest.php (phpunit) - the check is now `checkRoundTrip(filePath, mode)`, which replaced `testRoundTrip()` (archived change architecture-round-trip-check); the tests assert that before an import nothing stored is read, that against an imported model the AMEF register is read, that an empty register means not imported, and that an unknown mode is refused. The scenario text still names the old method.
 - WHEN `testRoundTrip()` is called
 - THEN it MUST export then re-import and report whether the model survived intact
 
