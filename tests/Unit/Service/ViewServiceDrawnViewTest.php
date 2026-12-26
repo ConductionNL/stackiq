@@ -52,6 +52,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Stackiq\Service\ViewEnricher
  * @covers \OCA\Stackiq\Service\ViewOpenRegisterAccess
  * @uses   \OCA\Stackiq\Service\ViewRegisterReader
+ * @uses   \OCA\Stackiq\Service\ViewResponseMeta
  * @uses   \OCA\Stackiq\Service\ViewTransformer
  */
 final class ViewServiceDrawnViewTest extends TestCase {
