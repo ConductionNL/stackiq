@@ -123,6 +123,7 @@ Each catalogue detail page SHALL have a History tab that shows who changed the r
 The Marketplace page SHALL list the configuration sets and flows for stackiq that the configured registry offers, and let an administrator install one. Without a registry it SHALL show only the app's built-in items and make no network call. Provider: the OpenRegister store plane; stackiq declares the page and its store types (`openregister.configset`, `openregister.flows`) and writes no store controller.
 
 #### Scenario: No registry is configured
+<!-- @e2e exclude covered by ConductionNL/nextcloud-vue tests/components/CnStorePage.spec.js "falls back to the app's own items when no registry is configured" (jest) — the store page the Marketplace route renders shows the built-in items and the not-configured notice when the engine answers not_configured; the only request it makes is to the app's own store endpoint (stubFetch records it), never to an outside host. stackiq declares the page in src/manifest.json (id FeaturesRoadmap, config.store) and writes no store controller -->
 - GIVEN a default install
 - WHEN an administrator opens the Marketplace page
 - THEN the built-in items are listed and no outside request is made
