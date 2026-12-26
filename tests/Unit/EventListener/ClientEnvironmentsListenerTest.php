@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Keepiq\Event {
+namespace OCA\Keepiq\Event\Handover {
 	if (class_exists(ClientEnvironmentsRequestedEvent::class) === false) {
 		/**
 		 * Test double of keepiq's event (keepiq client-organisation-scope REQ-COS-002).
@@ -19,8 +19,11 @@ namespace OCA\Keepiq\Event {
 				return $this->clientOrganisationId;
 			}
 
-			public function addEnvironment(string $ref, string $label): void {
-				$this->rows[] = ['ref' => $ref, 'label' => $label];
+			/** @param array<int, mixed> $rows */
+			public function answer(array $rows): void {
+				foreach ($rows as $row) {
+					$this->rows[] = $row;
+				}
 			}
 		}
 	}
@@ -28,7 +31,7 @@ namespace OCA\Keepiq\Event {
 
 namespace OCA\Stackiq\Tests\Unit\EventListener {
 
-	use OCA\Keepiq\Event\ClientEnvironmentsRequestedEvent;
+	use OCA\Keepiq\Event\Handover\ClientEnvironmentsRequestedEvent;
 	use OCA\OpenRegister\Contract\ObjectServiceInterface;
 	use OCA\Stackiq\Listener\ClientEnvironmentsListener;
 	use OCP\EventDispatcher\Event;
