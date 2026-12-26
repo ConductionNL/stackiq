@@ -89,7 +89,7 @@ class ProbeSchedule {
 	}//end due()
 
 	/**
-	 * When each environment was last probed, keyed by environment uuid; newest checks are read first so the read limit never hides the latest one.
+	 * When each environment was last probed, keyed by environment uuid (newest checks read first).
 	 *
 	 * @return array<string, mixed> The last check time per environment.
 	 */
