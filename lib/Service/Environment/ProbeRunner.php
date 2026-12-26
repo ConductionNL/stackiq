@@ -26,6 +26,7 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IPromise;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\StreamInterface;
 use Throwable;
 
 /**
@@ -247,17 +248,49 @@ class ProbeRunner {
 	/**
 	 * Read at most MAX_BODY_BYTES of a response body, so a large page never sits whole in the cron process.
 	 *
-	 * @param string|resource $body The response body, as a string or a stream.
+	 * IPromise::wait() hands back Guzzle's own response, whose body is a PSR-7 stream:
+	 * casting that to a string would read it whole, so it is read in bounded chunks.
+	 *
+	 * @param StreamInterface|string|resource $body The response body, as a PSR-7 stream, a string or a stream resource.
 	 *
 	 * @return string The first MAX_BODY_BYTES bytes.
 	 */
 	private static function boundedBody(mixed $body): string {
+		if ($body instanceof StreamInterface) {
+			return self::boundedStream(stream: $body);
+		}
+
 		if (is_resource($body) === true) {
 			return (string) stream_get_contents($body, self::MAX_BODY_BYTES);
 		}
 
 		return substr((string) $body, 0, self::MAX_BODY_BYTES);
 	}//end boundedBody()
+
+	/**
+	 * Read a PSR-7 stream from its start up to MAX_BODY_BYTES.
+	 *
+	 * @param StreamInterface $stream The response body.
+	 *
+	 * @return string The first MAX_BODY_BYTES bytes.
+	 */
+	private static function boundedStream(StreamInterface $stream): string {
+		if ($stream->isSeekable() === true) {
+			$stream->rewind();
+		}
+
+		$read = '';
+		while (strlen($read) < self::MAX_BODY_BYTES && $stream->eof() === false) {
+			$chunk = $stream->read(self::MAX_BODY_BYTES - strlen($read));
+			if ($chunk === '') {
+				break;
+			}
+
+			$read .= $chunk;
+		}
+
+		return $read;
+	}//end boundedStream()
 
 	/**
 	 * A short reason for a call that got no answer.
