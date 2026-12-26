@@ -38,6 +38,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - THEN it MUST return true
 
 #### Scenario: REQ-002 case 3 — status payload surfaces a register verification mismatch
+@e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testGetRegisterVerificationStatusSurfacesPersistedMismatch (phpunit) - getConfigurationStatus() returns getRegisterVerificationStatus() under registerVerification; the test persists a mismatch from an earlier run and asserts the status payload carries it.
 
 - GIVEN the most recent `loadSettings()` run recorded a schema slug that failed to resolve in OpenRegister
 - WHEN `getConfigurationStatus()` is called
@@ -60,6 +61,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - THEN the cached configuration MUST be invalidated
 
 #### Scenario: REQ-003 case 3 — monolith edit alone changes the computed version
+@e2e exclude covered by tests/Unit/Service/SettingsServiceConfigVersionTest.php::testMonolithContentChangeAloneChangesComputedVersion (phpunit) - the test edits only the monolith content, keeps info.version and the fragment signature, and asserts the computed version differs, so the import is not version-gated away.
 
 - GIVEN the monolith `softwarecatalogus_register.json` content changes but its `info.version` field and all `register.d/*.json` fragment files are unchanged
 - WHEN `loadSettings()` computes the import version
@@ -67,6 +69,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - AND `importFromApp` MUST therefore be invoked with a version that is not already stored for this app, triggering a re-import
 
 #### Scenario: REQ-003 case 4 — no-op import surfaces a warning instead of silent success
+@e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testUnresolvedSchemaSlugIsReportedAndLogged (phpunit) - a schema slug that does not resolve after import makes the verification log a warning and return it in missingSchemas, which loadSettings() puts in its result.
 
 - GIVEN an import completes where a schema slug present in the effective merged register does not resolve in OpenRegister
 - WHEN `loadSettings()` runs its post-import verification
@@ -74,6 +77,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - AND the mismatch MUST be included in the result payload returned by `loadSettings()`/`initialize()`
 
 #### Scenario: REQ-003 case 5 — a prior import never blocks re-attempting a later one
+@e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testShouldLoadSettingsAlwaysReturnsTrue (phpunit) - initialize() gates loadSettings() on shouldLoadSettings(); the test asserts it always answers true, so only importFromApp() compares versions.
 
 - GIVEN a prior successful import stored a register-content version on the app's `Configuration` entity, and this app's own semantic version has since been bumped for an upgrade
 - WHEN `initialize()` runs during that upgrade
@@ -81,6 +85,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - AND the decision of whether an actual re-import occurs MUST come only from `importFromApp`'s comparison of the newly computed content-derived version against the stored one
 
 #### Scenario: REQ-003 case 6 — a stale stored version forces the import so changes to existing schemas apply
+@e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testVersionsDifferForcesImportEvenWhenCallerDidNotRequestForce (phpunit) - loadSettings() passes resolveImportForce() as the import force; the test gives a stored version that differs from the computed one with force=false and asserts the import is forced.
 
 - GIVEN `loadSettings()`'s freshly computed content-derived version differs from the version `ConfigurationService::getConfiguredAppVersion` reports as already stored for this app
 - AND the caller invoked `loadSettings()` with `force=false`
@@ -88,6 +93,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - THEN `importFromApp` MUST be called with `force=true`, so changes to already-existing schemas are applied rather than only recorded on the stored version marker
 
 #### Scenario: REQ-003 case 7 — matching versions preserve the cheap no-op path
+@e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testVersionsMatchDoesNotForceImport (phpunit) - the test gives a stored version equal to the computed one with force=false and asserts the import is not forced.
 
 - GIVEN `loadSettings()`'s freshly computed content-derived version matches the version `ConfigurationService::getConfiguredAppVersion` reports as already stored for this app
 - AND the caller invoked `loadSettings()` with `force=false`
@@ -95,6 +101,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 - THEN `importFromApp` MUST be called with `force=false`, so an unchanged register still short-circuits at OpenRegister's version gate instead of re-importing on every call
 
 #### Scenario: REQ-003 case 8 — an explicit caller force always forces
+@e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testExplicitCallerForceAlwaysForcesRegardlessOfVersionMatch (phpunit) - with force=true the test asserts the import is forced and that the stored version is never read.
 
 - GIVEN the caller invoked `loadSettings()` with `force=true`
 - WHEN `loadSettings()` calls `importFromApp`
