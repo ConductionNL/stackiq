@@ -41,7 +41,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 `mapStatus(status)` MUST normalise its input (lowercase + trim) and return: `true` for `actief` / `active`; `false` for `inactief` / `inactive` / `deactief`; `false` for `merged` (the organisation-merge tombstone status — a merged-away organisation MUST NOT be reported as active); `true` for any other unrecognised value (default-active for unknown statuses).
 
 #### Scenario: Active status maps to true
-<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit) — mapStatus is a private pure function with no screen of its own; the test asserts a capitalised active status maps to true and goes red when the lowercasing is dropped -->
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit) — mapStatus is a private pure function with no screen of its own; the test asserts that 'Actief' and 'Active' map to true. Because an unknown status also defaults to true, this assertion alone cannot tell the actief branch from the default; the inactief and deactief assertions in the same test are the ones that go red when the normalisation or the match list breaks -->
 - WHEN `mapStatus('Actief')` is called
 - THEN the return value MUST be `true`
 
