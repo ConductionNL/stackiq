@@ -638,24 +638,36 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			return $result;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ArchiMate XML import failed',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-					'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
-				]
-			);
-
-			return [
-				'success' => false,
-				'message' => 'Import failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-				'step_failed' => 'unknown',
-				// Will be refined with better error tracking.
-			];
+			return $this->importFailure(exception: $e, options: $options);
 		}//end try
 	}//end importArchiMateFileFromPath()
+
+	/**
+	 * Log a failed ArchiMate import and build the failure result.
+	 *
+	 * @param \Exception $exception The failure.
+	 * @param array      $options   The import options, naming the file when given.
+	 *
+	 * @return array The failure result: `success` false, a `message` and the `error`.
+	 */
+	private function importFailure(\Exception $exception, array $options): array {
+		$this->logger->error(
+			'ArchiMate XML import failed',
+			[
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+				'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
+			]
+		);
+
+		return [
+			'success' => false,
+			'message' => 'Import failed: ' . $exception->getMessage(),
+			'error' => $exception->getMessage(),
+			'step_failed' => 'unknown',
+			// Will be refined with better error tracking.
+		];
+	}//end importFailure()
 
 	/**
 	 * The result of a successful import: file, timings, memory, statistics and errors.
