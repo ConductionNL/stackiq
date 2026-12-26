@@ -79,6 +79,7 @@ The contact person page and the Name column of an organisation's contact person 
 - **AND** the Name column of the organisation's contact person list shows it
 
 #### Scenario: Without a name the page says why
+@e2e exclude covered by tests/vitest/contactPersonName.spec.js 'says the contact person is not linked when there is no contactsUid', 'names the address book only after an answer without a name' and 'says the name could not be loaded when the request failed' (vitest, one test per line of the outcome)
 
 - **GIVEN** a contact person whose name the signed-in user does not get
 - **WHEN** the user opens the contact person page
