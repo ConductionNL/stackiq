@@ -38,6 +38,7 @@ before invoking the parser, and SHALL require admin group membership or
 manage-ACL on the target `moduleVersie`'s parent `module`.
 
 #### Scenario: An oversized file is rejected before parsing
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testOversizedUploadRejectedBeforeImport (phpunit) — an upload reported one byte over 10 MB gets a 400 with error FILE_TOO_LARGE, and the import service (which runs the parser and writes the components) is never called; the test goes red when the size check moves after the import or the limit is raised -->
 
 - **WHEN** a user uploads an SBOM file larger than the configured maximum
 - **THEN** the endpoint responds with an error before `SbomParserService` is
@@ -45,6 +46,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
 - **AND** no `sbomComponent` objects are created or replaced
 
 #### Scenario: A non-JSON file is rejected
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testNonJsonUploadRejected (phpunit) — a non-JSON upload gets a 400 with error INVALID_JSON and the JSON parse error in its message, and the import service is never called, so the version's previous components are not replaced; the test goes red when the JSON check is skipped -->
 
 - **WHEN** a user uploads a file that is not valid JSON
 - **THEN** the endpoint responds with a 400 error identifying the problem
@@ -52,6 +54,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
   is left unchanged
 
 #### Scenario: Import requires admin or manage-ACL
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testImportRefusesCallerWithNoManageRole and ::testImportRefusesManageGroupWithoutModuleAcl (phpunit) — a caller outside every manage group, and a manage-group member without access to the version's module, both get a 403 and the import service is never called; ::testManageGroupWithModuleAclIsAuthorized shows the allowed case, so the tests go red when either check is dropped -->
 
 - **WHEN** a user without admin group membership and without manage-ACL on
   the target version's module attempts to import an SBOM
