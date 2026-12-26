@@ -67,7 +67,7 @@ The newest version per app stays the portal's own read of the app store (REQ-CES
 
 ### keepiq: `ClientEnvironmentsRequestedEvent`
 
-Stackiq registers a listener for `OCA\Keepiq\Event\ClientEnvironmentsRequestedEvent`, by class name and only when the class exists, so stackiq works without keepiq. For the client organisation id in the event it answers `{ref, label}` per environment with that `client` and status `active` or `suspended`: `ref` is the environment UUID, `label` the host. keepiq passes the pipelinq client id, the same id its client list (`ClientOrganisationsRequestedEvent`, answered by pipelinq) returns.
+Stackiq registers a listener for `OCA\Keepiq\Event\Handover\ClientEnvironmentsRequestedEvent`, by class name and only when the class exists, so stackiq works without keepiq. For the client organisation id in the event it answers `{ref, label}` per environment with that `client` and status `active` or `suspended`: `ref` is the environment UUID, `label` the host. keepiq passes the pipelinq client id, the same id its client list (`ClientOrganisationsRequestedEvent`, answered by pipelinq) returns.
 
 ### launchpad: staff summary
 
