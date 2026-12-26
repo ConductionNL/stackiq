@@ -89,6 +89,7 @@ The `Views` page at `/views` SHALL be a `CnIndexPage` over the `view` schema wit
 - **THEN** the list SHALL show only their own view
 
 #### Scenario: A published view moves through the declared lifecycle
+@e2e exclude The transition table is the register's declaration; tests/Unit/Settings/ArchitectureViewLifecycleDeclarationTest.php asserts publish takes a view in review to published and only from review. The History entry is OpenRegister's audit trail.
 
 - **GIVEN** a drawn view in status in review
 - **WHEN** the owner applies the publish transition
