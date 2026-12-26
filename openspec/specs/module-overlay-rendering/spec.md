@@ -19,6 +19,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND it MUST appear inside R1's bounds
 
 #### Scenario: Module appears in multiple referentiecomponenten
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'draws one node per component for an application on three components, with distinct ids' (vitest) - placement is a pure function of the component's size and its usages; three components each hold one node with the id `<component>::usage::<usage>`. -->
 - GIVEN an application whose usage is linked to three reference components on the current view
 - WHEN the view renders with "Our applications" on
 - THEN there MUST be three application nodes, one inside each component
@@ -39,6 +40,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND no empty row, placeholder or "+0 more" MUST be added
 
 #### Scenario: Module node respects parent bounds
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'keeps every node inside the component and below its 32 px header' (vitest) - placement is a pure function of the component's size and its usages; the node starts 6 px in, is 12 px narrower than its component, and stays below the header and above the bottom margin. -->
 - GIVEN reference component R1 of width W and height H with an application inside it
 - WHEN the application node is placed
 - THEN its x MUST be the inner margin (6 px) and its width W minus twice that margin
@@ -112,6 +114,7 @@ An application node MUST open the usage it stands for.
 The applications of one component MUST stack in rows of 28 px from the bottom of the component, own ones first and shared ones after, without overlap; when they do not all fit, the last row MUST read "+N more".
 
 #### Scenario: Three modules stacked vertically inside referentiecomponent
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'stacks three applications 28 px apart, the last 6 px above the bottom edge' (vitest) - placement is a pure function of the component's size and its usages; the three rows sit 28 px apart, the last 6 px above the bottom edge, each 4 px shorter than its slot so none overlaps. -->
 - GIVEN reference component R1 tall enough for three rows and three applications on it
 - WHEN the overlay nodes are placed
 - THEN the three nodes MUST stack vertically inside R1, 28 px apart, the last one ending 6 px above R1's bottom edge
@@ -125,6 +128,7 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 - AND R1 MUST keep its size
 
 #### Scenario: Single module uses available space
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'lets a single application span the width less 6 px a side on the bottom row' (vitest) - placement is a pure function of the component's size and its usages; one row spans the width less 6 px a side, 6 px above the bottom edge. -->
 - GIVEN reference component R1 with exactly one application
 - WHEN the node is placed
 - THEN it MUST span R1's width minus the 6 px margin on each side
