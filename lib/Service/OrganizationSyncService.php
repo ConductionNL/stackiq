@@ -329,14 +329,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$magicTableName = 'openregister_table_' . $registerIdOrg . '_' . $schemaIdOrg;
 
 		// Count total remaining orgs without entities for progress logging.
-		$countQb = $this->db->getQueryBuilder();
-		$totalRemaining = (int)$countQb->select($countQb->createFunction('COUNT(*) as cnt'))
-			->from($magicTableName, 'o')
-			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
-			->where('org.uuid IS NULL')
-			->andWhere('o._deleted IS NULL')
-			->andWhere($this->activeStatusCondition(qb: $countQb))
-			->executeQuery()->fetchOne();
+		$totalRemaining = $this->countOrganisationsWithoutEntity(table: $magicTableName);
 
 		$stats['totalRemaining'] = $totalRemaining;
 
@@ -348,17 +341,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$this->logger->info('OrganizationSync: ' . $totalRemaining . ' active orgs without entity, processing batch of ' . $batchSize);
 
 		// Query active orgs that don't have an OpenRegister organisation entity yet.
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('o._uuid as uuid', 'o.status')
-			->from($magicTableName, 'o')
-			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
-			->where('org.uuid IS NULL')
-			->andWhere('o._deleted IS NULL')
-			->andWhere($this->activeStatusCondition(qb: $qb))
-			->orderBy('o._updated', 'ASC')
-			->setMaxResults($batchSize);
-
-		$rows = $qb->executeQuery()->fetchAll();
+		$rows = $this->organisationsWithoutEntity(table: $magicTableName, batchSize: $batchSize);
 
 		// No resolution guard here any more. $objectService is a promoted,
 		// readonly, non-nullable ObjectServiceInterface, so it cannot be
@@ -368,33 +351,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		// class made it return $stats and log "could not resolve", silently
 		// skipping the whole batch rather than syncing it.
 
-		foreach ($rows as $row) {
-			if ((time() - $startTime) >= $maxExecutionSeconds) {
-				$stats['timeoutReached'] = true;
-				$this->logger->info(
-					'OrganizationSync: time limit reached',
-					[
-						'processed' => $stats['organizationsProcessed'],
-						'elapsed' => (time() - $startTime),
-					]
-				);
-				break;
-			}
-
-			try {
-				$object = $this->objectService->find(
-					id: $row['uuid'],
-					options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-					_rbac: false,
-					_multitenancy: false
-				);
-
-				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
-				$stats['organizationsProcessed']++;
-			} catch (\Exception $e) {
-				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
-			}
-		}//end foreach
+		$this->syncOrganisationRows(
+			rows: $rows,
+			run: [
+				'register' => $register,
+				'organizationSchema' => $organizationSchema,
+				'startTime' => $startTime,
+				'maxExecutionSeconds' => $maxExecutionSeconds,
+			],
+			stats: $stats
+		);
 
 		$stats['endTime'] = date('Y-m-d H:i:s');
 		$stats['duration'] = (time() - $startTime);
@@ -411,6 +377,87 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return $stats;
 	}//end performOrganizationsSync()
+
+	/**
+	 * Make an organisation entity for each row, until the time limit is reached.
+	 *
+	 * @param array $rows  The organisations to sync, each with its `uuid`.
+	 * @param array $run   The run: `register` and `organizationSchema` (the configured ids),
+	 *                     `startTime` (a timestamp) and `maxExecutionSeconds` (the longest it may run).
+	 * @param array $stats The sync statistics, updated in place.
+	 *
+	 * @return void
+	 */
+	private function syncOrganisationRows(array $rows, array $run, array &$stats): void {
+		$startTime = $run['startTime'];
+		foreach ($rows as $row) {
+			if ((time() - $startTime) >= $run['maxExecutionSeconds']) {
+				$stats['timeoutReached'] = true;
+				$this->logger->info(
+					'OrganizationSync: time limit reached',
+					[
+						'processed' => $stats['organizationsProcessed'],
+						'elapsed' => (time() - $startTime),
+					]
+				);
+				break;
+			}
+
+			try {
+				$object = $this->objectService->find(
+					id: $row['uuid'],
+					options: new ObjectFindOptions(register: $run['register'], schema: $run['organizationSchema']),
+					_rbac: false,
+					_multitenancy: false
+				);
+
+				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
+				$stats['organizationsProcessed']++;
+			} catch (\Exception $e) {
+				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
+			}
+		}//end foreach
+	}//end syncOrganisationRows()
+
+	/**
+	 * How many active organisations in the table have no OpenRegister organisation entity yet.
+	 *
+	 * @param string $table The per-schema organisation table.
+	 *
+	 * @return int The number of organisations still to sync.
+	 */
+	private function countOrganisationsWithoutEntity(string $table): int {
+		$countQb = $this->db->getQueryBuilder();
+		return (int)$countQb->select($countQb->createFunction('COUNT(*) as cnt'))
+			->from($table, 'o')
+			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
+			->where('org.uuid IS NULL')
+			->andWhere('o._deleted IS NULL')
+			->andWhere($this->activeStatusCondition(qb: $countQb))
+			->executeQuery()->fetchOne();
+	}//end countOrganisationsWithoutEntity()
+
+	/**
+	 * The next batch of active organisations that have no OpenRegister organisation entity yet, oldest first.
+	 *
+	 * @param string $table     The per-schema organisation table.
+	 * @param int    $batchSize The most rows to return.
+	 *
+	 * @return array The rows, each with its `uuid` and `status`.
+	 */
+	private function organisationsWithoutEntity(string $table, int $batchSize): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('o._uuid as uuid', 'o.status')
+			->from($table, 'o')
+			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
+			->where('org.uuid IS NULL')
+			->andWhere('o._deleted IS NULL')
+			->andWhere($this->activeStatusCondition(qb: $qb))
+			->orderBy('o._updated', 'ASC')
+			->setMaxResults($batchSize);
+
+		return $qb->executeQuery()->fetchAll();
+	}//end organisationsWithoutEntity()
 
 	/**
 	 * The condition "this organisation is active", for the batch queries.
