@@ -75,20 +75,20 @@ Execute MUST process relation types one at a time, each inside its own transacti
 - AND the response MUST report the merge as already completed rather than erroring
 
 ### Requirement: The source organisation MUST be tombstoned, never hard-deleted
-On successful completion of all relation types, `execute` MUST update the source organisation (via a full, PUT-semantic re-save preserving all other fields) to set `status = 'samengevoegd'` and `mergedInto = targetUuid`. The source organisation MUST NOT be deleted. Listing queries for organisations MUST exclude organisations whose `status` equals `'samengevoegd'` by filtering on that status field, not by relying on soft-delete.
+On successful completion of all relation types, `execute` MUST update the source organisation (via a full, PUT-semantic re-save preserving all other fields) to set `status = 'merged'` and `mergedInto = targetUuid`. The source organisation MUST NOT be deleted. Listing queries for organisations MUST exclude organisations whose `status` equals `'merged'` by filtering on that status field, not by relying on soft-delete.
 
 #### Scenario: Source organisation is tombstoned after a successful merge
 
 <!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testSourceOrganisationIsTombstonedAfterSuccessfulMerge (phpunit) — the merge is a service run over register objects and group membership, started by an API call; a browser session sees only its progress, so the test drives the service with a faked object store; the test asserts the tombstone status and the mergedInto target -->
 - GIVEN `execute('A-uuid', 'B-uuid')` completes all relation types successfully
 - WHEN organisation A is subsequently read
-- THEN A's `status` MUST equal `'samengevoegd'`
+- THEN A's `status` MUST equal `'merged'`
 - AND A's `mergedInto` MUST equal `'B-uuid'`
 - AND A MUST still exist as a readable object (not deleted)
 - AND every other pre-existing field on A MUST be unchanged
 
 #### Scenario: Tombstoned organisation is excluded from the default organisation listing
-- GIVEN organisation A has `status = 'samengevoegd'`
+- GIVEN organisation A has `status = 'merged'`
 - WHEN the default organisation index listing is queried
 - THEN A MUST NOT appear in the results
 - AND A MUST still be resolvable by direct UUID lookup (e.g. for the redirect the tombstone's `mergedInto` supports)
@@ -98,7 +98,7 @@ On successful completion of all relation types, `execute` MUST update the source
 <!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted (phpunit) — the intermediate state is internal to a running merge, not observable from a page; the test records the write and progress order and asserts the tombstone is the last write, after every relation type was repointed and reported -->
 - GIVEN `execute('A-uuid', 'B-uuid')` has completed `gebruik` and `contract` but not yet `contactpersoon`, `aanbod`, or `compliancy`
 - WHEN organisation A is read at that point
-- THEN A's `status` MUST NOT yet equal `'samengevoegd'`
+- THEN A's `status` MUST NOT yet equal `'merged'`
 
 ### Requirement: NC group membership MUST be migrated from source to target
 Execute MUST add every Nextcloud user who is a member of the source organisation's NC group (per `sc-handlers` `OrganizationHandler`/`GroupHandler`) to the target organisation's NC group, without removing them from the source group during execute (group cleanup, if any, happens as part of the tombstone step, not as a data-loss risk mid-merge).
@@ -131,7 +131,7 @@ Execute MUST add every Nextcloud user who is a member of the source organisation
 - THEN the response MUST have status 200 with the per-type counts
 
 ### Requirement: Merge requests MUST be validated and rejected with blockers before any write
-Both endpoints MUST reject a merge (dry-run returns non-empty `blockers`; execute returns HTTP 400/409 and performs no write) when: `sourceUuid` equals `targetUuid`; either UUID does not resolve to an existing organisation; the source organisation already has `status = 'samengevoegd'`; or the target organisation already has `status = 'samengevoegd'`.
+Both endpoints MUST reject a merge (dry-run returns non-empty `blockers`; execute returns HTTP 400/409 and performs no write) when: `sourceUuid` equals `targetUuid`; either UUID does not resolve to an existing organisation; the source organisation already has `status = 'merged'`; or the target organisation already has `status = 'merged'`.
 
 #### Scenario: Self-merge is rejected
 
@@ -142,14 +142,14 @@ Both endpoints MUST reject a merge (dry-run returns non-empty `blockers`; execut
 #### Scenario: Merging into an already-tombstoned target is rejected
 
 <!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testMergingIntoAnAlreadyTombstonedTargetIsRejected (phpunit) — the merge is a service run over register objects and group membership, started by an API call; a browser session sees only its progress, so the test drives the service with a faked object store; the test asserts the refusal and that nothing is written -->
-- GIVEN organisation B has `status = 'samengevoegd'` (B was itself merged into another organisation)
+- GIVEN organisation B has `status = 'merged'` (B was itself merged into another organisation)
 - WHEN `execute('A-uuid', 'B-uuid')` is called
 - THEN the response MUST be an error and no object MUST be modified
 
 #### Scenario: Re-merging an already-tombstoned source is rejected as a validation error, not a silent success
 
 <!-- @e2e exclude covered by tests/Unit/Service/MergeOrganisatieServiceTest.php::testReMergingAnAlreadyTombstonedSourceIntoADifferentTargetIsRejected (phpunit) — the merge is a service run over register objects and group membership, started by an API call; a browser session sees only its progress, so the test drives the service with a faked object store; the test asserts the refusal and that mergedInto stays unchanged -->
-- GIVEN organisation A has `status = 'samengevoegd'` with `mergedInto = 'B-uuid'`
+- GIVEN organisation A has `status = 'merged'` with `mergedInto = 'B-uuid'`
 - WHEN `execute('A-uuid', 'C-uuid')` is called with a different target C
 - THEN the response MUST be an error and A's `mergedInto` MUST remain `'B-uuid'`
 
