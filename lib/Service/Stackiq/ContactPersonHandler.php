@@ -705,13 +705,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 		$assignedRole = '';
 
 		try {
-			$roles = $objectData['roles'] ?? [];
 			$organizationId = $objectData['organisation'] ?? $objectData['organization'] ?? '';
-
-			// Ensure roles is an array.
-			if (is_array($roles) === false) {
-				$roles = [$roles];
-			}
 
 			// A first contact is NOT added to the organisation admin groups.
 			// That automatic assignment was switched off on purpose in commit
@@ -722,58 +716,14 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			// the assignment is left out here instead of being revived.
 
 			// Assign role based on organization type.
-			if (empty($organizationId) === false) {
-				$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
-				$roleGroup = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
-
-				if (empty($roleGroup) === true) {
-					$this->_logger->warning(
-						'No role mapping found for organization type',
-						[
-							'username' => $user->getUID(),
-							'organizationId' => $organizationId,
-							'organizationType' => $organizationType,
-						]
-					);
-				}
-
-				if (empty($roleGroup) === false) {
-					$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
-
-					// Map the lowercase group name to the title-case enum value for the rollen field.
-					$assignedRole = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
-
-					$this->_logger->info(
-						'Assigned role based on organization type',
-						[
-							'username' => $user->getUID(),
-							'organizationId' => $organizationId,
-							'organizationType' => $organizationType,
-							'assignedRole' => $roleGroup,
-							'rollenEnumValue' => $assignedRole,
-						]
-					);
-				}//end if
-			}//end if
+			$assignment   = $this->assignRoleByOrganizationType(user: $user, organizationId: $organizationId);
+			$assignedRole = $assignment['assignedRole'];
 
 			// Users are now tied to organisation entities in OpenRegister.
 			// No need to add to organization-specific groups.
-			$organizationAdminGroupsValue = [];
-			if ($isFirstContact === true) {
-				$organizationAdminGroupsValue = ['gebruik-beheerder'];
-			}
-
-			$this->_logger->info(
-				'Successfully assigned user groups based on organization type',
-				[
-					'username' => $user->getUID(),
-					'isFirstContact' => $isFirstContact,
-					'organizationAdminGroups' => $organizationAdminGroupsValue,
-					'organizationId' => $organizationId,
-					'roleGroup' => $roleGroup ?? 'none',
-					'organizationType' => $organizationType ?? 'unknown',
-					'assignedRollenEnum' => $assignedRole,
-				]
+			$this->logGroupAssignment(
+				user: $user,
+				assignment: $assignment + ['organizationId' => $organizationId, 'isFirstContact' => $isFirstContact]
 			);
 		} catch (\Exception $e) {
 			$this->_logger->error(
@@ -787,6 +737,83 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 
 		return $assignedRole;
 	}//end assignUserGroups()
+
+	/**
+	 * Log the outcome of a user group assignment.
+	 *
+	 * @param \OCP\IUser $user       The user that was assigned.
+	 * @param array       $assignment The role assignment result, with organizationId (the organisation the contact
+	 *                                belongs to) and isFirstContact (whether this is the first contact of the
+	 *                                organization).
+	 *
+	 * @return void
+	 */
+	private function logGroupAssignment(\OCP\IUser $user, array $assignment): void {
+		// Users are tied to organisation entities in OpenRegister, so only a first contact gets the admin group name logged.
+		$organizationAdminGroupsValue = [];
+		if ($assignment['isFirstContact'] === true) {
+			$organizationAdminGroupsValue = ['gebruik-beheerder'];
+		}
+
+		$this->_logger->info(
+			'Successfully assigned user groups based on organization type',
+			[
+				'username' => $user->getUID(), 'isFirstContact' => $assignment['isFirstContact'],
+				'organizationAdminGroups' => $organizationAdminGroupsValue, 'organizationId' => $assignment['organizationId'],
+				'roleGroup' => $assignment['roleGroup'] ?? 'none', 'organizationType' => $assignment['organizationType'] ?? 'unknown',
+				'assignedRollenEnum' => $assignment['assignedRole'],
+			]
+		);
+	}//end logGroupAssignment()
+
+	/**
+	 * Put the user in the role group that belongs to the organisation's type.
+	 *
+	 * @param \OCP\IUser $user           The user.
+	 * @param mixed       $organizationId The organisation id (empty when the contact has none).
+	 *
+	 * @return array{assignedRole: string, roleGroup: mixed, organizationType: mixed} The roles enum value, and the group and
+	 *                                                                                type behind it (null without organisation).
+	 */
+	private function assignRoleByOrganizationType(\OCP\IUser $user, mixed $organizationId): array {
+		if (empty($organizationId) === true) {
+			return ['assignedRole' => '', 'roleGroup' => null, 'organizationType' => null];
+		}
+
+		$organizationType = $this->getOrganizationType(organizationId: (string)$organizationId);
+		$roleGroup        = $this->getRoleGroupByOrganizationType(organizationType: $organizationType);
+		$result           = ['assignedRole' => '', 'roleGroup' => $roleGroup, 'organizationType' => $organizationType];
+		$context          = ['username' => $user->getUID(), 'organizationId' => $organizationId, 'organizationType' => $organizationType];
+
+		if (empty($roleGroup) === true) {
+			$this->_logger->warning('No role mapping found for organization type', $context);
+			return $result;
+		}
+
+		$result['assignedRole'] = $this->applyOrganizationTypeRole(user: $user, context: ($context + ['assignedRole' => $roleGroup]));
+
+		return $result;
+	}//end assignRoleByOrganizationType()
+
+	/**
+	 * Add the user to the role group of the organisation's type and log the assignment.
+	 *
+	 * @param \OCP\IUser          $user    The user.
+	 * @param array<string, mixed> $context The log context: username, organizationId, organizationType and the
+	 *                                      `assignedRole` group name.
+	 *
+	 * @return string The roles enum value (title case) of the group.
+	 */
+	private function applyOrganizationTypeRole(\OCP\IUser $user, array $context): string {
+		$roleGroup = $context['assignedRole'];
+		$this->addUserToGroupWithCheck(user: $user, groupName: $roleGroup, type: 'organization-type-role');
+
+		// Map the lowercase group name to the title-case enum value for the rollen field.
+		$enumValue = $this->mapGroupNameToRolesEnum(groupName: $roleGroup);
+		$this->_logger->info('Assigned role based on organization type', ($context + ['rollenEnumValue' => $enumValue]));
+
+		return $enumValue;
+	}//end applyOrganizationTypeRole()
 
 	/**
 	 * Maps a lowercase group name to the title-case rollen enum value
@@ -1362,23 +1389,9 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 */
 	public function assignBeheerderRole(object $contactPersonObject, string $username, string $organizationUuid): void {
 		try {
-			$objectData = $contactPersonObject->getObject();
-			$currentRoles = $objectData['roles'] ?? [];
+			$currentRoles = $this->addMaintainerRoleToObject(contactPersonObject: $contactPersonObject);
 
-			if (is_array($currentRoles) === false) {
-				$currentRoles = [];
-			}
-
-			// Add beheerder role if not already present.
-			if (in_array('maintainer', array_map('strtolower', $currentRoles)) === false) {
-				$currentRoles[] = 'maintainer';
-
-				// Update the contactpersoon object (but don't save to prevent event loops).
-				$objectData['roles'] = $currentRoles;
-				$contactPersonObject->setObject($objectData);
-
-				// Note: NOT saving the object here to prevent infinite event loops.
-				// The original API call/operation will handle persistence.
+			if ($currentRoles !== null) {
 				$this->_logger->info(
 					'Beheerder role added to contactpersoon object, but not saved to prevent event loops',
 					[
@@ -1389,18 +1402,7 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 					]
 				);
 
-				// Add user to beheerder group.
-				$maintainerGroup = $this->_groupManager->get('maintainer');
-				if ($maintainerGroup === null) {
-					$maintainerGroup = $this->_groupManager->createGroup('maintainer');
-				}
-
-				if (empty($maintainerGroup) === false) {
-					$user = $this->_userManager->get($username);
-					if ($user !== null && $maintainerGroup->inGroup($user) === false) {
-						$maintainerGroup->addUser($user);
-					}
-				}
+				$this->addUserToMaintainerGroup(username: $username);
 
 				$this->_logger->info(
 					'Assigned beheerder role to first user in organization',
@@ -1422,6 +1424,55 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 			);
 		}//end try
 	}//end assignBeheerderRole()
+
+	/**
+	 * Add the maintainer role to the object's roles without saving (saving would loop events).
+	 *
+	 * @param object $contactPersonObject The contactpersoon object
+	 *
+	 * @return array<int, mixed>|null The new roles, or null when the role was already present
+	 */
+	private function addMaintainerRoleToObject(object $contactPersonObject): ?array {
+		$objectData = $contactPersonObject->getObject();
+		$currentRoles = $objectData['roles'] ?? [];
+
+		if (is_array($currentRoles) === false) {
+			$currentRoles = [];
+		}
+
+		if (in_array('maintainer', array_map('strtolower', $currentRoles)) === true) {
+			return null;
+		}
+
+		$currentRoles[] = 'maintainer';
+		$objectData['roles'] = $currentRoles;
+		$contactPersonObject->setObject($objectData);
+
+		return $currentRoles;
+	}//end addMaintainerRoleToObject()
+
+	/**
+	 * Add a user to the maintainer (beheerder) group, creating the group when it is missing.
+	 *
+	 * @param string $username The username.
+	 *
+	 * @return void
+	 */
+	private function addUserToMaintainerGroup(string $username): void {
+		$maintainerGroup = $this->_groupManager->get('maintainer');
+		if ($maintainerGroup === null) {
+			$maintainerGroup = $this->_groupManager->createGroup('maintainer');
+		}
+
+		if (empty($maintainerGroup) === true) {
+			return;
+		}
+
+		$user = $this->_userManager->get($username);
+		if ($user !== null && $maintainerGroup->inGroup($user) === false) {
+			$maintainerGroup->addUser($user);
+		}
+	}//end addUserToMaintainerGroup()
 
 	/**
 	 * Sets a user's manager in Nextcloud

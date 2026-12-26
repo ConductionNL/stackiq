@@ -121,7 +121,10 @@ describe('PublicationAction', () => {
 		await wrapper.get('[data-testid="publication-publish-now"]').trigger('click')
 		await flush()
 
-		expect(publishEntry).toHaveBeenCalledWith('module', 'u-1', { when: null })
+		expect(publishEntry).toHaveBeenCalledWith(
+			{ objectType: 'module', uuid: 'u-1' },
+			{ when: null },
+		)
 		expect(wrapper.get('[data-testid="publication-badge"]').text()).toBe(
 			'Published',
 		)
@@ -143,9 +146,12 @@ describe('PublicationAction', () => {
 			.vm.$emit('submit', '2999-01-01T00:00:00.000Z')
 		await flush()
 
-		expect(publishEntry).toHaveBeenCalledWith('module', 'u-1', {
-			when: '2999-01-01T00:00:00.000Z',
-		})
+		expect(publishEntry).toHaveBeenCalledWith(
+			{ objectType: 'module', uuid: 'u-1' },
+			{
+				when: '2999-01-01T00:00:00.000Z',
+			},
+		)
 		expect(wrapper.get('[data-testid="publication-badge"]').text()).toBe(
 			'Scheduled',
 		)
@@ -158,7 +164,10 @@ describe('PublicationAction', () => {
 		await wrapper.get('[data-testid="publication-withdraw"]').trigger('click')
 		await flush()
 
-		expect(withdrawEntry).toHaveBeenCalledWith('module', 'u-1')
+		expect(withdrawEntry).toHaveBeenCalledWith({
+			objectType: 'module',
+			uuid: 'u-1',
+		})
 		expect(wrapper.get('[data-testid="publication-badge"]').text()).toBe(
 			'Not published',
 		)

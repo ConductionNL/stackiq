@@ -440,30 +440,40 @@ class Application extends App implements IBootstrap {
 	 * @return string The numeric register id, or '' when none is configured.
 	 */
 	private function resolveVoorzieningenRegisterId(IAppConfig $appConfig): string {
-		$configJson = $appConfig->getValueString(self::APP_ID, 'voorzieningen_config', '');
-		if ($configJson !== '') {
-			$decoded = json_decode($configJson, true);
-			if (is_array($decoded) === true
-				&& isset($decoded['register']) === true
-				&& $decoded['register'] !== ''
-			) {
-				return (string)$decoded['register'];
-			}
+		$fromConfig = $this->registerFromBlob(json: $appConfig->getValueString(self::APP_ID, 'voorzieningen_config', ''), envelope: false);
+		if ($fromConfig !== '') {
+			return $fromConfig;
 		}
 
-		$envelopeJson = $appConfig->getValueString(self::APP_ID, 'voorzieningen', '');
-		if ($envelopeJson !== '') {
-			$decoded = json_decode($envelopeJson, true);
-			if (is_array($decoded) === true
-				&& isset($decoded['configured']['register']) === true
-				&& $decoded['configured']['register'] !== ''
-			) {
-				return (string)$decoded['configured']['register'];
-			}
+		$fromEnvelope = $this->registerFromBlob(json: $appConfig->getValueString(self::APP_ID, 'voorzieningen', ''), envelope: true);
+		if ($fromEnvelope !== '') {
+			return $fromEnvelope;
 		}
 
 		return $appConfig->getValueString(self::APP_ID, 'voorzieningen_register', '');
 	}//end resolveVoorzieningenRegisterId()
+
+	/**
+	 * Read a register id out of one JSON config blob.
+	 *
+	 * @param string $json     The JSON blob ('' when the key is not set).
+	 * @param bool   $envelope True when the id sits under `configured.register`.
+	 *
+	 * @return string The register id, or '' when the blob does not carry one.
+	 */
+	private function registerFromBlob(string $json, bool $envelope): string {
+		$decoded = json_decode($json, true);
+		if (is_array($decoded) === false) {
+			return '';
+		}
+
+		$register = $decoded['register'] ?? '';
+		if ($envelope === true) {
+			$register = $decoded['configured']['register'] ?? '';
+		}
+
+		return (string)$register;
+	}//end registerFromBlob()
 
 	/**
 	 * Announce this app's MCP tool provider to OpenRegister.

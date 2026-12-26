@@ -126,22 +126,45 @@ class EnvironmentProbeImport {
 		}
 
 		$host = (string) parse_url($url, PHP_URL_HOST);
-		$kind = 'website';
-		if (str_ends_with((string) parse_url($url, PHP_URL_PATH), '/status.php') === true) {
-			$kind = 'instance';
-		}
 
 		return [
 			'name'  => trim((string) ($monitor['name'] ?? $host)),
 			'host'  => $host,
-			'kind'  => $kind,
-			'probe' => [
-				'url'             => $url,
-				'intervalSeconds' => $this->check->interval(interval: ($monitor['interval'] ?? null)),
-				'paused'          => (($monitor['paused'] ?? false) === true),
-			],
+			'kind'  => $this->kindOf(url: $url),
+			'probe' => $this->probeOf(monitor: $monitor, url: $url),
 		];
 	}//end wanted()
+
+	/**
+	 * The kind of environment a URL points at.
+	 *
+	 * @param string $url The normalised probe URL.
+	 *
+	 * @return string instance for a status.php URL, else website.
+	 */
+	private function kindOf(string $url): string {
+		if (str_ends_with((string) parse_url($url, PHP_URL_PATH), '/status.php') === true) {
+			return 'instance';
+		}
+
+		return 'website';
+	}//end kindOf()
+
+	/**
+	 * The probe settings one monitor asks for.
+	 *
+	 * @param array<string, mixed> $monitor One row of the list.
+	 * @param string               $url     The normalised probe URL.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function probeOf(array $monitor, string $url): array {
+		return [
+			'url'             => $url,
+			'intervalSeconds' => $this->check->interval(interval: ($monitor['interval'] ?? null)),
+			'paused'          => (($monitor['paused'] ?? false) === true),
+		];
+	}//end probeOf()
 
 	/**
 	 * The known environment a probe belongs to: same probe URL, else same host for a status.php URL.

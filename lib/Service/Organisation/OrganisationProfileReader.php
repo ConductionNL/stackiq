@@ -352,15 +352,10 @@ class OrganisationProfileReader {
 	 * @return array<int, array<string, mixed>> The profiles; empty when they cannot be read.
 	 */
 	private function profilesOf(?array $uuids, array $target): array {
-		$query = ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_limit' => self::ALL_PROFILES];
-		if ($uuids !== null) {
-			$query['organization'] = $uuids;
-			$query['_limit']       = max(count($uuids), 1) * 2;
-		}
-
 		try {
+			// The search's `_limit` is set by profileQuery().
 			$found = $this->registerConfig->getObjectService()?->searchObjects(
-				query: $query,
+				query: $this->profileQuery(uuids: $uuids, target: $target),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -369,6 +364,35 @@ class OrganisationProfileReader {
 			return [];
 		}
 
+		return $this->profileArrays(found: $found);
+	}//end profilesOf()
+
+	/**
+	 * The search query for the profiles of the organisations, or of every profile.
+	 *
+	 * @param array<int, string>|null           $uuids  The organisation uuids, or null for every profile.
+	 * @param array{register: int, schema: int} $target The catalogue register and the profile schema.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function profileQuery(?array $uuids, array $target): array {
+		$query = ['@self' => ['register' => $target['register'], 'schema' => $target['schema']], '_limit' => self::ALL_PROFILES];
+		if ($uuids !== null) {
+			$query['organization'] = $uuids;
+			$query['_limit']       = max(count($uuids), 1) * 2;
+		}
+
+		return $query;
+	}//end profileQuery()
+
+	/**
+	 * The found profiles as arrays; anything that is not a profile is left out.
+	 *
+	 * @param mixed $found What the search returned.
+	 *
+	 * @return array<int, array<string, mixed>> The profiles.
+	 */
+	private function profileArrays(mixed $found): array {
 		if (is_array($found) === false) {
 			return [];
 		}
@@ -379,11 +403,9 @@ class OrganisationProfileReader {
 				$profile = $profile->jsonSerialize();
 			}
 
-			if (is_array($profile) === true) {
-				$profiles[] = $profile;
-			}
+			$profiles[] = $profile;
 		}
 
-		return $profiles;
-	}//end profilesOf()
+		return array_values(array_filter($profiles, 'is_array'));
+	}//end profileArrays()
 }//end class

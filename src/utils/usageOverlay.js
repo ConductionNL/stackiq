@@ -84,8 +84,8 @@ export function overlayRows(componentNode, show) {
  * The overlay nodes for one reference component.
  *
  * @param {object} componentNode The enriched view node; `id` is its Vue Flow node id.
- * @param {{own: boolean, shared: boolean}} show Which kinds are switched on.
- * @param {object} options Layout and text.
+ * @param {object} options Which kinds are shown, layout and text.
+ * @param {{own: boolean, shared: boolean}} options.show Which kinds are switched on.
  * @param {number} options.width The component's width.
  * @param {number} options.height The component's height.
  * @param {function(string, string, object=): string} options.t The translator: app, text, variables.
@@ -93,7 +93,7 @@ export function overlayRows(componentNode, show) {
  *
  * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views/specs/shared-usage-on-views/spec.md#requirement-req-suv-002-a-shared-application-must-be-drawn-apart-from-an-own-application-without-relying-on-colour
  */
-export function usageOverlayNodes(componentNode, show, { width, height, t }) {
+export function usageOverlayNodes(componentNode, { show, width, height, t }) {
 	const rows = overlayRows(componentNode, show)
 	const parentId = String(componentNode?.id ?? '')
 	if (rows.length === 0 || parentId === '') {

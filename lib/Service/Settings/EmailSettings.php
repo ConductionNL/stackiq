@@ -70,6 +70,52 @@ class EmailSettings implements EmailSettingsInterface {
 	public const SECRET_MASK = '••••••••';
 
 	/**
+	 * Posted email setting key => app config key.
+	 *
+	 * @var array<string, string>
+	 */
+	private const ALLOWED_SETTINGS = [
+		'enabled' => 'email_enabled',
+		'senderEmail' => 'sender_email',
+		'senderName' => 'sender_name',
+		'testReceiverOverride' => 'test_receiver_override',
+		'organizationRegistrationEnabled' => 'email_org_registration_enabled',
+		'organizationActivationEnabled' => 'email_org_activation_enabled',
+		'userCreationEnabled' => 'email_user_creation_enabled',
+		'userOrganisationEnabled' => 'email_user_organisation_enabled',
+		'portalSignInPortal' => PortalSignIn::CONFIG_KEY,
+
+		// Symfony Mailer transport configuration.
+		'transportType' => 'email_transport_type',
+
+		// SMTP configuration.
+		'smtpHost' => 'email_smtp_host',
+		'smtpPort' => 'email_smtp_port',
+		'smtpEncryption' => 'email_smtp_encryption',
+		'smtpUsername' => 'email_smtp_username',
+		'smtpPassword' => 'email_smtp_password',
+
+		// SendGrid configuration.
+		'sendgridApiKey' => 'email_sendgrid_api_key',
+
+		// Mailgun configuration.
+		'mailgunApiKey' => 'email_mailgun_api_key',
+		'mailgunDomain' => 'email_mailgun_domain',
+
+		// Postmark configuration.
+		'postmarkApiKey' => 'email_postmark_api_key',
+
+		// Amazon SES configuration.
+		'sesAccessKey' => 'email_ses_access_key',
+		'sesSecretKey' => 'email_ses_secret_key',
+		'sesRegion' => 'email_ses_region',
+
+		// Mailjet configuration.
+		'mailjetApiKey' => 'email_mailjet_api_key',
+		'mailjetSecretKey' => 'email_mailjet_secret_key',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig      $config The app config holding the e-mail settings.
@@ -131,16 +177,36 @@ class EmailSettings implements EmailSettingsInterface {
 			$this->generalEmailSettings(),
 			$this->transportEmailSettings(),
 			$this->apiEmailSettings(),
-			[
-				// Templates.
-				'templates' => [
-					'organization_registration' => $this->getEmailTemplate(templateName: 'organization_registration'),
-					'organization_activation' => $this->getEmailTemplate(templateName: 'organization_activation'),
-					'user_creation' => $this->getEmailTemplate(templateName: 'user_creation'),
-				],
-			]
+			['templates' => $this->emailTemplates()]
 		);
 
+		$this->logLoaded(settings: $settings);
+
+		return $settings;
+	}//end getEmailSettings()
+
+	/**
+	 * The three email templates keyed by template name.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function emailTemplates(): array {
+		$templates = [];
+		foreach (['organization_registration', 'organization_activation', 'user_creation'] as $name) {
+			$templates[$name] = $this->getEmailTemplate(templateName: $name);
+		}
+
+		return $templates;
+	}//end emailTemplates()
+
+	/**
+	 * Logs which email settings were loaded, without any secret value.
+	 *
+	 * @param array<string, mixed> $settings The loaded email settings
+	 *
+	 * @return void
+	 */
+	private function logLoaded(array $settings): void {
 		$this->logger->info(
 			'Stackiq: Email settings loaded from configuration',
 			[
@@ -154,9 +220,7 @@ class EmailSettings implements EmailSettingsInterface {
 				'test_receiver_override' => $settings['testReceiverOverride'],
 			]
 		);
-
-		return $settings;
-	}//end getEmailSettings()
+	}//end logLoaded()
 
 	/**
 	 * The sender, override, per-mail switches and portal of the email settings.
@@ -252,82 +316,57 @@ class EmailSettings implements EmailSettingsInterface {
 	 */
 	#[Override]
 	public function updateEmailSettings(array $emailSettings): array {
-		$allowedSettings = [
-			'enabled' => 'email_enabled',
-			'senderEmail' => 'sender_email',
-			'senderName' => 'sender_name',
-			'testReceiverOverride' => 'test_receiver_override',
-			'organizationRegistrationEnabled' => 'email_org_registration_enabled',
-			'organizationActivationEnabled' => 'email_org_activation_enabled',
-			'userCreationEnabled' => 'email_user_creation_enabled',
-			'userOrganisationEnabled' => 'email_user_organisation_enabled',
-			'portalSignInPortal' => PortalSignIn::CONFIG_KEY,
-
-			// Symfony Mailer transport configuration.
-			'transportType' => 'email_transport_type',
-
-			// SMTP configuration.
-			'smtpHost' => 'email_smtp_host',
-			'smtpPort' => 'email_smtp_port',
-			'smtpEncryption' => 'email_smtp_encryption',
-			'smtpUsername' => 'email_smtp_username',
-			'smtpPassword' => 'email_smtp_password',
-
-			// SendGrid configuration.
-			'sendgridApiKey' => 'email_sendgrid_api_key',
-
-			// Mailgun configuration.
-			'mailgunApiKey' => 'email_mailgun_api_key',
-			'mailgunDomain' => 'email_mailgun_domain',
-
-			// Postmark configuration.
-			'postmarkApiKey' => 'email_postmark_api_key',
-
-			// Amazon SES configuration.
-			'sesAccessKey' => 'email_ses_access_key',
-			'sesSecretKey' => 'email_ses_secret_key',
-			'sesRegion' => 'email_ses_region',
-
-			// Mailjet configuration.
-			'mailjetApiKey' => 'email_mailjet_api_key',
-			'mailjetSecretKey' => 'email_mailjet_secret_key',
-		];
 		$updatedSettings = [];
 
-		foreach ($allowedSettings as $settingKey => $configKey) {
-			if (array_key_exists($settingKey, $emailSettings) === true) {
-				$value = $emailSettings[$settingKey];
+		foreach (self::ALLOWED_SETTINGS as $settingKey => $configKey) {
+			if (array_key_exists($settingKey, $emailSettings) === false) {
+				continue;
+			}
 
-				// Skip the masked placeholder — the client is echoing back the redacted value;
-				// preserve the real stored secret. Keyed off the same constant the GET responses
-				// redact with, so a new provider cannot be masked on read but clobbered on write.
-				if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $value === self::SECRET_MASK) {
-					continue;
-				}
+			// Skip the masked placeholder — the client is echoing back the redacted value;
+			// preserve the real stored secret. Keyed off the same constant the GET responses
+			// redact with, so a new provider cannot be masked on read but clobbered on write.
+			if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $emailSettings[$settingKey] === self::SECRET_MASK) {
+				continue;
+			}
 
-				// A portal slug is stored trimmed; anything that is not a slug clears it,
-				// so the mails fall back to Nextcloud's own login page.
-				if ($settingKey === 'portalSignInPortal') {
-					$value = trim((string)$value);
-					if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $value) !== 1) {
-						$value = '';
-					}
-				}
-
-				// Convert boolean values to strings.
-				if (is_bool($value) === true) {
-					$value = var_export($value, true);
-				}
-
-				$this->config->setValueString(AppIdentity::APP_ID, $configKey, (string)$value);
-				$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
-			}//end if
+			$value = $this->storableValue(settingKey: $settingKey, value: $emailSettings[$settingKey]);
+			$this->config->setValueString(AppIdentity::APP_ID, $configKey, $value);
+			$updatedSettings[$settingKey] = $this->config->getValueString(AppIdentity::APP_ID, $configKey);
 		}//end foreach
 
 		$this->logger->info('Email settings updated successfully', ['updatedKeys' => array_keys($updatedSettings)]);
 
 		return $updatedSettings;
 	}//end updateEmailSettings()
+
+	/**
+	 * The string a posted email setting is stored as.
+	 *
+	 * A portal slug is stored trimmed and anything that is not a slug clears it, so the
+	 * mails fall back to Nextcloud's own login page; booleans are stored as 'true'/'false'.
+	 *
+	 * @param string $settingKey The posted setting key
+	 * @param mixed  $value      The posted value
+	 *
+	 * @return string The value to store
+	 */
+	private function storableValue(string $settingKey, mixed $value): string {
+		if ($settingKey === 'portalSignInPortal') {
+			$slug = trim((string)$value);
+			if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $slug) !== 1) {
+				return '';
+			}
+
+			return $slug;
+		}
+
+		if (is_bool($value) === true) {
+			return var_export($value, true);
+		}
+
+		return (string)$value;
+	}//end storableValue()
 
 	/**
 	 * Gets email template content for a specific template

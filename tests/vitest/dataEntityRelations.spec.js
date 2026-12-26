@@ -270,11 +270,10 @@ describe('entityRelations', () => {
 			source: 'id-a',
 			target: 'id-a',
 		}
-		const kept = entityRelations(
-			'id-a',
-			[gedaanDoor, flow, self, { ...self }],
-			[elsewhere, self],
-		)
+		const kept = entityRelations('id-a', {
+			asSource: [gedaanDoor, flow, self, { ...self }],
+			asTarget: [elsewhere, self],
+		})
 		expect(kept.map((r) => r['@self'].id)).toEqual(['s'])
 	})
 })
@@ -288,7 +287,10 @@ describe('buildEntityGraph', () => {
 			source: 'id-missing',
 			target: melding.identifier,
 		}
-		const graph = buildEntityGraph(melding, [relation], new Map(), tt)
+		const graph = buildEntityGraph(melding, [relation], {
+			neighbours: new Map(),
+			t: tt,
+		})
 		expect(graph.nodes).toEqual([
 			{
 				id: melding.identifier,
@@ -312,12 +314,10 @@ describe('buildEntityGraph', () => {
 			source: werknemer.identifier,
 			target: formatieplaats.identifier,
 		}
-		const graph = buildEntityGraph(
-			werknemer,
-			[relation],
-			new Map([[formatieplaats.identifier, formatieplaats]]),
-			tt,
-		)
+		const graph = buildEntityGraph(werknemer, [relation], {
+			neighbours: new Map([[formatieplaats.identifier, formatieplaats]]),
+			t: tt,
+		})
 		expect(graph.edges).toEqual([
 			{
 				id: 'r',

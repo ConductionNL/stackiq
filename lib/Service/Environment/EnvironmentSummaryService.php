@@ -170,6 +170,28 @@ class EnvironmentSummaryService {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	private static function outages(array $environments, array $checks): array {
+		$failingIds = self::failingIds(checks: $checks);
+		$failing    = 0;
+		$paused     = 0;
+		foreach ($environments as $environment) {
+			if (self::isPaused(environment: $environment) === true) {
+				$paused++;
+			} elseif (self::isFailing(environment: $environment, failingIds: $failingIds) === true) {
+				$failing++;
+			}
+		}
+
+		return ['failing' => $failing, 'paused' => $paused];
+	}//end outages()
+
+	/**
+	 * The environments that have a failed check, keyed by environment id.
+	 *
+	 * @param list<array<string, mixed>> $checks Current checks.
+	 *
+	 * @return array<string, true> The ids.
+	 */
+	private static function failingIds(array $checks): array {
 		$failingIds = [];
 		foreach ($checks as $check) {
 			if (($check['state'] ?? '') === 'failed') {
@@ -177,24 +199,36 @@ class EnvironmentSummaryService {
 			}
 		}
 
-		$failing = 0;
-		$paused  = 0;
-		foreach ($environments as $environment) {
-			$probe = ($environment['probe'] ?? null);
-			if (is_array($probe) === true && ($probe['paused'] ?? false) === true) {
-				$paused++;
-				continue;
-			}
+		return $failingIds;
+	}//end failingIds()
 
-			$id   = (string) ($environment['id'] ?? '');
-			$uuid = (string) ($environment['uuid'] ?? $id);
-			if (isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true) {
-				$failing++;
-			}
-		}
+	/**
+	 * Whether an environment, by its id or uuid, has a failed check.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 * @param array<string, true>  $failingIds  The environments with a failed check.
+	 *
+	 * @return boolean
+	 */
+	private static function isFailing(array $environment, array $failingIds): bool {
+		$id   = (string) ($environment['id'] ?? '');
+		$uuid = (string) ($environment['uuid'] ?? $id);
 
-		return ['failing' => $failing, 'paused' => $paused];
-	}//end outages()
+		return isset($failingIds[$id]) === true || isset($failingIds[$uuid]) === true;
+	}//end isFailing()
+
+	/**
+	 * Whether the probe of an environment is paused.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 *
+	 * @return boolean
+	 */
+	private static function isPaused(array $environment): bool {
+		$probe = ($environment['probe'] ?? null);
+
+		return is_array($probe) === true && ($probe['paused'] ?? false) === true;
+	}//end isPaused()
 
 	/**
 	 * Whether an environment is active and hosted by Conduction (not self-hosted).
@@ -241,50 +275,67 @@ class EnvironmentSummaryService {
 	private static function uptime(array $environments, array $days, DateTimeImmutable $now): array {
 		$to      = $now->setTime(0, 0)->sub(new DateInterval('P1D'));
 		$from    = $to->sub(new DateInterval('P'.(self::PERIOD_DAYS - 1).'D'));
-		$known   = 0;
-		$down    = 0;
-		$hosted  = 0;
-		$counted = 0;
-		$stale   = 0;
+		$context = ['days' => $days, 'from' => $from, 'to' => $to, 'now' => $now];
+		$tally   = ['known' => 0, 'down' => 0, 'hosted' => 0, 'counted' => 0, 'stale' => 0];
 		foreach ($environments as $environment) {
-			if (self::isActiveHosted(environment: $environment) === false) {
-				continue;
+			if (self::isActiveHosted(environment: $environment) === true) {
+				$tally = self::tallyEnvironment(tally: $tally, entry: ['environment' => $environment, 'context' => $context]);
 			}
-
-			$hosted++;
-			if ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $now)['stale'] === true) {
-				$stale++;
-			}
-
-			$period = EnvironmentHealthService::period(
-				days: ($days[(string) ($environment['id'] ?? '')] ?? []),
-				from: $from,
-				to: $to
-			);
-			if ($period['knownDays'] === 0) {
-				continue;
-			}
-
-			$counted++;
-			$known += ($period['knownDays'] * EnvironmentHealthService::DAY_MINUTES);
-			$down  += $period['downMinutes'];
 		}
 
+		return self::uptimeReport(window: $context, tally: $tally);
+	}//end uptime()
+
+	/**
+	 * The uptime block of the summary, from the tally of the window.
+	 *
+	 * @param array<string, mixed> $window The reading {from, to}.
+	 * @param array<string, int>   $tally  The tally {known, down, hosted, counted, stale}.
+	 *
+	 * @return array<string, mixed> {from, to, uptimePercent, downMinutes, environments, counted, stale}
+	 */
+	private static function uptimeReport(array $window, array $tally): array {
 		$percent = null;
-		if ($known > 0) {
-			$percent = round(((($known - $down) / $known) * 100), 2);
+		if ($tally['known'] > 0) {
+			$percent = round(((float)($tally['known'] - $tally['down']) / (float)$tally['known']) * 100.0, 2);
 		}
 
 		return [
-			'from'          => $from->format('Y-m-d'),
-			'to'            => $to->format('Y-m-d'),
+			'from'          => $window['from']->format('Y-m-d'),
+			'to'            => $window['to']->format('Y-m-d'),
 			'uptimePercent' => $percent,
-			'downMinutes'   => $down,
-			'environments'  => $hosted,
-			'counted'       => $counted,
-			'stale'         => $stale,
+			'downMinutes'   => $tally['down'],
+			'environments'  => $tally['hosted'],
+			'counted'       => $tally['counted'],
+			'stale'         => $tally['stale'],
 		];
-	}//end uptime()
+	}//end uptimeReport()
+
+	/**
+	 * Add one active hosted environment to the uptime tally.
+	 *
+	 * @param array<string, int>                                                $tally The running tally {known, down, hosted, counted, stale}.
+	 * @param array{environment: array<string, mixed>, context: array<string, mixed>} $entry The environment, and the reading {days, from, to, now}.
+	 *
+	 * @return array<string, int> The tally with this environment added.
+	 */
+	private static function tallyEnvironment(array $tally, array $entry): array {
+		['environment' => $environment, 'context' => $context] = $entry;
+		$tally['hosted']++;
+		$tally['stale'] += (int) ((new EnvironmentFreshness())->ofEnvironment(environment: $environment, now: $context['now'])['stale'] === true);
+
+		$days   = ($context['days'][(string) ($environment['id'] ?? '')] ?? []);
+		$period = EnvironmentHealthService::period(days: $days, from: $context['from'], to: $context['to']);
+		if ($period['knownDays'] === 0) {
+			return $tally;
+		}
+
+		return [
+			'counted' => ($tally['counted'] + 1),
+			'known'   => ($tally['known'] + ($period['knownDays'] * EnvironmentHealthService::DAY_MINUTES)),
+			'down'    => ($tally['down'] + $period['downMinutes']),
+		] + $tally;
+	}//end tallyEnvironment()
 
 	/**
 	 * Per open release (one with a planned or running environment window): planned against total.
@@ -327,50 +378,98 @@ class EnvironmentSummaryService {
 	 * @return array{days: list<array{date: string, count: int}>, total: int, topApp: string|null}
 	 */
 	private static function installs(array $events, DateTimeImmutable $now): array {
+		$tally = self::installTally(events: $events, now: $now);
+		$days  = [];
+		foreach ($tally['counts'] as $date => $count) {
+			$days[] = ['date' => (string) $date, 'count' => $count];
+		}
+
+		return ['days' => $days, 'total' => $tally['total'], 'topApp' => self::mostFrequent(counts: $tally['apps'])];
+	}//end installs()
+
+	/**
+	 * Count the app installations per day of the week and per app.
+	 *
+	 * @param list<array<string, mixed>> $events The events.
+	 * @param DateTimeImmutable          $now    The time of reading.
+	 *
+	 * @return array{counts: array<string, int>, apps: array<string, int>, total: int}
+	 */
+	private static function installTally(array $events, DateTimeImmutable $now): array {
+		$tally = ['counts' => self::emptyWeek(now: $now), 'apps' => [], 'total' => 0];
+		foreach ($events as $event) {
+			$hit = self::installInWeek(event: $event, week: ['now' => $now, 'counts' => $tally['counts']]);
+			if ($hit === null) {
+				continue;
+			}
+
+			$tally['counts'][$hit['date']]++;
+			$tally['total']++;
+			if ($hit['app'] !== null) {
+				$tally['apps'][$hit['app']] = (($tally['apps'][$hit['app']] ?? 0) + 1);
+			}
+		}
+
+		return $tally;
+	}//end installTally()
+
+	/**
+	 * A zero count for each of the last 7 days, today included, keyed by date.
+	 *
+	 * @param DateTimeImmutable $now The time of reading.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private static function emptyWeek(DateTimeImmutable $now): array {
 		$counts = [];
 		$today  = $now->setTime(0, 0);
 		for ($i = (self::WEEK_DAYS - 1); $i >= 0; $i--) {
 			$counts[$today->sub(new DateInterval('P'.$i.'D'))->format('Y-m-d')] = 0;
 		}
 
-		$apps  = [];
-		$total = 0;
-		foreach ($events as $event) {
-			if (($event['type'] ?? null) !== 'app-installed') {
-				continue;
-			}
+		return $counts;
+	}//end emptyWeek()
 
-			$time = self::time(value: $event['occurredAt'] ?? null);
-			if ($time === null) {
-				continue;
-			}
-
-			$date = $time->setTimezone($now->getTimezone())->format('Y-m-d');
-			if (isset($counts[$date]) === false) {
-				continue;
-			}
-
-			$counts[$date]++;
-			$total++;
-			$app = ($event['appId'] ?? null);
-			if (is_string($app) === true && $app !== '') {
-				$apps[$app] = (($apps[$app] ?? 0) + 1);
-			}
+	/**
+	 * The date and app of an app-installed event that falls in the week, or null.
+	 *
+	 * @param array<string, mixed>                                      $event The event.
+	 * @param array{now: DateTimeImmutable, counts: array<string, int>} $week  The time of reading, and the week's dates.
+	 *
+	 * @return array{date: string, app: string|null}|null The hit.
+	 */
+	private static function installInWeek(array $event, array $week): ?array {
+		$time = self::time(value: $event['occurredAt'] ?? null);
+		if (($event['type'] ?? null) !== 'app-installed' || $time === null) {
+			return null;
 		}
 
-		$top = null;
-		if ($apps !== []) {
-			arsort($apps);
-			$top = (string) array_key_first($apps);
+		$date = $time->setTimezone($week['now']->getTimezone())->format('Y-m-d');
+		if (isset($week['counts'][$date]) === false) {
+			return null;
 		}
 
-		$days = [];
-		foreach ($counts as $date => $count) {
-			$days[] = ['date' => (string) $date, 'count' => $count];
+		$named = array_filter([($event['appId'] ?? null)], static fn (mixed $id): bool => (is_string($id) === true && $id !== ''));
+
+		return ['date' => $date, 'app' => (array_values($named)[0] ?? null)];
+	}//end installInWeek()
+
+	/**
+	 * The key with the highest count, or null for none.
+	 *
+	 * @param array<string, int> $counts The counts.
+	 *
+	 * @return string|null The key.
+	 */
+	private static function mostFrequent(array $counts): ?string {
+		if ($counts === []) {
+			return null;
 		}
 
-		return ['days' => $days, 'total' => $total, 'topApp' => $top];
-	}//end installs()
+		arsort($counts);
+
+		return (string) array_key_first($counts);
+	}//end mostFrequent()
 
 	/**
 	 * Per client of an active environment: its environments, apps, users and next window.
@@ -391,26 +490,51 @@ class EnvironmentSummaryService {
 			}
 
 			$ofEnv[(string) ($environment['id'] ?? '')] = $client;
-			$row = ($clients[$client] ?? [
-				'client'       => $client,
-				'clientName'   => null,
-				'environments' => [],
-				'apps'         => [],
-				'usersTotal'   => 0,
-				'nextWindow'   => null,
-			]);
+			$row              = ($clients[$client] ?? self::emptyClientRow(client: $client));
 			$clients[$client] = self::withEnvironment(row: $row, environment: $environment);
 		}
 
-		foreach (self::openWindows(windows: $windows, from: $now, until: null) as $window) {
-			$client = ($ofEnv[$window['environment']] ?? null);
+		$open = self::openWindows(windows: $windows, from: $now, until: null);
+
+		return self::clientRows(clients: self::withNextWindows(clients: $clients, open: ['ofEnv' => $ofEnv, 'windows' => $open]));
+	}//end clients()
+
+	/**
+	 * A client row with nothing folded in yet.
+	 *
+	 * @param string $client The client uuid.
+	 *
+	 * @return array<string, mixed> The row.
+	 */
+	private static function emptyClientRow(string $client): array {
+		return [
+			'client'       => $client,
+			'clientName'   => null,
+			'environments' => [],
+			'apps'         => [],
+			'usersTotal'   => 0,
+			'nextWindow'   => null,
+		];
+	}//end emptyClientRow()
+
+	/**
+	 * The client rows with the earliest open window of one of their environments as nextWindow.
+	 *
+	 * @param array<string, array<string, mixed>>                                                         $clients The client rows.
+	 * @param array{ofEnv: array<string, string>, windows: list<array<string, mixed>>} $open The client of each environment id, and the open windows.
+	 *
+	 * @return array<string, array<string, mixed>> The client rows.
+	 */
+	private static function withNextWindows(array $clients, array $open): array {
+		foreach ($open['windows'] as $window) {
+			$client = ($open['ofEnv'][$window['environment']] ?? null);
 			if ($client !== null && $clients[$client]['nextWindow'] === null) {
 				$clients[$client]['nextWindow'] = self::windowRow(window: $window, environment: null);
 			}
 		}
 
-		return self::clientRows(clients: $clients);
-	}//end clients()
+		return $clients;
+	}//end withNextWindows()
 
 	/**
 	 * A client row with one more of its environments folded in: name, host, enabled apps and users.
@@ -494,11 +618,9 @@ class EnvironmentSummaryService {
 	private static function openWindows(array $windows, DateTimeImmutable $from, ?DateTimeImmutable $until): array {
 		$open = [];
 		foreach ($windows as $window) {
-			$start = self::time(value: $window['startsAt'] ?? null);
-			if ($start === null || is_string($window['environment'] ?? null) === false || $window['environment'] === ''
-				|| in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true) === false
-				|| $start < $from || ($until !== null && $start >= $until)
-			) {
+			$start = self::openStart(window: $window);
+			// Without $until there is no upper bound: a start is always before the day after it.
+			if ($start === null || $start < $from || $start >= ($until ?? $start->modify('+1 day'))) {
 				continue;
 			}
 
@@ -509,6 +631,24 @@ class EnvironmentSummaryService {
 
 		return $open;
 	}//end openWindows()
+
+	/**
+	 * The start of a window that is planned or running on a named environment, or null when it is not.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return DateTimeImmutable|null The start, or null.
+	 */
+	private static function openStart(array $window): ?DateTimeImmutable {
+		$start = self::time(value: $window['startsAt'] ?? null);
+		$named = (is_string($window['environment'] ?? null) === true && $window['environment'] !== '');
+		$open  = in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true);
+		if ($start === null || $named === false || $open === false) {
+			return null;
+		}
+
+		return $start;
+	}//end openStart()
 
 	/**
 	 * The fields of a window as the summary answers it.

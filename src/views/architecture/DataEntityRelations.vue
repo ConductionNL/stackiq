@@ -240,7 +240,7 @@ export default {
 					.filter((id) => id !== entity.identifier)
 				const neighbours = await this.api.loadElements([...new Set(others)])
 				this.limited = limited
-				this.graph = buildEntityGraph(entity, relations, neighbours, t)
+				this.graph = buildEntityGraph(entity, relations, { neighbours, t })
 			} catch {
 				this.error = true
 				this.graph = { nodes: [], edges: [], rows: [] }

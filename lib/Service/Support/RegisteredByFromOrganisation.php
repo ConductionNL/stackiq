@@ -89,28 +89,48 @@ final class RegisteredByFromOrganisation {
 
 			if ($orgType !== null && isset(self::TYPE_MAP[$orgType]) === true) {
 				$objectData['registeredBy'] = self::TYPE_MAP[$orgType];
-
-				$this->logger->info(
-					'Updated registeredBy during transfer',
-					[
-						'organisationUuid' => $organisationUuid,
-						'orgType' => $orgType,
-						'registeredBy' => self::TYPE_MAP[$orgType],
-					]
-				);
+				$this->logApplied(organisationUuid: $organisationUuid, orgType: $orgType);
 			}
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'Failed to update registeredBy during transfer',
-				[
-					'organisationUuid' => $organisationUuid,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logFailure(organisationUuid: $organisationUuid, error: $e->getMessage());
 		}//end try
 
 		return $objectData;
 	}//end apply()
+
+	/**
+	 * Log that registeredBy could not be updated during a transfer.
+	 *
+	 * @param string $organisationUuid The organisation UUID
+	 * @param string $error            The failure message
+	 *
+	 * @return void
+	 */
+	private function logFailure(string $organisationUuid, string $error): void {
+		$this->logger->warning(
+			'Failed to update registeredBy during transfer',
+			['organisationUuid' => $organisationUuid, 'error' => $error]
+		);
+	}//end logFailure()
+
+	/**
+	 * Log that registeredBy was set from the organisation type.
+	 *
+	 * @param string $organisationUuid The organisation UUID
+	 * @param mixed  $orgType          The organisation type (a TYPE_MAP key)
+	 *
+	 * @return void
+	 */
+	private function logApplied(string $organisationUuid, mixed $orgType): void {
+		$this->logger->info(
+			'Updated registeredBy during transfer',
+			[
+				'organisationUuid' => $organisationUuid,
+				'orgType' => $orgType,
+				'registeredBy' => self::TYPE_MAP[$orgType],
+			]
+		);
+	}//end logApplied()
 
 	/**
 	 * The type of the organisation, or null when it or its register cannot be found.

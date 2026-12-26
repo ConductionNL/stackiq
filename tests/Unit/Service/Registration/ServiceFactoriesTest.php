@@ -51,6 +51,7 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressStore;
 use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\PublicationService;
+use OCA\Stackiq\Service\Registration\EolServiceFactories;
 use OCA\Stackiq\Service\Registration\ServiceFactories;
 use OCA\Stackiq\Service\ReviewAggregateService;
 use OCA\Stackiq\Service\ReviewService;
@@ -85,6 +86,7 @@ use OCA\Stackiq\Service\ViewRegisterReader;
  * a factory pulled from the container and where it put it.
  */
 #[CoversClass(ServiceFactories::class)]
+#[CoversClass(EolServiceFactories::class)]
 #[UsesClass(ArchiMateExportService::class)]
 #[UsesClass(ArchiMateImportService::class)]
 #[UsesClass(ArchiMateService::class)]
