@@ -31,6 +31,7 @@ vi.mock('@nextcloud/router', () => ({
 		String(url).replace(/\{(\w+)\}/g, (_, key) => String(params?.[key] ?? '')),
 }))
 vi.mock('@nextcloud/l10n', () => ({
+	getCanonicalLocale: () => 'nl-NL',
 	translate: (app, text, vars) =>
 		String(text).replace(/\{(\w+)\}/g, (_, key) =>
 			String(vars?.[key] ?? `{${key}}`),
@@ -128,6 +129,7 @@ describe('ApplicationContractsPanel', () => {
 			'SaaS',
 			'2027-01-01',
 			'active',
+			'',
 		])
 		expect(rows[1].find('td').text()).toBe('Contract')
 		expect(

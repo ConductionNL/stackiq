@@ -81,7 +81,8 @@ import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
 import { loadApplicationContracts } from '../../utils/applicationContracts.js'
-import { annualisedCost, isOneOff, totalAnnualisedCost } from '../../utils/contractCost.js'
+import { annualisedCost, isOneOff, parseAmount, totalAnnualisedCost } from '../../utils/contractCost.js'
+import { dataOf } from '../../utils/lifecyclePhase.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
 
 /**
@@ -148,13 +149,16 @@ export default {
 		t,
 
 		/**
-		 * A contract's annualised cost, or its amount marked as one-off.
+		 * A contract's annualised cost, its amount marked as one-off, or empty without a cost.
 		 *
 		 * @param {object} contract The contract
 		 * @return {string}
 		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
 		 */
 		costLabel(contract) {
+			if (parseAmount(dataOf(contract).cost) === null) {
+				return ''
+			}
 			const cost = annualisedCost(contract)
 			if (isOneOff(contract) === true) {
 				return t('stackiq', '{amount} (one-off)', { amount: this.formatAmount(cost.oneOff) })
