@@ -14,7 +14,7 @@ OpenRegister's `ObjectService` or any HTTP client, so it is unit-testable
 against fixture files alone.
 
 #### Scenario: A valid CycloneDX 1.6 document parses into components
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomParserNormalisationGoldenTest.php::testCycloneDxComponentsNormalise (phpunit) — the parser is a class without dependencies, so it cannot reach OpenRegister or the network; the test parses a recorded document and asserts every component field, and goes red when a field such as the purl is no longer read -->
 - **WHEN** `SbomParserService::parse()` is called with a well-formed
   CycloneDX 1.6 JSON document containing three `components[]` entries with
   `name`, `version`, `purl`, and `licenses`
@@ -22,7 +22,7 @@ against fixture files alone.
 - **AND** no OpenRegister call and no HTTP call occurs during parsing
 
 #### Scenario: An unsupported bomFormat or specVersion is rejected
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomParserNormalisationGoldenTest.php::testUnsupportedDocumentsAreRefused (phpunit) — the refusal is the parser's own exception with the offending format and version in its message; the test asserts each message and goes red when an unsupported specVersion is accepted -->
 - **WHEN** `SbomParserService::parse()` is called with a JSON document whose
   `bomFormat` is not `CycloneDX`, or whose `specVersion` is not `1.5` or
   `1.6`
@@ -220,7 +220,7 @@ unset.
   name
 
 #### Scenario: Existing versions are unaffected by the schema addition
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomRegisterShapeTest.php::testSbomProvenanceIsOptional (phpunit) — a register definition is a file, and existing objects load unchanged exactly when the new fields are not required; the test asserts that and goes red when a provenance field becomes required -->
 - **WHEN** the updated register definition is imported over existing data
 - **THEN** existing `moduleVersie` objects without the new fields load and
   save unchanged
