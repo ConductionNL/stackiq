@@ -176,6 +176,7 @@ duplicated, for the review moderation UI.
 - **THEN** the request is rejected before the controller body runs (Nextcloud's `AuthorizedAdminSetting` middleware)
 
 #### Scenario: The default (unparameterised) organisatie moderation path is unchanged
+<!-- @e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testPendingDefaultsToOrganisations and ::testApprovePassesTheUuidAndType (phpunit) — a call without `type` reaches the service as `organization`; and tests/Unit/Service/ModerationServiceTest.php::testAnApprovedRegistrationAndItsStatusBothReadActiveInOneSave (phpunit), which asserts the registration status flow is unchanged -->
 - **GIVEN** an admin approves a pending `organisatie` registration via `POST /api/moderation/{uuid}/approve` with no `type` query parameter
 - **WHEN** the request is processed
 - **THEN** the behavior is identical to the pre-existing `organisatie`/`registratiestatus`/`active` flow (unaffected by the `beoordeeling` generalisation)
@@ -203,9 +204,10 @@ The `Reviews` index page's `columns` configuration MUST reference only
 properties actually declared on the `beoordeeling` schema (`src/manifest.json`).
 
 #### Scenario: Every configured column resolves to a real schema property
+<!-- @e2e exclude covered by tests/vitest/reviewsIndexColumns.spec.js (vitest) — the scenario reads the manifest and the register, not a page; the test reads `Reviews`' columns and the review schema's properties from the register and its fragments, and goes red when a column has no property (seen failing with `rating` renamed to `score`). The schema key is `software-review` and its columns are English since the vocabulary migration, which this scenario now says. -->
 - **GIVEN** the `Reviews` index page's `config.columns` array
-- **WHEN** each column name is checked against `beoordeeling`'s declared properties
-- **THEN** every column name (`naam`, `auteur`, `waardering`, `status`) is a real property
+- **WHEN** each column name is checked against the review schema's declared properties
+- **THEN** every column name (`name`, `auteur`, `rating`, `status`) is a real property
 - **AND** none of the previously dead column names (`titel`, `score`, `datum`) remain
 
 ### Requirement: A register fragment MUST overlay a schema the register declares (REQ-CR-020)

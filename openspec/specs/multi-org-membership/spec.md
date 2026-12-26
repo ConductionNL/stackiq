@@ -36,6 +36,9 @@ and MUST NOT change the session's active organisation.
 - AND no data belonging to organisation C MUST be returned as a result of the attempt
 
 #### Scenario: A forged organisation id in the request body is not trusted over server-side membership
+
+<!-- @e2e exclude API-only: the refusal is OpenRegister's set-active endpoint re-deriving membership from the Organisation entity, an HTTP contract that no screen exposes and that stackiq does not implement; it is the same refusal as the non-member scenario above and belongs to Newman -->
+
 - GIVEN an authenticated user who is a member of organisation A only
 - WHEN a switch request is sent naming organisation C together with any client-supplied field claiming the user belongs to organisation C
 - THEN the server MUST re-derive membership from OpenRegister's `Organisation` entity rather than the client-supplied claim

@@ -45,6 +45,7 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 - GIVEN an administrator sets a primary colour in Nextcloud theming
 - WHEN a user opens the stackiq dashboard and the Applications page
 - THEN buttons, links and active menu items use that colour
+- @e2e exclude covered by tests/vitest/stylelintThemeColours.spec.js::'finds no hard-coded colour in the components under src/' (vitest); the primary colour is Nextcloud theming's and reaches stackiq through its CSS variables, so stackiq's part is that no component under src/ hard-codes a colour, which that test asserts through the repository's stylelint config
 
 #### Scenario: A hard-coded colour is added
 

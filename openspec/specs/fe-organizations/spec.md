@@ -48,6 +48,7 @@ The organisation modal SHALL let the user create or edit an organisation, valida
 
 
 #### Scenario: Save an organisation
+<!-- @e2e exclude covered by tests/vitest/organisationModalDom.spec.js::'after a create it hides submit, shows the message and closes when the countdown ends' (vitest) — submitting the form with a name calls `saveObject` once and shows "Organisation created successfully" -->
 - WHEN the user submits a valid organisation form
 - THEN the modal MUST dispatch the save and report the result
 
@@ -58,6 +59,7 @@ The organisation card SHALL display an organisation summary and SHALL expose con
 `OrganisatieCard.vue` formats the organisation summary and website URL, executes object actions, and reloads user data when switching to the contact-persons view.
 
 #### Scenario: Display an organisation card
+<!-- @e2e exclude covered by tests/vitest/organisatieCardRender.spec.js::'renders the title, badges, short description and every contact detail' and 'lists the actions, disables those whose condition fails and runs the handler' (vitest) -->
 - WHEN a card renders for an organisation
 - THEN it MUST show the formatted summary and available actions
 
@@ -81,6 +83,7 @@ The concept-organisations dashboard widget SHALL list organisations still in con
 `ConceptOrganisatiesWidget.vue` fetches concept organisations and renders them with navigation links.
 
 #### Scenario: Show concept organisations
+<!-- @e2e exclude covered by tests/vitest/cmdbOverviewAndConceptWidget.spec.js::'lists only draft organisations with their name and website or type' (vitest) — the widget lists the organisations in draft status, which is the concept status -->
 - WHEN the dashboard widget loads
 - THEN it MUST display the organisations currently in concept status
 

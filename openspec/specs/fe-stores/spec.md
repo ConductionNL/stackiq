@@ -45,6 +45,7 @@ The navigation store SHALL hold the active UI navigation state — the open moda
 `navigation.js` exposes setModal/setDialog/setSelected/setSelectedOrganisatie and a transfer-data accessor.
 
 #### Scenario: Open a modal
+<!-- @e2e exclude covered by tests/vitest/navigationStore.spec.js::'set modal correctly' (vitest) — `setModal` records the identifier in `modal`, which the shell reads; the store has no UI of its own -->
 - WHEN `setModal` is called with a modal identifier
 - THEN the store MUST record the active modal so the shell renders it
 
@@ -55,6 +56,7 @@ The catalog store SHALL hold catalog state and SHALL expose actions to clear err
 `catalog.js` exposes clearError and reset.
 
 #### Scenario: Reset the catalog store
+<!-- @e2e exclude covered by tests/vitest/catalogStore.spec.js::'resets everything' (vitest) — after `reset()` the whole state equals the initial `{catalogs: [], currentCatalog: null, loading: false, error: null}` -->
 - WHEN `reset` is called
 - THEN the store MUST return to its initial state
 
@@ -79,6 +81,7 @@ The theme service SHALL detect the active Nextcloud theme (light/dark) and expos
 `getTheme.js` exposes `getTheme`, `getThemeVariables` and `isDarkTheme`.
 
 #### Scenario: Detect dark theme
+<!-- @e2e exclude covered by tests/vitest/getTheme.spec.js::'is dark when the document carries the dark class' and 'reports dark when theming itself names the dark theme' (vitest) — `isDarkTheme()` is true then; `getThemeVariables()` reads the document root's own colour variables, which tests/vitest/themeVariables.spec.js::'reads every theme variable of the document root' asserts, and it holds no separate dark set -->
 - WHEN the active theme is dark
 - THEN `isDarkTheme()` MUST return true and `getThemeVariables()` MUST return the dark variables
 
@@ -89,6 +92,7 @@ The heartbeat client SHALL periodically send a heartbeat to the backend while ac
 `heartbeat.js` exposes start/stop/startHeartbeat/stopHeartbeat/sendHeartbeat/isHeartbeatRunning/withHeartbeat. The class constructor is excluded as initialization-only.
 
 #### Scenario: Start and stop the heartbeat
+<!-- @e2e exclude covered by tests/vitest/heartbeat.spec.js::'starts and reports running=true' and 'stop() halts further heartbeats' (vitest) — after start the first heartbeat is sent at once and `isHeartbeatRunning()` is true, and after stop no further one is sent -->
 - WHEN `start()` is called and later `stop()`
 - THEN the client MUST begin sending heartbeats and then cease, with `isHeartbeatRunning()` reflecting the state
 
