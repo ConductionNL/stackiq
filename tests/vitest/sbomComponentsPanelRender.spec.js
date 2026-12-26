@@ -199,6 +199,10 @@ describe('SbomComponentsPanel rendered', () => {
 		const wrapper = await mountPanel()
 
 		expect(wrapper.find('[data-testid="sbom-empty"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="sbom-file-input"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="sbom-import-button"]').exists()).toBe(
+			true,
+		)
 		expect(wrapper.find('[data-testid="sbom-component-table"]').exists()).toBe(
 			false,
 		)
