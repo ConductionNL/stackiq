@@ -89,14 +89,15 @@ class ProbeSchedule {
 	}//end due()
 
 	/**
-	 * When each environment was last probed, keyed by environment uuid.
+	 * When each environment was last probed, keyed by environment uuid (newest checks read first).
 	 *
 	 * @return array<string, mixed> The last check time per environment.
 	 */
 	private function lastChecks(): array {
 		$last = [];
-		foreach ($this->rows(schema: 'environmentCheck', filters: ['service' => IncidentTransition::SERVICE]) as $check) {
-			$last[(string) ($check['environment'] ?? '')] = $check['checkedAt'] ?? null;
+		$filters = ['service' => IncidentTransition::SERVICE, '_order' => ['checkedAt' => 'DESC']];
+		foreach ($this->rows(schema: 'environmentCheck', filters: $filters) as $check) {
+			$last[(string) ($check['environment'] ?? '')] ??= $check['checkedAt'] ?? null;
 		}
 
 		return $last;
