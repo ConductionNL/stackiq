@@ -81,8 +81,7 @@ import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
 import { loadApplicationContracts } from '../../utils/applicationContracts.js'
-import { annualisedCost, isOneOff, parseAmount, totalAnnualisedCost } from '../../utils/contractCost.js'
-import { dataOf } from '../../utils/lifecyclePhase.js'
+import { costFigure, formatAmount, totalAnnualisedCost } from '../../utils/contractCost.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
 
 /**
@@ -156,14 +155,11 @@ export default {
 		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
 		 */
 		costLabel(contract) {
-			if (parseAmount(dataOf(contract).cost) === null) {
+			const figure = costFigure(contract, getCanonicalLocale())
+			if (figure === null) {
 				return ''
 			}
-			const cost = annualisedCost(contract)
-			if (isOneOff(contract) === true) {
-				return t('stackiq', '{amount} (one-off)', { amount: this.formatAmount(cost.oneOff) })
-			}
-			return this.formatAmount(cost.annual)
+			return figure.oneOff ? t('stackiq', '{amount} (one-off)', { amount: figure.amount }) : figure.amount
 		},
 
 		/**
@@ -171,9 +167,10 @@ export default {
 		 *
 		 * @param {number} amount The amount
 		 * @return {string}
+		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
 		 */
 		formatAmount(amount) {
-			return new Intl.NumberFormat(getCanonicalLocale()).format(amount)
+			return formatAmount(amount, getCanonicalLocale())
 		},
 
 		/**

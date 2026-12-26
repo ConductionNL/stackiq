@@ -19,7 +19,7 @@ Derived from contractCost.js, never stored.
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { annualisedCost, isOneOff, parseAmount } from '../../utils/contractCost.js'
+import { costFigure } from '../../utils/contractCost.js'
 
 export default {
 	name: 'ContractCostCell',
@@ -44,21 +44,16 @@ export default {
 		 * @spec openspec/specs/contract-administration/spec.md#requirement-annualised-cost-is-derived-and-totalled
 		 */
 		label() {
-			const contract = {
-				...(this.row ?? {}),
-				cost: this.value ?? this.row?.cost,
-			}
-			if (parseAmount(contract.cost) === null) {
+			const figure = costFigure(
+				{ ...(this.row ?? {}), cost: this.value ?? this.row?.cost },
+				getCanonicalLocale(),
+			)
+			if (figure === null) {
 				return ''
 			}
-			const cost = annualisedCost(contract)
-			const format = new Intl.NumberFormat(getCanonicalLocale())
-			if (isOneOff(contract) === true) {
-				return t('stackiq', '{amount} (one-off)', {
-					amount: format.format(cost.oneOff),
-				})
-			}
-			return format.format(cost.annual)
+			return figure.oneOff
+				? t('stackiq', '{amount} (one-off)', { amount: figure.amount })
+				: figure.amount
 		},
 	},
 }

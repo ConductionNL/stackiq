@@ -12,6 +12,8 @@
 import { describe, expect, it } from 'vitest'
 import {
 	annualisedCost,
+	costFigure,
+	formatAmount,
 	isOneOff,
 	parseAmount,
 	PERIOD,
@@ -92,5 +94,31 @@ describe('contractCost.isOneOff', () => {
 	it('detects Eenmalig', () => {
 		expect(isOneOff({ costPeriod: PERIOD.ONEOFF })).toBe(true)
 		expect(isOneOff({ costPeriod: PERIOD.MONTHLY })).toBe(false)
+	})
+})
+
+describe('contractCost.costFigure', () => {
+	it('formats the annualised cost in the given locale', () => {
+		expect(
+			costFigure({ cost: 1000, costPeriod: PERIOD.MONTHLY }, 'nl-NL'),
+		).toEqual({
+			amount: '12.000',
+			oneOff: false,
+		})
+		expect(formatAmount(6000, 'en-US')).toBe('6,000')
+	})
+	it('flags a one-off amount instead of annualising it', () => {
+		expect(
+			costFigure(
+				{ object: { cost: 5000, costPeriod: PERIOD.ONEOFF } },
+				'nl-NL',
+			),
+		).toEqual({
+			amount: '5.000',
+			oneOff: true,
+		})
+	})
+	it('is null for a contract without a cost', () => {
+		expect(costFigure({ costPeriod: PERIOD.MONTHLY }, 'nl-NL')).toBeNull()
 	})
 })

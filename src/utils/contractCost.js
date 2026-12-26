@@ -120,3 +120,38 @@ export function totalAnnualisedCost(contracts) {
 export function isOneOff(contract) {
 	return dataOf(contract).costPeriod === PERIOD.ONEOFF
 }
+
+/**
+ * An amount in the given locale's number format.
+ *
+ * @param {number} amount The amount.
+ * @param {string} locale A BCP 47 locale, such as the user's canonical locale.
+ * @return {string} The formatted amount.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function formatAmount(amount, locale) {
+	return new Intl.NumberFormat(locale).format(amount)
+}
+
+/**
+ * The figure to show for one contract: its annualised cost, or its one-off
+ * amount flagged as one-off; null when the contract has no cost.
+ *
+ * @param {object} contract A contract (or OR object envelope).
+ * @param {string} locale   A BCP 47 locale.
+ * @return {{amount: string, oneOff: boolean}|null} The formatted figure.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function costFigure(contract, locale) {
+	if (parseAmount(dataOf(contract).cost) === null) {
+		return null
+	}
+	const cost = annualisedCost(contract)
+	const oneOff = isOneOff(contract)
+	return {
+		amount: formatAmount(oneOff ? cost.oneOff : cost.annual, locale),
+		oneOff,
+	}
+}
