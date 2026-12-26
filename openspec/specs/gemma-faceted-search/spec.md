@@ -5,7 +5,7 @@ TBD - created by archiving change gemma-faceted-search. Update Purpose after arc
 ## Requirements
 ### Requirement: Facet aggregation endpoint returns GEMMA dimension counts
 
-The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/facets/{schema}`, `schema` in `module`, `dienst`) that returns, for each supported GEMMA dimension (`referentiecomponent`, `standaard`, `applicatieservice`, `domein`), the list of distinct facet values present in the currently-filtered result set together with the count of matching objects for each value.
+The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/facets/{schema}`, `schema` in `module`, `catalogService`) that returns, for each supported GEMMA dimension (`referentiecomponent`, `standaard`, `applicatieservice`, `domein`), the list of distinct facet values present in the currently-filtered result set together with the count of matching objects for each value.
 
 #### Scenario: Facet counts returned for the module listing
 
@@ -16,6 +16,8 @@ The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/fac
 
 #### Scenario: Facet response covers all four GEMMA dimensions
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsReturnsAllFourDimensionsEvenWhenEmpty (phpunit) — the response shape is the service's own answer; the test asserts all four keys for an empty register, and goes red when an empty dimension is left out -->
+
 - GIVEN a request to the facet aggregation endpoint for the `module` schema
 - WHEN the response is generated
 - THEN the response MUST contain top-level keys for `referentiecomponent`, `standaard`, `applicatieservice`, and `domein`
@@ -23,8 +25,10 @@ The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/fac
 
 #### Scenario: Unsupported schema is rejected
 
+<!-- @e2e exclude covered by tests/Unit/Controller/FacetControllerTest.php::testGetFacetsReturns400ForUnsupportedSchema and tests/Unit/Service/FacetServiceTest.php::testGetFacetsThrowsForUnsupportedSchema (phpunit) — an unsupported schema in the URL is a request no screen offers; the controller test asserts the 400 and the supported schemas in the body, the service test asserts the refusal naming them, and each goes red when its half is changed -->
+
 - GIVEN `GET /apps/stackiq/api/facets/contract` is called
-- WHEN `contract` is not one of the supported facet schemas (`module`, `dienst`)
+- WHEN `contract` is not one of the supported facet schemas (`module`, `catalogService`)
 - THEN the response MUST have status 400
 - AND the response body MUST contain an error message naming the supported schemas
 
@@ -34,12 +38,16 @@ Selecting a facet value SHALL narrow both the object list and the counts shown f
 
 #### Scenario: Selecting one facet value narrows counts for other dimensions
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsNarrowingIsDisjunctive (phpunit) — the counts are computed over a mocked register page; the test selects a value and asserts the other dimensions narrow while the selected one does not, and goes red when the selections combine as OR across dimensions -->
+
 - GIVEN the module listing has 40 modules total, of which 12 link to referentiecomponent "Zaakregistratiecomponent" and 5 of those 12 also link to standaard "StUF-ZKN"
 - WHEN the facet endpoint is called with `referentiecomponent=Zaakregistratiecomponent` already selected
 - THEN the `standaard` facet's count for "StUF-ZKN" MUST be 5, not the unfiltered total
 - AND the `referentiecomponent` facet's own count for "Zaakregistratiecomponent" MUST reflect the same 12-object filtered set (self-count is not narrowed by its own selection)
 
 #### Scenario: Multiple values within one dimension combine with OR semantics
+
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsOrWithinDimensionAndAcrossDimensions (phpunit) — the counts are computed over a mocked register page; the test selects two values of one dimension and asserts the union, and goes red when the values combine as AND -->
 
 - GIVEN a user selects both "Zaakregistratiecomponent" and "Klantcontactcomponent" under the `referentiecomponent` facet
 - WHEN the object list and facet counts are requested
@@ -57,12 +65,16 @@ The facet aggregation and the existing free-text search on the module/dienst ind
 
 #### Scenario: Text query narrows facet counts
 
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsForwardsSearchAsUnderscoreSearchParam (phpunit) — the narrowing itself is OpenRegister's search; this app's part is forwarding the text as the _search parameter of the register query, which the test asserts and which goes red when it is dropped -->
+
 - GIVEN a free-text search for "zaak" is active on the module index
 - WHEN the facet endpoint is called with the same search query parameter
 - THEN facet counts MUST only reflect modules matching "zaak"
 - AND the returned facet values MUST NOT include values that only occur on non-matching modules
 
 #### Scenario: No text query returns facets over the full (RBAC-scoped) set
+
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php::testGetFacetsOmitsSearchParamWhenNotProvided (phpunit) — without a text the register query carries no _search parameter, which the test asserts and which goes red when an empty one is always sent; the RBAC scope is OpenRegister's -->
 
 - GIVEN no free-text search is active
 - WHEN the facet endpoint is called
