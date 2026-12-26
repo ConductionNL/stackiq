@@ -182,7 +182,8 @@ class ProbeRunner {
 
 		try {
 			$response = $call['promise']->wait();
-			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: self::boundedBody(body: $response->getBody()));
+			$body = self::boundedBody(body: $response->getBody());
+			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: $body);
 		} catch (Throwable $e) {
 			return $this->parts->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
 		}
