@@ -88,6 +88,13 @@ class CatalogueLocatorTest extends TestCase {
 	private array $logs = [];
 
 	/**
+	 * Whether the app manager reports OpenRegister enabled.
+	 *
+	 * @var bool
+	 */
+	private bool $openRegisterEnabled = true;
+
+	/**
 	 * Installed and version checks.
 	 *
 	 * @return void
@@ -106,6 +113,37 @@ class CatalogueLocatorTest extends TestCase {
 		$this->assertFalse($service->isOpenRegisterInstalled(null));
 		$this->assertTrue($service->isOpenRegisterEnabled());
 	}//end testOpenRegisterInstalledAndVersion()
+
+	/**
+	 * Enabled follows the app manager: a disabled OpenRegister answers false.
+	 *
+	 * @return void
+	 */
+	public function testOpenRegisterEnabledFollowsTheAppManager(): void {
+		$this->openRegisterEnabled = false;
+		$this->assertFalse($this->service()->isOpenRegisterEnabled());
+
+		$this->openRegisterEnabled = true;
+		$this->assertTrue($this->service()->isOpenRegisterEnabled());
+	}//end testOpenRegisterEnabledFollowsTheAppManager()
+
+	/**
+	 * A voorzieningen config that is written is read back by a later service.
+	 *
+	 * @return void
+	 */
+	public function testAVoorzieningenConfigWrittenIsReadBack(): void {
+		$this->service()->setVoorzieningenConfig(['register' => '5', 'organisatie_schema' => '6', 'contactpersoon_schema' => '7']);
+
+		$this->assertCount(1, $this->writes);
+		$this->assertSame('voorzieningen_config', $this->writes[0][0]);
+		$this->store = [$this->writes[0][0] => $this->writes[0][1]];
+
+		$config = $this->service()->getVoorzieningenConfig();
+		$this->assertSame('5', (string) $config['register']);
+		$this->assertSame('6', (string) $config['organisatie_schema']);
+		$this->assertSame('7', (string) $config['contactpersoon_schema']);
+	}//end testAVoorzieningenConfigWrittenIsReadBack()
 
 	/**
 	 * The service accessors answer the container's service, or throw without OpenRegister.
@@ -303,7 +341,7 @@ class CatalogueLocatorTest extends TestCase {
 		$appManager->method('isInstalled')->willReturnCallback(fn (string $app): bool => in_array($app, $this->installed, true));
 		$appManager->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 		$appManager->method('getAppVersion')->willReturnCallback(fn (): string => $this->version);
-		$appManager->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'openregister');
+		$appManager->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'openregister' && $this->openRegisterEnabled);
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
