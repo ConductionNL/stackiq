@@ -433,9 +433,14 @@ class PortalContributionProvider {
 	 * The cards under the facts of the environment page, each reading only the
 	 * rows of the open environment.
 	 *
-	 * @var list<array{collection: string, label: string, limit: int}>
+	 * The availability card draws its day rows as the figure over the last
+	 * 30 days with one mark per day (board conduction/PtEnvironment
+	 * 'Beschikbaarheid, laatste 30 dagen'); the others list their latest rows.
+	 *
+	 * @var list<array<string, int|string>>
 	 */
 	private const ENVIRONMENT_CARDS = [
+		['collection' => 'clientEnvironmentAvailability', 'label' => 'Beschikbaarheid, laatste 30 dagen', 'display' => 'availability', 'days' => 30],
 		['collection' => 'clientMaintenance', 'label' => 'Onderhoudsvenster', 'limit' => 1],
 		['collection' => 'clientEnvironmentBackups', 'label' => 'Back-ups', 'limit' => 3],
 		['collection' => 'clientEnvironmentEvents', 'label' => 'Laatste wijzigingen', 'limit' => 5],
@@ -788,9 +793,7 @@ class PortalContributionProvider {
 				'type'        => 'collection',
 				'collection'  => $card['collection'],
 				'recordField' => 'environment',
-				'label'       => $card['label'],
-				'limit'       => $card['limit'],
-			];
+			] + $card;
 		}
 
 		return $blocks;
