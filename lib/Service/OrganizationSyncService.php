@@ -4433,83 +4433,111 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$progress = $this->startProgress(trigger: 'scheduled');
 
 		try {
-			// Perform optimized batch synchronization.
-			// Use smaller batches for scheduled sync to ensure it completes within time limits.
-			$orgBatchSize = 25;
-			// Conservative batch size for organizations.
-			$contactBatchSize = 50;
-			// Larger batch size for contacts (faster processing).
-			$maxOrgTime = 30;
-			// 30 seconds max for organizations.
-			$maxContactTime = 15;
-			// 15 seconds max for contacts.
-			$progress->phase(phase: 'processing_organizations');
-			$syncResults = $this->performOrganizationsSync(batchSize: $orgBatchSize, maxExecutionSeconds: $maxOrgTime);
-
-			$progress->phase(phase: 'processing_contacts', statistics: $syncResults);
-			$contactResults = $this->performContactSync(batchSize: $contactBatchSize, maxExecutionSeconds: $maxContactTime);
-			$syncResults = array_merge($contactResults, $syncResults);
-
-			$progress->phase(phase: 'processing_users', statistics: $syncResults);
-			$this->performUserSync();
-			// Record the sync time and the record of this run.
-			$this->recordSyncTime(result: $progress->lastResult(results: $syncResults));
-			$progress->complete(results: $syncResults);
-
-			// Log summary results.
-			$this->logger->info(
-				'[CRONJOB] OrganizationSyncService: Scheduled synchronization completed',
-				[
-					'organizationsProcessed' => $syncResults['organizationsProcessed'] ?? 0,
-					'entitiesCreated' => $syncResults['entitiesCreated'] ?? 0,
-					'entitiesUpdated' => $syncResults['entitiesUpdated'] ?? 0,
-					'contactPersonsProcessed' => $syncResults['contactPersonsProcessed'] ?? 0,
-					'errorCount' => count($syncResults['errors'] ?? []),
-					'duration' => $syncResults['duration'] ?? 0,
-				]
-			);
-
-			// Log errors if any occurred.
-			if (empty($syncResults['errors']) === false) {
-				$this->logger->warning(
-					'OrganizationSyncService: Scheduled synchronization completed with errors',
-					[
-						'errors' => $syncResults['errors'],
-					]
-				);
-			}
+			$syncResults = $this->runScheduledSyncPhases(progress: $progress);
+			$this->logScheduledSyncSummary(syncResults: $syncResults);
 
 			return $syncResults;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'[CRONJOB] OrganizationSyncService: Scheduled synchronization failed',
-				[
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			$failed = [
-				'organizationsProcessed' => 0,
-				'entitiesCreated' => 0,
-				'entitiesUpdated' => 0,
-				'contactPersonsProcessed' => 0,
-				'usersCreated' => 0,
-				'usersUpdated' => 0,
-				'errors' => ['Scheduled synchronization failed: ' . $e->getMessage()],
-				'startTime' => date('Y-m-d H:i:s'),
-				'endTime' => date('Y-m-d H:i:s'),
-				'duration' => '00:00:00',
-			];
-			$this->recordSyncResult(result: $progress->lastResult(results: $failed));
-			$progress->fail(message: $e->getMessage());
-
-			return $failed;
+			return $this->scheduledSyncFailure(exception: $e, progress: $progress);
 		}//end try
 
 	}//end performScheduledSync()
+
+	/**
+	 * Run the three phases of a scheduled sync and record the run as complete.
+	 *
+	 * Uses smaller batches than a manual sync so it finishes within the time limits.
+	 *
+	 * @param SyncProgress $progress The progress of this run.
+	 *
+	 * @return array The merged organisation and contact results.
+	 */
+	private function runScheduledSyncPhases(SyncProgress $progress): array {
+		// Conservative batch size for organizations, 30 seconds at most.
+		$progress->phase(phase: 'processing_organizations');
+		$syncResults = $this->performOrganizationsSync(batchSize: 25, maxExecutionSeconds: 30);
+
+		// Larger batch size for contacts (faster processing), 15 seconds at most.
+		$progress->phase(phase: 'processing_contacts', statistics: $syncResults);
+		$contactResults = $this->performContactSync(batchSize: 50, maxExecutionSeconds: 15);
+		$syncResults = array_merge($contactResults, $syncResults);
+
+		$progress->phase(phase: 'processing_users', statistics: $syncResults);
+		$this->performUserSync();
+		// Record the sync time and the record of this run.
+		$this->recordSyncTime(result: $progress->lastResult(results: $syncResults));
+		$progress->complete(results: $syncResults);
+
+		return $syncResults;
+	}//end runScheduledSyncPhases()
+
+	/**
+	 * Log the outcome of a scheduled sync, with a warning when it had errors.
+	 *
+	 * @param array $syncResults The results of the run.
+	 *
+	 * @return void
+	 */
+	private function logScheduledSyncSummary(array $syncResults): void {
+		$this->logger->info(
+			'[CRONJOB] OrganizationSyncService: Scheduled synchronization completed',
+			[
+				'organizationsProcessed' => $syncResults['organizationsProcessed'] ?? 0,
+				'entitiesCreated' => $syncResults['entitiesCreated'] ?? 0,
+				'entitiesUpdated' => $syncResults['entitiesUpdated'] ?? 0,
+				'contactPersonsProcessed' => $syncResults['contactPersonsProcessed'] ?? 0,
+				'errorCount' => count($syncResults['errors'] ?? []),
+				'duration' => $syncResults['duration'] ?? 0,
+			]
+		);
+
+		// Log errors if any occurred.
+		if (empty($syncResults['errors']) === false) {
+			$this->logger->warning(
+				'OrganizationSyncService: Scheduled synchronization completed with errors',
+				[
+					'errors' => $syncResults['errors'],
+				]
+			);
+		}
+	}//end logScheduledSyncSummary()
+
+	/**
+	 * Log a failed scheduled sync, record the failure and return its empty result.
+	 *
+	 * @param \Exception   $exception The failure.
+	 * @param SyncProgress $progress  The progress of this run.
+	 *
+	 * @return array The zeroed results, carrying the failure as their only error.
+	 */
+	private function scheduledSyncFailure(\Exception $exception, SyncProgress $progress): array {
+		$this->logger->error(
+			'[CRONJOB] OrganizationSyncService: Scheduled synchronization failed',
+			[
+				'exception' => $exception->getMessage(),
+				'file' => $exception->getFile(),
+				'line' => $exception->getLine(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+
+		$failed = [
+			'organizationsProcessed' => 0,
+			'entitiesCreated' => 0,
+			'entitiesUpdated' => 0,
+			'contactPersonsProcessed' => 0,
+			'usersCreated' => 0,
+			'usersUpdated' => 0,
+			'errors' => ['Scheduled synchronization failed: ' . $exception->getMessage()],
+			'startTime' => date('Y-m-d H:i:s'),
+			'endTime' => date('Y-m-d H:i:s'),
+			'duration' => '00:00:00',
+		];
+		$this->recordSyncResult(result: $progress->lastResult(results: $failed));
+		$progress->fail(message: $exception->getMessage());
+
+		return $failed;
+	}//end scheduledSyncFailure()
 
 	/**
 	 * Performs manual synchronization with API-specific logging
