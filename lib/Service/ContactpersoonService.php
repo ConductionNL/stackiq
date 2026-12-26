@@ -165,10 +165,11 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				return true;
 			}
 
-			self::$processingContacts[$contactId] = true;
+			// The guard holds when processing started, for the timing log.
+			self::$processingContacts[$contactId] = $startTime;
 
 			$emailValue = $this->contactPersonEmailOf(contactData: $contactData);
-			$this->logContactProcessingStart(contactId: $contactId, isUpdate: $isUpdate, contactData: $contactData, emailValue: $emailValue);
+			$this->logContactProcessingStart(contactPersonObject: $contactPersonObject, isUpdate: $isUpdate);
 
 			// Check if contactpersoon has required data.
 			// The linked Nextcloud contact holds the address; older records carry
@@ -196,7 +197,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				$this->logger->info('ContactpersoonService: User account already exists', ['contactId' => $contactId, 'username' => $username]);
 			}//end if
 
-			return $this->syncContactPersonUser(contactPersonObject: $contactPersonObject, username: $username, startTime: $startTime);
+			return $this->syncContactPersonUser(contactPersonObject: $contactPersonObject, username: $username);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to process contactpersoon object',
@@ -219,22 +220,21 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	/**
 	 * Log that the processing of a contactpersoon starts.
 	 *
-	 * @param mixed                $contactId   The contactpersoon object id.
-	 * @param bool                 $isUpdate    Whether this is an update operation.
-	 * @param array<string, mixed> $contactData The contactpersoon object data.
-	 * @param mixed                $emailValue  The email address found on the contactpersoon.
+	 * @param object $contactPersonObject The contactpersoon object.
+	 * @param bool   $isUpdate            Whether this is an update operation.
 	 *
 	 * @return void
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isUpdate is a simple create-vs-update toggle
 	 */
-	private function logContactProcessingStart(mixed $contactId, bool $isUpdate, array $contactData, mixed $emailValue): void {
+	private function logContactProcessingStart(object $contactPersonObject, bool $isUpdate): void {
+		$contactData = $contactPersonObject->getObject();
 		$this->logger->info(
 			'ContactpersoonService: Starting contactpersoon processing',
 			[
-				'contactId' => $contactId,
+				'contactId' => $contactPersonObject->getId(),
 				'isUpdate' => $isUpdate,
-				'hasEmail' => empty($emailValue) === false,
+				'hasEmail' => empty($this->contactPersonEmailOf(contactData: $contactData)) === false,
 				'hasOrganisation' => empty($contactData['organisation']) === false,
 			]
 		);
@@ -245,11 +245,10 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 *
 	 * @param object $contactPersonObject The contactpersoon object.
 	 * @param string $username            The username of the contactpersoon's user.
-	 * @param float  $startTime           When the processing started, for the timing log.
 	 *
 	 * @return bool Always true.
 	 */
-	private function syncContactPersonUser(object $contactPersonObject, string $username, float $startTime): bool {
+	private function syncContactPersonUser(object $contactPersonObject, string $username): bool {
 		$contactData = $contactPersonObject->getObject();
 
 		// Update user groups based on contactpersoon data.
@@ -263,18 +262,31 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$this->updateContactPersonUsername(contactPersonObject: $contactPersonObject, username: $username);
 		}
 
-		$processingTime = round(((microtime(true) - $startTime) * 1000.0), 2);
-		$this->logger->info(
-			'ContactpersoonService: Successfully processed contactpersoon',
-			[
-				'contactId' => $contactPersonObject->getId(),
-				'username' => $username,
-				'processingTime' => (string) $processingTime . 'ms',
-			]
-		);
+		$this->logContactProcessed(contactPersonObject: $contactPersonObject, username: $username);
 
 		return true;
 	}//end syncContactPersonUser()
+
+	/**
+	 * Log that a contactpersoon was processed, with the time since its processing started.
+	 *
+	 * @param object $contactPersonObject The contactpersoon object.
+	 * @param string $username            The username of the contactpersoon's user.
+	 *
+	 * @return void
+	 */
+	private function logContactProcessed(object $contactPersonObject, string $username): void {
+		$contactId = $contactPersonObject->getId();
+		$startTime = (self::$processingContacts[$contactId] ?? microtime(true));
+		$this->logger->info(
+			'ContactpersoonService: Successfully processed contactpersoon',
+			[
+				'contactId' => $contactId,
+				'username' => $username,
+				'processingTime' => (string) round(((microtime(true) - $startTime) * 1000.0), 2) . 'ms',
+			]
+		);
+	}//end logContactProcessed()
 
 	/**
 	 * Create the user of a contact person whose organisation is active, and link it to that organisation.
