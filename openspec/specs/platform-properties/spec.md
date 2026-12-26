@@ -37,6 +37,8 @@ Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's object
 - WHEN the client posts a usage to the objects API
 - THEN the call is refused and no usage is stored
 
+<!-- @e2e exclude partly covered by tests/Unit/Service/UsageWriteAuthorizationShapeTest.php (phpunit): the usage schema restricts create, update and delete to named groups, so a user in none of them is refused by OpenRegister. The refusal itself is OpenRegister's and is not exercised here -->
+
 ### Requirement: The look comes from the theme, not the code (REQ-PLAT-003)
 
 stackiq's styles SHALL use the Nextcloud theme variables (and through them the NL Design System tokens thematiq supplies) for colours, fonts and radii, and SHALL NOT hard-code colour values in components except as the fallback of a `var()`. Provider: Nextcloud theming; stackiq inherits it through the CSS variables.
