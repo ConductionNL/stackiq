@@ -42,7 +42,9 @@ describe('organisation page lists its services (catalogue-services)', () => {
 	it('filters on a property the service schema requires, so every service has a provider to list under', () => {
 		const service = register.components.schemas.catalogService
 
-		expect(service.properties.provider.$ref).toBe('#/components/schemas/organization')
+		expect(service.properties.provider.$ref).toBe(
+			'#/components/schemas/organization',
+		)
 		expect(service.required).toContain('provider')
 	})
 
