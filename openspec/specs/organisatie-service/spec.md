@@ -14,18 +14,21 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 `createOrganisationInOpenRegister(objectData)` MUST require a non-empty `objectData['id']` (logs error + returns `null` otherwise). It MUST map the input to OpenRegister format via `mapOrganizationDataForOpenRegister`, lookup `OrganisationService` from the OpenRegister app (returning `null` if the app is not enabled), and call `OrganisationService::createOrganisation` with `addCurrentUser: false` and the original SC UUID. On success it MUST return the created `Organisation` entity; on any exception it MUST log + return `null` (never propagate).
 
 #### Scenario: Missing id is rejected
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceCreateGoldenTest.php::testCreateMatchesGolden 'no id', 'empty id' and 'zero id' (phpunit) — each returns null after one error line and the recorded trace holds no app check, container lookup or OpenRegister call; the test goes red when the id guard moves after the OpenRegister lookup -->
 - GIVEN `objectData['id']` is null or empty string
 - WHEN `createOrganisationInOpenRegister(objectData)` is called
 - THEN it MUST log an error and return `null`
 - AND it MUST NOT invoke OpenRegister
 
 #### Scenario: OpenRegister disabled returns null
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceCreateGoldenTest.php::testCreateMatchesGolden 'openregister off' (phpunit) — with OpenRegister not enabled for the user the result is null and the trace ends on the error 'OrganisationService not available'; the test goes red when the service is fetched anyway -->
 - GIVEN the OpenRegister app is not enabled for the user
 - WHEN `createOrganisationInOpenRegister(['id' => 'uuid-1', 'naam' => 'Org'])` is called
 - THEN it MUST return `null`
 - AND it MUST log an error referencing OrganisationService unavailability
 
 #### Scenario: Successful creation returns entity
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceCreateGoldenTest.php::testCreateMatchesGolden 'created' (phpunit) — the created OpenRegister organisation is returned, and the recorded createOrganisation call carries addCurrentUser false and the original uuid; the test goes red when either argument changes -->
 - GIVEN OpenRegister is enabled and `OrganisationService::createOrganisation` succeeds
 - WHEN the public method is called with valid data
 - THEN the returned value MUST be the `OCA\OpenRegister\Db\Organisation` entity
@@ -38,6 +41,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 `mapStatus(status)` MUST normalise its input (lowercase + trim) and return: `true` for `actief` / `active`; `false` for `inactief` / `inactive` / `deactief`; `false` for `merged` (the organisation-merge tombstone status — a merged-away organisation MUST NOT be reported as active); `true` for any other unrecognised value (default-active for unknown statuses).
 
 #### Scenario: Active status maps to true
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceMapStatusMergeTest.php::testMapStatusExistingValuesUnchanged (phpunit) — mapStatus is a private pure function with no screen of its own; the test asserts that 'Actief' and 'Active' map to true. Because an unknown status also defaults to true, this assertion alone cannot tell the actief branch from the default; the inactief and deactief assertions in the same test are the ones that go red when the normalisation or the match list breaks -->
 - WHEN `mapStatus('Actief')` is called
 - THEN the return value MUST be `true`
 
@@ -76,6 +80,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 `mapOrganizationDataForOpenRegister(objectData)` MUST return an associative array with keys `naam`, `type`, `website`, `active`, `contactpersonen`, `deelnemers`. The `naam` MUST be resolved from `objectData['naam']` then `objectData['name']`, falling back to `Organisation <first-8-chars-of-id>` when both are missing or equal to `Unknown`. The `active` field MUST be the result of `mapStatus(status ?? beoordeling ?? 'actief')`.
 
 #### Scenario: Naam fallback uses id prefix
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives 'no name', 'empty name' and 'named Unknown' (phpunit) — the name OpenRegister receives is 'Organisation ' plus the first eight characters of the id; the test goes red when the prefix length or the fallback changes -->
 - GIVEN `objectData = { id: 'abc12345-xxxx-...' }` with no `naam` or `name`
 - WHEN `mapOrganizationDataForOpenRegister` is called
 - THEN the returned `naam` MUST equal `"Organisation abc12345"`
@@ -90,12 +95,14 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 `addUsersToOrganization(organizationUuid, usernames)` MUST find the OR `Organisation` by SC UUID, merge the new usernames into the existing `users` array (dedup via `array_unique`), persist via `OrganisationMapper::save`, and for each supplied username call `SymfonyEmailService::sendUserUpdateEmail` with the user's `{username, email, name}` + the organisation's `jsonSerialize()`. On success it MUST return `true`; on any exception it MUST log + return `false` (never propagate).
 
 #### Scenario: User assignment merges and dedups
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceAddUsersGoldenTest.php::testAddUsersMatchesGolden 'new users' and 'overlap' (phpunit) — the recorded setUsers call holds the existing users first and every new user once, followed by save; the test goes red when the merge drops the existing users or keeps a duplicate -->
 - GIVEN the OR organisation already has users `['alice']`
 - WHEN `addUsersToOrganization('uuid', ['bob', 'alice'])` is called
 - THEN the OR organisation's `users` MUST equal `['alice', 'bob']` (order preserved, dedup applied)
 - AND `setUsers` + `save` MUST be called
 
 #### Scenario: Notification is sent per new user
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceAddUsersGoldenTest.php::testAddUsersMatchesGolden 'new users' (phpunit) — two supplied users give two recorded sendUserUpdateEmail calls, each with that user's name and address; the test goes red when a supplied user is skipped -->
 - GIVEN the merge produced 2 new usernames
 - WHEN the method runs
 - THEN `sendUserUpdateEmail` MUST be invoked once per supplied username with the user payload
@@ -129,6 +136,7 @@ This restores hierarchy modelling (gemeente/samenwerkingsverband, moederorganisa
   creation (no access regression)
 
 #### Scenario: Organisation created with no active organisation
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisatieServiceCreateGoldenTest.php::testCreateMatchesGolden 'created' (phpunit) — with no active organisation the recorded trace logs parentOrganisation null and holds no parent link or extra save, so the organisation stays a root; tests/Unit/Service/OrganisatieServiceParentLinkCreateTest.php::testAChildIsLinkedToTheActiveOrganisation shows the linked case, so the pair goes red when the link is made or skipped in the wrong case -->
 - GIVEN a user with no active organisation set
 - WHEN the user creates a new organisation C
 - THEN C's `parent` MUST be null (root organisation), unchanged from current
