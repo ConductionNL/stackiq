@@ -451,39 +451,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
 
 		$startTime = time();
-		$stats = [
-			'contactPersonsProcessed' => 0,
-			'errors' => [],
-			'batchSize' => $batchSize,
-			'maxExecutionSeconds' => $maxExecutionSeconds,
-			'timeoutReached' => false,
-			'totalRemaining' => 0,
-			'startTime' => date('Y-m-d H:i:s'),
-			'endTime' => null,
-			'duration' => null,
-		];
+		$stats = $this->initialContactStats(batchSize: $batchSize, maxExecutionSeconds: $maxExecutionSeconds);
 
-		if (empty($register) === true || empty($contactSchema) === true) {
-			$this->logger->warning('ContactSync: voorzieningen config missing register or contactpersoon_schema');
+		$contactTableName = $this->contactTableName(register: $register, contactSchema: $contactSchema);
+		if ($contactTableName === null) {
 			return $stats;
 		}
-
-		// Cast config values to integers before using in a table name to prevent injection.
-		$registerIdContact = (int)$register;
-		$schemaIdContact = (int)$contactSchema;
-		if ($registerIdContact <= 0 || $schemaIdContact <= 0) {
-			$this->logger->warning(
-				'ContactSync: register or contactpersoon_schema is not a valid positive integer',
-				[
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
-			return $stats;
-		}
-
-		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
-		$contactTableName = 'openregister_table_' . $registerIdContact . '_' . $schemaIdContact;
 
 		$qb = $this->contactsWithAnAccountQuery(table: $contactTableName, batchSize: $batchSize);
 		$contacts = $this->contactRowsOrNull(qb: $qb, step: 'ContactSync', table: $contactTableName);
@@ -513,31 +486,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 
 			try {
-				$contactEntity = $this->objectService->find(
-					id: $contact['uuid'],
-					options: new ObjectFindOptions(register: $register, schema: $contactSchema),
-					_rbac: false
-				);
-				$contactEntityObject = $contactEntity->getObject();
-				$contactEntityObject['username'] = $contact['uid'];
-
-				// Keep organisatie in the object so it is never temporarily absent from the
-				// persisted record. The schema validation warning for a UUID-string value is
-				// benign compared to a data-corruption window where the field is missing.
-				//
-				// The full PAYLOAD is what is sent. `setObject()` is not on the
-				// published ObjectEntityInterface (ADR-084) and the mutated entity
-				// was never read back; `saveObject()` is PUT-semantic, so
-				// $contactEntityObject already carries every unchanged field.
-				$this->objectService->saveObject(
-					object: $contactEntityObject,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $register, schema: $contactSchema),
-						uuid: $contactEntity->getUuid()
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$this->linkContactToAccount(contact: $contact, register: $register, contactSchema: $contactSchema);
 
 				$stats['contactPersonsProcessed']++;
 			} catch (\Exception $e) {
@@ -549,6 +498,97 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$stats['duration'] = (time() - $startTime);
 		return $stats;
 	}//end performContactSync()
+
+	/**
+	 * The contact sync statistics before anything was processed.
+	 *
+	 * @param int $batchSize           The batch size for processing.
+	 * @param int $maxExecutionSeconds The maximum execution time in seconds.
+	 *
+	 * @return array The zeroed statistics.
+	 */
+	private function initialContactStats(int $batchSize, int $maxExecutionSeconds): array {
+		return [
+			'contactPersonsProcessed' => 0,
+			'errors' => [],
+			'batchSize' => $batchSize,
+			'maxExecutionSeconds' => $maxExecutionSeconds,
+			'timeoutReached' => false,
+			'totalRemaining' => 0,
+			'startTime' => date('Y-m-d H:i:s'),
+			'endTime' => null,
+			'duration' => null,
+		];
+	}//end initialContactStats()
+
+	/**
+	 * The per-schema table that holds the contact persons, or null when the configuration cannot name one.
+	 *
+	 * @param mixed $register      The configured register id.
+	 * @param mixed $contactSchema The configured contact person schema id.
+	 *
+	 * @return string|null The table name, null (after a warning) when either id is missing or not a positive integer.
+	 */
+	private function contactTableName(mixed $register, mixed $contactSchema): ?string {
+		if (empty($register) === true || empty($contactSchema) === true) {
+			$this->logger->warning('ContactSync: voorzieningen config missing register or contactpersoon_schema');
+			return null;
+		}
+
+		// Cast config values to integers before using in a table name to prevent injection.
+		$registerIdContact = (int)$register;
+		$schemaIdContact = (int)$contactSchema;
+		if ($registerIdContact <= 0 || $schemaIdContact <= 0) {
+			$this->logger->warning(
+				'ContactSync: register or contactpersoon_schema is not a valid positive integer',
+				[
+					'register' => $register,
+					'contactSchema' => $contactSchema,
+				]
+			);
+			return null;
+		}
+
+		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
+		return 'openregister_table_' . $registerIdContact . '_' . $schemaIdContact;
+	}//end contactTableName()
+
+	/**
+	 * Write a contact person's Nextcloud username onto its object.
+	 *
+	 * @param array $contact       The contact row, with its `uuid` and `uid`.
+	 * @param mixed $register      The configured register id.
+	 * @param mixed $contactSchema The configured contact person schema id.
+	 *
+	 * @return void
+	 */
+	private function linkContactToAccount(array $contact, mixed $register, mixed $contactSchema): void {
+		$contactEntity = $this->objectService->find(
+			id: $contact['uuid'],
+			options: new ObjectFindOptions(register: $register, schema: $contactSchema),
+			_rbac: false
+		);
+		$contactEntityObject = $contactEntity->getObject();
+		$contactEntityObject['username'] = $contact['uid'];
+
+		// Keep organisatie in the object so it is never temporarily absent from the
+		// persisted record. The schema validation warning for a UUID-string value is
+		// benign compared to a data-corruption window where the field is missing.
+		//
+		// The full PAYLOAD is what is sent. `setObject()` is not on the
+		// published ObjectEntityInterface (ADR-084) and the mutated entity
+		// was never read back; `saveObject()` is PUT-semantic, so
+		// $contactEntityObject already carries every unchanged field.
+		$this->objectService->saveObject(
+			object: $contactEntityObject,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $register, schema: $contactSchema),
+				uuid: $contactEntity->getUuid()
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end linkContactToAccount()
 
 	/**
 	 * Contacts without a username that DO have a matching Nextcloud account (by e-mail).
