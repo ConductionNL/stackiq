@@ -4580,8 +4580,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		foreach ($batches as $batchIndex => $batch) {
 			$results = $this->saveOrganisationBatch(
-				objectService: $objectService,
 				batchInfo: [
+					'objectService' => $objectService,
 					'voorzieningenConfig' => $voorzieningenConfig,
 					'batch' => $batch,
 					'batchIndex' => $batchIndex,
@@ -4597,78 +4597,124 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Saves one batch of organisation objects and adds its counts and timing to the results.
 	 *
-	 * @param object               $objectService The OpenRegister object service.
-	 * @param array<string, mixed> $batchInfo     The voorzieningenConfig, batch, batchIndex and totalBatches.
-	 * @param array                $results       The results so far.
+	 * @param array<string, mixed> $batchInfo The objectService, voorzieningenConfig, batch, batchIndex and totalBatches.
+	 * @param array                $results   The results so far.
 	 *
 	 * @return array The results with this batch added.
 	 */
-	private function saveOrganisationBatch(object $objectService, array $batchInfo, array $results): array {
-		$voorzieningenConfig = $batchInfo['voorzieningenConfig'];
-		$batch               = $batchInfo['batch'];
-		$batchIndex          = $batchInfo['batchIndex'];
-		$totalBatches        = $batchInfo['totalBatches'];
-
+	private function saveOrganisationBatch(array $batchInfo, array $results): array {
 		$batchStartTime = microtime(true);
+		$this->logger->debug('Processing batch', $this->organisationBatchLogContext(batchInfo: $batchInfo));
 
 		try {
-			$this->logger->debug(
-				'Processing batch',
-				[
-					'batch' => $batchIndex + 1,
-					'total_batches' => $totalBatches,
-					'objects_in_batch' => count($batch),
-				]
-			);
-
-			// BULK OPERATION: Create entire batch in single operation.
-			$bulkResult = $objectService->saveObjects(
-				objects: $batch,
-				options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
-						register: $voorzieningenConfig['register'],
-						schema: $voorzieningenConfig['organisatie_schema']
-					)),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			$batchTime        = microtime(true) - $batchStartTime;
-			$objectsPerSecond = (float) count($batch) / $batchTime;
-
-			$results['created_count'] += $bulkResult['statistics']['saved'] ?? 0;
-			$results['failed_count']  += $bulkResult['statistics']['errors'] ?? 0;
-			$results['batches_processed']++;
-
-			$results['performance'][] = [
-				'batch' => $batchIndex + 1,
-				'objects' => count($batch),
-				'time_seconds' => round($batchTime, 3),
-				'objects_per_second' => round($objectsPerSecond, 0),
-			];
-
-			$this->logger->info(
-				'Bulk organisation sync batch completed',
-				[
-					'batch' => $batchIndex + 1,
-					'total_batches' => $totalBatches,
-					'objects_in_batch' => count($batch),
-					'objects_per_second' => round($objectsPerSecond, 0),
-				]
-			);
+			$bulkResult = $this->bulkSaveOrganisationBatch(batchInfo: $batchInfo);
 		} catch (\Exception $e) {
-			$results['failed_count'] += count($batch);
-			$this->logger->error(
-				'Bulk organisation sync batch failed',
-				[
-					'batch' => $batchIndex + 1,
-					'error' => $e->getMessage(),
-					'objects_in_batch' => count($batch),
-				]
-			);
-		}//end try
+			$results['failed_count'] += count($batchInfo['batch']);
+			$this->logOrganisationBatchFailure(batchInfo: $batchInfo, exception: $e);
+			return $results;
+		}
+
+		$batchInfo['statistics'] = ($bulkResult['statistics'] ?? []);
+		$batchInfo['seconds']    = (microtime(true) - $batchStartTime);
+
+		return $this->withOrganisationBatchFigures(batchInfo: $batchInfo, results: $results);
+	}//end saveOrganisationBatch()
+
+	/**
+	 * Creates a whole batch of organisation objects in one bulk operation.
+	 *
+	 * @param array<string, mixed> $batchInfo The objectService, voorzieningenConfig and batch.
+	 *
+	 * @return array The bulk save result.
+	 */
+	private function bulkSaveOrganisationBatch(array $batchInfo): array {
+		$voorzieningenConfig = $batchInfo['voorzieningenConfig'];
+
+		return $batchInfo['objectService']->saveObjects(
+			objects: $batchInfo['batch'],
+			options: new BulkSaveOptions(defaults: new BulkBatchDefaults(
+					register: $voorzieningenConfig['register'],
+					schema: $voorzieningenConfig['organisatie_schema']
+				)),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end bulkSaveOrganisationBatch()
+
+	/**
+	 * Adds the counts and the timing of a saved batch to the results, and logs it.
+	 *
+	 * @param array<string, mixed> $batchInfo The batch, batchIndex, totalBatches, statistics and seconds.
+	 * @param array                $results   The results so far.
+	 *
+	 * @return array The results with this batch added.
+	 */
+	private function withOrganisationBatchFigures(array $batchInfo, array $results): array {
+		$performance = $this->organisationBatchPerformance(batchInfo: $batchInfo);
+
+		$results['created_count'] += $batchInfo['statistics']['saved'] ?? 0;
+		$results['failed_count']  += $batchInfo['statistics']['errors'] ?? 0;
+		$results['batches_processed']++;
+		$results['performance'][] = $performance;
+
+		$context = $this->organisationBatchLogContext(batchInfo: $batchInfo);
+		$context['objects_per_second'] = $performance['objects_per_second'];
+		$this->logger->info('Bulk organisation sync batch completed', $context);
 
 		return $results;
-	}//end saveOrganisationBatch()
+	}//end withOrganisationBatchFigures()
+
+	/**
+	 * The performance entry of a saved batch: its size, its time and its speed.
+	 *
+	 * @param array<string, mixed> $batchInfo The batch, batchIndex and seconds.
+	 *
+	 * @return array The performance entry.
+	 */
+	private function organisationBatchPerformance(array $batchInfo): array {
+		$objects = count($batchInfo['batch']);
+
+		return [
+			'batch' => $batchInfo['batchIndex'] + 1,
+			'objects' => $objects,
+			'time_seconds' => round($batchInfo['seconds'], 3),
+			'objects_per_second' => round((float) $objects / $batchInfo['seconds'], 0),
+		];
+	}//end organisationBatchPerformance()
+
+	/**
+	 * The log context of a batch: its number, the number of batches and its size.
+	 *
+	 * @param array<string, mixed> $batchInfo The batch, batchIndex and totalBatches.
+	 *
+	 * @return array The log context.
+	 */
+	private function organisationBatchLogContext(array $batchInfo): array {
+		return [
+			'batch' => $batchInfo['batchIndex'] + 1,
+			'total_batches' => $batchInfo['totalBatches'],
+			'objects_in_batch' => count($batchInfo['batch']),
+		];
+	}//end organisationBatchLogContext()
+
+	/**
+	 * Log that a batch of organisation objects could not be saved.
+	 *
+	 * @param array<string, mixed> $batchInfo The batch and batchIndex.
+	 * @param \Exception           $exception Why the batch failed.
+	 *
+	 * @return void
+	 */
+	private function logOrganisationBatchFailure(array $batchInfo, \Exception $exception): void {
+		$this->logger->error(
+			'Bulk organisation sync batch failed',
+			[
+				'batch' => $batchInfo['batchIndex'] + 1,
+				'error' => $exception->getMessage(),
+				'objects_in_batch' => count($batchInfo['batch']),
+			]
+		);
+	}//end logOrganisationBatchFailure()
 
 	/**
 	 * The response of a finished organisation sync: the message, the totals and the speed.

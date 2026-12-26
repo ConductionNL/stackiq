@@ -346,25 +346,13 @@ class BackupReport {
 	 */
 	private static function moment(mixed $value, ?DateTimeImmutable $after, DateTimeImmutable $now): ?DateTimeImmutable {
 		$moment = self::parsedMoment(value: $value);
-		if ($moment === null || self::outOfRange(moment: $moment, after: $after, now: $now) === true) {
+		// A moment in the future or before the earliest allowed one is out of range.
+		if ($moment === null || $moment > $now || ($after !== null && $moment < $after)) {
 			return null;
 		}
 
 		return $moment;
 	}//end moment()
-
-	/**
-	 * Whether a moment is in the future or before the earliest allowed one.
-	 *
-	 * @param DateTimeImmutable      $moment The moment.
-	 * @param DateTimeImmutable|null $after  The earliest allowed moment.
-	 * @param DateTimeImmutable      $now    The latest allowed moment.
-	 *
-	 * @return bool
-	 */
-	private static function outOfRange(DateTimeImmutable $moment, ?DateTimeImmutable $after, DateTimeImmutable $now): bool {
-		return $moment > $now || ($after !== null && $moment < $after);
-	}//end outOfRange()
 
 	/**
 	 * A date-time with an offset parsed from a value, or null when it is not one.
