@@ -86,11 +86,12 @@ describe('placeElement', () => {
 	})
 
 	it('saves as an absolute node with the element and size', () => {
-		const nodes = placeElement(
-			[],
-			{ name: 'A', type: 'Node', elementRef: 'id-a' },
-			{ x: 300, y: 90 },
-		)
+		const nodes = placeElement([], {
+			name: 'A',
+			type: 'Node',
+			elementRef: 'id-a',
+			position: { x: 300, y: 90 },
+		})
 		expect(fromCanvas(nodes, []).viewNodes).toEqual([
 			{
 				viewNodeId: 'n-1',
@@ -109,7 +110,7 @@ describe('placeElement', () => {
 
 describe('connect', () => {
 	it('adds a connection with the relation type and no relation yet', () => {
-		const edges = connect([], { source: 'a', target: 'b' }, 'Flow')
+		const edges = connect([], { source: 'a', target: 'b', type: 'Flow' })
 		expect(edges).toEqual([
 			{
 				id: 'c-1',
@@ -122,13 +123,17 @@ describe('connect', () => {
 	})
 
 	it('refuses a self-loop, a missing end and a duplicate of the same type', () => {
-		const edges = connect([], { source: 'a', target: 'b' }, 'Flow')
-		expect(connect(edges, { source: 'a', target: 'a' }, 'Flow')).toBe(edges)
-		expect(connect(edges, { source: 'a' }, 'Flow')).toBe(edges)
-		expect(connect(edges, { source: 'a', target: 'b' }, 'Flow')).toBe(edges)
-		expect(connect(edges, { source: 'a', target: 'b' }, 'Serving')).toHaveLength(
-			2,
+		const edges = connect([], { source: 'a', target: 'b', type: 'Flow' })
+		expect(connect(edges, { source: 'a', target: 'a', type: 'Flow' })).toBe(
+			edges,
 		)
+		expect(connect(edges, { source: 'a', type: 'Flow' })).toBe(edges)
+		expect(connect(edges, { source: 'a', target: 'b', type: 'Flow' })).toBe(
+			edges,
+		)
+		expect(
+			connect(edges, { source: 'a', target: 'b', type: 'Serving' }),
+		).toHaveLength(2)
 	})
 })
 

@@ -43,6 +43,7 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	 * @var array<string, string|null>
 	 */
 	private const TEMPLATES = [
+		'environment-platform-inventory.json' => 'platform',
 		'environment-instance-inventory.json' => 'instance',
 		'environment-probe.json'              => null,
 		'environment-self-hosted-pull.json'   => 'self-hosted',
@@ -151,9 +152,15 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	public function testEnvironmentIsMatchedOnSourceRefAndStaffFieldsStayUntouched(string $file, ?string $kind): void {
 		$write = $this->environmentWrite(flow: $this->load(file: $file));
 
+		// One platform source lists many tenants, so each is keyed by the source and its tenant id (design S1).
+		$ref = '%SOURCE_REF%';
+		if ($kind === 'platform') {
+			$ref = '%SOURCE_REF%/{{ tenant.id }}';
+		}
+
 		$this->assertSame('upsert', $write['operation']);
-		$this->assertSame([['property' => 'sourceRef', 'value' => '%SOURCE_REF%']], $write['match']);
-		$this->assertSame('%SOURCE_REF%', $write['fields']['sourceRef']);
+		$this->assertSame([['property' => 'sourceRef', 'value' => $ref]], $write['match']);
+		$this->assertSame($ref, $write['fields']['sourceRef']);
 		foreach (self::STAFF_FIELDS as $field) {
 			$this->assertArrayNotHasKey($field, $write['fields'], $file . ' writes staff field ' . $field);
 		}

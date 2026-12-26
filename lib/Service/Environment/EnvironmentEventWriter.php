@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\OptionalObjectService;
+use OCA\Stackiq\Service\SearchBounds;
 use Psr\Log\LoggerInterface;
 use Psr\Container\ContainerInterface;
 
@@ -103,9 +104,9 @@ class EnvironmentEventWriter {
 
 		$written = 0;
 		foreach ($events as $event) {
-			$prepared = self::prepared(event: $event, environment: $environment, client: $client);
+			$prepared = self::prepared(event: $event, owner: ['environment' => $environment, 'client' => $client]);
 			$target = new ObjectFindTarget(register: self::REGISTER, schema: self::EVENT);
-			self::save(objectService: $objectService, object: $prepared['object'], target: $target, uuid: $prepared['uuid']);
+			self::save(objectService: $objectService, write: ($prepared + ['target' => $target]));
 			$written++;
 		}
 
@@ -115,19 +116,17 @@ class EnvironmentEventWriter {
 	/**
 	 * Save one object as the system, in place under the uuid when given.
 	 *
-	 * @param ObjectServiceInterface $objectService The object service.
-	 * @param array<string, mixed>   $object        The object.
-	 * @param ObjectFindTarget       $target        The register and schema.
-	 * @param string|null            $uuid          The uuid to write under, or null to create.
+	 * @param ObjectServiceInterface                                                              $objectService The object service.
+	 * @param array{object: array<string, mixed>, target: ObjectFindTarget, uuid: string|null} $write The object, its target and uuid (null to create).
 	 *
 	 * @return void
 	 *
 	 * @throws \Throwable When OpenRegister refuses or fails the write.
 	 */
-	private static function save(ObjectServiceInterface $objectService, array $object, ObjectFindTarget $target, ?string $uuid): void {
+	private static function save(ObjectServiceInterface $objectService, array $write): void {
 		$objectService->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			object: $write['object'],
+			options: new ObjectSaveOptions(target: $write['target'], uuid: $write['uuid']),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -136,14 +135,14 @@ class EnvironmentEventWriter {
 	/**
 	 * An event stamped with its environment, source and client, and the uuid it is written in place under, if any.
 	 *
-	 * @param array<string, mixed> $event       The event.
-	 * @param string               $environment The environment uuid.
-	 * @param string|null          $client      The client uuid.
+	 * @param array<string, mixed>                              $event The event.
+	 * @param array{environment: string, client: string|null} $owner The environment uuid and the client uuid.
 	 *
 	 * @return array{object: array<string, mixed>, uuid: string|null}
 	 */
-	private static function prepared(array $event, string $environment, ?string $client): array {
-		$event['environment'] = $environment;
+	private static function prepared(array $event, array $owner): array {
+		$client               = $owner['client'];
+		$event['environment'] = $owner['environment'];
 		$event['source']      = ($event['source'] ?? 'stackiq');
 		if ($client !== null && $client !== '') {
 			$event['client'] = $client;
@@ -205,9 +204,11 @@ class EnvironmentEventWriter {
 
 		self::save(
 			objectService: $objectService,
-			object: array_merge($environment->getObject(), ['apps' => $linked]),
-			target: new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
-			uuid: $environment->getUuid()
+			write: [
+				'object' => array_merge($environment->getObject(), ['apps' => $linked]),
+				'target' => new ObjectFindTarget(register: $environment->getRegister(), schema: $environment->getSchema()),
+				'uuid'   => $environment->getUuid(),
+			]
 		);
 
 		return true;
@@ -260,6 +261,8 @@ class EnvironmentEventWriter {
 	 * The catalogue applications as OpenRegister answers them, or null when they cannot be read.
 	 *
 	 * @return mixed The search result.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function searchModules(): mixed {
 		$objectService = $this->objectService();
@@ -268,7 +271,7 @@ class EnvironmentEventWriter {
 		}
 
 		try {
-			return $objectService->searchObjects(query: self::MODULE_QUERY, _rbac: false, _multitenancy: false);
+			return $objectService->searchObjects(query: SearchBounds::bounded(query: self::MODULE_QUERY), _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->warning('EnvironmentEventWriter: could not read the catalogue applications', ['error' => $e->getMessage()]);
 			return null;

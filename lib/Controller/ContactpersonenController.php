@@ -494,16 +494,8 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				return $this->convertFailure(message: 'Failed to create user account', status: 500);
 			}
 
-			$contactData = $this->linkConvertedUser(
-				contactPersonObject: $contactPersonObject,
-				user: $user,
-				contactPersonId: $contactPersonId
-			);
-			$this->saveConvertedContact(
-				contactPersonObject: $contactPersonObject,
-				contactData: $contactData,
-				contactPersonId: $contactPersonId
-			);
+			$contactData = $this->linkConvertedUser(contactPersonObject: $contactPersonObject, user: $user);
+			$this->saveConvertedContact(contactPersonObject: $contactPersonObject, contactData: $contactData);
 
 			$userGroupNames = $this->projectCatalogGroupsForUser(user: $user);
 

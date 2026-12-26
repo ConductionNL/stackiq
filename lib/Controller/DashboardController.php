@@ -24,8 +24,11 @@ use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
+use Throwable;
 
 class DashboardController extends Controller {
 	/**
@@ -36,6 +39,7 @@ class DashboardController extends Controller {
 	 * @param IUserSession $userSession The user session
 	 * @param IInitialState|null $initialState Hands the shell its initial state
 	 * @param ShellState|null $shellState Works out that state: permissions and organisations
+	 * @param ContainerInterface|null $container Resolves the setup controller and the group manager only when the page renders
 	 */
 	public function __construct(
 		$appName,
@@ -43,6 +47,7 @@ class DashboardController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly ?IInitialState $initialState = null,
 		private readonly ?ShellState $shellState = null,
+		private readonly ?ContainerInterface $container = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -103,7 +108,16 @@ class DashboardController extends Controller {
 	 * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
 	 */
 	private function provideShellState(): void {
-		if ($this->initialState === null || $this->shellState === null) {
+		if ($this->initialState === null) {
+			return;
+		}
+
+		// Speed: an administrator's page carries the setup status, so the shell skips GET /api/setup/status.
+		if ($this->container !== null) {
+			$this->initialState->provideLazyInitialState('setup_status', fn (): ?array => $this->setupStatusPayload());
+		}
+
+		if ($this->shellState === null) {
 			return;
 		}
 
@@ -111,6 +125,50 @@ class DashboardController extends Controller {
 			$this->initialState->provideInitialState($key, $value);
 		}
 	}//end provideShellState()
+
+	/**
+	 * The document `GET /api/setup/status` answers an administrator, or null for anyone else or on failure.
+	 *
+	 * Only a full administrator gets it; anyone else, a delegated admin included, is left to ask the endpoint,
+	 * which decides. Null also means the shell asks, so a page never fails on it.
+	 *
+	 * @return array<string, mixed>|null The status document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function setupStatusPayload(): ?array {
+		$response = $this->adminSetupStatus();
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
+			return null;
+		}
+
+		$data = $response->getData();
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		return $data;
+	}//end setupStatusPayload()
+
+	/**
+	 * The setup status response for a full administrator, or null for anyone else or when it cannot be asked.
+	 *
+	 * @return JSONResponse|null The response of the setup controller, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function adminSetupStatus(): ?JSONResponse {
+		try {
+			$user = $this->userSession->getUser();
+			if ($user === null || $this->container === null || $this->container->get(IGroupManager::class)->isAdmin($user->getUID()) !== true) {
+				return null;
+			}
+
+			return $this->container->get(SetupController::class)->status();
+		} catch (Throwable) {
+			return null;
+		}
+	}//end adminSetupStatus()
 
 	/**
 	 * Returns an empty JSON result.

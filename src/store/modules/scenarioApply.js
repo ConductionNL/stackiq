@@ -197,7 +197,7 @@ export async function applyScenario({
 			continue
 		}
 		try {
-			const usageId = await writeUsage(change, scenario, objects)
+			const usageId = await writeUsage({ change, scenario }, objects)
 			const saved = await objects.save('scenarioChange', {
 				...writable(change),
 				appliedTo: usageId,
@@ -231,14 +231,13 @@ export async function applyScenario({
 /**
  * Write one change to its usage and return the usage's id.
  *
- * @param {object} change   The scenario change.
- * @param {object} scenario The scenario.
+ * @param {{change: object, scenario: object}} subject The scenario change and its scenario.
  * @param {object} objects  The object client.
  * @return {Promise<string>} The written usage's id.
  * @throws {Error} When the usage cannot be read or written.
  * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-004-a-scenario-shall-move-through-a-declared-lifecycle-and-an-adopted-scenario-shall-be-applied-to-the-landscape
  */
-async function writeUsage(change, scenario, objects) {
+async function writeUsage({ change, scenario }, objects) {
 	const fields = changeFields(change, scenario)
 	if (change.action === ACTIONS.ADD) {
 		return addUsage(fields, objects)

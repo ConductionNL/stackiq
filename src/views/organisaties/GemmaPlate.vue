@@ -402,11 +402,10 @@ export default {
 		groups() {
 			if (this.shownView) {
 				return filterGroups(
-					viewGroups(
-						this.shownView,
-						this.coverage?.components || [],
-						t('stackiq', 'Other'),
-					),
+					viewGroups(this.shownView, {
+						components: this.coverage?.components || [],
+						fallback: t('stackiq', 'Other'),
+					}),
 					this.filter,
 				)
 			}

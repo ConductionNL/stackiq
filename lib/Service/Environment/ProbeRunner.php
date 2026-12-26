@@ -22,6 +22,7 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IPromise;
 use Psr\Container\ContainerInterface;
@@ -45,6 +46,13 @@ class ProbeRunner {
 	 * Seconds a probe waits for an answer.
 	 */
 	public const TIMEOUT = 10;
+
+	/**
+	 * The HTTP client of the run in progress; null between runs.
+	 *
+	 * @var IClient|null
+	 */
+	private ?IClient $client = null;
 
 	/**
 	 * Set the collaborators.
@@ -74,8 +82,17 @@ class ProbeRunner {
 	 */
 	public function run(array $environments, DateTimeImmutable $now): array {
 		$written = [];
-		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
-			$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
+		// One client for the whole run: a client per probe left a Guzzle handler stack and curl handle behind for every environment.
+		if ($environments !== []) {
+			$this->client = $this->clientService->newClient();
+		}
+
+		try {
+			foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
+				$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
+			}
+		} finally {
+			$this->client = null;
 		}
 
 		return $written;
@@ -124,8 +141,8 @@ class ProbeRunner {
 			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
 			'latency'     => new ProbeLatency(),
 		];
-		if ($call['refusal'] === null) {
-			$call['promise'] = $this->clientService->newClient()->getAsync($url, $this->options(latency: $call['latency']));
+		if ($call['refusal'] === null && $this->client !== null) {
+			$call['promise'] = $this->client->getAsync($url, $this->options(latency: $call['latency']));
 		}
 
 		return $call;

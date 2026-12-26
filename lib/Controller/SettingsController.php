@@ -820,14 +820,7 @@ class SettingsController extends Controller {
 		$isFullyConfigured = $this->settingsService->isFullyConfigured();
 		$versionInfo = $this->settingsService->getVersionInfo();
 
-		$this->logger->info(
-			'SettingsController: Configuration status compiled',
-			[
-				'fullyConfigured' => $isFullyConfigured,
-				'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
-				'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
-			]
-		);
+		$this->logConfigurationStatus(isFullyConfigured: $isFullyConfigured, versionInfo: $versionInfo);
 
 		return [
 			'status' => $status,
@@ -837,6 +830,25 @@ class SettingsController extends Controller {
 			'autoConfigCompleted' => $this->config->getValueString('stackiq', 'auto_config_completed', 'false') === 'true',
 		];
 	}//end configurationStatusPayload()
+
+	/**
+	 * Log the headline flags of a compiled configuration status.
+	 *
+	 * @param bool                 $isFullyConfigured Whether every register is configured.
+	 * @param array<string, mixed> $versionInfo       The version info from the settings service.
+	 *
+	 * @return void
+	 */
+	private function logConfigurationStatus(bool $isFullyConfigured, array $versionInfo): void {
+		$this->logger->info(
+			'SettingsController: Configuration status compiled',
+			[
+				'fullyConfigured' => $isFullyConfigured,
+				'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
+				'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
+			]
+		);
+	}//end logConfigurationStatus()
 
 	/**
 	 * Auto-configure settings

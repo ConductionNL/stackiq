@@ -75,6 +75,7 @@ use ZipArchive;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The file checks before parsing and the
  * header resolution are each a chain of small guards; together they pass the threshold.
  * @SuppressWarnings(PHPMD.TooManyMethods) One small reader per workbook sheet.
+ * @SuppressWarnings(PHPMD.ExcessiveClassLength) The NLOC splits added small helpers; the reader stays one sheet-by-sheet unit.
  */
 class CmdbWorkbookReader {
 	/**
@@ -190,7 +191,7 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
 	public function read(string $path, CmdbImportProfile $profile): array {
-		$oversized = $this->assertUncompressedSize(path: $path, limit: $profile->maxUncompressedBytes(), partLimit: $profile->maxPartBytes());
+		$oversized = $this->assertUncompressedSize(path: $path, profile: $profile);
 
 		if ($this->isAvailable() === false) {
 			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
@@ -207,12 +208,12 @@ class CmdbWorkbookReader {
 			scanner: $scanner
 		);
 		if ($blank === []) {
-			return $this->readBounded(path: $path, profile: $profile, scanner: $scanner);
+			return $this->readBounded(path: $path, profile: $profile);
 		}
 
 		$copy = self::blankedCopy(path: $path, parts: $blank);
 		try {
-			return $this->readBounded(path: $copy, profile: $profile, scanner: $scanner);
+			return $this->readBounded(path: $copy, profile: $profile);
 		} finally {
 			self::removeCopy(path: $copy);
 		}
@@ -316,62 +317,51 @@ class CmdbWorkbookReader {
 	 *
 	 * @param string $path The xlsx file, or its copy with the oversized unread sheets blanked.
 	 * @param CmdbImportProfile $profile The import profile.
-	 * @param object $scanner PhpSpreadsheet's XmlScanner.
 	 *
 	 * @return array<string, mixed> See read().
 	 *
 	 * @throws CmdbImportException WORKBOOK_TOO_LARGE, NOT_XLSX, NO_SOURCE_SHEET, MISSING_COLUMN or TOO_MANY_ROWS.
 	 */
-	private function readBounded(string $path, CmdbImportProfile $profile, object $scanner): array {
-		$this->assertStringBounds(path: $path, profile: $profile, scanner: $scanner);
+	private function readBounded(string $path, CmdbImportProfile $profile): array {
+		$this->assertStringBounds(path: $path, profile: $profile);
+		$sheets = $this->sourceSheets(path: $path, profile: $profile);
+		$loaded = self::loadedSheets(sheets: $sheets, profile: $profile);
+		$limit = $profile->maxRowsPerSheet();
+		$this->assertRowSpan(path: $path, sheetNames: $loaded, lastRow: self::lastReadableRow(limit: $limit), limit: $limit);
 
-		['present' => $present, 'absent' => $absent, 'available' => $available] = $this->sourceSheets(path: $path, profile: $profile);
+		$headers = $this->readHeaders(path: $path, loaded: $loaded, present: $sheets['present'], profile: $profile);
+		$values = $this->readValues(parts: ['path' => $path, 'present' => $sheets['present'], 'profile' => $profile] + $headers);
+		// A sheet without the key column is not read; the import reports it as missing its key column.
+		$values['archive']['keyColumnMissing'] = ($loaded !== $sheets['present'] && $headers['archiveColumns'] === []);
+		$values['importWarnings'] = $headers['resolved']['warnings'];
+		$values['absentSheets'] = $sheets['absent'];
 
+		return $values;
+	}//end readBounded()
+
+	/**
+	 * The source sheets the workbook has, plus the archive sheet when it has that too.
+	 *
+	 * @param array{present: array<int, string>, available: array<int, string>} $sheets See sourceSheets().
+	 * @param CmdbImportProfile $profile The import profile.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function loadedSheets(array $sheets, CmdbImportProfile $profile): array {
+		$loaded = $sheets['present'];
 		$archiveSheet = $profile->archiveSheetName();
-		$loaded = $present;
-		if ($archiveSheet !== null && in_array($archiveSheet, $available, true) === true) {
+		if ($archiveSheet !== null && in_array($archiveSheet, $sheets['available'], true) === true) {
 			$loaded[] = $archiveSheet;
 		}
 
-		$limit = $profile->maxRowsPerSheet();
-		$lastRow = self::lastReadableRow(limit: $limit);
-		$this->assertRowSpan(path: $path, sheetNames: $loaded, lastRow: $lastRow, limit: $limit);
-
-		['resolved' => $resolved, 'archiveColumns' => $archiveColumns] = $this->readHeaders(
-			path: $path,
-			loaded: $loaded,
-			present: $present,
-			profile: $profile
-		);
-
-		$values = $this->readValues(
-			parts: [
-				'path'           => $path,
-				'present'        => $present,
-				'resolved'       => $resolved,
-				'archiveColumns' => $archiveColumns,
-				'profile'        => $profile,
-			]
-		);
-		// A sheet without the key column is not read; the import reports it as missing its key column.
-		$values['archive']['keyColumnMissing'] = ($loaded !== $present && $archiveColumns === []);
-
-		return [
-			'rows' => $values['rows'],
-			'importWarnings' => $resolved['warnings'],
-			'date1904' => $values['date1904'],
-			'archive' => $values['archive'],
-			'uncachedKeyRows' => $values['uncachedKeyRows'],
-			'absentSheets' => $absent,
-		];
-	}//end readBounded()
+		return $loaded;
+	}//end loadedSheets()
 
 	/**
 	 * Refuse a package whose shared strings exceed the profile's limits.
 	 *
 	 * @param string $path The xlsx file.
 	 * @param CmdbImportProfile $profile The import profile.
-	 * @param object $scanner PhpSpreadsheet's XmlScanner.
 	 *
 	 * @return void
 	 *
@@ -379,7 +369,8 @@ class CmdbWorkbookReader {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function assertStringBounds(string $path, CmdbImportProfile $profile, object $scanner): void {
+	private function assertStringBounds(string $path, CmdbImportProfile $profile): void {
+		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();
 		$bounds = new CmdbWorkbookBounds();
 		$bounds->assertSharedStringCount(path: $path, limit: $profile->maxSharedStrings(), scanner: $scanner);
 		$bounds->assertReferencedStringBytes(
@@ -435,13 +426,78 @@ class CmdbWorkbookReader {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function readValues(array $parts): array {
-		$path           = $parts['path'];
-		$present        = $parts['present'];
-		$resolved       = $parts['resolved'];
-		$archiveColumns = $parts['archiveColumns'];
-		$profile        = $parts['profile'];
+		['loaded' => $loaded, 'letters' => $letters] = self::valueColumns(parts: $parts);
+		$lastRow = self::lastReadableRow(limit: $parts['profile']->maxRowsPerSheet());
+		$spreadsheet = $this->load(path: $parts['path'], sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: $lastRow, columns: $letters));
+		try {
+			return $this->readLoadedValues(spreadsheet: $spreadsheet, parts: $parts);
+		} finally {
+			$spreadsheet->disconnectWorksheets();
+		}
+	}//end readValues()
 
-		$archiveSheet = (string)$profile->archiveSheetName();
+	/**
+	 * The sheets the data pass loads and, per sheet, the column letters it reads.
+	 *
+	 * @param array<string, mixed> $parts See readValues().
+	 *
+	 * @return array{loaded: array<int, string>, letters: array<string, array<int, string>>}
+	 */
+	private static function valueColumns(array $parts): array {
+		$letters = array_map(static fn (array $columns): array => array_keys($columns), $parts['resolved']['columns']);
+		$loaded = $parts['present'];
+		if ($parts['archiveColumns'] !== []) {
+			$archiveSheet = (string)$parts['profile']->archiveSheetName();
+			$letters[$archiveSheet] = array_keys($parts['archiveColumns']);
+			$loaded[] = $archiveSheet;
+		}
+
+		return ['loaded' => $loaded, 'letters' => $letters];
+	}//end valueColumns()
+
+	/**
+	 * Read the source rows and the archive sheet's key column from the loaded workbook.
+	 *
+	 * @param object $spreadsheet The workbook, loaded with the columns valueColumns() names.
+	 * @param array<string, mixed> $parts See readValues().
+	 *
+	 * @return array{rows: array<int, mixed>, archive: array<string, mixed>, uncachedKeyRows: array<string, array<int, int>>, date1904: bool}
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 */
+	private function readLoadedValues(object $spreadsheet, array $parts): array {
+		$profile = $parts['profile'];
+		$uncachedKeyRows = [];
+		$rows = $this->readSourceRows(
+			spreadsheet: $spreadsheet,
+			sheetNames: $parts['present'],
+			columnsPerSheet: $parts['resolved']['columns'],
+			limit: $profile->maxRowsPerSheet(),
+			keyColumn: $profile->keyColumn(),
+			uncachedKeyRows: $uncachedKeyRows
+		);
+		$sheet = (string)$profile->archiveSheetName();
+		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $sheet, archiveColumns: $parts['archiveColumns'], profile: $profile);
+
+		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => self::usesDate1904(spreadsheet: $spreadsheet)];
+	}//end readLoadedValues()
+
+	/**
+	 * Read the archive sheet's key column; the sheet is only read when it has columns.
+	 *
+	 * @param object                                 $spreadsheet    The loaded workbook.
+	 * @param string                                 $archiveSheet   The archive sheet name.
+	 * @param array<string, mixed>                   $archiveColumns The resolved archive columns.
+	 * @param CmdbImportProfile                      $profile        The import profile.
+	 *
+	 * @return array<string, mixed> The sheet, whether it was present and its app ids and uncached rows.
+	 */
+	private function readArchiveSheet(
+		object $spreadsheet,
+		string $archiveSheet,
+		array $archiveColumns,
+		CmdbImportProfile $profile,
+	): array {
 		$archive = [
 			'sheet' => $archiveSheet,
 			'present' => false,
@@ -449,47 +505,23 @@ class CmdbWorkbookReader {
 			'appIds' => [],
 			'uncachedRows' => [],
 		];
-		$letters = array_map(static fn (array $columns): array => array_keys($columns), $resolved['columns']);
-		$loaded = $present;
-		if ($archiveColumns !== []) {
-			$letters[$archiveSheet] = array_keys($archiveColumns);
-			$loaded[] = $archiveSheet;
+		if ($archiveColumns === []) {
+			return $archive;
 		}
 
-		$limit = $profile->maxRowsPerSheet();
-		$lastRow = self::lastReadableRow(limit: $limit);
-		$spreadsheet = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: $lastRow, columns: $letters));
-		try {
-			$uncachedKeyRows = [];
-			$rows = $this->readSourceRows(
-				spreadsheet: $spreadsheet,
-				sheetNames: $present,
-				columnsPerSheet: $resolved['columns'],
-				limit: $limit,
-				keyColumn: $profile->keyColumn(),
-				uncachedKeyRows: $uncachedKeyRows
-			);
-			if ($archiveColumns !== []) {
-				$unseen = [];
-				$archiveRows = $this->readRows(
-					worksheet: $spreadsheet->getSheetByName($archiveSheet),
-					columns: $archiveColumns,
-					sheetName: $archiveSheet,
-					limit: $limit,
-					unseen: $unseen
-				);
-				$archive['present'] = true;
-				$archive['uncachedRows'] = $unseen;
-				$archive['appIds'] = array_column(array_column($archiveRows, 'cells'), $profile->keyColumn());
-			}
-
-			$date1904 = self::usesDate1904(spreadsheet: $spreadsheet);
-		} finally {
-			$spreadsheet->disconnectWorksheets();
-		}
-
-		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => $date1904];
-	}//end readValues()
+		$unseen = [];
+		$archiveRows = $this->readRows(
+			worksheet: $spreadsheet->getSheetByName($archiveSheet),
+			columns: $archiveColumns,
+			sheetName: $archiveSheet,
+			limit: $profile->maxRowsPerSheet(),
+			unseen: $unseen
+		);
+		$archive['present'] = true;
+		$archive['uncachedRows'] = $unseen;
+		$archive['appIds'] = array_column(array_column($archiveRows, 'cells'), $profile->keyColumn());
+		return $archive;
+	}//end readArchiveSheet()
 
 	/**
 	 * The profile's source sheets that the workbook has, the ones it lacks, and every sheet it has.
@@ -614,43 +646,17 @@ class CmdbWorkbookReader {
 	 * import does not read refer to it.
 	 *
 	 * @param string $path The xlsx file.
-	 * @param int $limit The maximum number of unpacked bytes of all parts together.
-	 * @param int $partLimit The maximum number of unpacked bytes of one part the import parses.
+	 * @param CmdbImportProfile $profile The import profile: its unpacked-bytes limit for all parts together,
+	 *                                   and for one part the import parses.
 	 *
 	 * @return array<string, int> Part name => unpacked size, for every part beyond the part limit.
 	 *
 	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened, WORKBOOK_TOO_LARGE above the limit.
 	 */
-	private function assertUncompressedSize(string $path, int $limit, int $partLimit): array {
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		$total = 0;
-		$readable = true;
-		$oversized = [];
-		for ($index = 0; $index < $zip->numFiles && $total <= $limit; $index++) {
-			$stat = $zip->statIndex($index);
-			if ($stat === false) {
-				$readable = false;
-				break;
-			}
-
-			if ((int)$stat['size'] > $partLimit) {
-				$oversized[(string)$stat['name']] = (int)$stat['size'];
-			}
-
-			$total += (int)$stat['size'];
-		}
-
-		$zip->close();
-
-		if ($readable === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'A part of the ZIP package cannot be read');
-		}
-
-		if ($total > $limit) {
+	private function assertUncompressedSize(string $path, CmdbImportProfile $profile): array {
+		$limit = $profile->maxUncompressedBytes();
+		$sizes = self::partSizes(path: $path, limit: $limit);
+		if (array_sum(array_column($sizes, 'size')) > $limit) {
 			throw new CmdbImportException(
 				errorCode: CmdbImportException::WORKBOOK_TOO_LARGE,
 				message: 'The workbook unpacks to more bytes than the profile allows',
@@ -658,8 +664,75 @@ class CmdbWorkbookReader {
 			);
 		}
 
-		return $oversized;
+		return self::oversizedParts(sizes: $sizes, partLimit: $profile->maxPartBytes());
 	}//end assertUncompressedSize()
+
+	/**
+	 * The declared name and unpacked size of each part, until their sum passes the limit.
+	 *
+	 * @param string $path The xlsx file.
+	 * @param int $limit The maximum number of unpacked bytes of all parts together.
+	 *
+	 * @return array<int, array{name: string, size: int}> One entry per part read, in package order.
+	 *
+	 * @throws CmdbImportException NOT_XLSX when the package or one of its parts cannot be read.
+	 */
+	private static function partSizes(string $path, int $limit): array {
+		$zip = new ZipArchive();
+		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
+		}
+
+		$sizes = [];
+		$total = 0;
+		for ($index = 0; $index < $zip->numFiles && $total <= $limit; $index++) {
+			$stat = self::statPart(zip: $zip, index: $index);
+			$sizes[] = ['name' => (string)$stat['name'], 'size' => (int)$stat['size']];
+			$total += (int)$stat['size'];
+		}
+
+		$zip->close();
+		return $sizes;
+	}//end partSizes()
+
+	/**
+	 * The directory entry of one part; closes the package and refuses it when the entry cannot be read.
+	 *
+	 * @param ZipArchive $zip The open package.
+	 * @param int $index The part's index.
+	 *
+	 * @return array<string, mixed> The entry, as ZipArchive::statIndex() returns it.
+	 *
+	 * @throws CmdbImportException NOT_XLSX when the entry cannot be read.
+	 */
+	private static function statPart(ZipArchive $zip, int $index): array {
+		$stat = $zip->statIndex($index);
+		if ($stat === false) {
+			$zip->close();
+			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'A part of the ZIP package cannot be read');
+		}
+
+		return $stat;
+	}//end statPart()
+
+	/**
+	 * The parts whose unpacked size is beyond the part limit.
+	 *
+	 * @param array<int, array{name: string, size: int}> $sizes The parts, as partSizes() lists them.
+	 * @param int $partLimit The maximum number of unpacked bytes of one part the import parses.
+	 *
+	 * @return array<string, int> Part name => unpacked size.
+	 */
+	private static function oversizedParts(array $sizes, int $partLimit): array {
+		$oversized = [];
+		foreach ($sizes as $part) {
+			if ($part['size'] > $partLimit) {
+				$oversized[$part['name']] = $part['size'];
+			}
+		}
+
+		return $oversized;
+	}//end oversizedParts()
 
 	/**
 	 * Refuse a source sheet whose last used row lies beyond the rows that are read.

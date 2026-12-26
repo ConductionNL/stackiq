@@ -95,9 +95,10 @@ describe('ConnectionMapWidget.named', () => {
 		).default
 
 		const named = await widget.methods.named.call({}, CONNECTIONS)
-		const labels = connectionMap('root', 'This application', named).nodes.map(
-			(node) => node.label,
-		)
+		const labels = connectionMap(
+			{ id: 'root', label: 'This application' },
+			named,
+		).nodes.map((node) => node.label)
 
 		expect(asked).toEqual([
 			['module', { _ids: ['root', 'dms', 'crm'], _limit: 3 }],

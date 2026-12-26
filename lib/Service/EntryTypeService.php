@@ -531,7 +531,7 @@ class EntryTypeService {
 			register: $context['registerId'],
 			schema: $context['sourceSchemaId'],
 			uuid: $context['preview']['uuid'],
-			validation: false
+			checks: ['validation' => false]
 		);
 
 	}//end write()

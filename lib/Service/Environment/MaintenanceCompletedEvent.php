@@ -39,12 +39,7 @@ class MaintenanceCompletedEvent {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
 	public function for(array $old, array $new, string $now): ?array {
-		$environment = ($new['environment'] ?? null);
-		if (is_string($environment) === false || $environment === '') {
-			return null;
-		}
-
-		if (($new['status'] ?? null) !== 'completed' || ($old['status'] ?? null) === 'completed') {
+		if ($this->completesWindow(old: $old, new: $new) === false) {
 			return null;
 		}
 
@@ -61,6 +56,23 @@ class MaintenanceCompletedEvent {
 			'source'     => 'maintenance',
 		];
 	}//end for()
+
+	/**
+	 * Whether this save moves an environment window to completed.
+	 *
+	 * @param array<string, mixed> $old The window before the save.
+	 * @param array<string, mixed> $new The window after the save.
+	 *
+	 * @return bool True when the window names an environment and just became completed.
+	 */
+	private function completesWindow(array $old, array $new): bool {
+		$environment = ($new['environment'] ?? null);
+		if (is_string($environment) === false || $environment === '') {
+			return false;
+		}
+
+		return ($new['status'] ?? null) === 'completed' && ($old['status'] ?? null) !== 'completed';
+	}//end completesWindow()
 
 	/**
 	 * "Release 2026.12 completed: nextcloud 31.0.4 to 32.0.0, dossiq 2.4.1 to 2.5.0".

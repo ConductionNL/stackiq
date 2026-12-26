@@ -91,11 +91,13 @@ class BackupReport {
 		$run     = self::clean(backup: $backup, now: $now);
 		$client  = self::clientOf(row: $this->instanceRow(environment: $environment));
 		$run     = ['environment' => $environment] + $client + $run;
-		$this->store(schema: 'backupRun', object: $run, uuid: null);
+		$this->store(schema: 'backupRun', saved: ['object' => $run, 'uuid' => null]);
 		$this->store(
 			schema: 'environmentCheck',
-			object: ['environment' => $environment] + $client + self::check(run: $run),
-			uuid: self::checkId(environment: $environment)
+			saved: [
+				'object' => (['environment' => $environment] + $client + self::check(run: $run)),
+				'uuid'   => self::checkId(environment: $environment),
+			]
 		);
 		$this->appConfig->setValueInt(AppIdentity::APP_ID, EnvironmentReportService::LAST_KEY.$environment, $now->getTimestamp());
 
@@ -138,18 +140,17 @@ class BackupReport {
 	/**
 	 * Save one object in the environment register as the system.
 	 *
-	 * @param string               $schema The schema.
-	 * @param array<string, mixed> $object The object.
-	 * @param string|null          $uuid   The uuid to update, or null to create.
+	 * @param string                                                  $schema The schema.
+	 * @param array{object: array<string, mixed>, uuid: string|null} $saved  The object, and the uuid to update or null to create.
 	 *
 	 * @return void
 	 */
-	private function store(string $schema, array $object, ?string $uuid): void {
+	private function store(string $schema, array $saved): void {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
-			object: $object,
+			object: $saved['object'],
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: $schema),
-				uuid: $uuid
+				uuid: $saved['uuid']
 			),
 			_rbac: false,
 			_multitenancy: false
@@ -233,6 +234,26 @@ class BackupReport {
 	 * @throws InvalidArgumentException When one of them is missing or malformed.
 	 */
 	private static function checkedStart(mixed $backup, DateTimeImmutable $now): DateTimeImmutable {
+		self::assertKindAndResult(backup: $backup);
+
+		$started = self::moment(value: ($backup['startedAt'] ?? null), after: null, now: $now);
+		if ($started === null) {
+			throw new InvalidArgumentException('backup.startedAt must be a past date-time such as 2026-12-12T02:10:00+01:00');
+		}
+
+		return $started;
+	}//end checkedStart()
+
+	/**
+	 * Check that a reported back-up is an object with a known kind and result.
+	 *
+	 * @param mixed $backup The reported back-up.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When it is not an object, or its kind or result is unknown.
+	 */
+	private static function assertKindAndResult(mixed $backup): void {
 		if (is_array($backup) === false || array_is_list($backup) === true) {
 			throw new InvalidArgumentException('backup must be an object {kind, startedAt, finishedAt, result, sizeBytes}');
 		}
@@ -244,14 +265,7 @@ class BackupReport {
 		if (in_array(($backup['result'] ?? null), self::RESULTS, true) === false) {
 			throw new InvalidArgumentException('backup.result must be succeeded or failed');
 		}
-
-		$started = self::moment(value: ($backup['startedAt'] ?? null), after: null, now: $now);
-		if ($started === null) {
-			throw new InvalidArgumentException('backup.startedAt must be a past date-time such as 2026-12-12T02:10:00+01:00');
-		}
-
-		return $started;
-	}//end checkedStart()
+	}//end assertKindAndResult()
 
 	/**
 	 * The back-up check a stored run sets: ok or failed, checked at its end.
@@ -331,20 +345,43 @@ class BackupReport {
 	 * @return DateTimeImmutable|null
 	 */
 	private static function moment(mixed $value, ?DateTimeImmutable $after, DateTimeImmutable $now): ?DateTimeImmutable {
-		if (is_string($value) === false || preg_match(self::DATE_TIME, $value) !== 1) {
-			return null;
-		}
-
-		try {
-			$moment = new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($moment > $now || ($after !== null && $moment < $after)) {
+		$moment = self::parsedMoment(value: $value);
+		if ($moment === null || self::outOfRange(moment: $moment, after: $after, now: $now) === true) {
 			return null;
 		}
 
 		return $moment;
 	}//end moment()
+
+	/**
+	 * Whether a moment is in the future or before the earliest allowed one.
+	 *
+	 * @param DateTimeImmutable      $moment The moment.
+	 * @param DateTimeImmutable|null $after  The earliest allowed moment.
+	 * @param DateTimeImmutable      $now    The latest allowed moment.
+	 *
+	 * @return bool
+	 */
+	private static function outOfRange(DateTimeImmutable $moment, ?DateTimeImmutable $after, DateTimeImmutable $now): bool {
+		return $moment > $now || ($after !== null && $moment < $after);
+	}//end outOfRange()
+
+	/**
+	 * A date-time with an offset parsed from a value, or null when it is not one.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private static function parsedMoment(mixed $value): ?DateTimeImmutable {
+		if (is_string($value) === false || preg_match(self::DATE_TIME, $value) !== 1) {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($value);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end parsedMoment()
 }//end class

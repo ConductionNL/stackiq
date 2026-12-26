@@ -126,22 +126,45 @@ class EnvironmentProbeImport {
 		}
 
 		$host = (string) parse_url($url, PHP_URL_HOST);
-		$kind = 'website';
-		if (str_ends_with((string) parse_url($url, PHP_URL_PATH), '/status.php') === true) {
-			$kind = 'instance';
-		}
 
 		return [
 			'name'  => trim((string) ($monitor['name'] ?? $host)),
 			'host'  => $host,
-			'kind'  => $kind,
-			'probe' => [
-				'url'             => $url,
-				'intervalSeconds' => $this->check->interval(interval: ($monitor['interval'] ?? null)),
-				'paused'          => (($monitor['paused'] ?? false) === true),
-			],
+			'kind'  => $this->kindOf(url: $url),
+			'probe' => $this->probeOf(monitor: $monitor, url: $url),
 		];
 	}//end wanted()
+
+	/**
+	 * The kind of environment a URL points at.
+	 *
+	 * @param string $url The normalised probe URL.
+	 *
+	 * @return string instance for a status.php URL, else website.
+	 */
+	private function kindOf(string $url): string {
+		if (str_ends_with((string) parse_url($url, PHP_URL_PATH), '/status.php') === true) {
+			return 'instance';
+		}
+
+		return 'website';
+	}//end kindOf()
+
+	/**
+	 * The probe settings one monitor asks for.
+	 *
+	 * @param array<string, mixed> $monitor One row of the list.
+	 * @param string               $url     The normalised probe URL.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function probeOf(array $monitor, string $url): array {
+		return [
+			'url'             => $url,
+			'intervalSeconds' => $this->check->interval(interval: ($monitor['interval'] ?? null)),
+			'paused'          => (($monitor['paused'] ?? false) === true),
+		];
+	}//end probeOf()
 
 	/**
 	 * The known environment a probe belongs to: same probe URL, else same host for a status.php URL.
@@ -152,20 +175,33 @@ class EnvironmentProbeImport {
 	 * @return array<string, mixed>|null
 	 */
 	private function match(array $known, array $probe): ?array {
-		$host = (string) parse_url($probe['url'], PHP_URL_HOST);
 		$byHost = null;
 		foreach ($known as $environment) {
 			if (self::normalise(url: (string) ($environment['probe']['url'] ?? '')) === $probe['url']) {
 				return $environment;
 			}
 
-			if (strtolower((string) ($environment['host'] ?? '')) === $host && str_ends_with($probe['url'], '/status.php') === true) {
+			if (self::servesStatusOf(environment: $environment, probe: $probe) === true) {
 				$byHost = $environment;
 			}
 		}
 
 		return $byHost;
 	}//end match()
+
+	/**
+	 * Whether a status.php probe checks this environment's host.
+	 *
+	 * @param array<string, mixed> $environment The known environment.
+	 * @param array<string, mixed> $probe       The probe, with a normalised `url`.
+	 *
+	 * @return bool True when the probe is the status check of the environment's host.
+	 */
+	private static function servesStatusOf(array $environment, array $probe): bool {
+		$host = (string) parse_url($probe['url'], PHP_URL_HOST);
+
+		return strtolower((string) ($environment['host'] ?? '')) === $host && str_ends_with($probe['url'], '/status.php') === true;
+	}//end servesStatusOf()
 
 	/**
 	 * Whether the monitor creates, updates or leaves an environment as it is.

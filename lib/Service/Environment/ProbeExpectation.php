@@ -91,18 +91,12 @@ class ProbeExpectation {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	public function judge(array $expect, ?int $status, string $body, ?string $error = null): array {
-		$refusal = $this->refusal(expect: $expect, status: $status, body: $body, error: $error);
+		$refusal = $this->refusal(expect: $expect, answer: ['status' => $status, 'body' => $body, 'error' => $error]);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$verdict = ['state' => 'ok', 'text' => ''];
-		if ($expect['nextcloud'] === true) {
-			$verdict = $this->nextcloud(body: $body);
-		} else if ($expect['json'] !== null) {
-			$verdict = $this->jsonValue(body: $body, path: $expect['json']['path'], equals: $expect['json']['equals']);
-		}
-
+		$verdict = $this->bodyVerdict(expect: $expect, body: $body);
 		if ($verdict['state'] === 'ok') {
 			$verdict['text'] = 'HTTP ' . $status;
 		}
@@ -111,16 +105,35 @@ class ProbeExpectation {
 	}//end judge()
 
 	/**
+	 * The verdict on the body: the Nextcloud status check, the JSON value check, or ok when neither is expected.
+	 *
+	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
+	 * @param string               $body   The body.
+	 *
+	 * @return array{state: string, text: string} The verdict.
+	 */
+	private function bodyVerdict(array $expect, string $body): array {
+		if ($expect['nextcloud'] === true) {
+			return $this->nextcloud(body: $body);
+		}
+
+		if ($expect['json'] !== null) {
+			return $this->jsonValue(body: $body, path: $expect['json']['path'], equals: $expect['json']['equals']);
+		}
+
+		return ['state' => 'ok', 'text' => ''];
+	}//end bodyVerdict()
+
+	/**
 	 * The failed verdict when there is no answer, the status is wrong or the keyword is missing.
 	 *
 	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
-	 * @param int|null             $status The HTTP status, null when no answer came.
-	 * @param string               $body   The response body.
-	 * @param string|null          $error  Why no answer came, if so.
+	 * @param array{status: int|null, body: string, error: string|null} $answer The status (null when none came), the body and the error.
 	 *
 	 * @return array{state: string, text: string}|null The failure, or null when the answer passes these checks.
 	 */
-	private function refusal(array $expect, ?int $status, string $body, ?string $error): ?array {
+	private function refusal(array $expect, array $answer): ?array {
+		['status' => $status, 'body' => $body, 'error' => $error] = $answer;
 		if ($status === null) {
 			return ['state' => 'failed', 'text' => ($error ?? 'no answer')];
 		}
@@ -129,12 +142,24 @@ class ProbeExpectation {
 			return ['state' => 'failed', 'text' => 'HTTP ' . $status];
 		}
 
-		if ($expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false) {
+		if (self::keywordMissing(expect: $expect, body: $body) === true) {
 			return ['state' => 'failed', 'text' => "keyword '" . $expect['keyword'] . "' missing"];
 		}
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the expected keyword is set and missing from the body.
+	 *
+	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
+	 * @param string               $body   The body.
+	 *
+	 * @return bool True when the keyword is missing.
+	 */
+	private static function keywordMissing(array $expect, string $body): bool {
+		return $expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false;
+	}//end keywordMissing()
 
 	/**
 	 * Judge a Nextcloud status.php answer.
