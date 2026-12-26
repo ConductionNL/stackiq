@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest'
 import fragment from '../../lib/Settings/register.d/catalog-integration-leaves.json'
 import base from '../../src/manifest.json'
 
-const leavesOf = (schema) =>
-	fragment.components.schemas[schema]?.configuration?.linkedTypes ?? []
+function leavesOf(schema) {
+	return fragment.components.schemas[schema]?.configuration?.linkedTypes ?? []
+}
 
 /**
  * The detail pages whose note claims a schema declares no linkedType.
@@ -34,10 +35,11 @@ function pagesClaimingNoLeaf() {
 
 describe('manifest notes about the leaves of a schema', () => {
 	it('finds the two detail pages that carry such a note', () => {
-		expect(pagesClaimingNoLeaf().map((page) => page.id).sort()).toEqual([
-			'ContactpersoonDetail',
-			'ContractDetail',
-		])
+		expect(
+			pagesClaimingNoLeaf()
+				.map((page) => page.id)
+				.sort(),
+		).toEqual(['ContactpersoonDetail', 'ContractDetail'])
 	})
 
 	it.each(pagesClaimingNoLeaf().map((page) => [page.id, page]))(
@@ -46,10 +48,15 @@ describe('manifest notes about the leaves of a schema', () => {
 			const claim = page.note.match(/declares NO ([^.:]*?)linkedType/)[1]
 			for (const leaf of ['calendar', 'contacts']) {
 				if (claim.includes(leaf)) {
-					expect(leavesOf(page.schema), `${id} denies ${leaf}`).not.toContain(leaf)
+					expect(
+						leavesOf(page.schema),
+						`${id} denies ${leaf}`,
+					).not.toContain(leaf)
 				}
 			}
-			expect(claim, 'only email is ruled out by name or by pair').toMatch(/email/)
+			expect(claim, 'only email is ruled out by name or by pair').toMatch(
+				/email/,
+			)
 			expect(leavesOf(page.schema)).not.toContain('email')
 		},
 	)
