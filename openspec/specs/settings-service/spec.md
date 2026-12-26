@@ -61,6 +61,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 
 #### Scenario: REQ-003 case 3 — monolith edit alone changes the computed version
 
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceConfigVersionTest.php::testMonolithContentChangeAloneChangesComputedVersion (phpunit) — the computed version is a string built from file content; the test changes only the monolith content and asserts a different version, and goes red when the monolith hash is left out of it -->
 - GIVEN the monolith `softwarecatalogus_register.json` content changes but its `info.version` field and all `register.d/*.json` fragment files are unchanged
 - WHEN `loadSettings()` computes the import version
 - THEN the computed version string MUST differ from the version computed before the monolith content changed
@@ -68,6 +69,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 
 #### Scenario: REQ-003 case 4 — no-op import surfaces a warning instead of silent success
 
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceRegisterVerificationTest.php::testUnresolvedSchemaSlugIsReportedAndLogged (phpunit) — an import that leaves a schema slug unresolved cannot be induced from a browser session; the test asserts the logged warning and the slug in the verification result, and goes red when either is dropped -->
 - GIVEN an import completes where a schema slug present in the effective merged register does not resolve in OpenRegister
 - WHEN `loadSettings()` runs its post-import verification
 - THEN a WARNING MUST be logged identifying the unresolved schema slug
@@ -82,6 +84,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 
 #### Scenario: REQ-003 case 6 — a stale stored version forces the import so changes to existing schemas apply
 
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testVersionsDifferForcesImportEvenWhenCallerDidNotRequestForce (phpunit) — the force flag passed to importFromApp is an internal call argument; the test asserts it is true for a stale stored version, and goes red when the comparison is inverted -->
 - GIVEN `loadSettings()`'s freshly computed content-derived version differs from the version `ConfigurationService::getConfiguredAppVersion` reports as already stored for this app
 - AND the caller invoked `loadSettings()` with `force=false`
 - WHEN `loadSettings()` calls `importFromApp`
@@ -89,6 +92,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 
 #### Scenario: REQ-003 case 7 — matching versions preserve the cheap no-op path
 
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testVersionsMatchDoesNotForceImport (phpunit) — the force flag passed to importFromApp is an internal call argument; the test asserts it stays false when the versions match, and goes red when the comparison is inverted -->
 - GIVEN `loadSettings()`'s freshly computed content-derived version matches the version `ConfigurationService::getConfiguredAppVersion` reports as already stored for this app
 - AND the caller invoked `loadSettings()` with `force=false`
 - WHEN `loadSettings()` calls `importFromApp`
@@ -96,6 +100,7 @@ The service MUST expose get/set (and focused get/update) pairs for voorzieningen
 
 #### Scenario: REQ-003 case 8 — an explicit caller force always forces
 
+<!-- @e2e exclude covered by tests/Unit/Service/SettingsServiceResolveImportForceTest.php::testExplicitCallerForceAlwaysForcesRegardlessOfVersionMatch (phpunit) — the force flag passed to importFromApp is an internal call argument; the test asserts it is true for an explicit force, and goes red when the early return is removed -->
 - GIVEN the caller invoked `loadSettings()` with `force=true`
 - WHEN `loadSettings()` calls `importFromApp`
 - THEN `importFromApp` MUST be called with `force=true` regardless of how the computed and stored versions compare
@@ -148,6 +153,7 @@ The service MUST call `importFromApp` from a single call site with the same, sta
 
 #### Scenario: Disjoint fragments union their schemas and paths
 
+<!-- @e2e exclude covered by tests/Unit/Service/RegisterFragmentMergeTest.php::testDisjointFragmentsUnionSchemasAndPaths (phpunit) — the merge is a pure function over arrays with no screen of its own; the test merges two fragments onto a base and asserts every schema and path survives, and goes red when nested maps stop merging -->
 - GIVEN a base register declaring schema `Existing` and path `/existing`
 - AND a fragment adding schema `AlphaComponent` and path `/alpha`
 - AND a second fragment adding schema `BetaService` and path `/beta`
@@ -158,6 +164,7 @@ The service MUST call `importFromApp` from a single call site with the same, sta
 
 #### Scenario: Lists concatenate and scalars overwrite
 
+<!-- @e2e exclude covered by tests/Unit/Service/RegisterFragmentMergeTest.php::testListsConcatenateAndScalarsOverwrite (phpunit) — the merge is a pure function over arrays with no screen of its own; the test asserts the concatenated list and the overwritten scalar, and goes red when lists stop concatenating -->
 - GIVEN a base with `required: ["a", "b"]` and `info.version: "0.1.0"`
 - AND an overlay with `required: ["c"]` and `info.version: "0.2.0"`
 - WHEN the overlay is merged onto the base
