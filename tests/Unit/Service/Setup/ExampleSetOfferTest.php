@@ -102,6 +102,43 @@ class ExampleSetOfferTest extends TestCase {
 	}//end testASetWithoutAStackiqPartIsRefused()
 
 	/**
+	 * The first report after an install shows the new accounts once, as users; the next has none.
+	 *
+	 * @return void
+	 */
+	public function testTheRunReportShowsTheNewPasswordsOnce(): void {
+		$service      = $this->fakeService();
+		$service->run = ['status' => 'done', 'action' => 'install', 'passwords' => ['ann' => 'pw-1', 'bob' => 'pw-2']];
+		$offer        = new ExampleSetOffer(container: $this->containerWith(service: $service));
+
+		$first = $offer->report(set: 'conduction');
+		$this->assertSame(expected: 200, actual: $first['status']);
+		$this->assertSame(
+			expected: [['username' => 'ann', 'password' => 'pw-1'], ['username' => 'bob', 'password' => 'pw-2']],
+			actual: $first['data']['users']
+		);
+		$this->assertSame(expected: ['status' => 'done', 'action' => 'install'], actual: $first['data']['run']);
+
+		$this->assertSame(expected: [], actual: $offer->report(set: 'conduction')['data']['users']);
+
+	}//end testTheRunReportShowsTheNewPasswordsOnce()
+
+	/**
+	 * A set that never ran answers 404, and a set without a stackiq part is refused before OpenRegister is asked.
+	 *
+	 * @return void
+	 */
+	public function testNoReportForASetThatNeverRanOrIsNotOffered(): void {
+		$service = $this->fakeService();
+		$offer   = new ExampleSetOffer(container: $this->containerWith(service: $service));
+
+		$this->assertSame(expected: 404, actual: $offer->report(set: 'conduction')['status']);
+		$this->assertSame(expected: 404, actual: $offer->report(set: 'other')['status']);
+		$this->assertSame(expected: ['conduction'], actual: $service->asked);
+
+	}//end testNoReportForASetThatNeverRanOrIsNotOffered()
+
+	/**
 	 * Without OpenRegister's example-set service nothing is offered and a run answers 503.
 	 *
 	 * @return void
@@ -113,6 +150,7 @@ class ExampleSetOfferTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $offer->rows());
 		$this->assertSame(expected: 503, actual: $offer->run(sets: ['conduction'], dryRun: false)['status']);
+		$this->assertSame(expected: 503, actual: $offer->report(set: 'conduction')['status']);
 
 	}//end testWithoutOpenRegisterNothingIsOffered()
 
@@ -152,6 +190,37 @@ class ExampleSetOfferTest extends TestCase {
 			 * @var string
 			 */
 			public string $outcome = 'queued';
+
+			/**
+			 * The last run status() answers, null when the set never ran.
+			 *
+			 * @var array<string, mixed>|null
+			 */
+			public ?array $run = null;
+
+			/**
+			 * The sets status() was asked for.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $asked = [];
+
+			/**
+			 * The last run; like OpenRegister, it hands out the passwords once.
+			 *
+			 * @param string $set The set id.
+			 *
+			 * @return array<string, mixed>|null
+			 */
+			public function status(string $set): ?array {
+				$this->asked[] = $set;
+				$run           = $this->run;
+				if ($this->run !== null) {
+					unset($this->run['passwords']);
+				}
+
+				return $run;
+			}
 
 			/**
 			 * The sets OpenRegister knows.

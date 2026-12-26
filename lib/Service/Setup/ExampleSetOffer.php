@@ -152,6 +152,48 @@ final class ExampleSetOffer {
 	}//end run()
 
 	/**
+	 * The last run of one offered set, as the wizard's example-sets step polls it.
+	 *
+	 * OpenRegister runs a set in the background, so the load answers 202 before
+	 * any account exists. The step polls this report until the run ends; the
+	 * first read after an install carries the new accounts' one-time passwords,
+	 * which OpenRegister then forgets, so they are shown once, as `users`.
+	 *
+	 * @param string $set The set id.
+	 *
+	 * @return array{status: int, data: array<string, mixed>} The status code and the answer.
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md
+	 */
+	public function report(string $set): array {
+		$service = $this->service();
+		if ($service === null) {
+			return $this->refused(status: Http::STATUS_SERVICE_UNAVAILABLE, message: 'OpenRegister cannot run example sets here.');
+		}
+
+		if (in_array($set, array_column($this->rows(), 'id'), true) === false) {
+			return $this->refused(status: Http::STATUS_NOT_FOUND, message: 'Unknown example set: '.$set);
+		}
+
+		$run = $service->status($set);
+		if (is_array($run) === false) {
+			return $this->refused(status: Http::STATUS_NOT_FOUND, message: 'This example set has not run yet.');
+		}
+
+		$users = [];
+		foreach ((array)($run['passwords'] ?? []) as $username => $password) {
+			$users[] = ['username' => (string)$username, 'password' => (string)$password];
+		}
+
+		unset($run['passwords']);
+
+		return [
+			'status' => Http::STATUS_OK,
+			'data'   => ['success' => true, 'run' => $run, 'users' => $users],
+		];
+	}//end report()
+
+	/**
 	 * A refused run.
 	 *
 	 * @param int    $status  The status code.

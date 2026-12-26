@@ -77,6 +77,26 @@ class SetupControllerExampleSetsTest extends TestCase {
 	}//end testPostedSetsRunThroughTheOffer()
 
 	/**
+	 * The example-sets step polls the run it queued and gets the new accounts as users.
+	 *
+	 * @return void
+	 */
+	public function testTheStepPollsTheRunReport(): void {
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getParam')->willReturnCallback(
+			static fn (string $key, mixed $default = null): mixed => ['set' => 'conduction'][$key] ?? $default
+		);
+		$controller = $this->controller(request: $request, service: $this->service(started: $started));
+
+		$response = $controller->runAction(actionId: 'example-set-run');
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: [['username' => 'ann', 'password' => 'pw-1']], actual: $response->getData()['users']);
+		$this->assertSame(expected: [], actual: $started->list);
+
+	}//end testTheStepPollsTheRunReport()
+
+	/**
 	 * A controller with an offer over the given service.
 	 *
 	 * @param IRequest             $request  The request.
@@ -148,6 +168,17 @@ class SetupControllerExampleSetsTest extends TestCase {
 				$this->started->list = array_merge($this->started->list, [[$action, $set]]);
 
 				return ['outcome' => 'queued', 'message' => 'queued', 'run' => ['id' => 'r']];
+			}
+
+			/**
+			 * The last run, with one new account.
+			 *
+			 * @param string $set The set.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function status(string $set): array {
+				return ['status' => 'done', 'passwords' => ['ann' => 'pw-1']];
 			}
 		};
 

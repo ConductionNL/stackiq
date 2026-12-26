@@ -52,3 +52,11 @@ The setup status SHALL list, as `exampleSets`, every example set OpenRegister kn
 - THEN the answer is 409
 
 @e2e exclude covered by tests/Unit/Service/Setup/ExampleSetOfferTest.php::testASetAlreadyRunningAnswers409 (phpunit)
+
+#### Scenario: The new accounts are shown once
+- GIVEN an install of the Conduction set has finished and created accounts
+- WHEN the example-sets step posts `example-set-run` with `set: "conduction"`
+- THEN the answer is 200 with the run and the new accounts as `users` (username and one-time password), and a second report lists no users
+- AND a set that never ran answers 404, and a set without a part of this app is refused before OpenRegister is asked
+
+@e2e exclude covered by tests/Unit/Service/Setup/ExampleSetOfferTest.php::testTheRunReportShowsTheNewPasswordsOnce, ::testNoReportForASetThatNeverRanOrIsNotOffered and tests/Unit/Controller/SetupControllerExampleSetsTest.php::testTheStepPollsTheRunReport (phpunit)

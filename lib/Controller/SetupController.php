@@ -222,7 +222,8 @@ class SetupController extends Controller {
 	 *
 	 * Admin-only by Nextcloud's default for an un-attributed method.
 	 *
-	 * @param string $actionId One of `load-example-set` | `skip-example-set`, or the older `load-demo-data` | `install-demo-data` | `skip-demo-data`.
+	 * @param string $actionId One of `load-example-set` | `skip-example-set` | `example-set-run`,
+	 *                         or the older `load-demo-data` | `install-demo-data` | `skip-demo-data`.
 	 *
 	 * @return JSONResponse `{ success, message }`.
 	 *
@@ -247,6 +248,13 @@ class SetupController extends Controller {
 		// and CnAppRoot opens the wizard while ANY optional step is outstanding.
 		if ($actionId === 'skip-example-set' || $actionId === 'skip-demo-data') {
 			return $this->skipDataset();
+		}
+
+		// The example-sets step polls the run it queued: OpenRegister runs a
+		// set in the background, and the run report carries the new accounts'
+		// one-time passwords on its first read after an install.
+		if ($actionId === 'example-set-run') {
+			return $this->exampleSetRun();
 		}
 
 		return new JSONResponse(data: ['success' => false, 'message' => 'Unknown setup action: ' . $actionId], statusCode: Http::STATUS_NOT_FOUND);
@@ -350,6 +358,28 @@ class SetupController extends Controller {
 
 		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
 	}//end runExampleSets()
+
+	/**
+	 * The last run of the posted example set, with its new accounts shown once.
+	 *
+	 * @return JSONResponse The run and `users`, or why there is none.
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md
+	 */
+	private function exampleSetRun(): JSONResponse {
+		if ($this->exampleSets === null) {
+			return new JSONResponse(data: ['success' => false, 'message' => 'Example sets are not available.'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		$set = $this->request->getParam('set', '');
+		if (is_scalar($set) === false) {
+			$set = '';
+		}
+
+		$result = $this->exampleSets->report(set: (string)$set);
+
+		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
+	}//end exampleSetRun()
 
 	/**
 	 * The 400 when no dataset was chosen.
