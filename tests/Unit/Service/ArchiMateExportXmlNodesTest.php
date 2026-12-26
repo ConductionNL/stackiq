@@ -135,6 +135,32 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten()
 
 	/**
+	 * A node writes its xsi:type in the xsi namespace, skips a view reference that is not a structure, and writes each nested node of a list once.
+	 *
+	 * @return void
+	 */
+	public function testANodeTypeIsNamespacedAndOnlyStructuredPartsAreNested(): void {
+		$node = self::element('node');
+
+		self::call(
+			'addNodeDataToXmlElement',
+			[
+				'nodeElement' => $node,
+				'nodeData' => [
+					'_xsi__type' => 'Label',
+					'viewRef' => 'not-a-structure',
+					'node' => [['_identifier' => 'n-2'], 'skipped', ['_identifier' => 'n-3']],
+				],
+			]
+		);
+
+		$this->assertSame('Label', (string) $node->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+		$this->assertCount(0, $node->viewRef);
+		$this->assertCount(2, $node->node);
+		$this->assertSame('n-3', (string) $node->node[1]['identifier']);
+	}//end testANodeTypeIsNamespacedAndOnlyStructuredPartsAreNested()
+
+	/**
 	 * A view takes its identifier and its xsi:type from the import service's keys, and the declared attributes are not repeated.
 	 *
 	 * @return void
