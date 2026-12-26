@@ -90,6 +90,7 @@ class EnvironmentFeedService {
 		'platform'    => [
 			'inventory' => ['template' => 'environment-platform-inventory.json', 'cron' => '0 * * * *'],
 			'order'     => ['template' => 'environment-provisioning-order.json', 'cron' => ''],
+			'status'    => ['template' => 'environment-provisioning-status.json', 'cron' => '*/5 * * * *'],
 		],
 	];
 

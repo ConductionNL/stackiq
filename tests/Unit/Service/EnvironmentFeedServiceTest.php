@@ -154,7 +154,8 @@ class EnvironmentFeedServiceTest extends TestCase {
 
 	/**
 	 * A platform source (the platform portal) gets one hourly inventory that keys each tenant under the source,
-	 * and the order flow that sends a new provisioning request to the portal.
+	 * the order flow that sends a new provisioning request to the portal, and the status flow that reads the portal
+	 * every five minutes.
 	 *
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
 	 *
@@ -164,7 +165,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 		$this->gateway->method('available')->willReturn(true);
 		$this->gateway->method('inspect')->willReturn(['blocking' => [], 'warnings' => []]);
 		$saved = [];
-		$this->gateway->expects($this->exactly(2))->method('saveAndPublish')->willReturnCallback(
+		$this->gateway->expects($this->exactly(3))->method('saveAndPublish')->willReturnCallback(
 			static function (array $flow, ?string $uuid) use (&$saved): string {
 				$saved[] = $flow;
 				return 'flow-p' . count($saved);
@@ -174,7 +175,9 @@ class EnvironmentFeedServiceTest extends TestCase {
 		$result = $this->service()->setUp(kind: 'platform', source: 'zuiddrecht', runAs: 'admin');
 
 		$this->assertTrue($result['created']);
-		$this->assertSame(['inventory' => 'flow-p1', 'order' => 'flow-p2'], $result['flows']);
+		$this->assertSame(['inventory' => 'flow-p1', 'order' => 'flow-p2', 'status' => 'flow-p3'], $result['flows']);
+		$this->assertSame('*/5 * * * *', $saved[2]['cron']);
+		$this->assertSame('zuiddrecht', $saved[2]['nodes'][4]['config']['source']);
 		$this->assertSame('0 * * * *', $saved[0]['cron']);
 		$this->assertSame('object.created', $saved[1]['trigger']);
 		$this->assertSame('zuiddrecht', $saved[1]['nodes'][3]['config']['source']);

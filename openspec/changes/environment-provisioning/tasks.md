@@ -8,7 +8,8 @@
   - [x] 2b. Install the order flow with the platform source set-up (`EnvironmentFeedService::KINDS`), so one portal source carries both the inventory and the order flow.
 - [ ] 3. Status flow from PR, Argo and S3 probe (REQ-EPR-003). Verify: `ProvisioningStatusTest`.
   - [x] 3a. `ProvisioningStatus::decide()` (design D2 as a pure decision) and `ProvisioningRequestService::advance()`, which stores the patch and records a ready request's environment as `active`.
-  - [ ] 3b. Read the signals: the integriq flow of task 2 calls `advance()` with the portal's pr-status and argo-status and the S3 probe result.
+  - [x] 3b. Read the signals: flow template `lib/Settings/flows/environment-provisioning-status.json`, installed with the platform source (`EnvironmentFeedService::KINDS`), reads `/tenant/pr-status` and `/tenant/argo-status` every five minutes for each request that is not ready or failed and stores them on the request as `signals`; `ProvisioningSignals::fromRequest()` reads them back. Verify: `ProvisioningStatusFlowTemplateTest`, `ProvisioningSignalsTest`.
+  - [ ] 3c. Status job: for each open request with stored signals, probe `https://{host}/status.php` and call `advance()`.
 - [ ] 4. Named administrator shown on the environment (REQ-EPR-004). Verify: live run in the PR; depends on openwoo-app-config `machine-api-and-deposit`.
 - [ ] 5. keepiq secret request and customer-service task (REQ-EPR-005). Verify: `ProvisioningHandoverTest`; depends on keepiq `client-admin-handover`.
 - [x] 6. environment-status-feed S1 reads the portal inventory (design D5): `lib/Settings/flows/environment-platform-inventory.json`, kind `platform` in the feed set-up.
