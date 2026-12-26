@@ -283,6 +283,7 @@ The export MUST be triggered via `GET /api/archimate/export/organization/{organi
 - AND the response MUST contain error message "Organization not found"
 
 #### Scenario: Unauthenticated request is rejected
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerUnauthenticatedTest.php::testTheOrganisationExportNeedsASession (phpunit) — a request without a session cannot be made from a signed-in browser; the test calls the export with no user, asserts the 401 and that the export service is never touched, and goes red when the session check is removed -->
 - GIVEN no authentication credentials
 - WHEN `GET /api/archimate/export/organization/uuid-123` is called
 - THEN the response MUST have status 401
