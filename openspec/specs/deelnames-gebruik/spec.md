@@ -164,6 +164,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 The frontend MUST provide a dedicated toggle for deelnames gebruik, separate from the regular gebruik toggle.
 
 #### Scenario: Deelnames toggle is independent from gebruik toggle
+<!-- @e2e exclude covered by tests/vitest/viewStoreToggles.spec.js ('setIncludeGebruik flips only the gebruik flag' and 'setIncludeDeelnamesGebruik flips only the deelnames flag', vitest): the toggle state lives in the view store and each setter leaves the other flag as it was; a setter that also moved the other flag fails them -->
 - GIVEN the view filter panel
 - WHEN the user sees the filter toggles
 - THEN there MUST be a separate "Deelnames" toggle
@@ -177,6 +178,7 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 - AND the view MUST re-render with the additional deelnames nodes
 
 #### Scenario: Deelnames toggle disabled by default
+<!-- @e2e exclude covered by tests/vitest/viewStoreToggles.spec.js ('starts with every toggle off' and 'with every toggle off a fetch sends no enrichment parameter', vitest): the store starts with includeDeelnamesGebruik false and a first fetch sends no include_ parameter, so no deelnames query is asked for; defaulting the flag to true fails both -->
 - GIVEN a user navigates to a GEMMA view for the first time
 - THEN the deelnames toggle MUST be disabled by default
 - AND no deelnames query MUST be executed on initial load
@@ -293,6 +295,7 @@ A user of an organisation listed in a usage's `participants` SHALL be able to re
 - AND a direct PUT on the usage from that user is refused
 
 #### Scenario: An outsider sees nothing
+<!-- @e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testOutsidersOwnersAndJunkGetNothing and tests/Unit/Service/GebruikServiceSharedTest.php::testSharedSearchForcesTheScopeAndRechecksEveryRecord (phpunit): an organisation that is not a participant gets an empty list and a record that does not list it is dropped even when the search returns it; inverting the participant check fails both -->
 - GIVEN Gemeente Oostmaas is not a participant
 - WHEN a usage manager of Oostmaas lists usages or reads the usage by id
 - THEN the usage is not returned
