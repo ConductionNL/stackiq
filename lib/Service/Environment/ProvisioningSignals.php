@@ -52,35 +52,6 @@ final class ProvisioningSignals {
 	}//end __construct()
 
 	/**
-	 * The reading the status flow stored on a request, with the probe result and the time of this run.
-	 *
-	 * An empty Argo reading (no health and no sync) means Argo does not have the application yet.
-	 * A pull request number that arrived as a numeric text is read as a number.
-	 *
-	 * @param array<string, mixed> $request   The stored request, with its signals field.
-	 * @param bool|null            $installed What status.php answered, null when unread.
-	 * @param DateTimeImmutable    $now       The time of this run.
-	 *
-	 * @return self
-	 *
-	 * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
-	 */
-	public static function fromRequest(array $request, ?bool $installed, DateTimeImmutable $now): self {
-		$signals = (array) ($request['signals'] ?? []);
-		$pr      = array_filter((array) ($signals['pr'] ?? []), static fn ($value): bool => $value !== null && $value !== '');
-		if (is_string($pr['number'] ?? null) === true && ctype_digit($pr['number']) === true) {
-			$pr['number'] = (int) $pr['number'];
-		}
-
-		$argo = array_filter((array) ($signals['argo'] ?? []), static fn ($value): bool => $value !== null && $value !== '');
-		if ($argo === []) {
-			$argo = null;
-		}
-
-		return new self(pr: $pr, argo: $argo, installed: $installed, now: $now);
-	}//end fromRequest()
-
-	/**
 	 * The state of the pull request: open, merged, closed or ''.
 	 *
 	 * @return string
