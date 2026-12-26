@@ -633,7 +633,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 */
 	private function participantsInSchema(ObjectServiceInterface $objectService, array $scope): array {
 		// Execute search with RBAC disabled to find deelnemers; the query always carries its `_limit`.
-		$gebruikItems = $objectService->searchObjects(SearchBounds::bounded(query: $this->participantsQuery(scope: $scope)), _rbac: false);
+		$gebruikItems = $objectService->searchObjects($this->participantsQuery(scope: $scope), _rbac: false);
 
 		$rows = [];
 		foreach ($gebruikItems as $usage) {
