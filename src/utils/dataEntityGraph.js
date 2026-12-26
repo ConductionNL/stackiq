@@ -93,13 +93,12 @@ export function edgeLabel(relation, t) {
  * model type, each once, in the order the two queries returned them.
  *
  * @param {string} identifier The entity's ArchiMate identifier.
- * @param {Array<object>} asSource Relations whose source is the entity.
- * @param {Array<object>} asTarget Relations whose target is the entity.
+ * @param {{asSource: Array<object>, asTarget: Array<object>}} queried Relations whose source is the entity, and relations whose target is.
  * @return {Array<object>}
  *
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
  */
-export function entityRelations(identifier, asSource, asTarget) {
+export function entityRelations(identifier, { asSource, asTarget }) {
 	const seen = new Set()
 	const out = []
 	for (const relation of [...asSource, ...asTarget]) {
@@ -147,12 +146,11 @@ export function neighbourIdentifiers(identifier, relations) {
  *
  * @param {object} entity The entity.
  * @param {Array<object>} relations The entity's relations.
- * @param {Map<string, object>} neighbours The elements at the other ends, by identifier.
- * @param {function(string, string, object=): string} t The translate function.
+ * @param {{neighbours: Map<string, object>, t: function(string, string, object=): string}} context The elements at the other ends by identifier, and the translate function.
  * @return {{nodes: Array<object>, edges: Array<object>, rows: Array<object>}}
  * @spec openspec/changes/archive/2026-11-25-architecture-data-model-and-ggm/specs/data-model-and-ggm/spec.md#requirement-req-dmg-002-a-data-entity-page-shall-draw-the-entitys-relations-to-other-entities
  */
-export function buildEntityGraph(entity, relations, neighbours, t) {
+export function buildEntityGraph(entity, relations, { neighbours, t }) {
 	const identifier = entity.identifier
 	const nodes = [
 		{
@@ -319,7 +317,7 @@ export function createDataEntityApi({ http, register }) {
 				list('relation', { target: identifier, _limit: RELATION_LIMIT }),
 			])
 			return {
-				relations: entityRelations(identifier, asSource, asTarget),
+				relations: entityRelations(identifier, { asSource, asTarget }),
 				limited:
 					asSource.length >= RELATION_LIMIT
 					|| asTarget.length >= RELATION_LIMIT,

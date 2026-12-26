@@ -377,7 +377,10 @@ describe('related data', () => {
 			settings: {},
 			objectTypeRegistry: { app: { schema: { id: 's1' }, register: 'r1' } },
 		})
-		await store.fetchRelatedData('app', 'o1', 'logs', { _limit: 20 })
+		await store.fetchRelatedData(
+			{ type: 'app', id: 'o1', dataType: 'logs' },
+			{ _limit: 20 },
+		)
 		expect(fetchSpy.mock.calls[0][0]).toBe(
 			`${OR}/r1/s1/o1/audit-trails?_limit=20#lang`,
 		)
@@ -399,8 +402,18 @@ describe('related data', () => {
 			.mockResolvedValueOnce(reply({ total: 3 }))
 		const store = makeStore({ settings: {} })
 		const org = { source: 'openregister', schema: 's', register: 'r' }
-		await store.fetchRelatedData('organization', 'o1', 'uses', {}, org)
-		await store.fetchRelatedData('organization', 'o1', 'files', {}, org)
+		await store.fetchRelatedData({
+			type: 'organization',
+			id: 'o1',
+			dataType: 'uses',
+			organisatieData: org,
+		})
+		await store.fetchRelatedData({
+			type: 'organization',
+			id: 'o1',
+			dataType: 'files',
+			organisatieData: org,
+		})
 		expect(fetchSpy.mock.calls[0][0]).toBe(
 			`${OR}/r/s/o1/uses?_extend=@self.schema#lang`,
 		)
@@ -417,13 +430,12 @@ describe('related data', () => {
 	it('logs a failed read and clears the loading flag', async () => {
 		fetchSpy.mockResolvedValueOnce(reply({}, { ok: false }))
 		const store = makeStore({ settings: {} })
-		await store.fetchRelatedData(
-			'organization',
-			'o1',
-			'logs',
-			{},
-			{ schema: 's', register: 'r' },
-		)
+		await store.fetchRelatedData({
+			type: 'organization',
+			id: 'o1',
+			dataType: 'logs',
+			organisatieData: { schema: 's', register: 'r' },
+		})
 		expect(console.error).toHaveBeenCalled()
 		expect([store.relatedData, store.loading.organization_o1_logs]).toEqual([
 			{},
@@ -439,7 +451,11 @@ describe('related data', () => {
 			'@self': { schema: 's', register: 'r' },
 		})
 		expect(
-			store.fetchRelatedData.mock.calls.map((c) => [c[2], c[3]._limit, c[4]]),
+			store.fetchRelatedData.mock.calls.map(([target, params]) => [
+				target.dataType,
+				params._limit,
+				target.organisatieData,
+			]),
 		).toEqual([
 			['logs', 20, { source: 'openregister', schema: 's', register: 'r' }],
 			['uses', 20, { source: 'openregister', schema: 's', register: 'r' }],
@@ -526,7 +542,10 @@ describe('saving, patching and copying', () => {
 			activeObjects: { app: { id: 'o1' } },
 		})
 		expect(
-			await store.patchObject('app', 'o1', { name: 'Nieuw' }, 'nl'),
+			await store.patchObject(
+				{ type: 'app', id: 'o1', targetLang: 'nl' },
+				{ name: 'Nieuw' },
+			),
 		).toEqual({ id: 'o1', name: 'Nieuw' })
 		expect(fetchSpy.mock.calls[0][0]).toBe(`${OR}/r/s/o1`)
 		expect(fetchSpy.mock.calls[0][1]).toMatchObject({
@@ -545,9 +564,9 @@ describe('saving, patching and copying', () => {
 			null,
 		])
 		fetchSpy.mockResolvedValueOnce(reply({}, { ok: false }))
-		await expect(store.patchObject('app', 'o2', {})).rejects.toThrow(
-			'Failed to patch app object',
-		)
+		await expect(
+			store.patchObject({ type: 'app', id: 'o2' }, {}),
+		).rejects.toThrow('Failed to patch app object')
 		expect([store.success.app, store.errors.app, store.loading.app_o2]).toEqual([
 			false,
 			'Failed to patch app object',

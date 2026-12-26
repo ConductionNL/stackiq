@@ -181,9 +181,12 @@ export default {
 				})
 
 				// Update only the status using PATCH.
-				await objectStore.patchObject('organization', organisatie.id, {
-					status: newStatus,
-				})
+				await objectStore.patchObject(
+					{ type: 'organization', id: organisatie.id },
+					{
+						status: newStatus,
+					},
+				)
 
 				this.success = true
 
@@ -198,15 +201,24 @@ export default {
 				}, 2000)
 			} catch (error) {
 				console.error('Error changing organisation status:', error)
-				this.error =
-					error.message
-					|| this.t(
-						'stackiq',
-						'An error occurred while changing the status',
-					)
+				this.error = this.statusChangeError(error)
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * The message shown when a status change fails.
+		 *
+		 * @param {Error} error The error the change raised.
+		 * @return {string} The error's own message, or a generic one.
+		 * @spec openspec/specs/fe-organizations/spec.md
+		 */
+		statusChangeError(error) {
+			return (
+				error.message
+				|| this.t('stackiq', 'An error occurred while changing the status')
+			)
 		},
 
 		/**

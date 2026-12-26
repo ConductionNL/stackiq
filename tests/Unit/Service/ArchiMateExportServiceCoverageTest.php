@@ -187,6 +187,52 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 	}//end testGenerateFromEntitiesEqualsArraysAndSkipsSectionless()
 
 	/**
+	 * The generation summary names the section-less objects and counts every object it read.
+	 *
+	 * @return void
+	 */
+	public function testGenerationSummaryCountsUnmatchedAndTotal(): void {
+		$logger = new class() extends \Psr\Log\AbstractLogger {
+			public array $records = [];
+
+			public function log($level, string|\Stringable $message, array $context = []): void {
+				$this->records[] = ['message' => (string) $message, 'context' => $context];
+			}
+		};
+		$all = array_merge(...array_values($this->stored));
+		$all[] = ['name' => 'no section'];
+
+		(new ArchiMateExportService(logger: $logger))->generateXmlFromObjects(objects: $all);
+
+		$summary = array_values(array_filter(
+			$logger->records,
+			fn (array $record): bool => $record['message'] === 'Section-based XML generation completed'
+		))[0]['context'];
+		$this->assertSame(1, $summary['unmatched_objects']);
+		$this->assertSame(count($all), $summary['total_objects_processed']);
+	}//end testGenerationSummaryCountsUnmatchedAndTotal()
+
+	/**
+	 * The sections are written in schema order, each once, with the organisations as one tree.
+	 *
+	 * @return void
+	 */
+	public function testSectionsAreWrittenOnceInSchemaOrder(): void {
+		$service = new ArchiMateExportService(logger: new NullLogger());
+		$doc = new SimpleXMLElement($service->generateXmlFromObjects(objects: array_merge(...array_values($this->stored))));
+
+		$names = [];
+		foreach ($doc->children() as $child) {
+			$names[] = $child->getName();
+		}
+
+		$sections = array_values(array_intersect($names, ['elements', 'relationships', 'organizations', 'propertyDefinitions', 'views']));
+		$this->assertSame(array_values(array_unique($sections)), $sections);
+		$this->assertLessThan(array_search('relationships', $sections, true), array_search('elements', $sections, true));
+		$this->assertLessThan(array_search('views', $sections, true), array_search('relationships', $sections, true));
+	}//end testSectionsAreWrittenOnceInSchemaOrder()
+
+	/**
 	 * Converting entities reads them through jsonSerialize(), like arrays.
 	 *
 	 * @return void

@@ -351,8 +351,7 @@ describe('ChangeOrganisatieStatusDialog', () => {
 		await flushPromises()
 
 		expect(objectStore.patchObject).toHaveBeenCalledWith(
-			'organization',
-			'org-1',
+			{ type: 'organization', id: 'org-1' },
 			{ status: 'Active' },
 		)
 		expect(wrapper.find('.NcNoteCard').text()).toBe(
@@ -379,8 +378,7 @@ describe('ChangeOrganisatieStatusDialog', () => {
 		await flushPromises()
 
 		expect(objectStore.patchObject).toHaveBeenCalledWith(
-			'organization',
-			'org-1',
+			{ type: 'organization', id: 'org-1' },
 			{ status: 'Inactive' },
 		)
 		expect(wrapper.find('.NcNoteCard[data-type="success"]').text()).toBe(

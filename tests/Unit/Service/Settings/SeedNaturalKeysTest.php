@@ -212,4 +212,19 @@ class SeedNaturalKeysTest extends TestCase {
 		$scalarRows = $this->reader(stored: ['5.01.01', 42, null]);
 		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $scalarRows));
 	}//end testACountOrScalarRowsHoldNoKey()
+
+	/**
+	 * Two stored rows with one code: the first one read holds it, so a seed stored under its own slug stays listed.
+	 *
+	 * @return void
+	 */
+	public function testTheFirstRowReadHoldsTheCode(): void {
+		$config = self::config(objects: [self::seed(code: '5.01.01')]);
+		$stored = [
+			['code' => '5.01.01', '@self' => ['slug' => 'bio2-5-01-01']],
+			['code' => '5.01.01', '@self' => ['slug' => 'hand']],
+		];
+
+		$this->assertSame(expected: $config, actual: $this->filtered(config: $config, reader: $this->reader(stored: $stored)));
+	}//end testTheFirstRowReadHoldsTheCode()
 }//end class

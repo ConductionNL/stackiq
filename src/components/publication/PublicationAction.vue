@@ -220,8 +220,7 @@ export default {
 		async publish(when) {
 			await this.run(async () => {
 				const result = await publishEntry(
-					this.publicationType,
-					entryId(this.object),
+					{ objectType: this.publicationType, uuid: entryId(this.object) },
 					{ when },
 				)
 				this.override = {
@@ -241,7 +240,10 @@ export default {
 		 */
 		async withdraw() {
 			await this.run(async () => {
-				await withdrawEntry(this.publicationType, entryId(this.object))
+				await withdrawEntry({
+					objectType: this.publicationType,
+					uuid: entryId(this.object),
+				})
 				this.override = {
 					publicationDate: null,
 					depublicationDate: new Date().toISOString(),

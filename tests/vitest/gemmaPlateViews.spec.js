@@ -173,7 +173,10 @@ describe('the view helpers', () => {
 	})
 
 	it("groups the components by the view's own groups, keeping their coverage rows", () => {
-		const groups = viewGroups(view, coverageRows, 'Other')
+		const groups = viewGroups(view, {
+			components: coverageRows,
+			fallback: 'Other',
+		})
 
 		expect(groups.map((group) => group.name)).toEqual([
 			'Front-office',
@@ -201,16 +204,25 @@ describe('the view helpers', () => {
 		const rows = [
 			{ id: 'el-kb', name: 'Kennisbank', state: 'gap', applications: [] },
 		]
-		expect(viewGroups(view, rows, 'Other')[0].components).toEqual(rows)
+		expect(
+			viewGroups(view, { components: rows, fallback: 'Other' })[0].components,
+		).toEqual(rows)
 	})
 
 	it('gives a view without nodes no groups', () => {
-		expect(viewGroups({}, coverageRows, 'Other')).toEqual([])
-		expect(viewGroups(null, coverageRows, 'Other')).toEqual([])
+		expect(
+			viewGroups({}, { components: coverageRows, fallback: 'Other' }),
+		).toEqual([])
+		expect(
+			viewGroups(null, { components: coverageRows, fallback: 'Other' }),
+		).toEqual([])
 	})
 
 	it('filters within the groups and drops a group left empty', () => {
-		const groups = viewGroups(view, coverageRows, 'Other')
+		const groups = viewGroups(view, {
+			components: coverageRows,
+			fallback: 'Other',
+		})
 		expect(filterGroups(groups, 'gap')).toEqual([
 			{ name: 'Front-office', components: [coverageRows[1]] },
 		])

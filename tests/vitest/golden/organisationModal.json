@@ -703,8 +703,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"name": "Nieuwe naam",
 					"participants": [
@@ -801,8 +803,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"name": "Nieuwe naam"
 				}
@@ -1572,8 +1576,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"website": "",
 					"shortDescription": "",
@@ -1668,8 +1674,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
@@ -1771,8 +1779,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
@@ -2499,8 +2509,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Naam",
 					"website": "",
@@ -2600,8 +2612,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
@@ -2707,8 +2721,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",

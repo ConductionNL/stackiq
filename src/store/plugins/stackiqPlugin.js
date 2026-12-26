@@ -380,15 +380,11 @@ async function postObjectAction(store, request) {
  * @return {{successful: Array, failed: Array}} Separated results
  */
 function separateResults(results) {
-	const successful = results
-		.filter((r) => r.status === 'fulfilled' && r.value.success)
-		.map((r) => r.value)
+	// A settled result either succeeded, or was rejected or fulfilled without success.
+	const succeeded = (r) => r.status === 'fulfilled' && r.value.success
+	const successful = results.filter(succeeded).map((r) => r.value)
 	const failed = results
-		.filter(
-			(r) =>
-				r.status === 'rejected'
-				|| (r.status === 'fulfilled' && !r.value.success),
-		)
+		.filter((r) => !succeeded(r))
 		.map((r) => r.value || { success: false, error: 'Unknown error' })
 	return { successful, failed }
 }
@@ -522,6 +518,26 @@ function cacheSavedObject(store, saved) {
 		store.objects = { ...store.objects, [objectType]: {} }
 	}
 	store.objects[objectType][result.id] = result
+}
+
+/**
+ * Put a patched object in the store's cache, and in the active object slot when it is the active one.
+ *
+ * @param {object} store The object store.
+ * @param {object} patched The patch result.
+ * @param {string} patched.type The object type.
+ * @param {string} patched.id The object id.
+ * @param {object} patched.object The updated object.
+ * @return {void}
+ */
+function cachePatchedObject(store, patched) {
+	const { type, id, object } = patched
+	if (!store.objects[type]) store.objects = { ...store.objects, [type]: {} }
+	store.objects[type][id] = object
+
+	if (store.activeObjects[type]?.id === id) {
+		store.activeObjects = { ...store.activeObjects, [type]: object }
+	}
 }
 
 /**
@@ -949,11 +965,8 @@ export function stackiqPlugin() {
 					const fetchPromises = dataTypes.map((dataType) => {
 						const defaultLimit = dataType === 'files' ? 500 : 20
 						return this.fetchRelatedData(
-							type,
-							object.id,
-							dataType,
+							{ type, id: object.id, dataType, organisatieData },
 							{ _limit: defaultLimit, _page: 1 },
-							organisatieData,
 						)
 					})
 					await Promise.all(fetchPromises)
@@ -1021,21 +1034,17 @@ export function stackiqPlugin() {
 			/**
 			 * Fetch related data for an object (logs, uses, used, files).
 			 *
-			 * @param {string} type Object type
-			 * @param {string} id Object ID
-			 * @param {string} dataType Type of related data
-			 * @param {object} params Query parameters
-			 * @param {object|null} organisatieData Optional org-specific config
+			 * @param {object} target What to fetch
+			 * @param {string} target.type Object type
+			 * @param {string} target.id Object ID
+			 * @param {string} target.dataType Type of related data
+			 * @param {object|null} [target.organisatieData] Optional org-specific config
+			 * @param {object} [params] Query parameters
 			 * @return {Promise<void>}
 			 * @spec openspec/specs/fe-stores/spec.md
 			 */
-			async fetchRelatedData(
-				type,
-				id,
-				dataType,
-				params = {},
-				organisatieData = null,
-			) {
+			async fetchRelatedData(target, params = {}) {
+				const { type, id, dataType, organisatieData = null } = target
 				const loadingKey = `${type}_${id}_${dataType}`
 				this.loading = { ...this.loading, [loadingKey]: true }
 
@@ -1125,14 +1134,16 @@ export function stackiqPlugin() {
 			 * request carries `X-Translation-Target-Language` and OpenRegister
 			 * writes into the correct language slot (ADR-025).
 			 *
-			 * @param {string} type Object type
-			 * @param {string} id Object ID
+			 * @param {object} target The object to patch
+			 * @param {string} target.type Object type
+			 * @param {string} target.id Object ID
+			 * @param {string|null} [target.targetLang] Target translation language. Defaults to null.
 			 * @param {object} changes Object with changed properties
-			 * @param {string|null} [targetLang] Target translation language. Defaults to null.
 			 * @return {Promise<object>} Updated object
 			 * @spec openspec/specs/fe-stores/spec.md
 			 */
-			async patchObject(type, id, changes, targetLang = null) {
+			async patchObject(target, changes) {
+				const { type, id, targetLang = null } = target
 				this.loading = { ...this.loading, [`${type}_${id}`]: true }
 
 				try {
@@ -1157,19 +1168,7 @@ export function stackiqPlugin() {
 						throw new Error(`Failed to patch ${type} object`)
 
 					const updatedObject = await response.json()
-
-					// Update cache
-					if (!this.objects[type])
-						this.objects = { ...this.objects, [type]: {} }
-					this.objects[type][id] = updatedObject
-
-					// Update active object if it matches
-					if (this.activeObjects[type]?.id === id) {
-						this.activeObjects = {
-							...this.activeObjects,
-							[type]: updatedObject,
-						}
-					}
+					cachePatchedObject(this, { type, id, object: updatedObject })
 
 					this.setState(type, { success: true, error: null })
 					return updatedObject

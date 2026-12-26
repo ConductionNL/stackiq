@@ -41,6 +41,8 @@ class ProbeRunnerTest extends TestCase {
 	/** @var list<array{url: string, options: array}> */
 	private array $called = [];
 
+	private int $clientsMade = 0;
+
 	private function runner(): ProbeRunner {
 		$answers = [
 			'https://ok.example.nl/status.php'   => [200, '{"installed":true,"maintenance":false}'],
@@ -58,7 +60,10 @@ class ProbeRunnerTest extends TestCase {
 			return $promise;
 		});
 		$clients = $this->createMock(IClientService::class);
-		$clients->method('newClient')->willReturn($client);
+		$clients->method('newClient')->willReturnCallback(function () use ($client): IClient {
+			$this->clientsMade++;
+			return $client;
+		});
 
 		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(function (array $object, ObjectSaveOptions $options) {
@@ -103,6 +108,25 @@ class ProbeRunnerTest extends TestCase {
 		$this->assertSame(\OCA\Stackiq\Service\Environment\EnvironmentReportService::REGISTER, $this->saved[0]['register']);
 		$this->assertSame('client-1', $this->saved[0]['object']['client']);
 	}//end testEachResultIsSavedAsTheWorkplaceCheck()
+
+	public function testOneClientServesTheWholeRun(): void {
+		$this->runner()->run(
+			environments: [
+				$this->env(uuid: self::OK_ENV, url: 'https://ok.example.nl/status.php'),
+				$this->env(uuid: self::DOWN_ENV, url: 'https://down.example.nl/status.php'),
+				$this->env(uuid: self::BAD_ENV, url: 'https://intern.example.nl/status.php'),
+			],
+			now: new DateTimeImmutable('2026-12-18T14:10:00+00:00')
+		);
+
+		$this->assertSame(1, $this->clientsMade);
+	}//end testOneClientServesTheWholeRun()
+
+	public function testNoClientIsMadeWhenNothingIsDue(): void {
+		$this->runner()->run(environments: [], now: new DateTimeImmutable('2026-12-18T14:10:00+00:00'));
+
+		$this->assertSame(0, $this->clientsMade);
+	}//end testNoClientIsMadeWhenNothingIsDue()
 
 	public function testARefusedUrlIsNeverCalledAndCallsCarryTheLimits(): void {
 		$this->runner()->run(

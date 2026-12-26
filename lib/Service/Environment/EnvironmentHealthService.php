@@ -76,48 +76,94 @@ class EnvironmentHealthService {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public function health(string $environment, int $days, DateTimeImmutable $now): ?array {
+		$row = $this->environmentRow(environment: $environment);
+		if ($row === null) {
+			return null;
+		}
+
+		return [
+			'environment'  => $environment,
+			'checks'       => $this->checksOf(environment: $environment, now: $now),
+			'availability' => $this->availabilityOf(environment: $environment, reading: ['days' => $days, 'now' => $now]),
+			'backups'      => $this->backupsOf(environment: $environment, row: $row),
+		];
+	}//end health()
+
+	/**
+	 * The availability over the period of days that ends yesterday.
+	 *
+	 * @param string                                  $environment The environment uuid.
+	 * @param array{days: int, now: DateTimeImmutable} $reading     The length of the period in days, and the time of reading.
+	 *
+	 * @return array<string, mixed> The period.
+	 */
+	private function availabilityOf(string $environment, array $reading): array {
+		$to   = $reading['now']->setTime(0, 0)->sub(new DateInterval('P1D'));
+		$from = $to->sub(new DateInterval('P'.max(0, ($reading['days'] - 1)).'D'));
+
+		return self::period(
+			days: $this->list(schema: 'availabilityDay', filters: ['environment' => $environment]),
+			from: $from,
+			to: $to
+		);
+	}//end availabilityOf()
+
+	/**
+	 * The environment's checks as read at the given time.
+	 *
+	 * @param string            $environment The environment uuid.
+	 * @param DateTimeImmutable $now         The time of reading.
+	 *
+	 * @return list<array<string, mixed>> The checks.
+	 */
+	private function checksOf(string $environment, DateTimeImmutable $now): array {
+		$checks = [];
+		foreach ($this->list(schema: 'environmentCheck', filters: ['environment' => $environment]) as $check) {
+			$checks[] = self::readCheck(check: $check, now: $now);
+		}
+
+		return $checks;
+	}//end checksOf()
+
+	/**
+	 * The back-up policy and the newest run and restore test.
+	 *
+	 * @param string               $environment The environment uuid.
+	 * @param array<string, mixed> $row         The stored environment.
+	 *
+	 * @return array<string, mixed> {policy, last, lastRestoreTest}
+	 */
+	private function backupsOf(string $environment, array $row): array {
+		$runs = $this->list(schema: 'backupRun', filters: ['environment' => $environment]);
+
+		return [
+			'policy'          => array_intersect_key($row, array_flip(self::POLICY_FIELDS)),
+			'last'            => self::newest(runs: $runs, kind: null),
+			'lastRestoreTest' => self::newest(runs: $runs, kind: 'restore-test'),
+		];
+	}//end backupsOf()
+
+	/**
+	 * The stored environment the caller may read, or null.
+	 *
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return array<string, mixed>|null The stored fields.
+	 */
+	private function environmentRow(string $environment): ?array {
 		try {
-			$entity = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $environment,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment'),
-				_rbac: true,
-				_multitenancy: false
-			);
+			$options = new ObjectFindOptions(register: self::REGISTER, schema: 'clientEnvironment');
+			$entity  = $this->container->get(ObjectServiceInterface::class)->find(id: $environment, options: $options, _rbac: true, _multitenancy: false);
 		} catch (Throwable) {
-			$entity = null;
+			return null;
 		}
 
 		if ($entity === null) {
 			return null;
 		}
 
-		$row = (array) ($entity->getObject() ?? []);
-
-		$to   = $now->setTime(0, 0)->sub(new DateInterval('P1D'));
-		$from = $to->sub(new DateInterval('P'.max(0, ($days - 1)).'D'));
-
-		$checks = [];
-		foreach ($this->list(schema: 'environmentCheck', filters: ['environment' => $environment]) as $check) {
-			$checks[] = self::readCheck(check: $check, now: $now);
-		}
-
-		$runs = $this->list(schema: 'backupRun', filters: ['environment' => $environment]);
-
-		return [
-			'environment'  => $environment,
-			'checks'       => $checks,
-			'availability' => self::period(
-				days: $this->list(schema: 'availabilityDay', filters: ['environment' => $environment]),
-				from: $from,
-				to: $to
-			),
-			'backups'      => [
-				'policy'          => array_intersect_key($row, array_flip(self::POLICY_FIELDS)),
-				'last'            => self::newest(runs: $runs, kind: null),
-				'lastRestoreTest' => self::newest(runs: $runs, kind: 'restore-test'),
-			],
-		];
-	}//end health()
+		return (array) ($entity->getObject() ?? []);
+	}//end environmentRow()
 
 	/**
 	 * A check as read: stale when older than twice its interval, with the time of its last result.
@@ -175,6 +221,71 @@ class EnvironmentHealthService {
 	 * @spec openspec/specs/environment-health-and-backups/spec.md#requirement-req-ehb-003-availability-is-recorded-per-day-and-summed-per-period
 	 */
 	public static function period(array $days, DateTimeImmutable $from, DateTimeImmutable $to): array {
+		$tally   = self::tally(byDate: self::daysByDate(days: $days), span: ['from' => $from, 'to' => $to]);
+		$known = $tally['known'];
+
+		return [
+			'from'          => $from->format('Y-m-d'),
+			'to'            => $to->format('Y-m-d'),
+			'days'          => $tally['total'],
+			'knownDays'     => (int) ($known / self::DAY_MINUTES),
+			'unknownDays'   => $tally['unknown'],
+			'uptimePercent' => self::uptimeOf(known: $known, down: $tally['down']),
+			'downMinutes'   => (int) round($tally['down']),
+			'incidents'     => $tally['incidents'],
+		];
+	}//end period()
+
+	/**
+	 * The uptime percentage of the known minutes, or null when no day is known.
+	 *
+	 * @param int   $known The known minutes.
+	 * @param float $down  The down minutes among them.
+	 *
+	 * @return float|null The percentage, two decimals.
+	 */
+	private static function uptimeOf(int $known, float $down): ?float {
+		if ($known <= 0) {
+			return null;
+		}
+
+		return round(((((float) $known - $down) / (float) $known) * 100.0), 2);
+	}//end uptimeOf()
+
+	/**
+	 * Walk the period day by day: the known minutes, the down minutes, the unknown dates and the incidents.
+	 *
+	 * @param array<string, array<string, mixed>>                    $byDate The stored days by Y-m-d.
+	 * @param array{from: DateTimeImmutable, to: DateTimeImmutable} $span   The first and the last day.
+	 *
+	 * @return array{total: int, known: int, down: float, unknown: list<string>, incidents: list<array<string, mixed>>}
+	 */
+	private static function tally(array $byDate, array $span): array {
+		$tally = ['total' => 0, 'known' => 0, 'down' => 0.0, 'unknown' => [], 'incidents' => []];
+		for ($day = $span['from']; $day <= $span['to']; $day = $day->add(new DateInterval('P1D'))) {
+			$tally['total']++;
+			$date = $day->format('Y-m-d');
+			if (isset($byDate[$date]) === false) {
+				$tally['unknown'][] = $date;
+				continue;
+			}
+
+			$tally['known']    += self::DAY_MINUTES;
+			$tally['down']     += self::downMinutes(day: $byDate[$date]);
+			$tally['incidents'] = array_merge($tally['incidents'], self::incidentsOf(day: $byDate[$date], date: $date));
+		}
+
+		return $tally;
+	}//end tally()
+
+	/**
+	 * The stored days that carry a date and a numeric uptime, keyed by their date.
+	 *
+	 * @param list<array<string, mixed>> $days The stored availability days.
+	 *
+	 * @return array<string, array<string, mixed>> The days by Y-m-d.
+	 */
+	private static function daysByDate(array $days): array {
 		$byDate = [];
 		foreach ($days as $day) {
 			$date = $day['date'] ?? null;
@@ -183,45 +294,27 @@ class EnvironmentHealthService {
 			}
 		}
 
-		$known     = 0;
-		$down      = 0.0;
-		$unknown   = [];
+		return $byDate;
+	}//end daysByDate()
+
+	/**
+	 * The array incidents of one day, each tagged with the day's date.
+	 *
+	 * @param array<string, mixed> $day  The day.
+	 * @param string               $date The day's Y-m-d date.
+	 *
+	 * @return list<array<string, mixed>> The incidents.
+	 */
+	private static function incidentsOf(array $day, string $date): array {
 		$incidents = [];
-		$total     = 0;
-		for ($day = $from; $day <= $to; $day = $day->add(new DateInterval('P1D'))) {
-			$total++;
-			$date = $day->format('Y-m-d');
-			if (isset($byDate[$date]) === false) {
-				$unknown[] = $date;
-				continue;
-			}
-
-			$row    = $byDate[$date];
-			$known += self::DAY_MINUTES;
-			$down  += self::downMinutes(day: $row);
-			foreach ((array) ($row['incidents'] ?? []) as $incident) {
-				if (is_array($incident) === true) {
-					$incidents[] = $incident + ['date' => $date];
-				}
+		foreach ((array) ($day['incidents'] ?? []) as $incident) {
+			if (is_array($incident) === true) {
+				$incidents[] = $incident + ['date' => $date];
 			}
 		}
 
-		$percent = null;
-		if ($known > 0) {
-			$percent = round(((((float) $known - (float) $down) / (float) $known) * 100.0), 2);
-		}
-
-		return [
-			'from'          => $from->format('Y-m-d'),
-			'to'            => $to->format('Y-m-d'),
-			'days'          => $total,
-			'knownDays'     => (int) ($known / self::DAY_MINUTES),
-			'unknownDays'   => $unknown,
-			'uptimePercent' => $percent,
-			'downMinutes'   => (int) round($down),
-			'incidents'     => $incidents,
-		];
-	}//end period()
+		return $incidents;
+	}//end incidentsOf()
 
 	/**
 	 * The newest back-up run, of one kind or of any.
