@@ -179,6 +179,40 @@ class ProbeRunnerTest extends TestCase {
 		$this->assertArrayNotHasKey('latencyMs', $rows[0]);
 	}//end testATimeoutFailsWithItsReason()
 
+	public function testOnlyTheStartOfALargeBodyIsRead(): void {
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, str_repeat('a', ProbeRunner::MAX_BODY_BYTES).'late-keyword');
+		rewind($stream);
+		$response = $this->createMock(IResponse::class);
+		$response->method('getStatusCode')->willReturn(200);
+		$response->method('getBody')->willReturn($stream);
+		$promise = $this->createMock(IPromise::class);
+		$promise->method('wait')->willReturn($response);
+		$client = $this->createMock(IClient::class);
+		$client->method('getAsync')->willReturn($promise);
+		$clients = $this->createMock(IClientService::class);
+		$clients->method('newClient')->willReturn($client);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($this->createMock(ObjectServiceInterface::class));
+		$runner = new ProbeRunner(
+			clientService: $clients,
+			container: $container,
+			parts: new ProbeCollaborators(
+				new ProbeExpectation(),
+				new ProbeAddressGuard(resolver: static fn (string $host): array => ['145.131.10.20']),
+				new ProbeCheck(),
+				$this->createMock(LoggerInterface::class)
+			)
+		);
+		$environment = $this->env(uuid: self::OK_ENV, url: 'https://big.example.nl/');
+		$environment['probe']['expect'] = ['keyword' => 'late-keyword'];
+
+		$rows = $runner->run(environments: [$environment], now: new DateTimeImmutable());
+
+		$this->assertSame('failed', $rows[0]['state']);
+		$this->assertSame(ProbeRunner::MAX_BODY_BYTES, ftell($stream));
+	}//end testOnlyTheStartOfALargeBodyIsRead()
+
 	private function failingRunner(RuntimeException $error, ObjectServiceInterface $objects, LoggerInterface $logger): ProbeRunner {
 		$promise = $this->createMock(IPromise::class);
 		$promise->method('wait')->willThrowException($error);

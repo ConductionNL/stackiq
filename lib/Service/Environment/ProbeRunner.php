@@ -48,6 +48,11 @@ class ProbeRunner {
 	public const TIMEOUT = 10;
 
 	/**
+	 * The most of a response body the probe reads; a keyword or status document sits at the start.
+	 */
+	public const MAX_BODY_BYTES = 1048576;
+
+	/**
 	 * The HTTP client of the run in progress; null between runs.
 	 *
 	 * @var IClient|null
@@ -177,7 +182,7 @@ class ProbeRunner {
 
 		try {
 			$response = $call['promise']->wait();
-			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: (string) $response->getBody());
+			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: self::boundedBody(body: $response->getBody()));
 		} catch (Throwable $e) {
 			return $this->parts->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
 		}
@@ -237,6 +242,21 @@ class ProbeRunner {
 			uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
 		);
 	}//end saveOptions()
+
+	/**
+	 * Read at most MAX_BODY_BYTES of a response body, so a large page never sits whole in the cron process.
+	 *
+	 * @param string|resource $body The response body, as a string or a stream.
+	 *
+	 * @return string The first MAX_BODY_BYTES bytes.
+	 */
+	private static function boundedBody(mixed $body): string {
+		if (is_resource($body) === true) {
+			return (string) stream_get_contents($body, self::MAX_BODY_BYTES);
+		}
+
+		return substr((string) $body, 0, self::MAX_BODY_BYTES);
+	}//end boundedBody()
 
 	/**
 	 * A short reason for a call that got no answer.
