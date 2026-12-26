@@ -79,6 +79,29 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	}//end testXmlToArrayMatchesTheRecording()
 
 	/**
+	 * An AMEF fragment converts to its array form: attributes in a bag, text as a value, children by name.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md#req-001-case-2
+	 *
+	 * @return void
+	 */
+	public function testAnAmefFragmentConvertsToItsArrayForm(): void {
+		$xml = '<element identifier="e1"><name>Zaaksysteem</name><documentation>Doc</documentation></element>';
+
+		$result = $this->service()->xmlToArray(new \SimpleXMLElement($xml));
+
+		$this->assertSame(
+			[
+				'_identifier' => 'e1',
+				'_attributes' => ['identifier' => 'e1'],
+				'name' => ['_value' => 'Zaaksysteem'],
+				'documentation' => ['_value' => 'Doc'],
+			],
+			$result
+		);
+	}//end testAnAmefFragmentConvertsToItsArrayForm()
+
+	/**
 	 * Parsed documents with property definitions.
 	 *
 	 * @return array<string, array{0: array<string, mixed>}>
