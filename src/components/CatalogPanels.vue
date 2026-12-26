@@ -662,8 +662,7 @@ export default {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--color-text-lighter);
-	opacity: 0.6;
+	color: var(--color-text-maxcontrast);
 }
 
 .strikethrough {
