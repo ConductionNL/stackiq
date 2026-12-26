@@ -178,7 +178,7 @@ class EnvironmentEventWriter {
 			return false;
 		}
 
-		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, modulesByAppId: $this->modulesByAppId());
+		$linked = (new EnvironmentModuleLinker())->link(apps: $apps, catalogue: $this->catalogueByAppId());
 		if ($linked === $apps) {
 			return false;
 		}
@@ -215,26 +215,41 @@ class EnvironmentEventWriter {
 	}//end saveLinks()
 
 	/**
-	 * Catalogue applications by their Nextcloud app id.
+	 * Catalogue applications by their Nextcloud app id: their uuid, and the icon and colour they carry.
 	 *
-	 * @return array<string, string> Module uuid by app id.
+	 * @return array{modules: array<string, string>, appearance: array<string, array{icon?: string, color?: string}>} Uuid and look by app id.
 	 */
-	private function modulesByAppId(): array {
+	private function catalogueByAppId(): array {
 		$result = $this->searchModules();
+		$out    = ['modules' => [], 'appearance' => []];
 		if (is_array($result) === false) {
-			return [];
+			return $out;
 		}
 
-		$byAppId = [];
 		foreach ($result as $module) {
 			$entry = self::moduleEntry(module: $module);
 			if ($entry !== null) {
-				$byAppId[$entry[0]] = $entry[1];
+				$out['modules'][$entry[0]]    = $entry[1];
+				$out['appearance'][$entry[0]] = self::appearanceOf(data: $module->getObject());
 			}
 		}
 
-		return $byAppId;
-	}//end modulesByAppId()
+		return $out;
+	}//end catalogueByAppId()
+
+	/**
+	 * The icon and colour an application carries, when set.
+	 *
+	 * @param array<string, mixed> $data The application's data.
+	 *
+	 * @return array{icon?: string, color?: string} The set ones.
+	 */
+	private static function appearanceOf(array $data): array {
+		return array_filter(
+			array_intersect_key($data, ['icon' => 1, 'color' => 1]),
+			static fn (mixed $value): bool => is_string($value) === true && $value !== ''
+		);
+	}//end appearanceOf()
 
 	/**
 	 * The Nextcloud app id and uuid of a catalogue application, or null when it has either missing.
