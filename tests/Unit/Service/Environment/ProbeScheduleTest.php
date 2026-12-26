@@ -66,6 +66,31 @@ class ProbeScheduleTest extends TestCase {
 		$this->assertSame(['never', 'older', 'old'], array_column($due, 'uuid'));
 	}//end testOnlyDueProbesAreTakenOldestFirst()
 
+	public function testTheNewestCheckWinsAndIsReadFirst(): void {
+		$probe = ['url' => 'https://a.example.nl/status.php', 'intervalSeconds' => 60];
+		$orders = [];
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('searchObjects')->willReturnCallback(function (array $query) use ($probe, &$orders): array {
+			if ($query['@self']['schema'] === 'environmentCheck') {
+				$orders[] = $query['_order'] ?? null;
+				return ['results' => [
+					$this->entity(uuid: 'c2', object: ['environment' => 'e1', 'service' => 'workplace', 'checkedAt' => '2026-12-18T09:11:50+00:00']),
+					$this->entity(uuid: 'c1', object: ['environment' => 'e1', 'service' => 'workplace', 'checkedAt' => '2026-12-18T08:00:00+00:00']),
+				]];
+			}
+
+			return ['results' => [$this->entity(uuid: 'e1', object: ['probe' => $probe])]];
+		});
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$schedule = new ProbeSchedule(container: $container, check: new ProbeCheck(), logger: $this->createMock(LoggerInterface::class));
+
+		$due = $schedule->due(now: new DateTimeImmutable('2026-12-18T09:12:00+00:00'));
+
+		$this->assertSame([['checkedAt' => 'DESC']], $orders);
+		$this->assertSame([], $due, 'the newest check is ten seconds old, so the probe is not due');
+	}//end testTheNewestCheckWinsAndIsReadFirst()
+
 	public function testOneRunTakesAtMostTwenty(): void {
 		$environments = [];
 		for ($i = 0; $i < 25; $i++) {
