@@ -3422,23 +3422,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$originalSlug  = $schema['slug'] ?? '';
 			$lowercaseSlug = strtolower($originalSlug);
 
-			$this->logger->info(
-				'DEBUG: Processing schema',
-				[
-					'original_slug' => $originalSlug,
-					'lowercase_slug' => $lowercaseSlug,
-					'schema_id' => $schema['id'] ?? 'NO_ID',
-					'has_mapping_original' => $this->yesNo(flag: isset($slugToKey[$originalSlug])),
-					'has_mapping_lowercase' => $this->yesNo(flag: isset($slugToKey[$lowercaseSlug])),
-				]
-			);
+			$this->logSchemaSlugs(schema: $schema, slugs: [$originalSlug, $lowercaseSlug], slugToKey: $slugToKey);
 
-			$usedSlug = null;
-			if (isset($slugToKey[$originalSlug]) === true) {
-				$usedSlug = $originalSlug;
-			} elseif (isset($slugToKey[$lowercaseSlug]) === true) {
-				$usedSlug = $lowercaseSlug;
-			}
+			$usedSlug = $this->mappedSlug(slugs: [$originalSlug, $lowercaseSlug], slugToKey: $slugToKey);
 
 			if ($usedSlug === null) {
 				$this->logger->debug(
@@ -3464,6 +3450,47 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $config;
 	}//end mapVoorzieningenSchemas()
+
+	/**
+	 * Log a schema's slugs and whether either has a configuration key.
+	 *
+	 * @param array                $schema    The schema.
+	 * @param array<int, string>   $slugs     The slug as declared, then in lower case.
+	 * @param array<string,string> $slugToKey The slug to configuration key map.
+	 *
+	 * @return void
+	 */
+	private function logSchemaSlugs(array $schema, array $slugs, array $slugToKey): void {
+		[$originalSlug, $lowercaseSlug] = $slugs;
+		$this->logger->info(
+			'DEBUG: Processing schema',
+			[
+				'original_slug' => $originalSlug,
+				'lowercase_slug' => $lowercaseSlug,
+				'schema_id' => $schema['id'] ?? 'NO_ID',
+				'has_mapping_original' => $this->yesNo(flag: isset($slugToKey[$originalSlug])),
+				'has_mapping_lowercase' => $this->yesNo(flag: isset($slugToKey[$lowercaseSlug])),
+			]
+		);
+	}//end logSchemaSlugs()
+
+	/**
+	 * The first of the slugs that has a configuration key.
+	 *
+	 * @param array<int, string>   $slugs     The slug as declared, then in lower case.
+	 * @param array<string,string> $slugToKey The slug to configuration key map.
+	 *
+	 * @return string|null The slug to map with, or null when none has a key.
+	 */
+	private function mappedSlug(array $slugs, array $slugToKey): ?string {
+		foreach ($slugs as $slug) {
+			if (isset($slugToKey[$slug]) === true) {
+				return $slug;
+			}
+		}
+
+		return null;
+	}//end mappedSlug()
 
 	/**
 	 * 'YES' or 'NO' for a log context flag.
