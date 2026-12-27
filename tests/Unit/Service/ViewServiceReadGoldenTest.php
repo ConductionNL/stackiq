@@ -282,10 +282,12 @@ class ViewServiceReadGoldenTest extends TestCase {
 		);
 
 		$this->found = $this->entity(data: ['id' => 'v1', 'xml' => ['documentation' => 'doc']]);
+		$plainView = $this->service()->getView('v1');
 		$this->assertSame(
 			['success' => true, 'view' => ['id' => 'v1', 'xml' => ['documentation' => 'doc'], 'documentation' => 'doc'], 'enrichments_applied' => []],
-			$this->service()->getView('v1')
+			array_diff_key($plainView, ['_meta' => true, '_enrichment' => true])
 		);
+		$this->assertSame(['totalNodes' => 0, 'baseNodes' => 0, 'overlayNodes' => 0], array_diff_key($plainView['_meta'], ['processingTimeMs' => true]));
 
 		$this->rows['module'] = [['id' => 'mod-1', 'name' => 'Module', 'elementRef' => 'mod-1', 'referentiecomponenten' => ['ref-a']]];
 		$this->found = $this->entity(data: ['id' => 'v1', 'viewNodes' => [['viewNodeId' => 'n1', 'modelNodeId' => 'ref-a']]]);
@@ -294,6 +296,11 @@ class ViewServiceReadGoldenTest extends TestCase {
 		$this->assertCount(2, $enriched['view']['viewNodes']);
 		$this->assertSame([], $enriched['view']['viewNodes'][0]['modules']);
 		$this->assertSame('mod-1', $enriched['view']['viewNodes'][1]['modelNodeId']);
+		$this->assertSame(['totalNodes' => 2, 'baseNodes' => 1, 'overlayNodes' => 1], array_diff_key($enriched['_meta'], ['processingTimeMs' => true]));
+		$this->assertIsInt($enriched['_meta']['processingTimeMs']);
+		$this->assertSame(1, $enriched['_enrichment']['modules_count']);
+		$this->assertSame('org-own', $enriched['_enrichment']['organization']['uuid']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $enriched['_enrichment']['timestamp']);
 
 		$plain = $this->service()->getView('v1', ['include_products' => false]);
 		$this->assertCount(1, $plain['view']['viewNodes']);
