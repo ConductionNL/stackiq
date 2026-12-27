@@ -410,7 +410,6 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	 *
 	 * @return iterable<object>|null
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function activeContracts(ObjectServiceInterface $objectService): ?iterable {
 		$query = $this->activeContractQuery();
@@ -420,8 +419,8 @@ class ContractStatusService implements ContractStatusServiceInterface {
 
 		try {
 			// System path (decision 409): the nightly expiry reads every organisation's
-			// contracts and returns none of their fields to a caller.
-			return $objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
+			// contracts and returns none of their fields to a caller. The query carries its own `_limit`.
+			return $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
 			return null;

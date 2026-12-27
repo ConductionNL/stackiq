@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service\Stackiq;
 
 use OCA\Stackiq\Service\ObjectSaver;
-use OCA\Stackiq\Service\SaveTarget;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IGroup;
@@ -240,10 +239,11 @@ class OrganizationHandler {
 		$objectService = $this->getObjectService();
 		[$register, $schema] = $this->organizationCoordinates(organizationObject: $organizationObject);
 
-		(new ObjectSaver())->save(
+		$saver = new ObjectSaver();
+		$saver->save(
 			objectService: $objectService,
 			object: $objectData,
-			target: new SaveTarget(register: $register, schema: $schema, uuid: $organizationObject->getUuid())
+			target: $saver->target(register: $register, schema: $schema, uuid: $organizationObject->getUuid())
 		);
 	}//end saveOrganizationWithGroup()
 
@@ -470,10 +470,11 @@ class OrganizationHandler {
 	 * @return object The saved contactgegevens object.
 	 */
 	private function saveContactgegevens(array $parts): object {
-		$contactgegevensObject = (new ObjectSaver())->save(
+		$saver                 = new ObjectSaver();
+		$contactgegevensObject = $saver->save(
 			objectService: $parts['objectService'],
 			object: $this->contactgegevensPayload(contact: $parts),
-			target: new SaveTarget(register: $parts['registerId'], schema: $parts['contactgegevensSchemaId'], uuid: $parts['existing']?->getUuid())
+			target: $saver->target(register: $parts['registerId'], schema: $parts['contactgegevensSchemaId'], uuid: $parts['existing']?->getUuid())
 		);
 
 		// SaveObject() returns a non-nullable entity and throws on failure; no null guard needed.

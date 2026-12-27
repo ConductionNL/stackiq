@@ -126,31 +126,13 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 
 		$organisationUuid = ($this->values(contactData: $write->contactData, keys: self::ORGANISATION_KEYS)[0] ?? '');
 		$organisation     = $this->findOrganisation(uuid: $organisationUuid);
-		if ($this->refusesOrganisation(write: $write, organisationUuid: $organisationUuid, organisation: $organisation) === true) {
-			return false;
-		}
+		$account          = $this->namedAccount(write: $write);
+		// An existing account is named that is not a member of the organisation, or the organisation does not exist yet.
+		$refused = ($account !== null && $organisation?->hasUser($account) !== true)
+			|| ($organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true);
 
-		return $this->mayAddTo(organisation: $organisation, write: $write);
+		return $refused === false && $this->mayAddTo(organisation: $organisation, write: $write);
 	}//end allowsMember()
-
-	/**
-	 * Whether the organisation the write names refuses it before the caller's own rights count.
-	 *
-	 * @param ContactPersonWrite $write            The write.
-	 * @param string             $organisationUuid The organisation the write names.
-	 * @param Organisation|null  $organisation     That organisation, when it exists.
-	 *
-	 * @return bool
-	 */
-	private function refusesOrganisation(ContactPersonWrite $write, string $organisationUuid, ?Organisation $organisation): bool {
-		$account = $this->namedAccount(write: $write);
-		// An existing account is named that is not a member of the organisation.
-		if ($account !== null && $organisation?->hasUser($account) !== true) {
-			return true;
-		}
-
-		return $organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true;
-	}//end refusesOrganisation()
 
 	/**
 	 * Whether two keys disagree, or `username` names an account other than the caller's.
@@ -372,7 +354,8 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 * @return string|null
 	 */
 	private function existingAccount(string $email, string $caller): ?string {
-		$uid = $this->uidOf(email: $email);
+		// The user manager answers null for an empty name.
+		$uid = (string)$this->userManager->get($email)?->getUID();
 		// No account found, or the account is the caller's own (in any case).
 		if ($uid === '' || strtolower($uid) === strtolower($caller)) {
 			return null;
@@ -380,21 +363,6 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 
 		return $uid;
 	}//end existingAccount()
-
-	/**
-	 * The uid of the account this e-mail address names, '' when there is none.
-	 *
-	 * @param string $email The e-mail address.
-	 *
-	 * @return string
-	 */
-	private function uidOf(string $email): string {
-		if ($email === '') {
-			return '';
-		}
-
-		return (string)$this->userManager->get($email)?->getUID();
-	}//end uidOf()
 
 	/**
 	 * Whether this user is in a group that may add members.

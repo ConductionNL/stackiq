@@ -143,7 +143,7 @@ class EnvironmentReportService {
 	 */
 	public function environmentOf(string $token): ?string {
 		$parts = explode('.', trim($token), 2);
-		if ($this->isWellFormed(parts: $parts) === false) {
+		if (count($parts) !== 2 || preg_match(self::UUID, $parts[0]) !== 1 || preg_match('/^.{32,128}\z/s', $parts[1]) !== 1) {
 			return null;
 		}
 
@@ -155,21 +155,6 @@ class EnvironmentReportService {
 
 		return $environment;
 	}//end environmentOf()
-
-	/**
-	 * Whether a token split at its first dot is an environment uuid and a secret of a plausible length.
-	 *
-	 * @param array<int, string> $parts The token split in two.
-	 *
-	 * @return bool True when both parts are well formed.
-	 */
-	private function isWellFormed(array $parts): bool {
-		if (count($parts) !== 2 || preg_match(self::UUID, $parts[0]) !== 1) {
-			return false;
-		}
-
-		return strlen($parts[1]) >= 32 && strlen($parts[1]) <= 128;
-	}//end isWellFormed()
 
 	/**
 	 * The stored form of a token: its SHA-256. The secret carries 192 random bits, so a
