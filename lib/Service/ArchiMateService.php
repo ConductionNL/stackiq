@@ -328,14 +328,10 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				organizationUuid: $organizationUuid
 			);
 			if ($orgEntity === null) {
-				return [
-					'success' => false,
-					'error' => 'Organization not found: ' . $organizationUuid,
-				];
+				return ['success' => false, 'error' => 'Organization not found: ' . $organizationUuid];
 			}
 
-			$organization = $orgEntity->jsonSerialize();
-			$orgName = $organization['name'] ?? $organization['@self']['name'] ?? 'Unknown';
+			$orgName = $this->exportOrganisationName(organisation: $orgEntity->jsonSerialize());
 
 			$xml = $this->orgArchiMateXml(
 				objectService: $objectService,
@@ -414,6 +410,20 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			'connections_skipped' => $this->exportService->lastSkippedConnections(),
 		];
 	}//end orgExportResult()
+
+	/**
+	 * The organisation's name as the export file and model carry it: its own name, else the
+	 * name in its @self envelope, else "Unknown".
+	 *
+	 * @param array<string, mixed> $organisation The serialised organisation.
+	 *
+	 * @return string The name.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function exportOrganisationName(array $organisation): string {
+		return (string) ($organisation['name'] ?? $organisation['@self']['name'] ?? 'Unknown');
+	}//end exportOrganisationName()
 
 	/**
 	 * Log a failed export and answer it
