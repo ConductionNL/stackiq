@@ -126,18 +126,31 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 
 		$organisationUuid = ($this->values(contactData: $write->contactData, keys: self::ORGANISATION_KEYS)[0] ?? '');
 		$organisation     = $this->findOrganisation(uuid: $organisationUuid);
-		$account          = $this->namedAccount(write: $write);
-		// An existing account is named that is not a member of the organisation.
-		if ($account !== null && $organisation?->hasUser($account) !== true) {
-			return false;
-		}
-
-		if ($organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true) {
+		if ($this->refusesOrganisation(write: $write, organisationUuid: $organisationUuid, organisation: $organisation) === true) {
 			return false;
 		}
 
 		return $this->mayAddTo(organisation: $organisation, write: $write);
 	}//end allowsMember()
+
+	/**
+	 * Whether the organisation the write names refuses it before the caller's own rights count.
+	 *
+	 * @param ContactPersonWrite $write            The write.
+	 * @param string             $organisationUuid The organisation the write names.
+	 * @param Organisation|null  $organisation     That organisation, when it exists.
+	 *
+	 * @return bool
+	 */
+	private function refusesOrganisation(ContactPersonWrite $write, string $organisationUuid, ?Organisation $organisation): bool {
+		$account = $this->namedAccount(write: $write);
+		// An existing account is named that is not a member of the organisation.
+		if ($account !== null && $organisation?->hasUser($account) !== true) {
+			return true;
+		}
+
+		return $organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true;
+	}//end refusesOrganisation()
 
 	/**
 	 * Whether two keys disagree, or `username` names an account other than the caller's.
@@ -150,7 +163,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	private function isAmbiguousOrForeign(array $contactData, ?string $caller): bool {
 		return count($this->values(contactData: $contactData, keys: self::ORGANISATION_KEYS)) > 1
 			|| count($this->values(contactData: $contactData, keys: self::EMAIL_KEYS)) > 1
-			|| $this->existingAccount(email: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: $caller) !== null;
+			|| $this->existingAccount(email: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: (string)$caller) !== null;
 	}//end isAmbiguousOrForeign()
 
 	/**
@@ -347,30 +360,41 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 */
 	private function namedAccount(ContactPersonWrite $write): ?string {
 		$email = ($this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '');
-		return $this->existingAccount(email: $email, caller: $write->caller);
+		return $this->existingAccount(email: $email, caller: (string)$write->caller);
 	}//end namedAccount()
 
 	/**
 	 * The uid of the existing account this e-mail address names, when it is not the caller's own.
 	 *
-	 * @param string      $email  The e-mail address the sync uses as the account name.
-	 * @param string|null $caller The caller's uid.
+	 * @param string $email  The e-mail address the sync uses as the account name.
+	 * @param string $caller The caller's uid, '' when there is none.
 	 *
 	 * @return string|null
 	 */
-	private function existingAccount(string $email, ?string $caller): ?string {
-		if ($email === '') {
-			return null;
-		}
-
-		$uid = $this->userManager->get($email)?->getUID();
+	private function existingAccount(string $email, string $caller): ?string {
+		$uid = $this->uidOf(email: $email);
 		// No account found, or the account is the caller's own (in any case).
-		if ($uid === null || strtolower($uid) === strtolower((string)$caller)) {
+		if ($uid === '' || strtolower($uid) === strtolower($caller)) {
 			return null;
 		}
 
 		return $uid;
 	}//end existingAccount()
+
+	/**
+	 * The uid of the account this e-mail address names, '' when there is none.
+	 *
+	 * @param string $email The e-mail address.
+	 *
+	 * @return string
+	 */
+	private function uidOf(string $email): string {
+		if ($email === '') {
+			return '';
+		}
+
+		return (string)$this->userManager->get($email)?->getUID();
+	}//end uidOf()
 
 	/**
 	 * Whether this user is in a group that may add members.
