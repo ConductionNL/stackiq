@@ -1,0 +1,22 @@
+{
+  "change": "environment-app-on-mark",
+  "project": "stackiq",
+  "repo": "ConductionNL/stackiq",
+  "base_branch": "main",
+  "tracking_issue": 5269,
+  "tracking_repo": "ConductionNL/portaliq",
+  "feature_branch": "feature/5269/environment-app-on-mark",
+  "created": "2026-12-27",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Add the read-only enabled chip column to the apps table of clientEnvironments",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Unit test the column, its chip render, its words and its tones",
+      "status": "done"
+    }
+  ]
+}
