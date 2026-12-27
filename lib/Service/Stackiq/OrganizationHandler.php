@@ -641,6 +641,46 @@ class OrganizationHandler {
 	}//end handleNewOrganization()
 
 	/**
+	 * Cleans up after a deleted organisation: its Nextcloud group is removed.
+	 *
+	 * Only the group the organisation names in its `group` property is touched.
+	 * Removing a group drops the memberships, never the users; an organisation
+	 * without a group, or whose group is already gone, needs no clean-up.
+	 *
+	 * @param object $organizationObject The deleted organisation object.
+	 *
+	 * @return bool True when a group was removed.
+	 *
+	 * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-organisation-createupdatedelete-events-and-sync-to-openregister-req-002
+	 */
+	public function handleOrganizationDeletion(object $organizationObject): bool {
+		$objectData = $organizationObject->getObject();
+		$groupId    = trim((string)($objectData['group'] ?? ''));
+		if ($groupId === '') {
+			return false;
+		}
+
+		$group = $this->_groupManager->get($groupId);
+		if ($group === null) {
+			return false;
+		}
+
+		try {
+			$removed = $group->delete();
+		} catch (\Exception $e) {
+			$this->_logger->error(
+				'Failed to remove the group of a deleted organisation: ' . $e->getMessage(),
+				['objectId' => $organizationObject->getId(), 'groupId' => $groupId, 'exception' => $e]
+			);
+			return false;
+		}
+
+		$this->_logger->info('Removed the group of a deleted organisation', ['objectId' => $organizationObject->getId(), 'groupId' => $groupId]);
+
+		return $removed === true;
+	}//end handleOrganizationDeletion()
+
+	/**
 	 * Gets all beheerders for an organization.
 	 *
 	 * @param string $organizationUuid The organization UUID
