@@ -296,10 +296,11 @@ The export MUST be triggered via `GET /api/archimate/export/organization/{organi
 - AND no XML data MUST be returned
 
 #### Scenario: Non-admin user is rejected
-- GIVEN a non-admin authenticated user
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerOrgExportPermissionTest.php::testMemberOfASavedGroupCannotExportAnotherOrganisation and ::testMemberWithoutAnActiveOrganisationIsRefused (phpunit) — a refused caller cannot be made from a signed-in admin browser; the tests call the export as a non-admin and assert the 403 and that the export service never runs -->
+- GIVEN a non-admin authenticated user whose active organisation is not `uuid-123` (a user may export their own organisation, insight-exports-and-custom-reports REQ-CER-003)
 - WHEN `GET /api/archimate/export/organization/uuid-123` is called
 - THEN the response MUST have status 403
-- AND the response MUST indicate insufficient permissions
+- AND no export MUST be generated
 
 ### Requirement: Bron property definition MUST be added to the model
 The export MUST include a `<propertyDefinition>` for "Bron" so that the `Bron=Softwarecatalogus` property on SWC objects references a valid definition.
