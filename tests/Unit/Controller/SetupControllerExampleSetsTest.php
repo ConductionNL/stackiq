@@ -178,7 +178,7 @@ class SetupControllerExampleSetsTest extends TestCase {
 			 * @return array<string, mixed>
 			 */
 			public function status(string $set): array {
-				return ['status' => 'done', 'passwords' => ['ann' => 'pw-1']];
+				return ['state' => 'done', 'passwords' => ['ann' => 'pw-1']];
 			}
 		};
 

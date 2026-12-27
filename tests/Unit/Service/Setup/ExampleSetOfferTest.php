@@ -108,7 +108,7 @@ class ExampleSetOfferTest extends TestCase {
 	 */
 	public function testTheRunReportShowsTheNewPasswordsOnce(): void {
 		$service      = $this->fakeService();
-		$service->run = ['status' => 'done', 'action' => 'install', 'passwords' => ['ann' => 'pw-1', 'bob' => 'pw-2']];
+		$service->run = ['state' => 'done', 'action' => 'install', 'passwords' => ['ann' => 'pw-1', 'bob' => 'pw-2']];
 		$offer        = new ExampleSetOffer(container: $this->containerWith(service: $service));
 
 		$first = $offer->report(set: 'conduction');
@@ -117,7 +117,7 @@ class ExampleSetOfferTest extends TestCase {
 			expected: [['username' => 'ann', 'password' => 'pw-1'], ['username' => 'bob', 'password' => 'pw-2']],
 			actual: $first['data']['users']
 		);
-		$this->assertSame(expected: ['status' => 'done', 'action' => 'install'], actual: $first['data']['run']);
+		$this->assertSame(expected: ['state' => 'done', 'action' => 'install'], actual: $first['data']['run']);
 
 		$this->assertSame(expected: [], actual: $offer->report(set: 'conduction')['data']['users']);
 
