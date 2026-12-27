@@ -45,6 +45,7 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND no error MUST be returned
 
 #### Scenario: Export preserves all base GEMMA data
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testTheBaseModelSurvivesTheOrganisationExport (phpunit) — every base element, relationship, view and property definition of the golden model is in the organisation export; the test goes red when one is dropped -->
 - GIVEN the base GEMMA model with 2000 elements and 1500 relationships
 - WHEN any organization export is generated
 - THEN all 2000 base elements MUST be present in the output
@@ -53,6 +54,7 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND no base GEMMA data MUST be modified or omitted
 
 #### Scenario: Export XML is well-formed and schema-valid
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testTheExportIsWellFormedUtf8Xml (phpunit) — the document declares UTF-8 and parses without libxml errors; schema validation against the AMEFF XSD is not run -->
 - GIVEN any organization export
 - WHEN the XML output is validated
 - THEN it MUST be well-formed XML (parseable without errors)
@@ -335,6 +337,7 @@ Each application node plotted inside a referentiecomponent MUST have a correspon
 - AND `target` pointing to the referentiecomponent node identifier
 
 #### Scenario: Connection identifiers are unique
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAddedConnectionIdentifiersAreUniqueAndStable (phpunit) — the added connections have distinct identifiers that repeat on a second export -->
 - GIVEN 10 application nodes plotted across 3 views
 - WHEN the export is generated
 - THEN each `<connection>` element MUST have a unique `identifier` attribute
