@@ -337,34 +337,12 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$organization = $orgEntity->jsonSerialize();
 			$orgName = $organization['name'] ?? $organization['@self']['name'] ?? 'Unknown';
 
-			// Get AMEF config and base objects.
-			$registerId = $this->requireAmefRegisterId();
-			$schemaIdMap = $this->createSchemaIdMap();
-
-			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
-				'objectService' => $objectService,
-				'voorzConfig'   => $voorzConfig,
-				'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-				'options'       => $options,
-			]);
-
-			// Delegate to export service.
-			$xml = $this->exportService->exportOrganizationArchiMateXml(
-				$objectService,
-				$registerId,
-				$schemaIdMap,
-				$orgName,
-				$organizationUuid,
-				$gebruikData,
-				$modulesData,
-				$deelnamesData,
-				$options,
-				$this->orgConnections(
-					objectService: $objectService,
-					orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-					schemaId: $voorzConfig['koppeling_schema'] ?? null,
-					options: $options
-				)
+			$xml = $this->orgArchiMateXml(
+				objectService: $objectService,
+				voorzConfig: $voorzConfig,
+				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				orgName: $orgName,
+				options: $options
 			);
 
 			// Generate file name: DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
@@ -380,6 +358,51 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			return $this->exportFailure(message: 'Organization ArchiMate export failed', exception: $e);
 		}//end try
 	}//end exportOrgArchiMate()
+
+	/**
+	 * The enriched AMEFF xml of one organisation: the base model plus the organisation's
+	 * gebruik, modules, deelnames and connections, made by the export service.
+	 *
+	 * @param mixed                $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $voorzConfig   The Voorzieningen register configuration.
+	 * @param array<string, mixed> $orgScope      The organisation's register and UUID.
+	 * @param string               $orgName       The organisation's name.
+	 * @param array<string, mixed> $options       The export options.
+	 *
+	 * @return string The AMEFF xml.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function orgArchiMateXml(mixed $objectService, array $voorzConfig, array $orgScope, string $orgName, array $options): string {
+		// The AMEF register first: without it nothing is collected.
+		$registerId  = $this->requireAmefRegisterId();
+		$schemaIdMap = $this->createSchemaIdMap();
+		[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
+			'objectService' => $objectService,
+			'voorzConfig'   => $voorzConfig,
+			'orgScope'      => $orgScope,
+			'options'       => $options,
+		]);
+		$connections = $this->orgConnections(
+			objectService: $objectService,
+			orgScope: $orgScope,
+			schemaId: $voorzConfig['koppeling_schema'] ?? null,
+			options: $options
+		);
+
+		return $this->exportService->exportOrganizationArchiMateXml(
+			$objectService,
+			$registerId,
+			$schemaIdMap,
+			$orgName,
+			$orgScope['organisation'],
+			$gebruikData,
+			$modulesData,
+			$deelnamesData,
+			$options,
+			$connections
+		);
+	}//end orgArchiMateXml()
 
 	/**
 	 * Log a failed export and answer it
