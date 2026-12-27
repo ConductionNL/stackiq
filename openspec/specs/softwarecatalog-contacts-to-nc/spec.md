@@ -30,6 +30,7 @@ catalog-specific relationship/role records that each carry a required
 catalog fields and dropping all embedded identity properties.
 
 #### Scenario: Contactpersoon reduced to a role record
+- @e2e exclude register shape, not a page; covered by tests/vitest/contactRoleRecord.spec.js (the contactPerson schema carries contactsUid and the role fields and defines no identity field; the schema and fields are now named in English: role, roles, organization, notifications) (vitest)
 
 - **GIVEN** the `contactpersoon` schema
 - **WHEN** the change is applied
@@ -77,12 +78,14 @@ relabelled as catalog relationship views administered from the Settings area and
 in product/organisation context.
 
 #### Scenario: Identity browsing is no longer top-level nav
+- @e2e exclude covered by tests/vitest/contactRoleRecord.spec.js::'are not in the primary menu' (vitest) for the Contactpersonen entry. The Organisaties entry (order 20) is still in the menu, so that half of this scenario is not met; ConductionNL/stackiq#3217 settles it
 
 - **GIVEN** the stackiq primary navigation
 - **WHEN** the change is applied
 - **THEN** the `Organisaties` (order 20) and `Contactpersonen` (order 30) menu entries are absent from the primary `menu[]`
 
 #### Scenario: Existing routes still resolve
+- @e2e exclude covered by tests/vitest/contactRoleRecord.spec.js::'stay routable for deep links' and 'list relationship columns, not identity columns' (vitest) for /contactpersonen and /contactpersonen/:id
 
 <!-- @e2e exclude covered by tests/vitest/contactIdentityPages.spec.js 'keeps the organisation and contact person routes' and 'shows relationship fields on the contact person index, not identity ones' (vitest) — the manifest declares the three routes and the index columns hold no identity field; renaming a route fails the first -->
 - **GIVEN** a deep link to `/organisaties`, `/contactpersonen`, or `/contactpersonen/:id`
