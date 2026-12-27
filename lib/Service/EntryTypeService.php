@@ -430,12 +430,7 @@ class EntryTypeService {
 	private function retype(array $context): array {
 		$data = $context['data'];
 		$data['type'] = self::MODULE_TYPE[$context['targetType']];
-		$saver = new ObjectSaver();
-		$saver->save(
-			objectService: $context['objects'],
-			object: $data,
-			target: $saver->target(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid'])
-		);
+		$this->entryMove->saveInPlace(context: $context, data: $data);
 
 		return ['uuid' => $context['preview']['uuid'], 'targetType' => $context['targetType'], 'moved' => false, 'errors' => []];
 
@@ -524,13 +519,7 @@ class EntryTypeService {
 	 * @return void
 	 */
 	private function write(array $context, array $data): void {
-		$saver = new ObjectSaver();
-		$saver->save(
-			objectService: $context['objects'],
-			object: $data,
-			target: $saver->target(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid']),
-			checks: ['validation' => false]
-		);
+		$this->entryMove->saveInPlace(context: $context, data: $data, checks: ['validation' => false]);
 
 	}//end write()
 
