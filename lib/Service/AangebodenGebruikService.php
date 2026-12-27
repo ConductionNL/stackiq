@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Service;
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\AangebodenGebruikServiceInterface;
+use OCA\Stackiq\Service\AangebodenGebruik\ShapesGebruikRows;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
@@ -69,6 +70,7 @@ use Psr\Log\LoggerInterface;
 class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 	use OfferObjectAccess;
+	use ShapesGebruikRows;
 
 	/**
 	 * Query key => option keys it is read from, in order of preference; cast to int.
@@ -106,6 +108,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		private readonly IUserSession $userSession,
 	) {
 	}//end __construct()
+
+	/**
+	 * The app manager and container for the OpenRegister lookups of OfferObjectAccess.
+	 *
+	 * @return array{0: IAppManager, 1: ContainerInterface}
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	#[Override]
+	private function lookupServices(): array {
+		return [$this->appManager, $this->container];
+	}//end lookupServices()
 
 	/**
 	 * Get all gebruiks, koppelingen, and other objects where the active organization is the afnemer (consumer)
@@ -196,7 +210,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return $this->paginateAfnemerResult(searchResult: $searchResult, filteredResults: $filteredResults, window: $window);
+			return $this->paginateAfnemerResult(searchResult: array_merge($searchResult, ['results' => $filteredResults]), window: $window);
 		} catch (Exception $e) {
 			$this->logger->error('Failed to get afnemer gebruiks', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -253,59 +267,36 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	/**
 	 * Cut the filtered results to the requested page and add the paging metadata and the next and previous links.
 	 *
-	 * @param array $searchResult The search result.
-	 * @param array $filteredResults The results left after filtering.
+	 * @param array $searchResult The search result, its `results` already filtered.
 	 * @param array{limit: int, page: int, offset: int} $window The requested window.
 	 *
 	 * @return array The search result with the page and its metadata.
 	 */
-	private function paginateAfnemerResult(array $searchResult, array $filteredResults, array $window): array {
-		$requestedLimit = $window['limit'];
-		$requestedOffset = $window['offset'];
-
-		$totalFiltered = count($filteredResults);
-		$paginatedResults = array_slice(array: $filteredResults, offset: $requestedOffset, length: $requestedLimit);
-
-		$totalPages = 1;
-		if ($requestedLimit > 0) {
-			$totalPages = (int)ceil($totalFiltered / $requestedLimit);
-		}
-
-		$currentPage = $window['page'];
-		if ($requestedOffset > 0) {
-			$currentPage = (int)floor($requestedOffset / max($requestedLimit, 1)) + 1;
-		}
-
-		$consumerPath = '/index.php/apps/stackiq/api/aangeboden-gebruik/afnemer';
+	private function paginateAfnemerResult(array $searchResult, array $window): array {
+		$totalFiltered    = count($searchResult['results']);
+		$paginatedResults = array_slice(array: $searchResult['results'], offset: $window['offset'], length: $window['limit']);
+		$pages            = $this->afnemerPages(totalFiltered: $totalFiltered, window: $window);
 
 		$this->logger->debug(
 			'AangebodenGebruikService: Pagination applied',
 			[
 				'total_filtered' => $totalFiltered,
-				'requested_limit' => $requestedLimit,
-				'requested_offset' => $requestedOffset,
-				'current_page' => $currentPage,
-				'total_pages' => $totalPages,
+				'requested_limit' => $window['limit'],
+				'requested_offset' => $window['offset'],
+				'current_page' => $pages['page'],
+				'total_pages' => $pages['pages'],
 				'returned_count' => count($paginatedResults),
 			]
 		);
 
-		$searchResult['results'] = $paginatedResults;
-		$searchResult['total'] = $totalFiltered;
-		$searchResult['pages'] = $totalPages;
-		$searchResult['page'] = $currentPage;
-		$searchResult['limit'] = $requestedLimit;
-		$searchResult['offset'] = $requestedOffset;
+		$searchResult = array_merge(
+			$searchResult,
+			['results' => $paginatedResults, 'total' => $totalFiltered],
+			$pages,
+			['limit' => $window['limit'], 'offset' => $window['offset']]
+		);
 		unset($searchResult['next']);
-		if ($currentPage < $totalPages) {
-			$searchResult['next'] = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page=" . ($currentPage + 1);
-		}
-
-		if ($currentPage > 1) {
-			$searchResult['previous'] = "{$consumerPath}?_limit={$requestedLimit}&_source=database&page=" . ($currentPage - 1);
-		}
-
-		return $searchResult;
+		return $this->withAfnemerPageLinks(searchResult: $searchResult, window: $window);
 	}//end paginateAfnemerResult()
 
 	/**
@@ -605,46 +596,8 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				}
 
 				try {
-					// Build query for deelnemers filtering. Default-bounded —
-					// addQueryFilters() below only sets `_limit` when the
-					// caller's $options carries one; without a caller-supplied
-					// limit this was previously unbounded.
-					$query = [
-						'@self' => [
-							'register' => $gebruiksConfig['register_id'],
-							'schema' => $schemaId,
-						],
-						'participants' => $currentOrg,
-						// Search where current org is in deelnemers.
-						'_limit' => 500,
-					];
-
-					// Add additional filters from options (may override the default limit above).
-					$query = $this->addQueryFilters(baseQuery: $query, options: $options);
-
-					// Execute search with RBAC disabled to find deelnemers.
-					$gebruikItems = $objectService->searchObjects($query, _rbac: false);
-
-					// Process and add to results.
-					foreach ($gebruikItems as $usage) {
-						$gebruikData = $usage;
-						if (is_array(value: $usage) === false) {
-							$gebruikData = $usage->jsonSerialize();
-						}
-
-						$gebruikData['_filter_type'] = 'participants';
-						$gebruikData['_schema_id'] = $schemaId;
-						$allGebruiks[] = $gebruikData;
-					}
-
-					$this->logger->debug(
-						'Retrieved deelnemers gebruiks from schema',
-						[
-							'schema_id' => $schemaId,
-							'count' => count($gebruikItems),
-							'organisation_in_deelnemers' => $currentOrg,
-						]
-					);
+					$scope       = ['config' => $gebruiksConfig, 'schemaId' => $schemaId, 'currentOrg' => $currentOrg, 'options' => $options];
+					$allGebruiks = array_merge($allGebruiks, $this->participantsInSchema(objectService: $objectService, scope: $scope));
 				} catch (Exception $e) {
 					$this->logger->warning('Failed to get deelnemers gebruiks from schema', ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
 				}//end try
@@ -670,6 +623,57 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	}//end getGebruiksWhereDeelnemers()
 
 	/**
+	 * The gebruik objects of one schema that list the active organisation among their deelnemers.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param array                  $scope         The gebruiks `config`, the `schemaId` to search, the `currentOrg`
+	 *                                              and the caller's filters in `options` (may carry a `_limit`).
+	 *
+	 * @return array The gebruik rows, tagged with the filter type and schema.
+	 */
+	private function participantsInSchema(ObjectServiceInterface $objectService, array $scope): array {
+		// Execute search with RBAC disabled to find deelnemers; the query always carries its `_limit`.
+		$gebruikItems = $objectService->searchObjects($this->participantsQuery(scope: $scope), _rbac: false);
+
+		$rows = [];
+		foreach ($gebruikItems as $usage) {
+			$rows[] = $this->participantRow(usage: $usage, schemaId: $scope['schemaId']);
+		}
+
+		$this->logger->debug(
+			'Retrieved deelnemers gebruiks from schema',
+			['schema_id' => $scope['schemaId'], 'count' => count($gebruikItems), 'organisation_in_deelnemers' => $scope['currentOrg']]
+		);
+
+		return $rows;
+	}//end participantsInSchema()
+
+	/**
+	 * The search for one schema's gebruik objects that list the active organisation among their deelnemers.
+	 *
+	 * Default-bounded: addQueryFilters() only sets `_limit` when the caller's options carry one; without a
+	 * caller-supplied limit this was previously unbounded.
+	 *
+	 * @param array $scope The gebruiks `config`, the `schemaId`, the `currentOrg` and the caller's `options`.
+	 *
+	 * @return array The query.
+	 */
+	private function participantsQuery(array $scope): array {
+		$query = [
+			'@self' => [
+				'register' => $scope['config']['register_id'],
+				'schema' => $scope['schemaId'],
+			],
+			// Search where current org is in deelnemers.
+			'participants' => $scope['currentOrg'],
+			'_limit' => 500,
+		];
+
+		// Add additional filters from options (may override the default limit above).
+		return $this->addQueryFilters(baseQuery: $query, options: $scope['options']);
+	}//end participantsQuery()
+
+	/**
 	 * Set the @self property of a gebruik to the active organization
 	 *
 	 * This method updates the @self.organisation property of a specific gebruik
@@ -691,11 +695,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		try {
 			// Validate input.
 			if (empty($gebruikId) === true) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik ID is required',
-					'usage' => null,
-				];
+				return $this->selfRefused(error: 'Gebruik ID is required');
 			}
 
 			// Get ObjectService from OpenRegister.
@@ -704,74 +704,16 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			// Get current organization.
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
-				return [
-					'success' => false,
-					'error' => 'No current organization available',
-					'usage' => null,
-				];
+				return $this->selfRefused(error: 'No current organization available');
 			}
 
-			// Find the gebruik or koppeling object across possible schemas.
-			// Register/schema context is required to search magic tables.
-			$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
-
-			if ($existingGebruik === null) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik object not found',
-					'usage' => null,
-				];
+			$request = ['gebruikId' => $gebruikId, 'currentOrg' => $currentOrg];
+			$target  = $this->ownTarget(objectService: $objectService, request: $request);
+			if (isset($target['refused']) === true) {
+				return $this->selfRefused(error: $target['refused']['error'], debug: $target['refused']['debug'] ?? null);
 			}
 
-			// Verify that the active organization is either the afnemer or aanbieder.
-			$gebruikData = $existingGebruik->getObject();
-			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
-			$consumerId = $parties['consumerId'];
-			$providerId = $parties['providerId'];
-			$isConsumer = $parties['isConsumer'];
-			$isProvider = $parties['isProvider'];
-
-			if ($isConsumer === false && $isProvider === false) {
-				return [
-					'success' => false,
-					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
-					'usage' => null,
-					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
-				];
-			}
-
-			// Update the @self.organisation and @self.owner properties.
-			// Both must be set so the accepting user has permission to read/update the object.
-			$currentUser = $this->userSession->getUser();
-			$selfData = ['organisation' => $currentOrg];
-			if ($currentUser !== null) {
-				$selfData['owner'] = $currentUser->getUID();
-			}
-
-			$gebruikData['@self'] = $selfData;
-
-			// Update registeredBy based on the accepting organisation's type.
-			$gebruikData = $this->withRegisteredBy(objectService: $objectService, objectData: $gebruikData, organisationUuid: $currentOrg);
-
-			// Save the updated object with RBAC and multitenancy disabled.
-			// Use register/schema from the found entity for correct table routing.
-			// The PAYLOAD is what is sent — `setObject()` is not on the published
-			// ObjectEntityInterface (ADR-084), and `saveObject()` is PUT-semantic,
-			// so $gebruikData already carries every unchanged field forward.
-			$updatedGebruik = $this->saveOverAsSystem(objectService: $objectService, existing: $existingGebruik, object: $gebruikData, uuid: $gebruikId);
-
-			$this->logger->info(
-				'Successfully updated gebruik @self property',
-				[
-					'gebruik_id' => $gebruikId,
-					'organisation' => $currentOrg,
-					'owner' => $currentUser?->getUID(),
-					'is_afnemer' => $isConsumer,
-					'is_aanbieder' => $isProvider,
-					'afnemer_id' => $consumerId,
-					'aanbieder_id' => $providerId,
-				]
-			);
+			$updatedGebruik = $this->claimSelfForOrg(objectService: $objectService, claim: $request + $target);
 
 			return [
 				'success' => true,
@@ -789,13 +731,45 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return [
-				'success' => false,
-				'error' => 'Failed to update usage: ' . $e->getMessage(),
-				'usage' => null,
-			];
+			return $this->selfRefused(error: 'Failed to update usage: ' . $e->getMessage());
 		}//end try
 	}//end setGebruikSelfToActiveOrg()
+
+	/**
+	 * Point the gebruik's @self at the active organisation and the accepting user, and save it.
+	 *
+	 * Both must be set so the accepting user may read and update the object. RBAC and multitenancy
+	 * are bypassed, and the PAYLOAD is sent (`setObject()` is not on ObjectEntityInterface, ADR-084):
+	 * saveObject() is PUT-semantic, so the data already carries every unchanged field.
+	 *
+	 * @param object              $objectService OpenRegister's object service.
+	 * @param array<string,mixed> $claim         The `gebruikId` the caller asked for (the save targets it), the active
+	 *                                           organisation (`currentOrg`), and the found `entity` and its `parties`
+	 *                                           as {@see self::ownTarget()} returns them.
+	 *
+	 * @return object The saved object.
+	 *
+	 * @throws Exception When the save fails.
+	 */
+	private function claimSelfForOrg(object $objectService, array $claim): object {
+		$existing             = $claim['entity'];
+		$owner                = $this->userSession->getUser()?->getUID();
+		$gebruikData          = $existing->getObject();
+		$gebruikData['@self'] = array_filter(['organisation' => $claim['currentOrg'], 'owner' => $owner], static fn ($value) => $value !== null);
+
+		// The registeredBy follows the accepting organisation's type.
+		$gebruikData = $this->withRegisteredBy(objectService: $objectService, objectData: $gebruikData, organisationUuid: $claim['currentOrg']);
+
+		$saved = $this->saveOverAsSystem(objectService: $objectService, existing: $existing, object: $gebruikData, uuid: $claim['gebruikId']);
+
+		$this->logger->info(
+			'Successfully updated gebruik @self property',
+			['owner' => $owner] + $this->partyLogContext(request: $claim, parties: $claim['parties'])
+		);
+
+		return $saved;
+
+	}//end claimSelfForOrg()
 
 	/**
 	 * Find a gebruik or koppeling object by UUID across possible schemas
@@ -999,11 +973,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		try {
 			// Validate input.
 			if (empty($gebruikId) === true) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik ID is required',
-					'deleted' => false,
-				];
+				return $this->deleteRefused(error: 'Gebruik ID is required');
 			}
 
 			// Get ObjectService from OpenRegister.
@@ -1012,48 +982,16 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			// Get current organization.
 			$currentOrg = $this->getCurrentOrganisation();
 			if ($currentOrg === null) {
-				return [
-					'success' => false,
-					'error' => 'No current organization available',
-					'deleted' => false,
-				];
+				return $this->deleteRefused(error: 'No current organization available');
 			}
 
-			// Find the gebruik or koppeling object across possible schemas.
-			// Register/schema context is required to search magic tables.
-			$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $gebruikId);
-
-			if ($existingGebruik === null) {
-				return [
-					'success' => false,
-					'error' => 'Gebruik object not found',
-					'deleted' => false,
-				];
+			$request = ['gebruikId' => $gebruikId, 'currentOrg' => $currentOrg];
+			$target  = $this->ownTarget(objectService: $objectService, request: $request);
+			if (isset($target['refused']) === true) {
+				return $this->deleteRefused(error: $target['refused']['error'], debug: $target['refused']['debug'] ?? null);
 			}
 
-			$gebruikData = $existingGebruik->getObject();
-
-			// SECURITY CHECK: Verify that the active organization is either the afnemer or aanbieder.
-			// This is critical since we're bypassing RBAC.
-			$parties = $this->partiesOf(gebruikData: $gebruikData, currentOrg: $currentOrg);
-			$consumerId = $parties['consumerId'];
-			$providerId = $parties['providerId'];
-			$isConsumer = $parties['isConsumer'];
-			$isProvider = $parties['isProvider'];
-
-			if ($isConsumer === false && $isProvider === false) {
-				$this->logger->warning(
-					'Unauthorized delete attempt - user is not afnemer or aanbieder',
-					['gebruik_id' => $gebruikId, 'current_org' => $currentOrg] + $parties['trace']
-				);
-
-				return [
-					'success' => false,
-					'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
-					'deleted' => false,
-					'debug' => $parties['trace'] + ['current_org' => $currentOrg],
-				];
-			}//end if
+			$existingGebruik = $target['entity'];
 
 			// Delete the object with RBAC and multitenancy disabled.
 			// Use register/schema from the found entity for correct table routing.
@@ -1062,26 +1000,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 
 			$deleteResult = $this->deleteAsSystem(objectService: $objectService, uuid: $gebruikId);
 
-			$this->logger->info(
-				'Successfully deleted gebruik object',
-				[
-					'gebruik_id' => $gebruikId,
-					'organisation' => $currentOrg,
-					'is_afnemer' => $isConsumer,
-					'is_aanbieder' => $isProvider,
-					'afnemer_id' => $consumerId,
-					'aanbieder_id' => $providerId,
-					'delete_result' => $deleteResult,
-				]
-			);
-
-			return [
-				'success' => true,
-				'message' => 'Gebruik object deleted successfully',
-				'deleted' => true,
-				'gebruik_id' => $gebruikId,
-				'organisation' => $currentOrg,
-			];
+			return $this->deleted(request: $request, outcome: ['parties' => $target['parties'], 'deleteResult' => $deleteResult]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Failed to delete gebruik object',
@@ -1092,13 +1011,112 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 				]
 			);
 
-			return [
-				'success' => false,
-				'error' => 'Failed to delete usage: ' . $e->getMessage(),
-				'deleted' => false,
-			];
+			return $this->deleteRefused(error: 'Failed to delete usage: ' . $e->getMessage());
 		}//end try
 	}//end deleteGebruikAsAfnemer()
+
+	/**
+	 * The answer of a refused or failed delete.
+	 *
+	 * @param string     $error The reason.
+	 * @param array|null $debug What the refusal was decided on, when it is worth showing.
+	 *
+	 * @return array The result array.
+	 */
+	private function deleteRefused(string $error, ?array $debug = null): array {
+		$result = ['success' => false, 'error' => $error, 'deleted' => false];
+		if ($debug !== null) {
+			$result['debug'] = $debug;
+		}
+
+		return $result;
+	}//end deleteRefused()
+
+	/**
+	 * The answer of a refused or failed @self update.
+	 *
+	 * @param string     $error The reason.
+	 * @param array|null $debug What the refusal was decided on, when it is worth showing.
+	 *
+	 * @return array The result array.
+	 */
+	private function selfRefused(string $error, ?array $debug = null): array {
+		$result = ['success' => false, 'error' => $error, 'usage' => null];
+		if ($debug !== null) {
+			$result['debug'] = $debug;
+		}
+
+		return $result;
+	}//end selfRefused()
+
+	/**
+	 * Log a deleted gebruik object and build the success answer.
+	 *
+	 * @param array $request The UUID of the deleted object (`gebruikId`) and the active organisation (`currentOrg`).
+	 * @param array $outcome The `parties` {@see self::ownTarget()} found and the `deleteResult` the delete returned.
+	 *
+	 * @return array The result array.
+	 */
+	private function deleted(array $request, array $outcome): array {
+		$this->logger->info(
+			'Successfully deleted gebruik object',
+			$this->partyLogContext(request: $request, parties: $outcome['parties']) + ['delete_result' => $outcome['deleteResult']]
+		);
+
+		return [
+			'success' => true,
+			'message' => 'Gebruik object deleted successfully',
+			'deleted' => true,
+			'gebruik_id' => $request['gebruikId'],
+			'organisation' => $request['currentOrg'],
+		];
+	}//end deleted()
+
+	/**
+	 * Find the object to act on and check that the active organisation is its afnemer or aanbieder.
+	 *
+	 * Security: RBAC is off for the lookup, so this check is the only guard.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param array                  $request       The UUID of the gebruik or koppeling object (`gebruikId`) and the
+	 *                                              active organisation (`currentOrg`).
+	 *
+	 * @return array The entity and its parties, or `refused` with the error and, for a party mismatch, the debug trace.
+	 */
+	private function ownTarget(ObjectServiceInterface $objectService, array $request): array {
+		// Register/schema context is required to search magic tables.
+		$existingGebruik = $this->findGebruikOrIntegration(objectService: $objectService, objectId: $request['gebruikId']);
+		if ($existingGebruik === null) {
+			return ['refused' => ['error' => 'Gebruik object not found']];
+		}
+
+		$parties = $this->partiesOf(gebruikData: $existingGebruik->getObject(), currentOrg: $request['currentOrg']);
+		if ($parties['isConsumer'] === false && $parties['isProvider'] === false) {
+			return $this->notAPartyRefusal(request: $request, trace: $parties['trace']);
+		}
+
+		return ['entity' => $existingGebruik, 'parties' => $parties];
+	}//end ownTarget()
+
+	/**
+	 * Log and refuse an act by an organisation that is neither the afnemer nor the aanbieder.
+	 *
+	 * @param array $request The `gebruikId` and the active organisation (`currentOrg`).
+	 * @param array $trace   What the parties were decided on, as partiesOf() returns it.
+	 *
+	 * @return array The `refused` answer with the error and the debug trace.
+	 */
+	private function notAPartyRefusal(array $request, array $trace): array {
+		$this->logger->warning(
+			'Unauthorized delete attempt - user is not afnemer or aanbieder',
+			['gebruik_id' => $request['gebruikId'], 'current_org' => $request['currentOrg']] + $trace
+		);
+
+		return ['refused' => [
+			'error' => 'Operation not allowed: active organization is not the afnemer or aanbieder',
+			'debug' => $trace + ['current_org' => $request['currentOrg']],
+		]];
+	}//end notAPartyRefusal()
 
 	/**
 	 * Who the afnemer (consumer) and the aanbieder (provider) of a usage are, and which of them the current organisation is.

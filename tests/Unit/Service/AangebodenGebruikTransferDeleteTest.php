@@ -218,6 +218,7 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$result = $service->setGebruikSelfToActiveOrg('g-1');
 
 		$this->assertFalse($result['success']);
+		$this->assertNull($result['usage']);
 		$this->assertSame('Operation not allowed: active organization is not the afnemer or aanbieder', $result['error']);
 		$this->assertSame('org-a', $result['debug']['resolved_afnemer_id']);
 		$this->assertSame('org-b', $result['debug']['resolved_aanbieder_id']);
@@ -248,7 +249,11 @@ final class AangebodenGebruikTransferDeleteTest extends TestCase {
 		$service = $this->service('org-a');
 		$this->objectService->method('saveObject')->willThrowException(new \Exception('locked'));
 
-		$this->assertSame('Failed to update usage: locked', $service->setGebruikSelfToActiveOrg('g-1')['error']);
+		$failed = $service->setGebruikSelfToActiveOrg('g-1');
+
+		$this->assertSame('Failed to update usage: locked', $failed['error']);
+		$this->assertFalse($failed['success']);
+		$this->assertNull($failed['usage']);
 
 	}//end testAFailingSaveIsReported()
 

@@ -38,7 +38,8 @@ use OCA\Stackiq\Service\OpenRegisterLookup;
 
 /**
  * Shared system reads and writes of the offer services. The using class has
- * $appManager, $container, $userSession, $logger and $settingsService.
+ * $userSession, $logger and $settingsService, and returns its app manager and
+ * container from lookupServices().
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
@@ -153,11 +154,23 @@ trait OfferObjectAccess {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function openRegisterLookup(): OpenRegisterLookup {
+		[$appManager, $container] = $this->lookupServices();
 		return new OpenRegisterLookup(
-			appManager: $this->appManager,
-			container: $this->container,
+			appManager: $appManager,
+			container: $container,
 			userSession: $this->userSession,
 			logger: $this->logger
 		);
 	}//end openRegisterLookup()
+
+	/**
+	 * The app manager and container the lookups need. The using class returns
+	 * its own, so those properties are read in the class itself and a static
+	 * analyser that sees the class without this trait does not call them unused.
+	 *
+	 * @return array{0: \OCP\App\IAppManager, 1: \Psr\Container\ContainerInterface}
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	abstract private function lookupServices(): array;
 }//end trait

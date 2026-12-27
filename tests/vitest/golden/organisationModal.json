@@ -188,6 +188,57 @@
 			"countdownRunning": false
 		}
 	},
+	"save with a name and no type": {
+		"trace": [
+			[
+				"showError",
+				"Please fill in all required fields"
+			]
+		],
+		"during": {
+			"formData": {
+				"name": "Naam",
+				"website": "",
+				"type": "",
+				"shortDescription": "",
+				"e-mailadres": "",
+				"telefoonnummer": "",
+				"oin": "",
+				"cbs": "",
+				"status": "Draft",
+				"participants": [],
+				"contactpersonen": []
+			},
+			"selectedType": null,
+			"loading": false,
+			"success": false,
+			"successMessage": "",
+			"countdown": 3,
+			"countdownRunning": false
+		},
+		"traceAfterTimers": [],
+		"after": {
+			"formData": {
+				"name": "Naam",
+				"website": "",
+				"type": "",
+				"shortDescription": "",
+				"e-mailadres": "",
+				"telefoonnummer": "",
+				"oin": "",
+				"cbs": "",
+				"status": "Draft",
+				"participants": [],
+				"contactpersonen": []
+			},
+			"selectedType": null,
+			"loading": false,
+			"success": false,
+			"successMessage": "",
+			"countdown": 3,
+			"countdownRunning": false
+		}
+	},
 	"load | full | create": {
 		"trace": [],
 		"during": {
@@ -703,8 +754,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"name": "Nieuwe naam",
 					"participants": [
@@ -801,8 +854,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-1",
+				{
+					"type": "organization",
+					"id": "org-1"
+				},
 				{
 					"name": "Nieuwe naam"
 				}
@@ -1572,8 +1627,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"website": "",
 					"shortDescription": "",
@@ -1668,8 +1725,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
@@ -1771,8 +1830,10 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-2",
+				{
+					"type": "organization",
+					"id": "org-2"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
@@ -2186,7 +2247,7 @@
 				{
 					"name": "Naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2212,7 +2273,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2239,7 +2300,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2268,7 +2329,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2297,7 +2358,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2327,7 +2388,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2359,7 +2420,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2388,7 +2449,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2410,7 +2471,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2486,7 +2547,7 @@
 				{
 					"name": "Naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2499,12 +2560,14 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2527,7 +2590,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2554,7 +2617,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2584,7 +2647,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2600,12 +2663,14 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2631,7 +2696,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2661,7 +2726,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2694,7 +2759,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2707,12 +2772,14 @@
 			],
 			[
 				"patchObject",
-				"organization",
-				"org-3",
+				{
+					"type": "organization",
+					"id": "org-3"
+				},
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2737,7 +2804,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2759,7 +2826,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2834,7 +2901,7 @@
 				{
 					"name": "Naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2860,7 +2927,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2887,7 +2954,7 @@
 			"formData": {
 				"name": "Naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2916,7 +2983,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -2945,7 +3012,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -2975,7 +3042,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -3007,7 +3074,7 @@
 				{
 					"name": "Nieuwe naam",
 					"website": "",
-					"type": "",
+					"type": "Supplier",
 					"shortDescription": "",
 					"e-mailadres": "",
 					"telefoonnummer": "",
@@ -3036,7 +3103,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",
@@ -3058,7 +3125,7 @@
 			"formData": {
 				"name": "Nieuwe naam",
 				"website": "",
-				"type": "",
+				"type": "Supplier",
 				"shortDescription": "",
 				"e-mailadres": "",
 				"telefoonnummer": "",

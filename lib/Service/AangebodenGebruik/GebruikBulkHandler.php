@@ -136,22 +136,25 @@ class GebruikBulkHandler {
 				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema))
 			);
 
-			return [
-				'success' => true,
-				'index' => $index,
-				'uuid' => $created->getUuid(),
-			];
+			return ['success' => true, 'index' => $index, 'uuid' => $created->getUuid()];
 		} catch (\Exception $e) {
-			$this->logger->warning('GebruikBulkHandler: Failed to create bulk item', ['index' => $index, 'exception' => $e->getMessage()]);
-
-			return [
-				'success' => false,
-				'index' => $index,
-				'error' => $e->getMessage(),
-			];
+			return $this->failedItem(index: $index, error: $e->getMessage());
 		}//end try
-
 	}//end processBulkItem()
+
+	/**
+	 * Log and describe a bulk item that could not be created.
+	 *
+	 * @param int    $index The zero-based index in the batch.
+	 * @param string $error The failure message.
+	 *
+	 * @return array<string,mixed> Per-item failure result.
+	 */
+	private function failedItem(int $index, string $error): array {
+		$this->logger->warning('GebruikBulkHandler: Failed to create bulk item', ['index' => $index, 'exception' => $error]);
+
+		return ['success' => false, 'index' => $index, 'error' => $error];
+	}//end failedItem()
 
 	/**
 	 * Aggregate per-item results into a single summary.

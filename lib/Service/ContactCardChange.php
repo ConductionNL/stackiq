@@ -75,24 +75,14 @@ final class ContactCardChange {
 	 * @return array<int, array{type: mixed, value: string}>|null The list to write, or null when it is unchanged.
 	 */
 	private function emails(mixed $current, string $value, string $previous): ?array {
-		$entries  = $this->entries(current: $current);
-		$replaced = false;
-		$result   = [];
-		foreach ($entries as $entry) {
-			if ($previous !== '' && $replaced === false && strcasecmp($entry['value'], $previous) === 0) {
-				$replaced = true;
-				if ($value !== '') {
-					$result[] = ['type' => $entry['type'], 'value' => $value];
-				}
-
-				continue;
-			}
-
-			$result[] = $entry;
-		}
-
-		if ($replaced === false && $value !== '') {
-			array_unshift($result, ['type' => null, 'value' => $value]);
+		$entries = $this->entries(current: $current);
+		$result  = self::withNew(entries: $entries, value: $value);
+		$index   = self::indexOf(entries: $entries, address: $previous);
+		if ($index !== null) {
+			// Replace in place; an empty new value drops the entry, as entries() never holds empty ones.
+			$result         = $entries;
+			$result[$index] = ['type' => $entries[$index]['type'], 'value' => $value];
+			$result         = array_values(array_filter($result, static fn (array $entry): bool => $entry['value'] !== ''));
 		}
 
 		$result = $this->distinct(entries: $result);
@@ -102,6 +92,44 @@ final class ContactCardChange {
 
 		return $result;
 	}//end emails()
+
+	/**
+	 * The position of the first entry with this address, compared case-insensitively.
+	 *
+	 * @param array<int, array{type: mixed, value: string}> $entries The entries.
+	 * @param string                                        $address The address, or '' for none.
+	 *
+	 * @return int|null The position, or null when the address is '' or not in the list.
+	 */
+	private static function indexOf(array $entries, string $address): ?int {
+		if ($address === '') {
+			return null;
+		}
+
+		foreach ($entries as $index => $entry) {
+			if (strcasecmp($entry['value'], $address) === 0) {
+				return $index;
+			}
+		}
+
+		return null;
+	}//end indexOf()
+
+	/**
+	 * The entries with a new address in front, or unchanged when the address is ''.
+	 *
+	 * @param array<int, array{type: mixed, value: string}> $entries The entries.
+	 * @param string                                        $value   The new address, or ''.
+	 *
+	 * @return array<int, array{type: mixed, value: string}> The entries.
+	 */
+	private static function withNew(array $entries, string $value): array {
+		if ($value !== '') {
+			array_unshift($entries, ['type' => null, 'value' => $value]);
+		}
+
+		return $entries;
+	}//end withNew()
 
 	/**
 	 * Normalise an EMAIL value to type/value entries, dropping empty ones.

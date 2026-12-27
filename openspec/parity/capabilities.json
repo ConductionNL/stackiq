@@ -1160,7 +1160,7 @@
 				"owner": "ConductionNL/openregister",
 				"change": "sharing-itsm-exchange",
 				"requirement": [
-					"openspec/changes/sharing-itsm-exchange/specs/itsm-exchange :: REQ-ITX-006 A file feeds the same import",
+					"openspec/specs/itsm-exchange :: REQ-ITX-006 A file feeds the same import",
 					"openspec/specs/cmdb-export-import :: Stackiq imports a TOPdesk CMDB export into OpenRegister objects (REQ-CMDB-000)"
 				]
 			},
@@ -5139,15 +5139,15 @@
 				"owner": "ConductionNL/stackiq",
 				"change": "sharing-itsm-exchange",
 				"requirement": [
-					"openspec/changes/sharing-itsm-exchange/specs/itsm-exchange :: REQ-ITX-002 The import creates and updates stackiq records and never duplicates them",
-					"openspec/changes/sharing-itsm-exchange/specs/itsm-exchange :: REQ-ITX-003 The owner of a field wins"
+					"openspec/specs/itsm-exchange :: REQ-ITX-002 The import creates and updates stackiq records and never duplicates them",
+					"openspec/specs/itsm-exchange :: REQ-ITX-003 The owner of a field wins"
 				]
 			},
 			"reachedOn": "nothing reaches it",
 			"provider": "stackiq",
 			"providerHow": "read-from-code",
 			"feature": "api-and-integrations",
-			"note": "No integration with a service management tool exists. Specified in openspec/changes/sharing-itsm-exchange (OpenSpec pass 2026-09-27).",
+			"note": "No integration with a service management tool exists. Specified in openspec/changes/archive/2026-12-27-sharing-itsm-exchange (OpenSpec pass 2026-09-27).",
 			"evidence": {
 				"sap-leanix": "https://www.leanix.net/hubfs/Legal/Metrics-and-Feature-List-EAM-SAP-LeanIX-v3.1.pdf: 'ServiceNow integration An integration that connects the subscription services to the customer's ServiceNow subscription to synchronize infrastructure and software asset information'; Jira Service Management integration at https://help.sap.com/docs/leanix/ea/jira-service-management-integration-faqs (read 2026-09-26). Reached on: Administration > Integrations > ServiceNow.",
 				"bluedolphin": "https://help.bluedolphin.io/en/articles/11967779-add-an-integration-in-bluedolphin: 'out-of-the-box integrations with ITSM platforms like TOPdesk, ServiceNow, and JIRA'; https://help.bluedolphin.io/en/articles/11967782-bluedolphin-to-topdesk-integration and https://help.bluedolphin.io/en/articles/12148500-bluedolphin-to-servicenow-integration (read 2026-09-26). Reached on: System settings > Marketplace (paid add on).",

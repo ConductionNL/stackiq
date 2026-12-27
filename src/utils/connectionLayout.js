@@ -62,11 +62,10 @@ export function connectionEnds(connection) {
  * receivers for a bi-directional connection.
  *
  * @param {string} direction `AtoB`, `BtoA` or `bi-directional`.
- * @param {string} a Id of end A.
- * @param {string} b Id of end B.
+ * @param {string[]} ends Ids of end A and end B.
  * @return {{senders: string[], receivers: string[]}} The roles.
  */
-function roles(direction, a, b) {
+function roles(direction, [a, b]) {
 	if (direction === 'AtoB') {
 		return { senders: [a], receivers: [b] }
 	}
@@ -106,7 +105,7 @@ export function layoutConnections(connections) {
 		const direction = String(
 			connection.dataExchangeDirection || 'bi-directional',
 		)
-		const { senders, receivers } = roles(direction, a.id, b.id)
+		const { senders, receivers } = roles(direction, [a.id, b.id])
 		senders.forEach((id) => sends.add(id))
 		receivers.forEach((id) => receives.add(id))
 

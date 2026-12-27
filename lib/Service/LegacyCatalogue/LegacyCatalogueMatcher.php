@@ -89,27 +89,53 @@ final class LegacyCatalogueMatcher {
 		}
 
 		foreach ($modules as $module) {
-			$moduleId   = self::reference(value: $module['id'] ?? null);
-			$supplierId = self::reference(value: $module['provider'] ?? null);
-			$name       = self::text(value: $module['name'] ?? null);
-			if ($moduleId === '' || $supplierId === '' || $name === '') {
-				continue;
-			}
-
-			$this->modules[$supplierId][$name] ??= $moduleId;
+			$this->indexModule(module: $module);
 		}
 
 		foreach ($versions as $version) {
-			$versionId = self::reference(value: $version['id'] ?? null);
-			$moduleId  = self::reference(value: $version['module'] ?? null);
-			$number    = self::text(value: $version['version'] ?? null);
-			if ($versionId === '' || $moduleId === '' || $number === '') {
-				continue;
-			}
-
-			$this->versions[$moduleId][$number] ??= $versionId;
+			$this->indexVersion(version: $version);
 		}
 	}//end __construct()
+
+	/**
+	 * Index one module under its supplier and exact name, keeping the first of a duplicate.
+	 *
+	 * @param array<string, mixed> $module A module with `id`, `name` and `provider`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private function indexModule(array $module): void {
+		$moduleId   = self::reference(value: $module['id'] ?? null);
+		$supplierId = self::reference(value: $module['provider'] ?? null);
+		$name       = self::text(value: $module['name'] ?? null);
+		if ($moduleId === '' || $supplierId === '' || $name === '') {
+			return;
+		}
+
+		$this->modules[$supplierId][$name] ??= $moduleId;
+	}//end indexModule()
+
+	/**
+	 * Index one module version under its module and version number, keeping the first of a duplicate.
+	 *
+	 * @param array<string, mixed> $version A version with `id`, `module` and `version`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
+	 */
+	private function indexVersion(array $version): void {
+		$versionId = self::reference(value: $version['id'] ?? null);
+		$moduleId  = self::reference(value: $version['module'] ?? null);
+		$number    = self::text(value: $version['version'] ?? null);
+		if ($versionId === '' || $moduleId === '' || $number === '') {
+			return;
+		}
+
+		$this->versions[$moduleId][$number] ??= $versionId;
+	}//end indexVersion()
 
 	/**
 	 * The decisions for one row: supplier, product and version, each matched (with the id) or create.

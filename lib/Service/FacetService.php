@@ -1149,23 +1149,36 @@ class FacetService implements FacetServiceInterface {
 		$result = [];
 
 		foreach ($otherEpsByRefComp as $refCompId => $otherIds) {
-			$names = [];
-			foreach (array_unique($otherIds) as $otherId) {
-				$element = $elementsById[$otherId] ?? null;
-				if ($element === null || ($element['gemmaType'] ?? null) !== 'Applicatieservice') {
-					continue;
-				}
-
-				$names[] = $this->elementDisplayName(element: $element, fallbackIdentifier: $otherId);
-			}
-
+			$names = $this->applicatieserviceNames(otherIds: $otherIds, elementsById: $elementsById);
 			if (empty($names) === false) {
-				$result[$refCompId] = array_values(array_unique($names));
+				$result[$refCompId] = $names;
 			}
 		}
 
 		return $result;
 	}//end mapEndpointsToApplicatieserviceNames()
+
+	/**
+	 * The distinct display names of the `Applicatieservice` elements among some identifiers.
+	 *
+	 * @param array $otherIds     Identifiers of the elements at the other end.
+	 * @param array $elementsById Resolved element identifier => element object.
+	 *
+	 * @return string[] The names, in the order they were found.
+	 */
+	private function applicatieserviceNames(array $otherIds, array $elementsById): array {
+		$names = [];
+		foreach (array_unique($otherIds) as $otherId) {
+			$element = $elementsById[$otherId] ?? null;
+			if ($element === null || ($element['gemmaType'] ?? null) !== 'Applicatieservice') {
+				continue;
+			}
+
+			$names[] = $this->elementDisplayName(element: $element, fallbackIdentifier: $otherId);
+		}
+
+		return array_values(array_unique($names));
+	}//end applicatieserviceNames()
 
 	/**
 	 * Compute disjunctive facet buckets for every dimension: a dimension's own

@@ -142,6 +142,103 @@ final class ViewOpenRegisterAccessTest extends TestCase {
 	}//end testCurrentOrganisation()
 
 	/**
+	 * The organisation summary gives uuid and name, and null without a user, an active organisation or on failure.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
+	 */
+	public function testCurrentOrganisationSummary(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		self::assertNull($this->access(null, true, $this->createMock(ContainerInterface::class), $logger)->currentOrganisationSummary());
+
+		$org = new class () {
+			/**
+			 * The organisation uuid.
+			 *
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'org-zeist';
+			}
+
+			/**
+			 * The organisation name.
+			 *
+			 * @return string
+			 */
+			public function getName(): string {
+				return 'Zeist';
+			}
+		};
+		$service = new class ($org) {
+			/**
+			 * Hold the organisation.
+			 *
+			 * @param object|null $org The active organisation.
+			 */
+			public function __construct(public ?object $org) {
+			}
+
+			/**
+			 * The active organisation.
+			 *
+			 * @return object|null
+			 */
+			public function getActiveOrganisation(): ?object {
+				return $this->org;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($service);
+		self::assertSame(['uuid' => 'org-zeist', 'name' => 'Zeist'], $this->access($this->user(), true, $container, $logger)->currentOrganisationSummary());
+
+		$other = new class ($org) {
+			/**
+			 * Hold the organisation.
+			 *
+			 * @param object $org The active organisation.
+			 */
+			public function __construct(public object $org) {
+			}
+
+			/**
+			 * The active organisation.
+			 *
+			 * @return object
+			 */
+			public function getActiveOrganisation(): object {
+				return $this->org;
+			}
+
+			/**
+			 * Every organisation is accessible.
+			 *
+			 * @param string $uuid The organisation uuid.
+			 *
+			 * @return bool
+			 */
+			public function hasAccessToOrganisation(string $uuid): bool {
+				return true;
+			}
+		};
+		$overriding = $this->createMock(ContainerInterface::class);
+		$overriding->method('get')->willReturn($other);
+		$access = $this->access($this->user(), true, $overriding, $logger);
+		self::assertTrue($access->useOrganisation('org-elders'));
+		self::assertSame(['uuid' => 'org-elders', 'name' => ''], $access->currentOrganisationSummary());
+
+		$service->org = null;
+		self::assertNull($this->access($this->user(), true, $container, $logger)->currentOrganisationSummary());
+
+		$failing = $this->createMock(ContainerInterface::class);
+		$failing->method('get')->willThrowException(new Exception('down'));
+		$warned = $this->createMock(LoggerInterface::class);
+		$warned->expects(self::once())->method('warning');
+		self::assertNull($this->access($this->user(), true, $failing, $warned)->currentOrganisationSummary());
+	}//end testCurrentOrganisationSummary()
+
+	/**
 	 * The object service is null when OpenRegister is absent or the container fails.
 	 *
 	 * @return void
@@ -162,4 +259,47 @@ final class ViewOpenRegisterAccessTest extends TestCase {
 		$warned->expects(self::once())->method('warning');
 		self::assertNull($this->access(null, true, $failing, $warned)->objectService());
 	}//end testObjectService()
+
+	/**
+	 * An organisation the user may access replaces the active one for the request; any other is refused.
+	 *
+	 * @return void
+	 */
+	public function testUseOrganisationOverridesTheActiveOneOnlyWithAccess(): void {
+		$organisations = new class() {
+			/**
+			 * @param string $uuid The organisation uuid.
+			 */
+			public function hasAccessToOrganisation(string $uuid): bool {
+				return $uuid === 'aaaaaaaa-0000-4000-8000-000000000001';
+			}
+
+			/**
+			 * @param string $uuid The organisation uuid.
+			 */
+			public function organisation(string $uuid): object {
+				return new class() {
+					public function getName(): string {
+						return 'Zeist';
+					}
+				};
+			}
+
+			public function getActiveOrganisation(): ?object {
+				return null;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($organisations);
+		$access = $this->access($this->user(), true, $container, $this->createMock(LoggerInterface::class));
+
+		$this->assertFalse($access->useOrganisation(uuid: 'bbbbbbbb-0000-4000-8000-000000000002'));
+		$this->assertNull($access->currentOrganisation());
+
+		$this->assertTrue($access->useOrganisation(uuid: 'aaaaaaaa-0000-4000-8000-000000000001'));
+		$this->assertSame('aaaaaaaa-0000-4000-8000-000000000001', $access->currentOrganisation());
+
+		$anonymous = $this->access(null, true, $container, $this->createMock(LoggerInterface::class));
+		$this->assertFalse($anonymous->useOrganisation(uuid: 'aaaaaaaa-0000-4000-8000-000000000001'));
+	}
 }//end class

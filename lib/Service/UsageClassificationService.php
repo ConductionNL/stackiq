@@ -114,12 +114,8 @@ class UsageClassificationService {
 		$highest = array_fill_keys(array_keys(self::ASPECTS), 0);
 		$scored  = 0;
 		foreach ($components as $componentId) {
-			$scores = self::scoresOf(element: $this->find(type: 'element', id: $componentId) ?? []);
-			if ($scores === []) {
-				continue;
-			}
-
-			$scored++;
+			$scores  = self::scoresOf(element: $this->find(type: 'element', id: $componentId) ?? []);
+			$scored += (int) ($scores !== []);
 			foreach ($scores as $aspect => $score) {
 				$highest[$aspect] = max($highest[$aspect], $score);
 			}

@@ -90,17 +90,14 @@ function bareIdentifier(identifier) {
  * coverage. A node of a view fetched with `include_products=true` also carries
  * its `products` list; otherwise `products` is null.
  *
- * @param {Array<object>} viewNodes The view's nodes (`viewNodes`).
- * @param {Array<object>} viewRelationships The view's connections (`viewRelationships`).
+ * @param {{viewNodes: Array<object>, viewRelationships: Array<object>}} view The view's nodes and connections.
  * @param {Array<object>} components Coverage rows from the endpoint.
  * @return {{nodes: Array<object>, edges: Array<object>}} The graph.
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-003-the-coverage-shall-be-drawn-on-a-gemma-view-as-a-map
  */
-export function coverageMapGraph(
-	viewNodes = [],
-	viewRelationships = [],
-	components = [],
-) {
+export function coverageMapGraph(view, components = []) {
+	const viewNodes = view?.viewNodes ?? []
+	const viewRelationships = view?.viewRelationships ?? []
 	const byIdentifier = new Map()
 	for (const component of components) {
 		const identifier = bareIdentifier(component.identifier)
@@ -251,12 +248,11 @@ function stateOf(count) {
  * named parent; components outside any group come last under the fallback.
  *
  * @param {object} view A view from `GET /api/views/{viewId}` with `include_gebruik`.
- * @param {Array<object>} components Coverage rows of the organisation.
- * @param {string} fallback The name for components outside a group.
+ * @param {{components: Array<object>, fallback: string}} options The coverage rows of the organisation and the name for components outside a group.
  * @return {Array<{name: string, components: Array<object>}>} Groups.
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-draws-the-gemma-view-the-user-picks-req-gpl-001
  */
-export function viewGroups(view, components, fallback) {
+export function viewGroups(view, { components, fallback }) {
 	const nodes = (view?.viewNodes || []).filter(
 		(node) => node && node.type !== 'label',
 	)

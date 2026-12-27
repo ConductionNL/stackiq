@@ -1,0 +1,26 @@
+{
+  "change": "retire-old-portal-routes",
+  "project": "stackiq",
+  "repo": "ConductionNL/stackiq",
+  "base_branch": "main",
+  "tracking_issue": 3023,
+  "feature_branch": "feature/3023/retire-old-portal-routes",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. List the exact routes and actions behind K1, K2 and S6 and check that no fleet app or page still calls them.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2. Remove K1 and S6 with their tests; update `openapi.json`.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3. Remove K2 once Ruben confirms the participant direction is no longer a flow (see the proposal).",
+      "status": "pending"
+    }
+  ]
+}

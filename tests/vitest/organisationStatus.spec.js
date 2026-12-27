@@ -77,7 +77,7 @@ describe('the concept-organisations widget uses these values', () => {
 		)
 		expect(source).toContain('.filter(isConceptOrganisation)')
 		expect(source).toMatch(
-			/patchObject\(\s*'organization',\s*item\.id,\s*acceptPayload\(\),?\s*\)/,
+			/patchObject\(\s*\{ type: 'organization', id: item\.id \},\s*acceptPayload\(\),?\s*\)/,
 		)
 		expect(source).not.toMatch(/'concept'|'actief'/)
 	})

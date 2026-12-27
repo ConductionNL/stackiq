@@ -26,6 +26,7 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\Service\FacetService;
+use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -70,7 +71,7 @@ class FacetCacheInvalidationListener implements IEventListener {
 	}//end __construct()
 
 	/**
-	 * Clear the facet cache when the changed object lives in the voorzieningen register.
+	 * Clear the facet and enriched-view caches when the changed object lives in the voorzieningen register.
 	 *
 	 * @param Event $event The event.
 	 *
@@ -88,6 +89,7 @@ class FacetCacheInvalidationListener implements IEventListener {
 		try {
 			if ($this->inVoorzieningenRegister(object: $object) === true) {
 				$this->cacheFactory->createDistributed(prefix: FacetService::CACHE_PREFIX)->clear();
+				$this->cacheFactory->createDistributed(prefix: ViewEnrichmentCache::CACHE_PREFIX)->clear();
 			}
 		} catch (Throwable $e) {
 			$this->logger->warning('FacetCacheInvalidationListener: could not clear the facet cache', ['error' => $e->getMessage()]);

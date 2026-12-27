@@ -141,6 +141,8 @@ class ReleasePlanServiceStoreTest extends TestCase {
 		$this->assertArrayNotHasKey('secret', $saved[0][0]);
 		$this->assertSame('env-2', $saved[0][0]['environment']);
 		$this->assertSame('not-asked', $saved[0][0]['agreement']);
+		$this->assertSame('planned', $saved[0][0]['status']);
+		$this->assertSame('2.0', $saved[0][0]['release']);
 		$this->assertSame('maintenanceWindow', $saved[0][1]->target->schema);
 	}//end testPlanForCreatesMissingWindows()
 

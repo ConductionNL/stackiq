@@ -373,39 +373,10 @@ class RoleGroupMap {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
 	 */
 	public function update(array $config): array {
-		$errors = [];
-		$writes = [];
-
-		if (array_key_exists('roleMapping', $config) === true) {
-			[$mapping, $mappingErrors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
-			$errors = array_merge($errors, $mappingErrors);
-			$writes[self::KEY_ROLE_MAPPING] = json_encode($mapping, JSON_THROW_ON_ERROR);
-		}
-
-		if (array_key_exists('organisationTypeRoles', $config) === true) {
-			[$typeRoles, $typeErrors] = $this->validateOrganisationTypeRoles(submitted: $config['organisationTypeRoles']);
-			$errors = array_merge($errors, $typeErrors);
-			$writes[self::KEY_ORGANISATION_TYPE_ROLES] = json_encode($typeRoles, JSON_THROW_ON_ERROR);
-		}
-
-		if (array_key_exists('accessReviewIntervalDays', $config) === true) {
-			$days = self::validInterval(submitted: $config['accessReviewIntervalDays']);
-			if ($days === null) {
-				$errors[] = $this->translate(
-					text: 'The review interval must be a whole number of days from 1 to %s.',
-					parameters: [(string) self::MAX_REVIEW_INTERVAL_DAYS]
-				);
-			}
-
-			$writes[self::KEY_REVIEW_INTERVAL] = (string) $days;
-		}
+		[$errors, $writes] = $this->validatedWrites(config: $config);
 
 		if ($errors !== []) {
-			return [
-				'success' => false,
-				'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
-				'errors' => $errors,
-			];
+			return $this->notSaved(errors: $errors);
 		}
 
 		foreach ($writes as $key => $value) {
@@ -417,6 +388,85 @@ class RoleGroupMap {
 			'message' => $this->translate(text: 'The role mapping was saved.', parameters: []),
 		];
 	}//end update()
+
+	/**
+	 * The answer for a map that was rejected.
+	 *
+	 * @param list<string> $errors What was wrong with the submitted map.
+	 *
+	 * @return array{success: bool, message: string, errors: list<string>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-001-a-nextcloud-admin-shall-map-each-catalogue-role-onto-groups-of-their-choice
+	 */
+	private function notSaved(array $errors): array {
+		return [
+			'success' => false,
+			'message' => $this->translate(text: 'The role mapping was not saved.', parameters: []),
+			'errors' => $errors,
+		];
+	}//end notSaved()
+
+	/**
+	 * Validate every submitted part of the map and collect what would be written.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
+	 */
+	private function validatedWrites(array $config): array {
+		$parts = [$this->jsonWrites(config: $config), $this->reviewIntervalWrite(config: $config)];
+
+		return [array_merge(...array_column($parts, 0)), array_merge(...array_column($parts, 1))];
+	}//end validatedWrites()
+
+	/**
+	 * Validate the submitted role mapping and roles per organisation type, when there are any.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config values to write.
+	 */
+	private function jsonWrites(array $config): array {
+		$errors = [];
+		$writes = [];
+
+		if (array_key_exists('roleMapping', $config) === true) {
+			[$mapping, $errors] = $this->validateRoleMapping(submitted: $config['roleMapping']);
+			$writes[self::KEY_ROLE_MAPPING] = json_encode($mapping, JSON_THROW_ON_ERROR);
+		}
+
+		if (array_key_exists('organisationTypeRoles', $config) === true) {
+			[$typeRoles, $typeErrors] = $this->validateOrganisationTypeRoles(submitted: $config['organisationTypeRoles']);
+			$errors = array_merge($errors, $typeErrors);
+			$writes[self::KEY_ORGANISATION_TYPE_ROLES] = json_encode($typeRoles, JSON_THROW_ON_ERROR);
+		}
+
+		return [$errors, $writes];
+	}//end jsonWrites()
+
+	/**
+	 * Validate the submitted access review interval, when there is one.
+	 *
+	 * @param array<string, mixed> $config The submitted config.
+	 *
+	 * @return array{0: list<string>, 1: array<string, string>} The errors and the config value to write.
+	 */
+	private function reviewIntervalWrite(array $config): array {
+		if (array_key_exists('accessReviewIntervalDays', $config) === false) {
+			return [[], []];
+		}
+
+		$errors = [];
+		$days   = self::validInterval(submitted: $config['accessReviewIntervalDays']);
+		if ($days === null) {
+			$errors[] = $this->translate(
+				text: 'The review interval must be a whole number of days from 1 to %s.',
+				parameters: [(string) self::MAX_REVIEW_INTERVAL_DAYS]
+			);
+		}
+
+		return [$errors, [self::KEY_REVIEW_INTERVAL => (string) $days]];
+	}//end reviewIntervalWrite()
 
 	/**
 	 * Validate the submitted source groups per role.

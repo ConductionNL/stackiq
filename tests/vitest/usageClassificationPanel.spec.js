@@ -135,14 +135,17 @@ describe('UsageClassificationPanel', () => {
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()
 
-		expect(mocks.patchObject).toHaveBeenCalledWith('usage', 'u-1', {
-			availabilityLevel: null,
-			availabilityReason: null,
-			integrityLevel: null,
-			integrityReason: null,
-			confidentialityLevel: 'BBN3',
-			confidentialityReason: null,
-		})
+		expect(mocks.patchObject).toHaveBeenCalledWith(
+			{ type: 'usage', id: 'u-1' },
+			{
+				availabilityLevel: null,
+				availabilityReason: null,
+				integrityLevel: null,
+				integrityReason: null,
+				confidentialityLevel: 'BBN3',
+				confidentialityReason: null,
+			},
+		)
 	})
 
 	it('derives the highest level, or none', () => {

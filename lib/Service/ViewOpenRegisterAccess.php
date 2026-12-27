@@ -37,6 +37,13 @@ use Psr\Log\LoggerInterface;
 class ViewOpenRegisterAccess {
 
 	/**
+	 * The organisation this request enriches for instead of the active one, null to use the active one.
+	 *
+	 * @var string|null
+	 */
+	private ?string $organisationOverride = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppManager        $appManager  Tells whether OpenRegister is installed.
@@ -82,6 +89,10 @@ class ViewOpenRegisterAccess {
 			return null;
 		}
 
+		if ($this->organisationOverride !== null) {
+			return $this->organisationOverride;
+		}
+
 		try {
 			return $this->activeOrganisationUuid();
 		} catch (\Exception $e) {
@@ -89,6 +100,95 @@ class ViewOpenRegisterAccess {
 			return null;
 		}
 	}//end currentOrganisation()
+
+	/**
+	 * The uuid and name of the current organisation, null without one.
+	 *
+	 * @return array{uuid: string, name: string}|null
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	public function currentOrganisationSummary(): ?array {
+		if ($this->userSession->getUser() === null) {
+			return null;
+		}
+
+		$activeOrg = $this->activeOrganisationOrNull();
+		if ($activeOrg === null) {
+			return null;
+		}
+
+		return $this->organisationSummary(activeOrg: $activeOrg);
+	}//end currentOrganisationSummary()
+
+	/**
+	 * The organisation OpenRegister reports as active, null when none is or the lookup fails.
+	 *
+	 * @return object|null The active organisation entity.
+	 */
+	private function activeOrganisationOrNull(): ?object {
+		try {
+			return $this->container->get('OCA\OpenRegister\Service\OrganisationService')->getActiveOrganisation();
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end activeOrganisationOrNull()
+
+	/**
+	 * Uuid and name of the organisation this request is enriched for.
+	 *
+	 * @param object $activeOrg The active organisation entity.
+	 *
+	 * @return array{uuid: string, name: string}
+	 */
+	private function organisationSummary(object $activeOrg): array {
+		$activeUuid = (string) $activeOrg->getUuid();
+		if ($this->organisationOverride !== null && $this->organisationOverride !== $activeUuid) {
+			// The request enriches another organisation than the active one; its name is not known here.
+			return ['uuid' => $this->organisationOverride, 'name' => ''];
+		}
+
+		return ['uuid' => $activeUuid, 'name' => (string) $activeOrg->getName()];
+	}//end organisationSummary()
+
+	/**
+	 * Enrich this request for the given organisation instead of the active one.
+	 *
+	 * Only an organisation the current user has access to is accepted, so the
+	 * parameter cannot read another organisation's modules.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool True when the organisation is now used, false when the user has no access to it.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
+	 */
+	public function useOrganisation(string $uuid): bool {
+		if ($this->userSession->getUser() === null || $this->mayAccessOrganisation(uuid: $uuid) === false) {
+			return false;
+		}
+
+		$this->organisationOverride = $uuid;
+		return true;
+	}//end useOrganisation()
+
+	/**
+	 * Whether OpenRegister lets the current user access the organisation; false when it cannot tell.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool True when the user has access.
+	 */
+	private function mayAccessOrganisation(string $uuid): bool {
+		try {
+			$organisations = $this->container->get('OCA\OpenRegister\Service\OrganisationService');
+			return $organisations->hasAccessToOrganisation($uuid) === true;
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to resolve the requested organisation', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+			return false;
+		}
+	}//end mayAccessOrganisation()
 
 	/**
 	 * The uuid of the organisation OpenRegister reports as active.

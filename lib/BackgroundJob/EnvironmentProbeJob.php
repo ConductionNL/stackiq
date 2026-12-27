@@ -87,6 +87,10 @@ class EnvironmentProbeJob extends TimedJob {
 			$this->runner->run(environments: $due, now: $now);
 		} catch (Throwable $e) {
 			$this->logger->warning('[EnvironmentProbeJob] Could not run the probes: '.$e->getMessage());
+		} finally {
+			// Promises, closures and the HTTP client hold each other in cycles; collect them now so
+			// the cron process's memory is back where it was when Nextcloud measures it after the job.
+			gc_collect_cycles();
 		}
 	}//end runDue()
 }//end class

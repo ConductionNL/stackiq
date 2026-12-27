@@ -112,38 +112,37 @@ class ConfiguredSchemaIds {
 	 * @spec   openspec/specs/settings-service/spec.md
 	 */
 	public function fromAmef(string $objectType): ?int {
+		$decoded = $this->amefConfig();
+		$amefKey = self::AMEF_SCHEMA_KEYS[$objectType] ?? null;
+		if ($decoded === null || isset($decoded[$amefKey]) === false || empty($decoded[$amefKey]) === true) {
+			return null;
+		}
+
+		$result = (int)$decoded[$amefKey];
+		$context = ['objectType' => $objectType, 'amefKey' => $amefKey, 'schemaId' => $result];
+		$this->logger->debug('SettingsService: Found schema ID in AMEF JSON config', $context);
+
+		return $result;
+	}//end fromAmef()
+
+	/**
+	 * The decoded AMEF JSON config, or null when it is empty or not a JSON object.
+	 *
+	 * @return array<string, mixed>|null The config.
+	 */
+	private function amefConfig(): ?array {
 		$amefConfig = $this->config->getValueString(AppIdentity::APP_ID, 'amef_config', '{}');
 		if (empty($amefConfig) === true || $amefConfig === '{}') {
 			return null;
 		}
 
-		$decodedAmefConfig = json_decode($amefConfig, true);
-		if (is_array($decodedAmefConfig) === false) {
+		$decoded = json_decode($amefConfig, true);
+		if (is_array($decoded) === false) {
 			return null;
 		}
 
-		$amefKey = self::AMEF_SCHEMA_KEYS[$objectType] ?? null;
-		if (isset($decodedAmefConfig[$amefKey]) === false) {
-			return null;
-		}
-
-		$schemaId = $decodedAmefConfig[$amefKey];
-		if (empty($schemaId) === true) {
-			return null;
-		}
-
-		$result = (int)$schemaId;
-		$this->logger->debug(
-			'SettingsService: Found schema ID in AMEF JSON config',
-			[
-				'objectType' => $objectType,
-				'amefKey' => $amefKey,
-				'schemaId' => $result,
-			]
-		);
-
-		return $result;
-	}//end fromAmef()
+		return $decoded;
+	}//end amefConfig()
 
 	/**
 	 * The schema id the voorzieningen config holds for a catalog object type, or null.

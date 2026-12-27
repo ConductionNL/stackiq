@@ -606,17 +606,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		try {
 			$target = $this->bulkSyncTarget();
 
-			// Get all compliance objects (both schema AND register are required).
-			// Bulk sync structurally needs "all matching" — bounded at a
-			// documented safe ceiling rather than left unbounded.
-			$query = [
-				'@self' => [
-					'schema' => (int)$target['complianceSchemaId'],
-					'register' => (int)$target['registerId'],
-				],
-				'_limit' => 1000,
-			];
-			$complianceObjects = $target['objectService']->searchObjects($query);
+			$complianceObjects = $this->findAllComplianceObjects(target: $target);
 
 			$this->logger->info('ModuleComplianceService: Found compliance objects for bulk sync', ['count' => count($complianceObjects)]);
 
@@ -627,7 +617,10 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			$results['modulesFound'] = count($complianceByModule);
 
 			foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
-				$this->syncModuleInBulk(moduleUuid: $moduleUuid, complianceObjects: $moduleComplianceObjects, target: $target, results: $results);
+				$this->syncModuleInBulk(
+					job: ['moduleUuid' => $moduleUuid, 'complianceObjects' => $moduleComplianceObjects, 'target' => $target],
+					results: $results
+				);
 			}
 
 			$endTime = microtime(true);
@@ -647,6 +640,28 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			throw $e;
 		}//end try
 	}//end bulkSyncModuleStandards()
+
+	/**
+	 * Every compliance object of the configured register and schema, for a bulk sync.
+	 *
+	 * Both schema and register are required. Bulk sync structurally needs "all
+	 * matching", bounded at a documented safe ceiling rather than left unbounded.
+	 *
+	 * @param array<string,mixed> $target The object service and the register and compliance schema ids.
+	 *
+	 * @return array The compliance objects.
+	 */
+	private function findAllComplianceObjects(array $target): array {
+		$query = [
+			'@self' => [
+				'schema' => (int)$target['complianceSchemaId'],
+				'register' => (int)$target['registerId'],
+			],
+			'_limit' => 1000,
+		];
+
+		return $target['objectService']->searchObjects($query);
+	}//end findAllComplianceObjects()
 
 	/**
 	 * The empty result of a bulk sync
@@ -792,23 +807,20 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 *
 	 * A failure is recorded as an error and logged; it does not stop the bulk sync.
 	 *
-	 * @param string|int $moduleUuid    The module UUID
-	 * @param array  $complianceObjects The module's compliance objects
-	 * @param array  $target            The schemas, register and object service of the bulk sync
-	 * @param array  $results           The bulk sync results, updated in place
+	 * The job holds `moduleUuid` (the module UUID), `complianceObjects` (the module's compliance
+	 * objects) and `target` (the schemas, register and object service of the bulk sync).
+	 *
+	 * @param array{moduleUuid: string|int, complianceObjects: array, target: array} $job     The module to sync
+	 * @param array                                                                  $results The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function syncModuleInBulk(string|int $moduleUuid, array $complianceObjects, array $target, array &$results): void {
+	private function syncModuleInBulk(array $job, array &$results): void {
+		['moduleUuid' => $moduleUuid, 'complianceObjects' => $complianceObjects, 'target' => $target] = $job;
 		try {
-			// Find the module object (must specify register and schema for magic table lookup).
-			$moduleObject = $target['objectService']->find(
-				id: $moduleUuid,
-				options: new ObjectFindOptions(
-					register: (int)$target['registerId'],
-					schema: (int)$target['moduleSchemaId']
-				)
-			);
+			// Register and schema are both needed for the magic table lookup.
+			$options      = new ObjectFindOptions(register: (int)$target['registerId'], schema: (int)$target['moduleSchemaId']);
+			$moduleObject = $target['objectService']->find(id: $moduleUuid, options: $options);
 			if ($moduleObject === null) {
 				$this->recordModuleNotFound(moduleUuid: $moduleUuid, complianceCount: count($complianceObjects), results: $results);
 				return;
@@ -829,12 +841,12 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 			$currentStandards = $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []);
 			if ($this->arraysAreDifferent(array1: $currentStandards, array2: $standaardversieUuids) === false) {
-				$this->recordModuleUpToDate(module: $module, standards: [$currentStandards, $standaardversieUuids], results: $results);
+				$this->recordModuleUpToDate(module: $module + ['standards' => [$currentStandards, $standaardversieUuids]], results: $results);
 				return;
 			}
 
 			$this->updateModuleStandards(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
-			$this->recordModuleUpdated(module: $module, standards: [$currentStandards, $standaardversieUuids], results: $results);
+			$this->recordModuleUpdated(module: $module + ['standards' => [$currentStandards, $standaardversieUuids]], results: $results);
 		} catch (\Exception $e) {
 			$results['errors'][] = 'Failed to process module ' . $moduleUuid . ': ' . $e->getMessage();
 			$this->logger->error(
@@ -909,14 +921,13 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	/**
 	 * Record a module whose standards were updated
 	 *
-	 * @param array $module    The module's uuid, name and compliance count
-	 * @param array $standards The module's current and new standaardversie UUIDs
-	 * @param array $results   The bulk sync results, updated in place
+	 * @param array $module  The module's uuid, name, compliance count and standards (its current and new standaardversie UUIDs)
+	 * @param array $results The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function recordModuleUpdated(array $module, array $standards, array &$results): void {
-		[$currentStandards, $newStandards] = $standards;
+	private function recordModuleUpdated(array $module, array &$results): void {
+		[$currentStandards, $newStandards] = $module['standards'];
 		$results['modulesUpdated']++;
 		$results['standardsAdded'] += count($newStandards);
 
@@ -955,14 +966,13 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	/**
 	 * Record a module whose standards already match its compliance objects
 	 *
-	 * @param array $module    The module's uuid, name and compliance count
-	 * @param array $standards The module's current and extracted standaardversie UUIDs
-	 * @param array $results   The bulk sync results, updated in place
+	 * @param array $module  The module's uuid, name, compliance count and standards (its current and extracted standaardversie UUIDs)
+	 * @param array $results The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function recordModuleUpToDate(array $module, array $standards, array &$results): void {
-		[$currentStandards, $extractedStandards] = $standards;
+	private function recordModuleUpToDate(array $module, array &$results): void {
+		[$currentStandards, $extractedStandards] = $module['standards'];
 		$results['modulesAlreadyUpToDate']++;
 
 		$results['modules'][] = [

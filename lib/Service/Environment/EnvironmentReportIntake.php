@@ -72,8 +72,20 @@ final class EnvironmentReportIntake {
 			return $this->answer(status: Http::STATUS_TOO_MANY_REQUESTS, body: ['error' => 'At most one report per hour']);
 		}
 
+		return $this->stored(environment: $environment, report: ['param' => $param, 'now' => $now]);
+	}//end take()
+
+	/**
+	 * Store the report and answer with the status its outcome calls for.
+	 *
+	 * @param string                                        $environment The environment uuid.
+	 * @param array{param: callable, now: DateTimeImmutable} $report      How to read a body parameter by name, and the time of the report.
+	 *
+	 * @return array{status: int, body: array<string, mixed>, throttle: bool} The answer.
+	 */
+	private function stored(string $environment, array $report): array {
 		try {
-			return $this->answer(status: Http::STATUS_OK, body: $this->store(environment: $environment, param: $param, now: $now));
+			return $this->answer(status: Http::STATUS_OK, body: $this->store(environment: $environment, param: $report['param'], now: $report['now']));
 		} catch (InvalidArgumentException $e) {
 			return $this->answer(status: Http::STATUS_BAD_REQUEST, body: ['error' => $e->getMessage()]);
 		} catch (RuntimeException $e) {
@@ -82,7 +94,7 @@ final class EnvironmentReportIntake {
 			$this->logger->error('EnvironmentReportController: could not store a report', ['environment' => $environment, 'error' => $e->getMessage()]);
 			return $this->answer(status: Http::STATUS_INTERNAL_SERVER_ERROR, body: ['error' => 'The report could not be stored']);
 		}
-	}//end take()
+	}//end stored()
 
 	/**
 	 * Issue a new report token for an environment, for a caller already known to be staff or not.

@@ -41,76 +41,127 @@ class EnvironmentChangeDiff {
 	 * @spec openspec/specs/client-environment-installation/spec.md#requirement-req-cei-003-every-change-to-apps-or-version-becomes-an-environment-event
 	 */
 	public function events(array $old, array $new, string $occurredAt): array {
-		$events = [];
 		$before = $this->appVersions(apps: ($old['apps'] ?? []));
 		$after  = $this->appVersions(apps: ($new['apps'] ?? []));
 
-		foreach ($after as $appId => $app) {
+		$apps = ['before' => $before, 'after' => $after];
+
+		return array_merge(
+			$this->addedOrUpdated(apps: $apps, occurredAt: $occurredAt),
+			$this->removed(apps: $apps, occurredAt: $occurredAt),
+			$this->nextcloudUpdate(environments: ['old' => $old, 'new' => $new], occurredAt: $occurredAt)
+		);
+	}//end events()
+
+	/**
+	 * Events for apps that appear or change version.
+	 *
+	 * @param array<string, array<string, array{name: string, version: string}>> $apps       Apps by id, under before and after.
+	 * @param string                                                            $occurredAt When the change was seen.
+	 *
+	 * @return list<array<string, mixed>> Events.
+	 */
+	private function addedOrUpdated(array $apps, string $occurredAt): array {
+		$before = $apps['before'];
+		$events = [];
+		foreach ($apps['after'] as $appId => $app) {
 			if (array_key_exists($appId, $before) === false) {
-				$label    = $app['name'].' '.$app['version'].' installed';
-				$events[] = $this->event(
-					fields: [
-						'type'        => 'app-installed',
-						'label'       => $label,
-						'occurredAt'  => $occurredAt,
-						'appId'       => $appId,
-						'fromVersion' => null,
-						'toVersion'   => $app['version'],
-					]
-				);
-				continue;
+				$events[] = $this->versionEvent(change: ['appId' => $appId, 'app' => $app, 'from' => null], occurredAt: $occurredAt);
+			} else if ($before[$appId]['version'] !== $app['version']) {
+				$events[] = $this->versionEvent(change: ['appId' => $appId, 'app' => $app, 'from' => $before[$appId]['version']], occurredAt: $occurredAt);
 			}
-
-			if ($before[$appId]['version'] !== $app['version']) {
-				$from     = $before[$appId]['version'];
-				$label    = $app['name'].' updated from '.$from.' to '.$app['version'];
-				$events[] = $this->event(
-					fields: [
-						'type'        => 'app-updated',
-						'label'       => $label,
-						'occurredAt'  => $occurredAt,
-						'appId'       => $appId,
-						'fromVersion' => $from,
-						'toVersion'   => $app['version'],
-					]
-				);
-			}
-		}
-
-		foreach ($before as $appId => $app) {
-			if (array_key_exists($appId, $after) === false) {
-				$label    = $app['name'].' removed';
-				$events[] = $this->event(
-					fields: [
-						'type'        => 'app-removed',
-						'label'       => $label,
-						'occurredAt'  => $occurredAt,
-						'appId'       => $appId,
-						'fromVersion' => $app['version'],
-						'toVersion'   => null,
-					]
-				);
-			}
-		}
-
-		$fromVersion = $this->text(value: ($old['nextcloudVersion'] ?? null));
-		$toVersion   = $this->text(value: ($new['nextcloudVersion'] ?? null));
-		if ($fromVersion !== null && $toVersion !== null && $fromVersion !== $toVersion) {
-			$label    = 'Nextcloud updated from '.$fromVersion.' to '.$toVersion;
-			$events[] = $this->event(
-				fields: [
-					'type'        => 'nextcloud-updated',
-					'label'       => $label,
-					'occurredAt'  => $occurredAt,
-					'appId'       => null,
-					'fromVersion' => $fromVersion,
-					'toVersion'   => $toVersion,
-				]
-			);
 		}
 
 		return $events;
-	}//end events()
+	}//end addedOrUpdated()
+
+	/**
+	 * The event of one app that appeared (from is null) or changed version.
+	 *
+	 * @param array{appId: string, app: array{name: string, version: string}, from: string|null} $change     App id, app, version before.
+	 * @param string                                                                              $occurredAt When the change was seen.
+	 *
+	 * @return array<string, mixed> The event.
+	 */
+	private function versionEvent(array $change, string $occurredAt): array {
+		$appId = $change['appId'];
+		$app   = $change['app'];
+		$from  = $change['from'];
+		$type  = 'app-installed';
+		$label = $app['name'].' '.$app['version'].' installed';
+		if ($from !== null) {
+			$type  = 'app-updated';
+			$label = $app['name'].' updated from '.$from.' to '.$app['version'];
+		}
+
+		return $this->appEvent(
+			head: ['type' => $type, 'label' => $label, 'occurredAt' => $occurredAt],
+			change: ['appId' => $appId, 'fromVersion' => $from, 'toVersion' => $app['version']],
+		);
+	}//end versionEvent()
+
+	/**
+	 * Events for apps that disappeared.
+	 *
+	 * @param array<string, array<string, array{name: string, version: string}>> $apps       Apps by id, under before and after.
+	 * @param string                                                            $occurredAt When the change was seen.
+	 *
+	 * @return list<array<string, mixed>> Events.
+	 */
+	private function removed(array $apps, string $occurredAt): array {
+		$events = [];
+		foreach ($apps['before'] as $appId => $app) {
+			if (array_key_exists($appId, $apps['after']) === false) {
+				$events[] = $this->appEvent(
+					head: ['type' => 'app-removed', 'label' => $app['name'].' removed', 'occurredAt' => $occurredAt],
+					change: ['appId' => $appId, 'fromVersion' => $app['version'], 'toVersion' => null],
+				);
+			}
+		}
+
+		return $events;
+	}//end removed()
+
+	/**
+	 * The Nextcloud version change event, when both versions are known and differ.
+	 *
+	 * @param array{old: array<string, mixed>, new: array<string, mixed>} $environments The environment before and after.
+	 * @param string                                                        $occurredAt   When the change was seen.
+	 *
+	 * @return list<array<string, mixed>> Zero or one event.
+	 */
+	private function nextcloudUpdate(array $environments, string $occurredAt): array {
+		$fromVersion = $this->text(value: ($environments['old']['nextcloudVersion'] ?? null));
+		$toVersion   = $this->text(value: ($environments['new']['nextcloudVersion'] ?? null));
+		if ($fromVersion === null || $toVersion === null || $fromVersion === $toVersion) {
+			return [];
+		}
+
+		return [
+			$this->appEvent(
+				head: ['type' => 'nextcloud-updated', 'label' => 'Nextcloud updated from '.$fromVersion.' to '.$toVersion, 'occurredAt' => $occurredAt],
+				change: ['appId' => null, 'fromVersion' => $fromVersion, 'toVersion' => $toVersion],
+			),
+		];
+	}//end nextcloudUpdate()
+
+	/**
+	 * One event payload.
+	 *
+	 * @param array{type: string, label: string, occurredAt: string} $head   Event type, human label, and when the change was seen.
+	 * @param array                                                   $change appId, fromVersion and toVersion of the change.
+	 *
+	 * @return array<string, mixed> Event payload.
+	 */
+	private function appEvent(array $head, array $change): array {
+		return $this->event(
+			fields: ([
+				'type'       => $head['type'],
+				'label'      => $head['label'],
+				'occurredAt' => $head['occurredAt'],
+			] + $change)
+		);
+	}//end appEvent()
 
 	/**
 	 * The installed apps keyed by app id, with their name and version.
@@ -126,23 +177,38 @@ class EnvironmentChangeDiff {
 
 		$byId = [];
 		foreach ($apps as $app) {
-			if (is_array($app) === false) {
-				continue;
+			$entry = $this->appEntry(app: $app);
+			if ($entry !== null) {
+				$byId[$entry['appId']] = ['name' => $entry['name'], 'version' => $entry['version']];
 			}
-
-			$appId = $this->text(value: ($app['appId'] ?? null));
-			if ($appId === null) {
-				continue;
-			}
-
-			$byId[$appId] = [
-				'name'    => ($this->text(value: ($app['name'] ?? null)) ?? $appId),
-				'version' => ($this->text(value: ($app['installedVersion'] ?? null)) ?? ''),
-			];
 		}
 
 		return $byId;
 	}//end appVersions()
+
+	/**
+	 * One app row read as id, name and version, or null when it names no app id.
+	 *
+	 * @param mixed $app One row of the apps list.
+	 *
+	 * @return array{appId: string, name: string, version: string}|null The entry.
+	 */
+	private function appEntry(mixed $app): ?array {
+		if (is_array($app) === false) {
+			return null;
+		}
+
+		$appId = $this->text(value: ($app['appId'] ?? null));
+		if ($appId === null) {
+			return null;
+		}
+
+		return [
+			'appId'   => $appId,
+			'name'    => ($this->text(value: ($app['name'] ?? null)) ?? $appId),
+			'version' => ($this->text(value: ($app['installedVersion'] ?? null)) ?? ''),
+		];
+	}//end appEntry()
 
 	/**
 	 * A trimmed non-empty string, or null.

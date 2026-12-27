@@ -16,7 +16,7 @@ const z = { id: 'z', name: 'Archief' }
 
 describe('connectionMap', () => {
 	it('puts the application in the centre and every linked end around it once', () => {
-		const { nodes } = connectionMap('x', 'fallback', [
+		const { nodes } = connectionMap({ id: 'x', label: 'fallback' }, [
 			{
 				id: 'k1',
 				moduleA: x,
@@ -48,7 +48,7 @@ describe('connectionMap', () => {
 	})
 
 	it('draws one edge per connection, from the sender, labelled with the transport type', () => {
-		const { edges } = connectionMap('x', 'Zaaksysteem', [
+		const { edges } = connectionMap({ id: 'x', label: 'Zaaksysteem' }, [
 			{
 				id: 'k1',
 				moduleA: x,
@@ -92,7 +92,7 @@ describe('connectionMap', () => {
 	})
 
 	it('names the three applications that depend on the one being phased out', () => {
-		const { nodes, edges } = connectionMap('x', 'Zaaksysteem', [
+		const { nodes, edges } = connectionMap({ id: 'x', label: 'Zaaksysteem' }, [
 			{
 				id: 'k1',
 				moduleA: y,
@@ -126,7 +126,7 @@ describe('connectionMap', () => {
 	})
 
 	it('leaves out a duplicate row and a connection that does not touch the application', () => {
-		const { nodes, edges } = connectionMap('x', 'Zaaksysteem', [
+		const { nodes, edges } = connectionMap({ id: 'x', label: 'Zaaksysteem' }, [
 			{ id: 'k1', moduleA: x, moduleB: y, type: 'api' },
 			{ id: 'k1', moduleA: x, moduleB: y, type: 'api' },
 			{ id: 'k9', moduleA: y, moduleB: z, type: 'api' },
@@ -140,7 +140,7 @@ describe('connectionMap', () => {
 
 describe('connectionLinks', () => {
 	it('names both ends and the transport type of every connection, from the sender', () => {
-		const graph = connectionMap('x', 'Zaaksysteem', [
+		const graph = connectionMap({ id: 'x', label: 'Zaaksysteem' }, [
 			{
 				id: 'k1',
 				moduleA: x,

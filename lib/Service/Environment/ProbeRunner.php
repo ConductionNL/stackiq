@@ -22,9 +22,11 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IPromise;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\StreamInterface;
 use Throwable;
 
 /**
@@ -45,6 +47,18 @@ class ProbeRunner {
 	 * Seconds a probe waits for an answer.
 	 */
 	public const TIMEOUT = 10;
+
+	/**
+	 * The most of a response body the probe reads; a keyword or status document sits at the start.
+	 */
+	public const MAX_BODY_BYTES = 1048576;
+
+	/**
+	 * The HTTP client of the run in progress; null between runs.
+	 *
+	 * @var IClient|null
+	 */
+	private ?IClient $client = null;
 
 	/**
 	 * Set the collaborators.
@@ -74,8 +88,17 @@ class ProbeRunner {
 	 */
 	public function run(array $environments, DateTimeImmutable $now): array {
 		$written = [];
-		foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
-			$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
+		// One client for the whole run: a client per probe left a Guzzle handler stack and curl handle behind for every environment.
+		if ($environments !== []) {
+			$this->client = $this->clientService->newClient();
+		}
+
+		try {
+			foreach (array_chunk($environments, self::CONCURRENCY) as $batch) {
+				$written = array_merge($written, $this->runBatch(batch: $batch, now: $now));
+			}
+		} finally {
+			$this->client = null;
 		}
 
 		return $written;
@@ -124,8 +147,8 @@ class ProbeRunner {
 			'refusal'     => $this->parts->guard->refusal(url: $url, schemes: $schemes),
 			'latency'     => new ProbeLatency(),
 		];
-		if ($call['refusal'] === null) {
-			$call['promise'] = $this->clientService->newClient()->getAsync($url, $this->options(latency: $call['latency']));
+		if ($call['refusal'] === null && $this->client !== null) {
+			$call['promise'] = $this->client->getAsync($url, $this->options(latency: $call['latency']));
 		}
 
 		return $call;
@@ -160,7 +183,8 @@ class ProbeRunner {
 
 		try {
 			$response = $call['promise']->wait();
-			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: (string) $response->getBody());
+			$body = self::boundedBody(body: $response->getBody());
+			return $this->parts->expectation->judge(expect: $call['expect'], status: $response->getStatusCode(), body: $body);
 		} catch (Throwable $e) {
 			return $this->parts->expectation->judge(expect: $call['expect'], status: null, body: '', error: self::reason(error: $e));
 		}
@@ -220,6 +244,53 @@ class ProbeRunner {
 			uuid: $this->parts->check->checkId(environment: (string) $row['environment'])
 		);
 	}//end saveOptions()
+
+	/**
+	 * Read at most MAX_BODY_BYTES of a response body, so a large page never sits whole in the cron process.
+	 *
+	 * IPromise::wait() hands back Guzzle's own response, whose body is a PSR-7 stream:
+	 * casting that to a string would read it whole, so it is read in bounded chunks.
+	 *
+	 * @param StreamInterface|string|resource $body The response body, as a PSR-7 stream, a string or a stream resource.
+	 *
+	 * @return string The first MAX_BODY_BYTES bytes.
+	 */
+	private static function boundedBody(mixed $body): string {
+		if ($body instanceof StreamInterface) {
+			return self::boundedStream(stream: $body);
+		}
+
+		if (is_resource($body) === true) {
+			return (string) stream_get_contents($body, self::MAX_BODY_BYTES);
+		}
+
+		return substr((string) $body, 0, self::MAX_BODY_BYTES);
+	}//end boundedBody()
+
+	/**
+	 * Read a PSR-7 stream from its start up to MAX_BODY_BYTES.
+	 *
+	 * @param StreamInterface $stream The response body.
+	 *
+	 * @return string The first MAX_BODY_BYTES bytes.
+	 */
+	private static function boundedStream(StreamInterface $stream): string {
+		if ($stream->isSeekable() === true) {
+			$stream->rewind();
+		}
+
+		$read = '';
+		while (strlen($read) < self::MAX_BODY_BYTES && $stream->eof() === false) {
+			$chunk = $stream->read(self::MAX_BODY_BYTES - strlen($read));
+			if ($chunk === '') {
+				break;
+			}
+
+			$read .= $chunk;
+		}
+
+		return $read;
+	}//end boundedStream()
 
 	/**
 	 * A short reason for a call that got no answer.

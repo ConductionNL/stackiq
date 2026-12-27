@@ -135,17 +135,46 @@ export function filtersFromRows(rows) {
 		return null
 	}
 	const filters = {}
-	for (const row of rows) {
-		const field = typeof row?.field === 'string' ? row.field.trim() : ''
-		const value =
-			row?.value === undefined || row?.value === null
-				? ''
-				: String(row.value).trim()
-		if (field !== '' && value !== '') {
+	for (const [field, value] of rows.map(rowEntry)) {
+		if (field !== '') {
 			filters[field] = value
 		}
 	}
 	return Object.keys(filters).length > 0 ? filters : null
+}
+
+/**
+ * A filter row as a field and value pair; the field is empty unless both are filled.
+ *
+ * @param {unknown} row One filter row.
+ * @return {Array<string>} The field and the value.
+ */
+function rowEntry(row) {
+	const field = rowField(row)
+	const value = rowValue(row)
+	return field !== '' && value !== '' ? [field, value] : ['', '']
+}
+
+/**
+ * A filter row's field, trimmed; empty when it is not text.
+ *
+ * @param {unknown} row One filter row.
+ * @return {string} The field.
+ */
+function rowField(row) {
+	return typeof row?.field === 'string' ? row.field.trim() : ''
+}
+
+/**
+ * A filter row's value as trimmed text; empty when it is missing.
+ *
+ * @param {unknown} row One filter row.
+ * @return {string} The value.
+ */
+function rowValue(row) {
+	return row?.value === undefined || row?.value === null
+		? ''
+		: String(row.value).trim()
 }
 
 /**

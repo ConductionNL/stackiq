@@ -19,8 +19,6 @@ no directory traffic SHALL be attempted.
 
 #### Scenario: Admin enables federation and the instance announces itself
 
-@e2e exclude The announce path delegates to OpenCatalogi's BroadcastService/DirectoryService and needs a live OpenCatalogi install + a reachable directory (fed-testbed topology); covered by PHPUnit FederationServiceTest (testAnnounceDegradesWithoutOpenCatalogi, testAnnounceNoopWhenDisabled) and the OC-federation-testbed procedure. Federation settings is admin-only (ADR-004), not reachable from the in-app router the e2e suite drives.
-
 - **WHEN** an admin enables federation in the stackiq admin settings with a directory URL configured
 - **THEN** the instance's catalog is announced to the directory via the OpenCatalogi broadcast machinery
 - **AND** the settings UI shows the registration status (registered / failed with reason)

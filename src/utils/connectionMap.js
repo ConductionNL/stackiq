@@ -18,13 +18,12 @@ import { connectionEnds } from './connectionLayout.js'
 /**
  * The map of an application's connections.
  *
- * @param {string} rootId The application's id.
- * @param {string} rootLabel The application's name, used when no connection names it.
+ * @param {{id: string, label: string}} application The application's id and its name, used when no connection names it.
  * @param {Array<object>} connections The connections with the application at either end.
  * @return {{nodes: Array<object>, edges: Array<object>}} The graph for CnRelationshipGraph.
  * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-001-the-application-page-draws-the-applications-connections-as-a-map
  */
-export function connectionMap(rootId, rootLabel, connections) {
+export function connectionMap({ id: rootId, label: rootLabel }, connections) {
 	const root = {
 		id: rootId,
 		label: rootLabel || rootId,

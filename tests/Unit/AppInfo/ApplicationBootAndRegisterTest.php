@@ -49,6 +49,7 @@ use Psr\Container\ContainerInterface;
  * @uses   \OCA\Stackiq\Controller\HealthController
  * @uses   \OCA\Stackiq\Service\ContractBindings
  * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
+ * @uses   \OCA\Stackiq\Service\Registration\EolServiceFactories
  * @uses   \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
  * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
  * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar

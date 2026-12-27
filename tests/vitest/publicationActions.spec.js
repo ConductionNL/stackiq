@@ -40,10 +40,13 @@ describe('publishEntry / withdrawEntry', () => {
 			}),
 		}
 
-		const result = await publishEntry('module', 'u-1', {
-			when: '2026-12-01T09:00:00.000Z',
-			client,
-		})
+		const result = await publishEntry(
+			{ objectType: 'module', uuid: 'u-1' },
+			{
+				when: '2026-12-01T09:00:00.000Z',
+				client,
+			},
+		)
 
 		expect(client.put).toHaveBeenCalledWith(
 			'/index.php/apps/stackiq/api/publication/module/u-1/publish',
@@ -55,7 +58,7 @@ describe('publishEntry / withdrawEntry', () => {
 	it('PUTs an empty body to publish now', async () => {
 		const client = { put: vi.fn().mockResolvedValue({ data: {} }) }
 
-		await publishEntry('catalogService', 'u-2', { client })
+		await publishEntry({ objectType: 'catalogService', uuid: 'u-2' }, { client })
 
 		expect(client.put).toHaveBeenCalledWith(
 			'/index.php/apps/stackiq/api/publication/catalogService/u-2/publish',
@@ -66,7 +69,7 @@ describe('publishEntry / withdrawEntry', () => {
 	it('DELETEs the depublish endpoint to withdraw', async () => {
 		const client = { delete: vi.fn().mockResolvedValue({ data: { ok: true } }) }
 
-		await withdrawEntry('module', 'u-3', { client })
+		await withdrawEntry({ objectType: 'module', uuid: 'u-3' }, { client })
 
 		expect(client.delete).toHaveBeenCalledWith(
 			'/index.php/apps/stackiq/api/publication/module/u-3/depublish',

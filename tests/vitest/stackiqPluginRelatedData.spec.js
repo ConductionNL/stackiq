@@ -191,9 +191,11 @@ describe('stackiqPlugin related data', () => {
 			)
 			const fetches = stubFetch(spec.answer)
 			const ctx = context(spec.ctx || {})
+			const [type, id, dataType, params, organisatieData] = spec.args
 			const result = await stackiqPlugin().actions.fetchRelatedData.call(
 				ctx,
-				...spec.args,
+				{ type, id, dataType, organisatieData },
+				params,
 			)
 			check('fetchRelatedData: ' + name, {
 				result: result === undefined ? 'undefined' : result,

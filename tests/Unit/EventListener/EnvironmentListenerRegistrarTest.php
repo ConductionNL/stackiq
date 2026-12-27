@@ -37,8 +37,8 @@ final class EnvironmentListenerRegistrarTest extends TestCase {
 
 		(new EnvironmentListenerRegistrar())->register($context);
 
-		self::assertCount(10, $pairs);
-		self::assertCount(10, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
+		self::assertCount(12, $pairs);
+		self::assertCount(12, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
 		foreach ($pairs as [$event, $listener]) {
 			self::assertTrue(class_exists($event) || interface_exists($event), $event);
 			self::assertTrue(class_exists($listener), $listener);

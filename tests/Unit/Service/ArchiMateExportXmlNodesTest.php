@@ -273,6 +273,26 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testAPropertyDefinitionTypeIsAPlainAttribute()
 
 	/**
+	 * An xsi:type declared in `_attributes` wins over the type key and the root type field.
+	 *
+	 * @return void
+	 */
+	public function testADeclaredXsiTypeWinsOverTypeKeysAndRootType(): void {
+		$element = self::element('element');
+
+		self::call(
+			'addCleanDataToXmlNode',
+			[
+				'node' => $element,
+				'data' => ['_attributes' => ['xsi:type' => 'BusinessActor'], 'xsi_type' => 'Other', 'type' => 'Third'],
+				'sectionName' => 'elements',
+			]
+		);
+
+		$this->assertSame('BusinessActor', (string) $element->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+	}//end testADeclaredXsiTypeWinsOverTypeKeysAndRootType()
+
+	/**
 	 * Without a properties list, root fields named in the definition map are written as properties.
 	 *
 	 * @return void

@@ -88,39 +88,74 @@ class BackupReport {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public function accept(string $environment, mixed $backup, DateTimeImmutable $now): array {
-		$run = self::clean(backup: $backup, now: $now);
-		$row = $this->environment(environment: $environment);
-		if ($row === null || ($row['kind'] ?? null) !== 'instance') {
-			throw new RuntimeException('The environment does not take back-up reports');
-		}
-
-		$client = [];
-		if (is_string($row['client'] ?? null) === true) {
-			$client = ['client' => $row['client']];
-		}
-
+		$run     = self::clean(backup: $backup, now: $now);
+		$client  = self::clientOf(row: $this->instanceRow(environment: $environment));
 		$run     = ['environment' => $environment] + $client + $run;
-		$objects = $this->container->get(ObjectServiceInterface::class);
-		$objects->saveObject(
-			object: $run,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'backupRun')),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$objects->saveObject(
-			object: ['environment' => $environment] + $client + self::check(run: $run),
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: 'environmentCheck'),
-				uuid: self::checkId(environment: $environment)
-			),
-			_rbac: false,
-			_multitenancy: false
+		$this->store(schema: 'backupRun', saved: ['object' => $run, 'uuid' => null]);
+		$this->store(
+			schema: 'environmentCheck',
+			saved: [
+				'object' => (['environment' => $environment] + $client + self::check(run: $run)),
+				'uuid'   => self::checkId(environment: $environment),
+			]
 		);
 		$this->appConfig->setValueInt(AppIdentity::APP_ID, EnvironmentReportService::LAST_KEY.$environment, $now->getTimestamp());
 
 		return $run;
 	}//end accept()
+
+	/**
+	 * The stored row of an instance environment.
+	 *
+	 * @param string $environment The environment uuid.
+	 *
+	 * @return array<string, mixed> The row.
+	 *
+	 * @throws RuntimeException When the environment is gone or no longer an instance.
+	 */
+	private function instanceRow(string $environment): array {
+		$row = $this->environment(environment: $environment);
+		if ($row === null || ($row['kind'] ?? null) !== 'instance') {
+			throw new RuntimeException('The environment does not take back-up reports');
+		}
+
+		return $row;
+	}//end instanceRow()
+
+	/**
+	 * The client reference of an environment row, as a field to merge, or nothing.
+	 *
+	 * @param array<string, mixed> $row The environment row.
+	 *
+	 * @return array<string, string> {client} or empty.
+	 */
+	private static function clientOf(array $row): array {
+		if (is_string($row['client'] ?? null) === true) {
+			return ['client' => $row['client']];
+		}
+
+		return [];
+	}//end clientOf()
+
+	/**
+	 * Save one object in the environment register as the system.
+	 *
+	 * @param string                                                  $schema The schema.
+	 * @param array{object: array<string, mixed>, uuid: string|null} $saved  The object, and the uuid to update or null to create.
+	 *
+	 * @return void
+	 */
+	private function store(string $schema, array $saved): void {
+		$this->container->get(ObjectServiceInterface::class)->saveObject(
+			object: $saved['object'],
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: EnvironmentReportService::REGISTER, schema: $schema),
+				uuid: $saved['uuid']
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end store()
 
 	/**
 	 * The environment as stored, read as the system, or null when it is gone.
@@ -172,25 +207,8 @@ class BackupReport {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-a-self-hosted-client-reports-its-versions-with-a-token
 	 */
 	public static function clean(mixed $backup, DateTimeImmutable $now): array {
-		if (is_array($backup) === false || array_is_list($backup) === true) {
-			throw new InvalidArgumentException('backup must be an object {kind, startedAt, finishedAt, result, sizeBytes}');
-		}
-
-		$kind = ($backup['kind'] ?? 'daily');
-		if (in_array($kind, self::KINDS, true) === false) {
-			throw new InvalidArgumentException('backup.kind must be one of '.implode(', ', self::KINDS));
-		}
-
-		if (in_array(($backup['result'] ?? null), self::RESULTS, true) === false) {
-			throw new InvalidArgumentException('backup.result must be succeeded or failed');
-		}
-
-		$started = self::moment(value: ($backup['startedAt'] ?? null), after: null, now: $now);
-		if ($started === null) {
-			throw new InvalidArgumentException('backup.startedAt must be a past date-time such as 2026-12-12T02:10:00+01:00');
-		}
-
-		$clean = ['kind' => $kind, 'startedAt' => $started->format(DATE_ATOM)];
+		$started = self::checkedStart(backup: $backup, now: $now);
+		$clean   = ['kind' => ($backup['kind'] ?? 'daily'), 'startedAt' => $started->format(DATE_ATOM)];
 		if (isset($backup['finishedAt']) === true) {
 			$finished = self::moment(value: $backup['finishedAt'], after: $started, now: $now);
 			if ($finished === null) {
@@ -204,6 +222,50 @@ class BackupReport {
 
 		return $clean + self::size(backup: $backup);
 	}//end clean()
+
+	/**
+	 * Check the shape, kind, result and start of a reported back-up and return its start.
+	 *
+	 * @param mixed             $backup The reported back-up.
+	 * @param DateTimeImmutable $now    The time of the report.
+	 *
+	 * @return DateTimeImmutable The start.
+	 *
+	 * @throws InvalidArgumentException When one of them is missing or malformed.
+	 */
+	private static function checkedStart(mixed $backup, DateTimeImmutable $now): DateTimeImmutable {
+		self::assertKindAndResult(backup: $backup);
+
+		$started = self::moment(value: ($backup['startedAt'] ?? null), after: null, now: $now);
+		if ($started === null) {
+			throw new InvalidArgumentException('backup.startedAt must be a past date-time such as 2026-12-12T02:10:00+01:00');
+		}
+
+		return $started;
+	}//end checkedStart()
+
+	/**
+	 * Check that a reported back-up is an object with a known kind and result.
+	 *
+	 * @param mixed $backup The reported back-up.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When it is not an object, or its kind or result is unknown.
+	 */
+	private static function assertKindAndResult(mixed $backup): void {
+		if (is_array($backup) === false || array_is_list($backup) === true) {
+			throw new InvalidArgumentException('backup must be an object {kind, startedAt, finishedAt, result, sizeBytes}');
+		}
+
+		if (in_array(($backup['kind'] ?? 'daily'), self::KINDS, true) === false) {
+			throw new InvalidArgumentException('backup.kind must be one of '.implode(', ', self::KINDS));
+		}
+
+		if (in_array(($backup['result'] ?? null), self::RESULTS, true) === false) {
+			throw new InvalidArgumentException('backup.result must be succeeded or failed');
+		}
+	}//end assertKindAndResult()
 
 	/**
 	 * The back-up check a stored run sets: ok or failed, checked at its end.

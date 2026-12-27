@@ -1,0 +1,81 @@
+{
+  "change": "sharing-itsm-exchange",
+  "project": "stackiq",
+  "repo": "ConductionNL/stackiq",
+  "base_branch": "main",
+  "tracking_issue": 3025,
+  "feature_branch": "feature/3025/sharing-itsm-exchange",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit `tests/Unit/Settings/ItsmExchangeFragmentTest.php`; `ConnectionsDeclarationTest.php` covers the itsm entry)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit `tests/Unit/Settings/ItsmFlowTemplatesTest.php`; preflight on the live instance in Task 3)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit `tests/Unit/Service/ItsmExchangeServiceTest.php`)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (PHPUnit `tests/Unit/Service/ItsmFileImportServiceTest.php`)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (Playwright `tests/e2e/workflows/itsm-exchange.spec.ts`; 2/2 on a live NC 34 instance, 2026-11-17)",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Run against the TOPdesk mock",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Run against the ServiceNow mock",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Run against Ruben's ServiceNow developer instance (comes from Ruben later)",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "title": "Implement",
+      "status": "done"
+    }
+  ]
+}

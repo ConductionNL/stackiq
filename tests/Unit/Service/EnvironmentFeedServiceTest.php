@@ -153,6 +153,57 @@ class EnvironmentFeedServiceTest extends TestCase {
 	}//end testAnInstanceSetUpCreatesInventoryAndProbe()
 
 	/**
+	 * A platform source (the platform portal) gets one hourly inventory that keys each tenant under the source,
+	 * the order flow that sends a new provisioning request to the portal, and the status flow that reads the portal
+	 * every five minutes.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
+	 *
+	 * @return void
+	 */
+	public function testAPlatformSetUpCreatesTheTenantInventory(): void {
+		$this->gateway->method('available')->willReturn(true);
+		$this->gateway->method('inspect')->willReturn(['blocking' => [], 'warnings' => []]);
+		$saved = [];
+		$this->gateway->expects($this->exactly(3))->method('saveAndPublish')->willReturnCallback(
+			static function (array $flow, ?string $uuid) use (&$saved): string {
+				$saved[] = $flow;
+				return 'flow-p' . count($saved);
+			}
+		);
+
+		$result = $this->service()->setUp(kind: 'platform', source: 'zuiddrecht', runAs: 'admin');
+
+		$this->assertTrue($result['created']);
+		$this->assertSame(['inventory' => 'flow-p1', 'order' => 'flow-p2', 'status' => 'flow-p3'], $result['flows']);
+		$this->assertSame('*/5 * * * *', $saved[2]['cron']);
+		$this->assertSame('zuiddrecht', $saved[2]['nodes'][4]['config']['source']);
+		$this->assertSame('0 * * * *', $saved[0]['cron']);
+		$this->assertSame('object.created', $saved[1]['trigger']);
+		$this->assertSame('zuiddrecht', $saved[1]['nodes'][3]['config']['source']);
+		$json = (string) json_encode($saved, JSON_UNESCAPED_SLASHES);
+		$this->assertStringNotContainsString('%', $json, 'every placeholder is filled');
+		$this->assertStringContainsString('"sourceRef":"src-zd/{{ tenant.id }}"', $json);
+		$this->assertStringContainsString('"endpoint":"/tenant/inventory"', $json);
+		$stored = json_decode((string) $this->settings['environment_feed'], true);
+		$this->assertSame('platform', $stored['sources']['src-zd']['kind']);
+	}//end testAPlatformSetUpCreatesTheTenantInventory()
+
+	/**
+	 * Building the flows of an unknown kind is refused.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-001-integriq-feeds-environments-without-stackiq-holding-a-credential
+	 *
+	 * @return void
+	 */
+	public function testBuildingAnUnknownKindIsRefused(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Unknown environment kind "website"');
+
+		$this->service()->buildFlows(kind: 'website', source: ['slug' => 'x', 'ref' => 'r', 'host' => 'h'], runAs: 'admin');
+	}//end testBuildingAnUnknownKindIsRefused()
+
+	/**
 	 * Setting up the same source again updates its flows instead of adding them.
 	 *
 	 * @return void
@@ -215,7 +266,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 		$this->gateway->expects($this->never())->method('inspect');
 		$service = $this->service();
 
-		$this->assertStringContainsString('Unknown environment kind', $service->setUp(kind: 'platform', source: 'zuiddrecht', runAs: 'admin')['message']);
+		$this->assertStringContainsString('Unknown environment kind', $service->setUp(kind: 'website', source: 'zuiddrecht', runAs: 'admin')['message']);
 		$this->assertStringContainsString('Choose the integriq source', $service->setUp(kind: 'instance', source: ' ', runAs: 'admin')['message']);
 		$this->assertStringContainsString('has no source "elsewhere"', $service->setUp(kind: 'instance', source: 'elsewhere', runAs: 'admin')['message']);
 		$this->assertStringContainsString('no location with a host', $service->setUp(kind: 'instance', source: 'no-host', runAs: 'admin')['message']);
@@ -234,7 +285,7 @@ class EnvironmentFeedServiceTest extends TestCase {
 
 		$this->assertFalse($result['created']);
 		$this->assertStringContainsString('flow engine is not available', $result['message']);
-		$this->assertSame(['available' => false, 'enabled' => false, 'kinds' => ['instance', 'self-hosted'], 'sources' => []], $service->status());
+		$this->assertSame(['available' => false, 'enabled' => false, 'kinds' => ['instance', 'self-hosted', 'platform'], 'sources' => []], $service->status());
 	}//end testWithoutTheFlowEngineNothingStarts()
 
 	/**

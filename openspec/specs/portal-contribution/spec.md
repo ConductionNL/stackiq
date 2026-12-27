@@ -228,7 +228,9 @@ NOT carry an inline detail block, so a chosen row opens on the record page.
 Under the facts, the record page SHALL show the environment's next maintenance window,
 its latest three back-ups and its latest five changes, each read from its own collection
 and limited to rows whose `environment` is the open record, with every field labelled in
-the client's words.
+the client's words. Above them it SHALL show the environment's availability over the last
+30 days, read from `clientEnvironmentAvailability` rows of the open record and drawn with
+the portal's `availability` display: the figure, one mark per day and each incident.
 
 #### Scenario: The environment list keeps its route
 
@@ -258,6 +260,15 @@ the client's words.
 - **THEN** under the facts it shows "Onderhoudsvenster" with the planned window
 - **AND** "Back-ups" with the latest three runs, each with what it was and when it finished
 - **AND** "Laatste wijzigingen" with the latest five changes and their date
+
+#### Scenario: The environment page shows its availability over 30 days
+
+<!-- @e2e exclude covered by tests/Unit/Portal/PortalContributionProviderTest.php::testClientPagesKeepTheListRoutesAndAddTheEnvironmentPage (phpunit) — the portal draws the block; the test asserts the record-scoped availability block, its display and period -->
+
+- **GIVEN** the environment `zuiddrecht.conduction.cloud` with one availability row per day
+- **WHEN** the client opens its page
+- **THEN** it shows "Beschikbaarheid, laatste 30 dagen" with the figure over those days
+- **AND** one mark per day, and each incident with its date and duration
 
 ## Notes
 

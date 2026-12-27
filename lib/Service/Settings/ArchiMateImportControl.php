@@ -185,20 +185,28 @@ class ArchiMateImportControl implements ArchiMateImportControlInterface {
 				['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]
 			);
 
-			// Fallback to just clearing config if ArchiMateService is not available.
-			$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
-
-			return [
-				'cancelled' => true,
-				'was_running' => false,
-				'process_id' => null,
-				'process_killed' => false,
-				'status_cleared' => true,
-				'cancellation_time' => date('Y-m-d H:i:s'),
-				'messages' => ['Import status cleared via fallback method - ArchiMateService not available'],
-			];
+			return $this->clearImportStatusFallback();
 		}//end try
 	}//end cancelArchiMateImport()
+
+	/**
+	 * Clear the stored import status when ArchiMateService is not available.
+	 *
+	 * @return array Cancellation result describing the fallback
+	 */
+	private function clearImportStatusFallback(): array {
+		$this->config->deleteKey(AppIdentity::APP_ID, 'archimate_import_status');
+
+		return [
+			'cancelled' => true,
+			'was_running' => false,
+			'process_id' => null,
+			'process_killed' => false,
+			'status_cleared' => true,
+			'cancellation_time' => date('Y-m-d H:i:s'),
+			'messages' => ['Import status cleared via fallback method - ArchiMateService not available'],
+		];
+	}//end clearImportStatusFallback()
 
 	/**
 	 * Clear ArchiMate export status

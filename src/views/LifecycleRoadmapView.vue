@@ -48,10 +48,51 @@
 				trackBy="uuid"
 				label="label"
 				@update:modelValue="onOrgChange" />
+			<NcButton
+				:variant="eolOnly ? 'primary' : 'secondary'"
+				:pressed="eolOnly"
+				data-testid="eol-approaching-filter"
+				@click="eolOnly = !eolOnly">
+				<template #icon>
+					<ClockAlert :size="20" />
+				</template>
+				{{ t('stackiq', 'EOL approaching') }}
+			</NcButton>
+		</div>
+
+		<div
+			v-if="eolOnly && !loading"
+			class="rm-eol"
+			data-testid="eol-approaching-list">
+			<p class="rm-intro" data-testid="eol-window">
+				{{
+					n(
+						'stackiq',
+						'Applications in use whose version ends support within the next day, earliest first.',
+						'Applications in use whose version ends support within the next {days} days, earliest first.',
+						eolWindowDays,
+						{ days: eolWindowDays },
+					)
+				}}
+			</p>
+			<NcEmptyContent
+				v-if="eolEntries.length === 0"
+				:name="t('stackiq', 'No application in use ends support soon')" />
+			<ul v-else class="rm-list">
+				<li v-for="entry in eolEntries" :key="entry.uuid" class="rm-entry">
+					<div class="rm-entryMain">
+						<span class="rm-appName">{{ entry.appName }}</span>
+						<span class="rm-badge rm-badge--warn">
+							<ClockAlert :size="14" />
+							{{ entry.eol.endDate }}
+						</span>
+					</div>
+				</li>
+			</ul>
 		</div>
 
 		<NcEmptyContent
-			v-if="!loading && !selectedOrg"
+			v-if="!eolOnly && !loading && !selectedOrg"
 			:name="t('stackiq', 'Select an organisation')"
 			:description="
 				t(
@@ -64,7 +105,7 @@
 			</template>
 		</NcEmptyContent>
 
-		<div v-else-if="!loading" class="rm-groups">
+		<div v-else-if="!eolOnly && !loading" class="rm-groups">
 			<section
 				v-for="group in phaseGroups"
 				:key="group.phase"
@@ -135,7 +176,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue'
 import ClockAlert from 'vue-material-design-icons/ClockAlert.vue'
@@ -145,9 +186,11 @@ import MapClock from 'vue-material-design-icons/MapClock.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { useLiveCollections } from '../composables/useLiveCollections.js'
 import { objectStore } from '../store/store.js'
+import { eolWarningWindowDays } from '../utils/eolWarningWindow.js'
 import {
 	derivePhase,
 	endOfSupportState,
+	eolApproachingUsages,
 	indexByUuid,
 	isEolApproaching,
 	parseDate,
@@ -157,8 +200,6 @@ import {
 	resolveUuid,
 } from '../utils/lifecyclePhase.js'
 import { fetchObjectTypeCollection } from '../utils/objectTypeCollection.js'
-
-const EOL_WINDOW_DAYS = 180
 
 /**
  * @class LifecycleRoadmapView
@@ -213,6 +254,8 @@ export default {
 		return {
 			loading: true,
 			selectedOrg: null,
+			eolOnly: false,
+			eolWindowDays: eolWarningWindowDays(),
 		}
 	},
 
@@ -269,6 +312,29 @@ export default {
 						|| resolveUuid(org.uuid ?? org.id ?? ''),
 				}),
 			)
+		},
+
+		/**
+		 * The "EOL approaching" filter: the usages (of the selected
+		 * organisation, or all when none is picked) whose version ends
+		 * support within the window, earliest end-of-support first.
+		 *
+		 * @return {Array<object>} Roadmap entries.
+		 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-eol-approaching-filter-respects-the-window
+		 */
+		eolEntries() {
+			const now = new Date()
+			const orgUuid = this.selectedOrg?.uuid
+			const usages = orgUuid
+				? this.usages.filter(
+						(g) => resolveUuid((g.object || g).consumer) === orgUuid,
+					)
+				: this.usages
+			return eolApproachingUsages(usages, {
+				versions: this.moduleVersieIndex,
+				windowDays: this.eolWindowDays,
+				now,
+			}).map(({ usage }) => this.buildEntry(usage, now))
 		},
 
 		/**
@@ -329,6 +395,7 @@ export default {
 
 	methods: {
 		t,
+		n,
 
 		/**
 		 * Load the collections the roadmap depends on.
@@ -416,7 +483,7 @@ export default {
 
 				eol,
 				eolApproaching: versie
-					? isEolApproaching(versie, EOL_WINDOW_DAYS, now)
+					? isEolApproaching(versie, this.eolWindowDays, now)
 					: false,
 
 				phaseOutDate: data.startDateOutPhasing || null,

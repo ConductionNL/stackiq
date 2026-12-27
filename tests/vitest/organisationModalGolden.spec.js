@@ -169,6 +169,13 @@ function scenarios() {
 			(vm) => vm.saveOrganisation(),
 			{ show: true, organisation: null, mode: 'create' },
 		],
+		'save with a name and no type': [
+			(vm) => {
+				vm.formData.name = 'Naam'
+				return vm.saveOrganisation()
+			},
+			{ show: true, organisation: null, mode: 'create' },
+		],
 	}
 	for (const [orgName, organisation] of Object.entries(ORGANISATIONS)) {
 		for (const mode of ['create', 'edit', 'copy']) {
@@ -181,6 +188,7 @@ function scenarios() {
 				async (vm) => {
 					vm.loadOrganisationData()
 					vm.formData.name = vm.formData.name || 'Naam'
+					vm.formData.type = vm.formData.type || 'Supplier'
 					await vm.saveOrganisation()
 				},
 				props,
@@ -189,6 +197,7 @@ function scenarios() {
 				async (vm) => {
 					vm.loadOrganisationData()
 					vm.formData.name = 'Nieuwe naam'
+					vm.formData.type = vm.formData.type || 'Supplier'
 					vm.formData.participants = ['p1', 'p2']
 					await vm.saveOrganisation()
 				},
@@ -198,6 +207,7 @@ function scenarios() {
 				async (vm) => {
 					vm.loadOrganisationData()
 					vm.formData.name = 'Nieuwe naam'
+					vm.formData.type = vm.formData.type || 'Supplier'
 					await vm.saveOrganisation()
 				},
 				props,

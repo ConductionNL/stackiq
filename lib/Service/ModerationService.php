@@ -280,47 +280,129 @@ class ModerationService implements ModerationServiceInterface {
 	 * @return array{ok:bool, reason:string, status:?string} Result.
 	 */
 	private function decide(string $uuid, string $type, callable $mutator, string $status, string $action): array {
-		$config = $this->typeConfig(type: $type);
+		$loaded = $this->loadDecidable(uuid: $uuid, type: $type);
+		if (isset($loaded['reason']) === true) {
+			return self::refusal(reason: $loaded['reason']);
+		}
+
+		$data = $mutator($loaded['data']);
+		unset($data['id']);
+		$loaded['data'] = $data;
+
+		return $this->persistDecision(
+			entry: $loaded,
+			context: ['uuid' => $uuid, 'type' => $type, 'status' => $status, 'action' => $action]
+		);
+	}//end decide()
+
+	/**
+	 * Load the entry's data when it exists and is still decidable.
+	 *
+	 * @param string $uuid The entry uuid.
+	 * @param string $type The moderated object type.
+	 *
+	 * @return array{reason?:string, objectService?:object, target?:array{register:int, schema:int},
+	 *     data?:array<string,mixed>} The entry, or the refusal reason.
+	 */
+	private function loadDecidable(string $uuid, string $type): array {
+		$context = $this->decisionContext(type: $type);
+		if (isset($context['reason']) === true) {
+			return $context;
+		}
+
+		$data = $this->findEntryData(context: $context, uuid: $uuid);
+		if ($data === null) {
+			return ['reason' => 'entry not found'];
+		}
+
+		$notDecidable = self::notDecidableReason(data: $data, statusField: $this->typeConfig(type: $type)['statusField']);
+		if ($notDecidable !== null) {
+			return ['reason' => $notDecidable];
+		}
+
+		return $context + ['data' => $data];
+	}//end loadDecidable()
+
+	/**
+	 * The register/schema and object service a decision on this type needs.
+	 *
+	 * @param string $type The moderated object type.
+	 *
+	 * @return array{reason?:string, objectService?:object, target?:array{register:int, schema:int}} The context, or the refusal reason.
+	 */
+	private function decisionContext(string $type): array {
 		$target = $this->resolveTarget(type: $type);
 		if ($target === null) {
-			return self::refusal(reason: 'register/schema not configured');
+			return ['reason' => 'register/schema not configured'];
 		}
 
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
-			return self::refusal(reason: 'ObjectService unavailable');
+			return ['reason' => 'ObjectService unavailable'];
 		}
 
-		$entity = $this->findEntry(objectService: $objectService, uuid: $uuid, target: $target);
+		return ['objectService' => $objectService, 'target' => $target];
+	}//end decisionContext()
+
+	/**
+	 * The data of the moderated entry, or null when it does not exist.
+	 *
+	 * @param array{objectService:object, target:array{register:int, schema:int}} $context The decision context.
+	 * @param string                                                             $uuid    The entry uuid.
+	 *
+	 * @return array<string,mixed>|null The entry data.
+	 */
+	private function findEntryData(array $context, string $uuid): ?array {
+		$entity = $this->findEntry(objectService: $context['objectService'], uuid: $uuid, target: $context['target']);
 		if ($entity === null) {
-			return self::refusal(reason: 'entry not found');
+			return null;
 		}
 
-		$data = $this->toDataBag(object: $entity);
-		$notDecidable = self::notDecidableReason(data: $data, statusField: $config['statusField']);
-		if ($notDecidable !== null) {
-			return self::refusal(reason: $notDecidable);
-		}
+		return $this->toDataBag(object: $entity);
+	}//end findEntryData()
 
-		$data = $mutator($data);
-		unset($data['id']);
-
-		try {
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
-					uuid: $uuid
-				)
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('ModerationService: ' . $action . ' failed', ['type' => $type, 'uuid' => $uuid, 'error' => $e->getMessage()]);
+	/**
+	 * Save a decided entry and log the outcome.
+	 *
+	 * @param array{objectService:object, target:array{register:int, schema:int}, data:array<string,mixed>} $entry   The entry with its mutated data.
+	 * @param array{uuid:string, type:string, status:string, action:string}                                $context The decision being applied.
+	 *
+	 * @return array{ok:bool, reason:string, status:?string} Result.
+	 */
+	private function persistDecision(array $entry, array $context): array {
+		if ($this->saveDecided(entry: $entry, context: $context) === false) {
 			return self::refusal(reason: 'could not update entry');
 		}
 
-		$this->logger->info('ModerationService: entry ' . $action, ['type' => $type, 'uuid' => $uuid, 'status' => $status]);
-		return ['ok' => true, 'reason' => $action, 'status' => $status];
-	}//end decide()
+		$this->logger->info(
+			'ModerationService: entry ' . $context['action'],
+			['type' => $context['type'], 'uuid' => $context['uuid'], 'status' => $context['status']]
+		);
+		return ['ok' => true, 'reason' => $context['action'], 'status' => $context['status']];
+	}//end persistDecision()
+
+	/**
+	 * Save a decided entry; log and report false when the save fails.
+	 *
+	 * @param array{objectService:object, target:array{register:int, schema:int}, data:array<string,mixed>} $entry   The entry with its mutated data.
+	 * @param array{uuid:string, type:string, status:string, action:string}                                $context The decision being applied.
+	 *
+	 * @return bool True when the entry was saved.
+	 */
+	private function saveDecided(array $entry, array $context): bool {
+		try {
+			$target = new ObjectFindTarget(register: $entry['target']['register'], schema: $entry['target']['schema']);
+			$entry['objectService']->saveObject(object: $entry['data'], options: new ObjectSaveOptions(target: $target, uuid: $context['uuid']));
+		} catch (\Throwable $e) {
+			$this->logger->error(
+				'ModerationService: ' . $context['action'] . ' failed',
+				['type' => $context['type'], 'uuid' => $context['uuid'], 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		return true;
+	}//end saveDecided()
 
 	/**
 	 * A decision that was not applied.
