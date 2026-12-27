@@ -484,7 +484,11 @@ class EnvironmentSummaryService {
 	private static function namedApp(array $event): ?string {
 		$appId = ($event['appId'] ?? null);
 
-		return (is_string($appId) === true && $appId !== '') ? $appId : null;
+		if (is_string($appId) === true && $appId !== '') {
+			return $appId;
+		}
+
+		return null;
 	}//end namedApp()
 
 	/**
@@ -601,7 +605,11 @@ class EnvironmentSummaryService {
 	 * @return string The string, or an empty string.
 	 */
 	private static function stringOrEmpty(mixed $value): string {
-		return is_string($value) === true ? $value : '';
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return '';
 	}//end stringOrEmpty()
 
 	/**
@@ -632,7 +640,11 @@ class EnvironmentSummaryService {
 	private static function userCount(array $environment): int {
 		$count = $environment['usersTotal'] ?? null;
 
-		return is_int($count) === true ? $count : 0;
+		if (is_int($count) === true) {
+			return $count;
+		}
+
+		return 0;
 	}//end userCount()
 
 	/**

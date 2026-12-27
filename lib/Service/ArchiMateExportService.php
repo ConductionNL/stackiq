@@ -3086,7 +3086,7 @@ XML;
 
 		$identifiers = $this->referenceComponentIdentifiers(refComps: $usage['usedForReferenceComponents'] ?? []);
 		if ($identifiers !== []) {
-			$maps['refs'][$moduleId] = array_values(array_unique([...($maps['refs'][$moduleId] ?? []), ...$identifiers]));
+			$maps['refs'][$moduleId] = array_values(array_unique(array_merge((array) ($maps['refs'][$moduleId] ?? []), $identifiers)));
 		}
 	}//end addUsageToLookupMaps()
 
@@ -3808,7 +3808,7 @@ XML;
 		$first            = count($node['node']);
 		$connections      = [];
 		foreach ($apps as $index => $app) {
-			$child          = $this->applicationChildNode(app: $app, placement: $placement + ['stack' => ($first + $index)]);
+			$child          = $this->applicationChildNode(app: $app, placement: $placement + ['stack' => ($first + (int) $index)]);
 			$node['node'][] = $child;
 			if (empty($parentIdentifier) === false) {
 				$connections[] = $this->applicationConnection(app: $app, ends: [$child['_identifier'], $parentIdentifier]);
