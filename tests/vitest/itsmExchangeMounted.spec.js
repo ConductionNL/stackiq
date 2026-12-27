@@ -9,7 +9,7 @@
  * desk and organisation selects, the TOPdesk-only template field, the set-up
  * button's enablement and label, and the refusal note after a failed set-up.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

@@ -50,7 +50,7 @@ interface ItsmExchangeServiceInterface {
 	 *
 	 * @return array<string, mixed> `created`, and either `flows` or `blocking` per flow key.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 	 */
 	public function setUp(string $desk, string $organisation, string $runAs, string $templateId = ''): array;
 
@@ -68,7 +68,7 @@ interface ItsmExchangeServiceInterface {
 	 *
 	 * @return array<string, mixed> The desk, the organisation, the flows and the desks on offer.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 	 */
 	public function status(): array;
 }//end interface

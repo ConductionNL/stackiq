@@ -147,7 +147,7 @@ import Upload from 'vue-material-design-icons/Upload.vue'
 /**
  * The CMDB overview page.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
  */
 /**
  * Send an ITSM exchange file to the import endpoint.
@@ -187,7 +187,7 @@ export default defineComponent({
 	computed: {
 		/**
 		 * @return {Array<{route: string, label: string, hint: string}>} The lists that hold the CMDB.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 		 */
 		records() {
 			return [
@@ -228,7 +228,7 @@ export default defineComponent({
 
 		/**
 		 * @return {boolean} Whether the reader is a Nextcloud admin.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 		 */
 		isAdmin() {
 			return getCurrentUser()?.isAdmin === true
@@ -236,7 +236,7 @@ export default defineComponent({
 
 		/**
 		 * @return {string} The admin settings section of the exchange.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 		 */
 		settingsUrl() {
 			return generateUrl('/settings/admin/stackiq') + '#exchange'
@@ -244,7 +244,7 @@ export default defineComponent({
 
 		/**
 		 * @return {string} The connected desk's name.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 		 */
 		deskLabel() {
 			const found = (this.status.desks || []).find(
@@ -258,7 +258,7 @@ export default defineComponent({
 	 * Read whether the exchange runs, for the exchange section.
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 	 */
 	async mounted() {
 		try {
@@ -289,7 +289,7 @@ export default defineComponent({
 		 * Send the chosen file and say what happened.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 		 */
 		async importFile() {
 			const file = this.$refs.file.files[0]
