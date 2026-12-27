@@ -84,6 +84,7 @@ in product/organisation context.
 
 #### Scenario: Existing routes still resolve
 
+<!-- @e2e exclude covered by tests/vitest/contactIdentityPages.spec.js 'keeps the organisation and contact person routes' and 'shows relationship fields on the contact person index, not identity ones' (vitest) — the manifest declares the three routes and the index columns hold no identity field; renaming a route fails the first -->
 - **GIVEN** a deep link to `/organisaties`, `/contactpersonen`, or `/contactpersonen/:id`
 - **WHEN** the link is opened after the change
 - **THEN** the corresponding page still resolves (route preserved in `pages[]`)
