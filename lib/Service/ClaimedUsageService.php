@@ -171,101 +171,41 @@ class ClaimedUsageService {
 	 * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
 	 */
 	public function answerAsMember(string $uuid, string $answer, string $userId): array {
-		if ($this->isUsableAnswer(uuid: $uuid, answer: $answer, userId: $userId) === false) {
+		if (in_array($answer, self::ANSWERS, true) === false || trim($uuid) === '' || trim($userId) === '') {
 			return ['status' => 'invalid'];
 		}
 
-		$found = $this->usageOf(uuid: $uuid);
-		if ($found['status'] !== 'ok') {
-			return ['status' => $found['status']];
-		}
-
-		if ($this->mayAnswer(usage: $found['usage'], userId: $userId, uuid: $uuid) === false) {
-			return ['status' => 'forbidden'];
-		}
-
-		return $this->write(objectService: $found['objectService'], usage: $found['usage'], answer: $answer, answeredBy: $userId);
-	}//end answerAsMember()
-
-	/**
-	 * Whether the answer is one of the known answers and the usage and user are named.
-	 *
-	 * @param string $uuid   The usage.
-	 * @param string $answer The answer given.
-	 * @param string $userId The Nextcloud user id.
-	 *
-	 * @return bool
-	 */
-	private function isUsableAnswer(string $uuid, string $answer, string $userId): bool {
-		return in_array($answer, self::ANSWERS, true) === true && trim($uuid) !== '' && trim($userId) !== '';
-	}//end isUsableAnswer()
-
-	/**
-	 * Find a usage with the object service that stores it.
-	 *
-	 * @param string $uuid The usage.
-	 *
-	 * @return array{status: string, objectService?: mixed, usage?: mixed}
-	 *   status `ok` with both; `unavailable` without a usage register or object service; `not_found`.
-	 */
-	private function usageOf(string $uuid): array {
-		$store = $this->storeOrNull();
-		if ($store === null) {
+		$location = $this->usageLocation();
+		if ($location === null) {
 			return ['status' => 'unavailable'];
 		}
 
-		$usage = $this->findUsage(objectService: $store['objectService'], uuid: $uuid, location: $store['location']);
+		try {
+			$objectService = $this->lookup()->objectService();
+		} catch (Exception $e) {
+			return ['status' => 'unavailable'];
+		}
+
+		$usage = $this->findUsage(objectService: $objectService, uuid: $uuid, location: $location);
 		if ($usage === null) {
 			return ['status' => 'not_found'];
 		}
 
-		return ['status' => 'ok', 'objectService' => $store['objectService'], 'usage' => $usage];
-	}//end usageOf()
-
-	/**
-	 * Where the usages live and the object service that stores them, or null when either is missing.
-	 *
-	 * @return array{objectService: mixed, location: array{register: mixed, schema: mixed}}|null
-	 */
-	private function storeOrNull(): ?array {
-		$location = $this->usageLocation();
-		if ($location === null) {
-			return null;
-		}
-
-		try {
-			return ['objectService' => $this->lookup()->objectService(), 'location' => $location];
-		} catch (Exception $e) {
-			return null;
-		}
-	}//end storeOrNull()
-
-	/**
-	 * Whether the user may answer for the usage: a member of its provider, never on the provider's own record.
-	 *
-	 * The check runs before anything is written; a refusal is logged.
-	 *
-	 * @param mixed  $usage  The usage.
-	 * @param string $userId The Nextcloud user id.
-	 * @param string $uuid   The usage's uuid, for the log.
-	 *
-	 * @return bool
-	 */
-	private function mayAnswer(mixed $usage, string $userId, string $uuid): bool {
 		$provider = (string)($this->partyId(party: ($usage->getObject()['provider'] ?? null)) ?? '');
+		// The access check, before any write: a member of the provider, never on the provider's own record.
 		$allowed = $provider !== ''
 			&& $this->isClaimOf(usage: $usage, supplier: $provider) === true
 			&& $this->isMember(userId: $userId, organisation: $provider) === true;
-		if ($allowed === true) {
-			return true;
+		if ($allowed === false) {
+			$this->logger->warning(
+				'Stackiq: refused a portal answer on a usage by a user who is not a member of its provider',
+				['usage' => $uuid, 'user' => $userId]
+			);
+			return ['status' => 'forbidden'];
 		}
 
-		$this->logger->warning(
-			'Stackiq: refused a portal answer on a usage by a user who is not a member of its provider',
-			['usage' => $uuid, 'user' => $userId]
-		);
-		return false;
-	}//end mayAnswer()
+		return $this->write(objectService: $objectService, usage: $usage, answer: $answer, answeredBy: $userId);
+	}//end answerAsMember()
 
 	/**
 	 * Whether a user is a member of an organisation, as OpenRegister records it.
@@ -383,10 +323,11 @@ class ClaimedUsageService {
 		);
 
 		try {
-			$saved = (new ObjectSaver())->save(
+			$saver = new ObjectSaver();
+			$saved = $saver->save(
 				objectService: $objectService,
 				object: $data,
-				target: new SaveTarget(register: $usage->getRegister(), schema: $usage->getSchema(), uuid: $usage->getUuid()),
+				target: $saver->target(register: $usage->getRegister(), schema: $usage->getSchema(), uuid: $usage->getUuid()),
 				checks: ['rbac' => false, 'multitenancy' => false]
 			);
 		} catch (Exception $e) {

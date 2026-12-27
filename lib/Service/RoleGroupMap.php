@@ -555,23 +555,31 @@ class RoleGroupMap {
 			return [$roles, [$this->translate(text: 'The organisation type roles must name a role per type.', parameters: [])]];
 		}
 
-		return $this->collectTypeRoles(submitted: $submitted, roles: $roles);
-	}//end validateOrganisationTypeRoles()
-
-	/**
-	 * Apply each submitted type and role over the stored defaults, collecting the errors.
-	 *
-	 * @param array<array-key, mixed>      $submitted The submitted `organisationTypeRoles`.
-	 * @param array<string, string|null>   $roles     The stored defaults.
-	 *
-	 * @return array{0: array<string, string|null>, 1: list<string>} The defaults to store and the errors.
-	 */
-	private function collectTypeRoles(array $submitted, array $roles): array {
 		$errors = [];
 		foreach ($submitted as $type => $role) {
-			[$canonicalType, $canonicalRole, $error] = $this->typeRoleOutcome(type: (string) $type, role: $role);
-			if ($error !== null) {
-				$errors[] = $error;
+			$canonicalType = self::canonicalOrganisationType(type: (string) $type);
+			if ($canonicalType === null) {
+				$errors[] = $this->translate(text: '%s is not an organisation type.', parameters: [(string) $type]);
+				continue;
+			}
+
+			if ($role === null || $role === '') {
+				$roles[$canonicalType] = null;
+				continue;
+			}
+
+			$canonicalRole = null;
+			if (is_string($role) === true) {
+				$canonicalRole = $this->canonicalRole(roleOrGroup: $role);
+			}
+
+			if ($canonicalRole === null) {
+				$shown = gettype($role);
+				if (is_scalar($role) === true) {
+					$shown = (string) $role;
+				}
+
+				$errors[] = $this->translate(text: '%s is not a catalogue role.', parameters: [$shown]);
 				continue;
 			}
 
@@ -579,63 +587,7 @@ class RoleGroupMap {
 		}//end foreach
 
 		return [$roles, $errors];
-	}//end collectTypeRoles()
-
-	/**
-	 * The canonical type and role of one submitted pair, or the error that refuses it.
-	 *
-	 * @param string $type The submitted organisation type.
-	 * @param mixed  $role The submitted role; null or empty clears the default.
-	 *
-	 * @return array{0: string|null, 1: string|null, 2: string|null} The type, the role (null to clear) and the error (null when accepted).
-	 */
-	private function typeRoleOutcome(string $type, mixed $role): array {
-		$canonicalType = self::canonicalOrganisationType(type: $type);
-		if ($canonicalType === null) {
-			return [null, null, $this->translate(text: '%s is not an organisation type.', parameters: [$type])];
-		}
-
-		if ($role === null || $role === '') {
-			return [$canonicalType, null, null];
-		}
-
-		$canonicalRole = $this->catalogueRole(role: $role);
-		if ($canonicalRole === null) {
-			return [$canonicalType, null, $this->translate(text: '%s is not a catalogue role.', parameters: [self::shownRole(role: $role)])];
-		}
-
-		return [$canonicalType, $canonicalRole, null];
-	}//end typeRoleOutcome()
-
-	/**
-	 * The catalogue role a submitted value names, or null when it is not a string naming one.
-	 *
-	 * @param mixed $role The submitted role.
-	 *
-	 * @return string|null
-	 */
-	private function catalogueRole(mixed $role): ?string {
-		if (is_string($role) === false) {
-			return null;
-		}
-
-		return $this->canonicalRole(roleOrGroup: $role);
-	}//end catalogueRole()
-
-	/**
-	 * A submitted role as shown in an error: the scalar itself, or its type.
-	 *
-	 * @param mixed $role The submitted role.
-	 *
-	 * @return string
-	 */
-	private static function shownRole(mixed $role): string {
-		if (is_scalar($role) === true) {
-			return (string) $role;
-		}
-
-		return gettype($role);
-	}//end shownRole()
+	}//end validateOrganisationTypeRoles()
 
 	/**
 	 * The submitted review interval when it is a whole number of days in range.
