@@ -73,8 +73,7 @@ final class SbomObjectStore {
 	 *
 	 * @param ObjectServiceInterface $objectService The OR object service.
 	 * @param string                 $id            The object's uuid.
-	 * @param int                    $register      The register id.
-	 * @param int                    $schema        The schema id.
+	 * @param array{register: int, schema: int} $target The register and schema ids.
 	 * @param bool                   $asCaller      True to apply the caller's RBAC and multitenancy, false to read as the system.
 	 *
 	 * @return object|null The object, or null when it does not exist.
@@ -82,10 +81,10 @@ final class SbomObjectStore {
 	 * @spec openspec/specs/sbom-import/spec.md
 	 * @spec exclude Deliberate seam: keeps the find options and RBAC flags out of SbomImportService.
 	 */
-	public function find(ObjectServiceInterface $objectService, string $id, int $register, int $schema, bool $asCaller): ?object {
+	public function find(ObjectServiceInterface $objectService, string $id, array $target, bool $asCaller): ?object {
 		return $objectService->find(
 			id: $id,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
+			options: new ObjectFindOptions(register: $target['register'], schema: $target['schema']),
 			_rbac: $asCaller,
 			_multitenancy: $asCaller
 		);

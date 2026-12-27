@@ -55,7 +55,7 @@ final class SbomObjectStoreTest extends TestCase {
 			self::identicalTo(true)
 		)->willReturn(null);
 
-		self::assertNull((new SbomObjectStore())->find($service, 'uuid-1', 3, 4, true));
+		self::assertNull((new SbomObjectStore())->find($service, 'uuid-1', ['register' => 3, 'schema' => 4], true));
 	}//end testFindPassesTheCallerFlag()
 
 	/**
