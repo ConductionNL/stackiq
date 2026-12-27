@@ -2971,78 +2971,101 @@ XML;
 	 * @return array Array of [moduleRefMap, moduleNameMap].
 	 */
 	private function buildModuleLookupMaps(array $gebruikData, array $modulesData): array {
-		// ModuleId => [refCompIdentifiers].
-		$moduleRefMap = [];
-		// ModuleId => name.
-		$moduleNameMap = [];
-		// Build name map from modules data.
-		foreach ($modulesData as $module) {
-			if (is_object($module) === true && method_exists($module, 'jsonSerialize') === true) {
-				$module = $module->jsonSerialize();
-			}
-
-			$id = $module['id'] ?? $module['@self']['id'] ?? null;
-			$name = $module['name'] ?? $module['@self']['name'] ?? null;
-			if ($id !== null && $name !== null) {
-				$moduleNameMap[$id] = $name;
-			}
-		}
-
-		// Build ref map from gebruik data.
+		// Refs: module id to reference component identifiers; names: module id to name.
+		$maps = ['refs' => [], 'names' => $this->moduleNames(modulesData: $modulesData)];
 		foreach ($gebruikData as $usage) {
-			if (is_object($usage) === true && method_exists($usage, 'jsonSerialize') === true) {
-				$usage = $usage->jsonSerialize();
-			}
-
-			$moduleId = $usage['module'] ?? null;
-			if ($moduleId === null) {
-				continue;
-			}
-
-			// Get module name from gebruik if not already known.
-			if (isset($moduleNameMap[$moduleId]) === false) {
-				$moduleNameMap[$moduleId] = $usage['moduleName'] ?? $usage['@self']['name'] ?? 'Module';
-			}
-
-			// Get referentiecomponenten UUIDs.
-			$refComps = $usage['usedForReferenceComponents'] ?? [];
-			if (is_array($refComps) === false) {
-				continue;
-			}
-
-			foreach ($refComps as $refComp) {
-				$refCompUuid = ($refComp['id'] ?? $refComp['uuid'] ?? null);
-				if (is_string($refComp) === true) {
-					$refCompUuid = $refComp;
-				}
-
-				if ($refCompUuid === null) {
-					continue;
-				}
-
-				// Build the ArchiMate identifier (id-{uuid}).
-				$refCompIdentifier = 'id-' . $refCompUuid;
-
-				if (isset($moduleRefMap[$moduleId]) === false) {
-					$moduleRefMap[$moduleId] = [];
-				}
-
-				if (in_array($refCompIdentifier, $moduleRefMap[$moduleId]) === false) {
-					$moduleRefMap[$moduleId][] = $refCompIdentifier;
-				}
-			}//end foreach
-		}//end foreach
+			$this->addUsageToLookupMaps(maps: $maps, usage: $this->serialised(object: $usage));
+		}
 
 		$this->logger->debug(
 			'Module lookup maps built',
-			[
-				'modules_with_refs' => count($moduleRefMap),
-				'modules_with_names' => count($moduleNameMap),
-			]
+			['modules_with_refs' => count($maps['refs']), 'modules_with_names' => count($maps['names'])]
 		);
 
-		return [$moduleRefMap, $moduleNameMap];
+		return [$maps['refs'], $maps['names']];
 	}//end buildModuleLookupMaps()
+
+	/**
+	 * Module id to name, for the modules that have both.
+	 *
+	 * @param array $modulesData The modules data.
+	 *
+	 * @return array<string|int, string> The names.
+	 */
+	private function moduleNames(array $modulesData): array {
+		$names = [];
+		foreach ($modulesData as $module) {
+			$module = $this->serialised(object: $module);
+			$id     = $module['id'] ?? $module['@self']['id'] ?? null;
+			$name   = $module['name'] ?? $module['@self']['name'] ?? null;
+			if ($id !== null && $name !== null) {
+				$names[$id] = $name;
+			}
+		}
+
+		return $names;
+	}//end moduleNames()
+
+	/**
+	 * Add one gebruik to the lookup maps: its module's name when not yet known, and the
+	 * reference components it is used for, each once.
+	 *
+	 * @param array $maps  Keyed by refs and names, the maps being built.
+	 * @param mixed $usage The serialised gebruik.
+	 *
+	 * @return void
+	 */
+	private function addUsageToLookupMaps(array &$maps, mixed $usage): void {
+		$moduleId = $usage['module'] ?? null;
+		if ($moduleId === null) {
+			return;
+		}
+
+		$maps['names'][$moduleId] ??= ($usage['moduleName'] ?? $usage['@self']['name'] ?? 'Module');
+
+		$identifiers = $this->referenceComponentIdentifiers(refComps: $usage['usedForReferenceComponents'] ?? []);
+		if ($identifiers !== []) {
+			$maps['refs'][$moduleId] = array_values(array_unique([...($maps['refs'][$moduleId] ?? []), ...$identifiers]));
+		}
+	}//end addUsageToLookupMaps()
+
+	/**
+	 * The ArchiMate identifiers (id-{uuid}) of a gebruik's reference components.
+	 *
+	 * @param mixed $refComps The usedForReferenceComponents value: UUIDs or objects with an id or uuid.
+	 *
+	 * @return list<string> The identifiers, in order; none when the value is not a list.
+	 */
+	private function referenceComponentIdentifiers(mixed $refComps): array {
+		if (is_array($refComps) === false) {
+			return [];
+		}
+
+		$identifiers = [];
+		foreach ($refComps as $refComp) {
+			$uuid = $this->referenceComponentUuid(refComp: $refComp);
+			if ($uuid !== null) {
+				$identifiers[] = 'id-' . $uuid;
+			}
+		}
+
+		return $identifiers;
+	}//end referenceComponentIdentifiers()
+
+	/**
+	 * A reference component's UUID: the string itself, else its id or uuid.
+	 *
+	 * @param mixed $refComp A UUID or an object with an id or uuid.
+	 *
+	 * @return mixed The UUID, or null when it has none.
+	 */
+	private function referenceComponentUuid(mixed $refComp): mixed {
+		if (is_string($refComp) === true) {
+			return $refComp;
+		}
+
+		return ($refComp['id'] ?? $refComp['uuid'] ?? null);
+	}//end referenceComponentUuid()
 
 	/**
 	 * The names of the partners that share each module, from deelname gebruik.
@@ -3058,25 +3081,8 @@ XML;
 	private function buildPartnerMap(array $deelnamesData): array {
 		$partnerMap = [];
 		foreach ($deelnamesData as $usage) {
-			if (is_object($usage) === true && method_exists($usage, 'jsonSerialize') === true) {
-				$usage = $usage->jsonSerialize();
-			}
-
-			if (is_array($usage) === false) {
-				continue;
-			}
-
-			$moduleId = $usage['module'] ?? null;
-			if (is_string($moduleId) === false && is_int($moduleId) === false) {
-				continue;
-			}
-
-			$partner = $usage['_sourceOrganization'] ?? null;
-			if (empty($partner) === true && is_array($usage['consumer'] ?? null) === true) {
-				$partner = $usage['consumer']['name'] ?? null;
-			}
-
-			if (is_string($partner) === false || $partner === '') {
+			[$moduleId, $partner] = $this->modulePartner(usage: $this->serialised(object: $usage));
+			if ($partner === null) {
 				continue;
 			}
 
@@ -3084,10 +3090,67 @@ XML;
 			if (in_array($partner, $partnerMap[$moduleId], true) === false) {
 				$partnerMap[$moduleId][] = $partner;
 			}
-		}//end foreach
+		}
 
 		return $partnerMap;
 	}//end buildPartnerMap()
+
+	/**
+	 * The module and partner name of one deelname gebruik.
+	 *
+	 * @param mixed $usage The serialised deelname gebruik.
+	 *
+	 * @return array{0: string|int|null, 1: string|null} The module id and the partner, both null when either is missing.
+	 */
+	private function modulePartner(mixed $usage): array {
+		if (is_array($usage) === false) {
+			return [null, null];
+		}
+
+		$moduleId = $usage['module'] ?? null;
+		$partner  = $this->partnerName(usage: $usage);
+		if ((is_string($moduleId) === false && is_int($moduleId) === false) || $partner === null) {
+			return [null, null];
+		}
+
+		return [$moduleId, $partner];
+	}//end modulePartner()
+
+	/**
+	 * The partner that owns a deelname gebruik: the source organisation the view enrichment
+	 * attaches, else its consumer's name.
+	 *
+	 * @param array $usage The deelname gebruik.
+	 *
+	 * @return string|null The partner name, or null when it has none.
+	 */
+	private function partnerName(array $usage): ?string {
+		$partner = $usage['_sourceOrganization'] ?? null;
+		if (empty($partner) === true) {
+			$partner = $this->consumerName(usage: $usage);
+		}
+
+		if (is_string($partner) === false || $partner === '') {
+			return null;
+		}
+
+		return $partner;
+	}//end partnerName()
+
+	/**
+	 * The name of a deelname gebruik's consumer, or null when it has no consumer object.
+	 *
+	 * @param array $usage The deelname gebruik.
+	 *
+	 * @return mixed The consumer's name as stored.
+	 */
+	private function consumerName(array $usage): mixed {
+		if (is_array($usage['consumer'] ?? null) === false) {
+			return null;
+		}
+
+		return ($usage['consumer']['name'] ?? null);
+	}//end consumerName()
 
 	/**
 	 * Check if a Bron property definition exists in base objects, add one if not.
