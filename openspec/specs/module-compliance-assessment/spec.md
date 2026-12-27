@@ -161,6 +161,8 @@ this change.
 - **THEN** the evidence can be viewed or downloaded as before
 - **AND** editing the record offers NC Files linking without destroying the legacy evidence
 
+<!-- @e2e exclude partly covered by tests/Unit/Service/ComplianceVerificationTest.php::testLegacyBase64EvidenceStaysEvidenceWhenAnNcFilesReferenceIsAdded (phpunit): legacy base64 evidence still counts as evidence after an NC Files reference is added and clears no verification. The edit form (md-compliance formIncludeFields lists url and evidenceReference, not evidence) is not rendered in a test yet -->
+
 ### Requirement: Standards are browsable on their own page with their compliance claims
 
 Stackiq SHALL list the GEMMA standards imported with the ArchiMate model on a Standards page. Each standard SHALL open a page that lists the compliance claims made against it.

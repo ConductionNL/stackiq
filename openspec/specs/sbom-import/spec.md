@@ -38,6 +38,7 @@ before invoking the parser, and SHALL require admin group membership or
 manage-ACL on the target `moduleVersie`'s parent `module`.
 
 #### Scenario: An oversized file is rejected before parsing
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testOversizedUploadRejectedBeforeImport (phpunit) — an upload reported one byte over 10 MB gets a 400 with error FILE_TOO_LARGE, and the import service (which runs the parser and writes the components) is never called; the test goes red when the size check moves after the import or the limit is raised -->
 
 - **WHEN** a user uploads an SBOM file larger than the configured maximum
 - **THEN** the endpoint responds with an error before `SbomParserService` is
@@ -45,6 +46,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
 - **AND** no `sbomComponent` objects are created or replaced
 
 #### Scenario: A non-JSON file is rejected
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testNonJsonUploadRejected (phpunit) — a non-JSON upload gets a 400 with error INVALID_JSON and the JSON parse error in its message, and the import service is never called, so the version's previous components are not replaced; the test goes red when the JSON check is skipped -->
 
 - **WHEN** a user uploads a file that is not valid JSON
 - **THEN** the endpoint responds with a 400 error identifying the problem
@@ -52,6 +54,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
   is left unchanged
 
 #### Scenario: Import requires admin or manage-ACL
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testImportRefusesCallerWithNoManageRole and ::testImportRefusesManageGroupWithoutModuleAcl (phpunit) — a caller outside every manage group, and a manage-group member without access to the version's module, both get a 403 and the import service is never called; ::testManageGroupWithModuleAclIsAuthorized shows the allowed case, so the tests go red when either check is dropped -->
 
 - **WHEN** a user without admin group membership and without manage-ACL on
   the target version's module attempts to import an SBOM
@@ -110,6 +113,7 @@ parsed component count exceeds 50, the service SHALL start a
 import finishes, exposing the operation id in the import response.
 
 #### Scenario: A large SBOM import reports incremental progress
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'large set, progress tracked' (phpunit) — an import of 60 components starts a progress operation, returns its id, updates the progress after the batch and completes the operation with the created count; the test goes red when the 50-component threshold is raised. The recording holds one batch of 60, so the increasing values over several batches stay with ProgressTracker's own tests -->
 
 - **WHEN** an uploaded SBOM parses into more than 50 components
 - **THEN** the import response includes an operation id
@@ -119,6 +123,7 @@ import finishes, exposing the operation id in the import response.
   when the import finishes
 
 #### Scenario: A small SBOM import completes without a progress operation
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'threshold set, not tracked' (phpunit) — an import of exactly 50 components starts no progress operation, returns a null operation id and the final component count in the response; the test goes red when the threshold comparison counts 50 as large -->
 
 - **WHEN** an uploaded SBOM parses into 50 or fewer components
 - **THEN** the import completes synchronously
@@ -133,6 +138,7 @@ counts: total component count, distinct license count, and matched-
 vulnerability count (per the matching requirement below).
 
 #### Scenario: The Components tab reflects an import
+<!-- @e2e exclude covered by tests/vitest/sbomComponentsPanelRender.spec.js 'shows the summary tiles, provenance and the table with license text and match badges' and tests/vitest/sbomComponentsSummary.spec.js 'lists this module version components by name' and 'counts distinct non-empty licence strings' (vitest) — the panel shows total, distinct licence and matched counts and one row per component with its licences; the tile test goes red when the distinct licence count is dropped -->
 
 - **WHEN** a user opens the Components tab of a `moduleVersie` that has an
   imported SBOM
@@ -142,6 +148,7 @@ vulnerability count (per the matching requirement below).
   distinct licenses across those components
 
 #### Scenario: A version with no imported SBOM shows an empty state
+<!-- @e2e exclude covered by tests/vitest/sbomComponentsPanelRender.spec.js 'shows the empty state and no warning without components or provenance' (vitest) — with no components the empty state, the file input and the import button show, there is no table, and all three counts read 0; the test goes red when the empty state is not drawn or the file input is removed -->
 
 - **WHEN** a user opens the Components tab of a `moduleVersie` with no
   imported component set
@@ -163,6 +170,7 @@ an external vulnerability feed (OSV.dev, NVD, or otherwise) SHALL be made by
 the import or matching path.
 
 #### Scenario: A component with VEX-declared CVE data gets a confirmed match
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js confirmedMatches 'matches by exact CVE id (case-insensitive)' (vitest) — a component whose VEX CVE id equals a kwetsbaarheid cveCode is matched as confirmed from the two records alone, nothing stored on the component; the test goes red when the CVE comparison is removed -->
 
 - **WHEN** an uploaded CycloneDX document's `vulnerabilities[]` block
   references a component by `bom-ref` with `id` equal to an existing
@@ -173,6 +181,7 @@ the import or matching path.
   `sbomComponent` object
 
 #### Scenario: A component name matching a module-scoped vulnerability gets a possible match
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js possibleMatches 'matches a module-scoped kwetsbaarheid by name substring' and 'matches the name case-insensitively after trimming' (vitest) — a name contained in the kwetsbaarheid name is a possible match, kept apart from a confirmed one; both go red when the name comparison is removed -->
 
 - **WHEN** a `kwetsbaarheid` record's `modules` includes the parent `module`
   of an imported `moduleVersie`, and one of that version's `sbomComponent`
@@ -182,6 +191,7 @@ the import or matching path.
   visually distinguished from a confirmed match
 
 #### Scenario: A name match outside the module's own vulnerabilities is not surfaced
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js possibleMatches 'excludes a same-name kwetsbaarheid NOT linked to the module' (vitest) — a kwetsbaarheid not linked to the parent module never surfaces whatever its name; the test goes red when the module scope is dropped -->
 
 - **WHEN** a `kwetsbaarheid` record's `modules` does NOT include the parent
   `module` of an imported `moduleVersie`, even if a component name would
@@ -189,6 +199,7 @@ the import or matching path.
 - **THEN** no possible match is shown for that pairing
 
 #### Scenario: Editing a vulnerability changes the match with no re-import
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js matchComponents 're-computes on edited kwetsbaarheid data with no re-import' (vitest) — the same component list gives no match before and one match after the cveCode is edited, because matches are computed on each render; the test goes red when a match is read from stored data -->
 
 - **WHEN** a `kwetsbaarheid`'s `cveCode` or `naam` is edited after an SBOM
   has already been imported for an affected version
@@ -196,6 +207,7 @@ the import or matching path.
   data the next time it is rendered, with no re-import of the SBOM required
 
 #### Scenario: No outbound HTTP call is made during matching
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js 'the module source contains no fetch/axios/XHR call' and 'match functions return synchronously' (vitest) — matching is a pure computation over the local records; the first test goes red when a fetch call is added to the matcher -->
 
 - **WHEN** the Components tab computes matches for a version's component
   list
