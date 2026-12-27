@@ -244,7 +244,7 @@ class ViewControllerContractTest extends TestCase {
 		$this->withUser();
 		$this->viewService->expects($this->never())->method('getView');
 
-		foreach (['bad id!', '../etc/passwd', 'a/b', str_repeat('a', 200), '-leading'] as $viewId) {
+		foreach (['bad id!', '../etc/passwd', 'a/b', str_repeat('a', 200), '-leading', "view-lv01\n"] as $viewId) {
 			$response = $controller->getView($viewId);
 
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $viewId);

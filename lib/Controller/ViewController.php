@@ -56,15 +56,17 @@ use Psr\Log\LoggerInterface;
  */
 class ViewController extends Controller {
 	/**
+	 * What a view id may look like: a UUID, a slug or an ArchiMate id such as `view-lv01`.
+	 *
+	 * @var string
+	 */
+	private const VIEW_ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D';
+
+	/**
 	 * A UUID, any case.
 	 *
 	 * @var string
 	 */
-	/**
-	 * What a view id may look like: a UUID, a slug or an ArchiMate id such as `view-lv01`.
-	 */
-	private const VIEW_ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/';
-
 	private const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
 	/**
