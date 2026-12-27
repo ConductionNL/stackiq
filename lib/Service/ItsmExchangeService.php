@@ -237,34 +237,17 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		}
 
 		$profile = self::DESKS[$desk];
-		$appUrl  = rtrim($this->urlGenerator->getAbsoluteURL('/index.php/apps/' . AppIdentity::APP_ID), '/');
-		$base    = self::baseOf(location: $location);
+		$context = [
+			'desk'         => $desk,
+			'organisation' => $organisation,
+			'runAs'        => $runAs,
+			'appUrl'       => rtrim($this->urlGenerator->getAbsoluteURL('/index.php/apps/' . AppIdentity::APP_ID), '/'),
+			'base'         => self::baseOf(location: $location),
+			'templateId'   => $templateId,
+		];
 		$flows   = [];
 		foreach (self::FLOWS as $key => $flow) {
-			$values = [
-				'REGISTER'        => self::REGISTER,
-				'CONSUMER'        => $organisation,
-				'RUN_AS'          => $runAs,
-				'CRON'            => self::CRON,
-				'DESK'            => $desk,
-				'DESK_LABEL'      => $profile['label'],
-				'SOURCE'          => $profile['source'],
-				'SYNC'            => 'itsm-' . $desk . '-' . $flow['feed'],
-				'PRESET'          => 'itsm-' . $desk . '-' . $flow['preset'],
-				'CONTRACT_TYPE'   => ($flow['contractType'] ?? 'Licence'),
-				'FEED_LABEL'      => ($flow['feedLabel'] ?? $flow['feed']),
-				'APP_URL'         => $appUrl,
-				'CREATE_ENDPOINT' => $profile['createEndpoint'],
-				'CREATE_METHOD'   => $profile['createMethod'],
-				'UPDATE_ENDPOINT' => $profile['updateEndpoint'],
-				'UPDATE_METHOD'   => $profile['updateMethod'],
-				'RESPONSE_ID'     => $profile['responseId'],
-				'RECORD_URL'      => str_replace('%BASE%', $base, $profile['recordUrl']),
-				'DESK_BASE'       => $base,
-				'TEMPLATE_ID'     => $templateId,
-				'CALL_QUERY'      => $profile['callQuery'],
-				'SEND_STATES'     => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
-			];
+			$values = $this->flowValues(profile: $profile, flow: $flow, context: $context);
 			if ($key === 'file') {
 				// The file import is the same for every desk.
 				$values['DESK']   = 'file';
@@ -282,6 +265,46 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 
 		return $flows;
 	}//end buildFlows()
+
+	/**
+	 * The placeholder values of one flow template for one desk.
+	 *
+	 * @param array<string, mixed> $profile The desk's profile.
+	 * @param array<string, mixed> $flow    The flow's entry in FLOWS.
+	 * @param array{desk: string, organisation: string, runAs: string, appUrl: string, base: string, templateId: string} $context The set-up.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private function flowValues(array $profile, array $flow, array $context): array {
+		$desk = $context['desk'];
+
+		return [
+			'REGISTER'        => self::REGISTER,
+			'CONSUMER'        => $context['organisation'],
+			'RUN_AS'          => $context['runAs'],
+			'CRON'            => self::CRON,
+			'DESK'            => $desk,
+			'DESK_LABEL'      => $profile['label'],
+			'SOURCE'          => $profile['source'],
+			'SYNC'            => 'itsm-' . $desk . '-' . $flow['feed'],
+			'PRESET'          => 'itsm-' . $desk . '-' . $flow['preset'],
+			'CONTRACT_TYPE'   => ($flow['contractType'] ?? 'Licence'),
+			'FEED_LABEL'      => ($flow['feedLabel'] ?? $flow['feed']),
+			'APP_URL'         => $context['appUrl'],
+			'CREATE_ENDPOINT' => $profile['createEndpoint'],
+			'CREATE_METHOD'   => $profile['createMethod'],
+			'UPDATE_ENDPOINT' => $profile['updateEndpoint'],
+			'UPDATE_METHOD'   => $profile['updateMethod'],
+			'RESPONSE_ID'     => $profile['responseId'],
+			'RECORD_URL'      => str_replace('%BASE%', $context['base'], $profile['recordUrl']),
+			'DESK_BASE'       => $context['base'],
+			'TEMPLATE_ID'     => $context['templateId'],
+			'CALL_QUERY'      => $profile['callQuery'],
+			'SEND_STATES'     => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
+		];
+	}//end flowValues()
 
 	/**
 	 * Choose the lifecycle state from which applications are sent; empty means
