@@ -100,13 +100,15 @@ class OrganisationMemberAdder {
 		$organisationEntity = $organisationMapper->findByUuid($organizationUuid);
 
 		// Get current users and merge with new ones.
+		// Only existing Nextcloud users join; re-indexed so the stored users stay a list.
+		$knownUsers   = $this->knownUsers(usernames: $usernames);
 		$currentUsers = $organisationEntity->getUsers() ?? [];
-		$allUsers     = array_unique(array_merge($currentUsers, $usernames));
-		$this->mailAddedUsers(usernames: $usernames, organisationEntity: $organisationEntity);
+		$allUsers     = array_values(array_unique(array_merge($currentUsers, array_keys($knownUsers))));
 
-		// Update the entity.
+		// Saved before mailing, so a failing mail cannot lose the added users.
 		$organisationEntity->setUsers($allUsers);
 		$organisationMapper->save($organisationEntity);
+		$this->mailAddedUsers(users: $knownUsers, organisationEntity: $organisationEntity);
 
 		return ['all' => $allUsers, 'current' => $currentUsers];
 	}//end mergeUsers()
@@ -131,30 +133,60 @@ class OrganisationMemberAdder {
 	}//end logAddedUsers()
 
 	/**
-	 * Send each added user the user update mail.
+	 * The supplied users that exist, by username; an unknown username is logged and left out.
 	 *
-	 * @param array  $usernames          Array of usernames to add
-	 * @param object $organisationEntity The organisation entity
+	 * @param array $usernames Array of usernames to add
+	 *
+	 * @return array<string, IUser>
+	 */
+	private function knownUsers(array $usernames): array {
+		$known = [];
+		foreach ($usernames as $username) {
+			$username = (string) $username;
+			$user     = $this->userManager->get($username);
+			if ($user === null) {
+				$this->logger->warning('OrganisatieService: No user with this username, not added', ['username' => $username]);
+				continue;
+			}
+
+			$known[$username] = $user;
+		}
+
+		return $known;
+	}//end knownUsers()
+
+	/**
+	 * Send each added user the user update mail; a failing mail is logged and does not stop the others.
+	 *
+	 * @param array<string, IUser> $users              The added users, by username
+	 * @param object               $organisationEntity The organisation entity
 	 *
 	 * @return void
 	 */
-	private function mailAddedUsers(array $usernames, object $organisationEntity): void {
-		foreach ($usernames as $username) {
-			$this->emailService->sendUserUpdateEmail(
-				user: self::userMailData(user: $this->userManager->get($username)),
-				organization: $organisationEntity->jsonSerialize()
-			);
+	private function mailAddedUsers(array $users, object $organisationEntity): void {
+		foreach ($users as $username => $user) {
+			try {
+				$this->emailService->sendUserUpdateEmail(
+					user: self::userMailData(user: $user),
+					organization: $organisationEntity->jsonSerialize()
+				);
+			} catch (\Throwable $e) {
+				$this->logger->warning(
+					'OrganisatieService: User update mail failed',
+					['username' => $username, 'error' => $e->getMessage()]
+				);
+			}
 		}
 	}//end mailAddedUsers()
 
 	/**
 	 * The user fields the update mail needs.
 	 *
-	 * @param IUser|null $user The user.
+	 * @param IUser $user The user.
 	 *
 	 * @return array{username: string, email: string|null, name: string}
 	 */
-	private static function userMailData(?IUser $user): array {
+	private static function userMailData(IUser $user): array {
 		return [
 			'username' => $user->getUID(),
 			'email' => $user->getEMailAddress(),
