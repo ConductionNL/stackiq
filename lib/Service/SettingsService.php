@@ -1931,32 +1931,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$this->logger->info('Starting creation of required user groups');
 
-			// Get the group manager.
-			$groupManager = $this->groupManager;
-
-			$requiredGroups = self::REQUIRED_USER_GROUPS;
-
-			$createdGroups = [];
-			$existingGroups = [];
-
-			foreach ($requiredGroups as $groupId => $description) {
-				$this->logger->debug("Processing group: {$groupId}");
-
-				// Check if group already exists.
-				if ($groupManager->groupExists($groupId) === true) {
-					$existingGroups[] = $groupId;
-					$this->logger->debug("Group {$groupId} already exists, skipping");
-					continue;
-				}
-
-				// Create the group.
-				$group = $groupManager->createGroup($groupId);
-				if ($group !== null) {
-					$createdGroups[] = $groupId;
-					$this->logger->info("Created user group: {$groupId}");
-				} else {
-					$this->logger->warning("Failed to create user group: {$groupId}");
-				}
+			$result = [
+				'success' => true,
+				'created' => [],
+				'existing' => [],
+			];
+			foreach (array_keys(self::REQUIRED_USER_GROUPS) as $groupId) {
+				$this->ensureRequiredGroup(groupId: $groupId, result: $result);
 			}
 
 			$this->applyDefaultRoleGroups();
@@ -1964,9 +1945,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info(
 				'User group creation completed',
 				[
-					'created_groups' => $createdGroups,
-					'existing_groups' => $existingGroups,
-					'total_required' => count($requiredGroups),
+					'created_groups' => $result['created'],
+					'existing_groups' => $result['existing'],
+					'total_required' => count(self::REQUIRED_USER_GROUPS),
 				]
 			);
 		} catch (\Exception $e) {
