@@ -645,9 +645,10 @@ class ViewServiceTest extends TestCase {
 	}//end testGetNodeProductsMatchesLinkedProductAndExcludesOthers()
 
 	/**
-	 * getNodeProducts() returns [] (not the full $productsData count) when no
-	 * product is linked to the given node — available_products_count in the
-	 * caller's context must reflect the matched count, not the total.
+	 * getNodeProducts() returns [] (not the whole $productsData) when no
+	 * product is linked to the given node.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled-and-no-products-are-linked
 	 *
 	 * @return void
 	 */

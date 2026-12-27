@@ -48,6 +48,7 @@ use OCA\Stackiq\Service\ViewElementSources;
 use OCA\Stackiq\Service\ViewEnricher;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewRegisterReader;
+use OCA\Stackiq\Service\ViewResponseMeta;
 use OCA\Stackiq\Service\ViewTransformer;
 
 /**
@@ -63,6 +64,7 @@ use OCA\Stackiq\Service\ViewTransformer;
 #[UsesClass(ViewEnricher::class)]
 #[UsesClass(ViewOpenRegisterAccess::class)]
 #[UsesClass(ViewRegisterReader::class)]
+#[UsesClass(ViewResponseMeta::class)]
 #[UsesClass(ViewTransformer::class)]
 class ViewControllerProductsEnrichmentTest extends TestCase {
 

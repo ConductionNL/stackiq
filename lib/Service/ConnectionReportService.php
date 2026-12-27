@@ -384,7 +384,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	 *
 	 * @return bool True when a report was sent.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 	 */
 	public function itsmSetUp(bool $created, string $message): bool {
 		$status = 'error';
