@@ -2329,7 +2329,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				return;
 			}
 
-			$this->saveOrganisationEntityUsers(entity: $parts['organisationEntity'], currentUsers: $currentUsers, newUsers: $allUsernames);
+			$this->saveOrganisationEntityUsers(entity: $parts['organisationEntity'], users: ['current' => $currentUsers, 'new' => $allUsernames]);
 			$stats['entitiesUpdated']++;
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -2346,35 +2346,23 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Saves a changed user list on the organisation entity and logs what was added and removed.
 	 *
-	 * @param object $entity       The organisation entity.
-	 * @param array  $currentUsers The usernames it had.
-	 * @param array  $newUsers     The usernames it gets.
+	 * @param object                       $entity The organisation entity.
+	 * @param array{current: array, new: array} $users  The usernames it had, and the usernames it gets.
 	 *
 	 * @return void
 	 */
-	private function saveOrganisationEntityUsers(object $entity, array $currentUsers, array $newUsers): void {
+	private function saveOrganisationEntityUsers(object $entity, array $users): void {
+		[$currentUsers, $newUsers] = [$users['current'], $users['new']];
 		$organisationUuid = $entity->getUuid();
-		$this->logger->info(
-			'OrganizationSyncService: Updating organisation entity users',
-			[
-				'organisationUuid' => $organisationUuid,
-				'currentUsers' => count($currentUsers),
-				'newUsers' => count($newUsers),
-				'addedUsers' => array_diff($newUsers, $currentUsers),
-				'removedUsers' => array_diff($currentUsers, $newUsers),
-			]
-		);
+		$change = ['addedUsers' => array_diff($newUsers, $currentUsers), 'removedUsers' => array_diff($currentUsers, $newUsers)];
+		$counts = ['organisationUuid' => $organisationUuid, 'currentUsers' => count($currentUsers), 'newUsers' => count($newUsers)];
+		$this->logger->info('OrganizationSyncService: Updating organisation entity users', $counts + $change);
 
 		$entity->setUsers($newUsers);
 		$this->organisationMapper->save($entity);
 
-		$this->logger->info(
-			'OrganizationSyncService: Successfully updated organisation entity users',
-			[
-				'organisationUuid' => $organisationUuid,
-				'totalUsers' => count($newUsers),
-			]
-		);
+		$done = ['organisationUuid' => $organisationUuid, 'totalUsers' => count($newUsers)];
+		$this->logger->info('OrganizationSyncService: Successfully updated organisation entity users', $done);
 	}//end saveOrganisationEntityUsers()
 
 	/**
@@ -3488,7 +3476,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactData = $contactObject->getObject();
 			$email = ($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
 
-			$this->ensureContactOrganization(contactObject: $contactObject, organizationUuid: $organizationUuid, contactUuid: $contactUuid);
+			$this->ensureContactOrganization(contactObject: $contactObject, link: ['organizationUuid' => $organizationUuid, 'contactUuid' => $contactUuid]);
 
 			if ($email === false || $email === '' || $email === null) {
 				$email = 'unknown';
@@ -3526,40 +3514,27 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * The field can be missing when contacts were linked via inversedBy from the
 	 * organisation side.
 	 *
-	 * @param object $contactObject    The related contact.
-	 * @param string $organizationUuid The organisation's uuid.
-	 * @param string $contactUuid      The contact's uuid before it was completed, for the log.
+	 * @param object                                               $contactObject The related contact.
+	 * @param array{organizationUuid: string, contactUuid: string} $link          The organisation's uuid, and the contact's uuid
+	 *                                                                            before it was completed (for the log).
 	 *
 	 * @return void
 	 */
-	private function ensureContactOrganization(object $contactObject, string $organizationUuid, string $contactUuid): void {
+	private function ensureContactOrganization(object $contactObject, array $link): void {
 		$contactData = $contactObject->getObject();
 		if (empty($contactData['organization']) === false) {
 			return;
 		}
 
-		$contactData['organization'] = $organizationUuid;
+		$contactData['organization'] = $link['organizationUuid'];
 		$contactObject->setObject($contactData);
 		// Published contract instead of OpenRegister's Db layer; see
 		// ContactpersonenController for the reasoning.
-		$this->objectService->saveObject(
-			object: $contactData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-					register: $contactObject->getRegister(),
-					schema: $contactObject->getSchema()
-				),
-				uuid: $contactObject->getUuid(),
-				policy: new SavePolicy(silent: true, validation: false)
-			)
-		);
-		$this->logger->info(
-			'[FLOW] Set missing organisatie field on related contact',
-			[
-				'contactId' => $contactUuid,
-				'organizationUuid' => $organizationUuid,
-			]
-		);
+		$target  = new ObjectFindTarget(register: $contactObject->getRegister(), schema: $contactObject->getSchema());
+		$options = new ObjectSaveOptions(target: $target, uuid: $contactObject->getUuid(), policy: new SavePolicy(silent: true, validation: false));
+		$this->objectService->saveObject(object: $contactData, options: $options);
+		$context = ['contactId' => $link['contactUuid'], 'organizationUuid' => $link['organizationUuid']];
+		$this->logger->info('[FLOW] Set missing organisatie field on related contact', $context);
 	}//end ensureContactOrganization()
 
 	/**
