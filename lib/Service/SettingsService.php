@@ -2573,13 +2573,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		$this->logger->info('Stackiq: Creating Mailjet transport with DSN', ['dsn_pattern' => 'mailjet+api://***:***@default']);
 
+		return $this->buildTransport(dsn: $dsn, label: 'Mailjet');
+	}//end createMailjetTransport()
+
+	/**
+	 * Builds a mail transport from its DSN, logging the outcome and rethrowing a failure.
+	 *
+	 * @param string $dsn   The transport DSN.
+	 * @param string $label The transport's name in the log messages, such as SMTP.
+	 *
+	 * @return \Symfony\Component\Mailer\Transport\TransportInterface
+	 *
+	 * @throws \Exception When the DSN cannot be turned into a transport.
+	 */
+	private function buildTransport(string $dsn, string $label): \Symfony\Component\Mailer\Transport\TransportInterface {
 		try {
 			$transport = Transport::fromDsn($dsn);
-			$this->logger->info('Stackiq: Mailjet transport created successfully', ['transport_class' => get_class($transport)]);
+			$this->logger->info('Stackiq: ' . $label . ' transport created successfully', ['transport_class' => get_class($transport)]);
 			return $transport;
 		} catch (\Exception $e) {
 			$this->logger->error(
-				'Stackiq: Failed to create Mailjet transport',
+				'Stackiq: Failed to create ' . $label . ' transport',
 				[
 					'exception_class' => get_class($e),
 					'exception_message' => $e->getMessage(),
@@ -2587,7 +2601,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			);
 			throw $e;
 		}
-	}//end createMailjetTransport()
+	}//end buildTransport()
 
 	/**
 	 * Creates an SMTP transport
@@ -2636,20 +2650,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		$this->logger->info('Stackiq: Creating SMTP transport with DSN', ['dsn_pattern' => $dsnPattern]);
 
-		try {
-			$transport = Transport::fromDsn($dsn);
-			$this->logger->info('Stackiq: SMTP transport created successfully', ['transport_class' => get_class($transport)]);
-			return $transport;
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'Stackiq: Failed to create SMTP transport',
-				[
-					'exception_class' => get_class($e),
-					'exception_message' => $e->getMessage(),
-				]
-			);
-			throw $e;
-		}
+		return $this->buildTransport(dsn: $dsn, label: 'SMTP');
 	}//end createSmtpTransport()
 
 	/**
