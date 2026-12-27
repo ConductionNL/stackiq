@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -65,10 +66,10 @@ class RoutePlaceholderBindingTest extends TestCase {
 	 * @param string       $url      The route URL.
 	 * @param list<string> $defaults Placeholders with a route default.
 	 *
-	 * @dataProvider routesWithPlaceholders
 	 *
 	 * @return void
 	 */
+	#[DataProvider('routesWithPlaceholders')]
 	public function testEveryPlaceholderBindsToAParameter(string $name, string $url, array $defaults): void {
 		[$controller, $action] = explode('#', $name);
 		$class = 'OCA\\Stackiq\\Controller\\' . ucfirst($controller) . 'Controller';

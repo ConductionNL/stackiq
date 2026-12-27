@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -83,9 +84,8 @@ class ArchiMateSectionItemsGoldenTest extends TestCase {
 	 * @param array<string, mixed> $sectionData The section data.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testItemsMatchTheRecording(string $sectionName, array $sectionData): void {
 		$service = (new ReflectionClass(ArchiMateImportService::class))->newInstanceWithoutConstructor();
 		$method  = new ReflectionMethod($service, 'findItemsInSection');

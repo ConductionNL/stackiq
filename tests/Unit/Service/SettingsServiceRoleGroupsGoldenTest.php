@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -79,10 +80,10 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 	 * @param array  $groups The groups to set.
 	 * @param bool   $fails  Whether the config write throws.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testRoleGroups(string $method, array $groups, bool $fails): void {
 		$service = $this->service(fails: $fails);
 		$result  = $service->$method($groups);

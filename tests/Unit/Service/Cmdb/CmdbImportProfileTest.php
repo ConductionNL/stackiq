@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\Cmdb\CmdbImportPackStore;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
 use OCA\Stackiq\Tests\Unit\Support\FakeMigrationPackService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -666,10 +667,10 @@ class CmdbImportProfileTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider brokenRules
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
+	#[DataProvider('brokenRules')]
 	public function testAStoredPackThatBreaksAnImportRuleIsRefused(string $file, callable $edit, string $rule): void {
 		CmdbTestSupport::loadMigrationPack();
 		$service = new FakeMigrationPackService();

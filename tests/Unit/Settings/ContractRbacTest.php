@@ -44,6 +44,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -224,12 +225,12 @@ class ContractRbacTest extends TestCase {
 	 * remain a bare unscoped read grant on `contract` (stackiq
 	 * #390 — the roles REQ-006 left unfixed alongside `aanbod-beheerder`).
 	 *
-	 * @dataProvider newlyScopedRoleProvider
 	 *
 	 * @param string $role The role under test.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('newlyScopedRoleProvider')]
 	public function testRoleReadIsNotBare(string $role): void {
 		$authorization = $this->loadContractAuthorization();
 
@@ -246,12 +247,12 @@ class ContractRbacTest extends TestCase {
 	 * {@see newlyScopedRoleProvider()} MUST have a match-scoped read grant
 	 * on `_organisation`.
 	 *
-	 * @dataProvider newlyScopedRoleProvider
 	 *
 	 * @param string $role The role under test.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('newlyScopedRoleProvider')]
 	public function testRoleReadIsOrganisationScoped(string $role): void {
 		$authorization = $this->loadContractAuthorization();
 

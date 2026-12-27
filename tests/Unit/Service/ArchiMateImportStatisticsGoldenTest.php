@@ -27,6 +27,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -89,9 +90,8 @@ class ArchiMateImportStatisticsGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan The case.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testStatisticsMatchTheRecording(array $plan): void {
 		$this->trace = [];
 		$service     = $this->service();

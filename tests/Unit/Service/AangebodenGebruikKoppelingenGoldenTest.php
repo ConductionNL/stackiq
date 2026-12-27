@@ -35,6 +35,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -128,9 +129,8 @@ class AangebodenGebruikKoppelingenGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan        The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testLookupMatchesTheRecording(string $uuid, array $options, bool $isAmbtenaar, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -68,9 +69,8 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param string $xml The XML document.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider xmlCases
 	 */
+	#[DataProvider('xmlCases')]
 	public function testXmlToArrayMatchesTheRecording(string $xml): void {
 		$result = $this->service()->xmlToArray(new \SimpleXMLElement($xml));
 
@@ -104,9 +104,8 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param array<string, mixed> $data The parsed document.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider propertyDefinitionCases
 	 */
+	#[DataProvider('propertyDefinitionCases')]
 	public function testPropertyDefinitionMapMatchesTheRecording(array $data): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractPropertyDefinitionMap');
@@ -153,9 +152,8 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param mixed $connectionData The connection data.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider connectionCases
 	 */
+	#[DataProvider('connectionCases')]
 	public function testViewRelationshipsMatchTheRecording(mixed $connectionData): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractViewRelationshipsRecursively');

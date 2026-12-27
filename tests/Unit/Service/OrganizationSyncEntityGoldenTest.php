@@ -35,6 +35,7 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictException') === false) {
@@ -706,9 +707,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param \Closure $plan       Builds the doubles' answers.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entityCases
 	 */
+	#[DataProvider('entityCases')]
 	public function testEnsureEntity(array $object, bool $sendEmails, \Closure $plan): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [null], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1152,9 +1152,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes a link would make; a check makes none.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testCheckOrganisationLink(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1197,9 +1196,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes expected, in order.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testLinkOrganisationEntity(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));

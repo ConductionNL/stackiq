@@ -26,6 +26,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -105,9 +106,8 @@ class ArchiMateErrorsAndSchemaIdsGoldenTest extends TestCase {
 	 * @param array<string, mixed> $statistics The import statistics.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider errorCases
 	 */
+	#[DataProvider('errorCases')]
 	public function testDetailedErrorsMatchTheRecording(array $statistics): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractDetailedErrors');
@@ -147,9 +147,8 @@ class ArchiMateErrorsAndSchemaIdsGoldenTest extends TestCase {
 	 * @param array<string, string> $values The app config values.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider schemaCases
 	 */
+	#[DataProvider('schemaCases')]
 	public function testSchemaIdMatchesTheRecording(string $type, array $values): void {
 		$this->values = $values;
 		$this->trace  = [];

@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\ObjectDataBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -109,9 +110,8 @@ class ObjectDataBagCharacterisationTest extends TestCase {
 	 * @param array $expected The bag.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider inputs
 	 */
+	#[DataProvider('inputs')]
 	public function testEveryServiceBuildsTheSameBag(mixed $input, array $expected): void {
 		$this->assertSame(expected: $expected, actual: $this->bag(build: static fn () => (new ObjectDataBag())->fromItem(object: $input)));
 		$moderation = (new \ReflectionClass(objectOrClass: ModerationService::class))->newInstanceWithoutConstructor();

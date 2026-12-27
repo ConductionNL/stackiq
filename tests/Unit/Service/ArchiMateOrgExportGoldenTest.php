@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -105,9 +106,8 @@ class ArchiMateOrgExportGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan    The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testExportMatchesTheRecording(array $options, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

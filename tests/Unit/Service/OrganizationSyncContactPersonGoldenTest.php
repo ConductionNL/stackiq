@@ -36,6 +36,7 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
@@ -595,10 +596,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param string   $organizationUuid The organisation uuid.
 	 * @param \Closure $plan             The doubles' answers.
 	 *
-	 * @dataProvider contactCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('contactCases')]
 	public function testContactPerson(array $contactData, string $organizationUuid, \Closure $plan): void {
 		$this->plan = array_merge(['find' => [], 'save' => [], 'org' => []], $plan($this));
 		$service    = $this->service();
@@ -648,10 +649,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param \Closure $plan    The doubles' answers.
 	 * @param bool     $created Whether a user account is made.
 	 *
-	 * @dataProvider eventCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('eventCases')]
 	public function testTheEventPathNeedsAnActiveOrganisationEntity(\Closure $plan, bool $created): void {
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => []], $plan($this));
 		$this->trace = [];
@@ -691,10 +692,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param array $args   userUID, register, schema and, when given, the override.
 	 * @param array $save   The save answers.
 	 *
-	 * @dataProvider ownerCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('ownerCases')]
 	public function testOwnerUpdate(array $object, array $args, array $save): void {
 		$this->plan = ['find' => [], 'save' => $save, 'org' => []];
 		$service    = $this->service();

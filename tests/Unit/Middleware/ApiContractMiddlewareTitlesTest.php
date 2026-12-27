@@ -22,6 +22,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -76,9 +77,8 @@ final class ApiContractMiddlewareTitlesTest extends TestCase {
 	 * @param string $title  The expected title.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider statusTitles
 	 */
+	#[DataProvider('statusTitles')]
 	public function testEachStatusGetsItsTitle(int $status, string $title): void {
 		$response = $this->decorate(
 			path: '/apps/stackiq/api/v1/things',

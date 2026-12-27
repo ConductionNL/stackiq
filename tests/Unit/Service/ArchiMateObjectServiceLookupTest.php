@@ -30,6 +30,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -67,9 +68,8 @@ class ArchiMateObjectServiceLookupTest extends TestCase {
 	 * @param class-string $class The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testWithoutOpenRegisterThereIsNone(string $class): void {
 		$this->assertNull(actual: $this->lookup(class: $class, plan: 'notInstalled'));
 		$this->assertSame(expected: [['appManager.isInstalled', 'openregister']], actual: $this->trace);
@@ -82,9 +82,8 @@ class ArchiMateObjectServiceLookupTest extends TestCase {
 	 * @param class-string $class The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testAFailingLookupGivesNoneAndAWarning(string $class): void {
 		$this->assertNull(actual: $this->lookup(class: $class, plan: 'throws'));
 		$this->assertSame(
@@ -104,9 +103,8 @@ class ArchiMateObjectServiceLookupTest extends TestCase {
 	 * @param class-string $class The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testTheObjectServiceComesFromTheContainer(string $class): void {
 		$this->assertInstanceOf(expected: ObjectServiceInterface::class, actual: $this->lookup(class: $class, plan: 'ok'));
 		$this->assertSame(expected: [['appManager.isInstalled', 'openregister'], ['container.get', ObjectService::class]], actual: $this->trace);

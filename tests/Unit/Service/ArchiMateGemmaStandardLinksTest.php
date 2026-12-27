@@ -37,6 +37,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -94,9 +95,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testReferenceComponentIsLinkedToItsStandards(string $entry): void {
 		$this->import(entry: $entry);
 		$component = $this->saved['id-rc1'];
@@ -113,9 +113,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testRelationshipWithoutRoleLinksNothing(string $entry): void {
 		$this->import(entry: $entry);
 		$component = $this->saved["id-rc2"];
@@ -131,9 +130,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testStandardVersionIsLinkedToItsStandard(string $entry): void {
 		$this->import(entry: $entry);
 

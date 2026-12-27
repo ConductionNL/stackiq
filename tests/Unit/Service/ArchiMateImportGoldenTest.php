@@ -39,6 +39,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -140,9 +141,8 @@ class ArchiMateImportGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan  The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testImportMatchesTheRecording(string $file, string $entry, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

@@ -35,6 +35,7 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
@@ -580,9 +581,8 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 	 * @param \Closure $plan             Builds the doubles' answers.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider relatedCases
 	 */
+	#[DataProvider('relatedCases')]
 	public function testRelatedContacts(string $organizationUuid, \Closure $plan): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'search' => [], 'process' => []], $plan($this));

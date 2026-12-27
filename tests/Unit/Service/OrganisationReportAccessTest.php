@@ -14,6 +14,7 @@ use OCP\IConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,9 +41,8 @@ final class OrganisationReportAccessTest extends TestCase {
 	 *
 	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#ambtenaar-retains-the-unrestricted-read
 	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#municipality-user-is-denied-another-municipality-s-report
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testMayRead(array $groups, string $ownOrganisation, bool $expected): void {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('pieter');

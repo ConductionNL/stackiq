@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\AppInfo;
 use OCA\Stackiq\Controller\GebruikController;
 use OCA\Stackiq\Kernel\Contracts\AangebodenGebruikServiceInterface;
 use OCA\Stackiq\Service\AangebodenGebruikService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,9 +72,8 @@ class RetiredSpaLeftoversTest extends TestCase {
 	 * @param string $url  The url of the removed route.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider removedRouteProvider
 	 */
+	#[DataProvider('removedRouteProvider')]
 	public function testRemovedRouteIsNotRegistered(string $name, string $url): void {
 		$table = require $this->root() . '/appinfo/routes.php';
 		foreach ($table['routes'] as $route) {

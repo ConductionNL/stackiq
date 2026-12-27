@@ -39,6 +39,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -87,12 +88,12 @@ class SchemaRbacTest extends TestCase {
 	 * REQ-008 / TC-1,2,3: `gebruik-beheerder` MUST NOT be a bare unscoped
 	 * read grant on any of the three schemas.
 	 *
-	 * @dataProvider schemaProvider
 	 *
 	 * @param string $schemaName The schema under test.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('schemaProvider')]
 	public function testGebruikBeheerderReadIsNotBare(string $schemaName): void {
 		$authorization = $this->loadAuthorization($schemaName);
 
@@ -111,12 +112,12 @@ class SchemaRbacTest extends TestCase {
 	 * match-scoped read grant on `_organisation` for every one of the three
 	 * schemas.
 	 *
-	 * @dataProvider schemaProvider
 	 *
 	 * @param string $schemaName The schema under test.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('schemaProvider')]
 	public function testGebruikBeheerderReadIsOrganisationScoped(string $schemaName): void {
 		$authorization = $this->loadAuthorization($schemaName);
 

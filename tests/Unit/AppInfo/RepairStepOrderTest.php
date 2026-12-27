@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
@@ -37,9 +38,7 @@ class RepairStepOrderTest extends TestCase {
 		];
 	}
 
-	/**
-	 * @dataProvider blocks
-	 */
+	#[DataProvider('blocks')]
 	public function testMigrationStepsComeFirst(string $block): void {
 		$xml = new SimpleXMLElement((string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		$steps = [];

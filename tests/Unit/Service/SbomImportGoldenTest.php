@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -90,9 +91,8 @@ class SbomImportGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan   The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testImportMatchesTheRecording(string $file, string $format, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

@@ -31,6 +31,7 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -135,10 +136,10 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 	 *
 	 * @param array $plan The doubles' answers.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testObjectCounts(array $plan): void {
 		$service = $this->service(plan: $plan);
 		$out     = [];

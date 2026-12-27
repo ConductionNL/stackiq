@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Command;
 use OCA\Stackiq\Command\OrganisationLinkCommand;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Service\OrganizationSyncService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -62,9 +63,8 @@ class OrganisationLinkCommandTest extends TestCase {
 	 * @param string                  $text    Text the console shows.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testARefusedLinkIsNeverMade(string|RuntimeException $refusal, string $text): void {
 		$sync  = $this->createMock(OrganizationSyncService::class);
 		$check = $sync->expects(self::once())->method('checkOrganisationLink')->with('org-uuid', 'or-uuid');
@@ -107,9 +107,8 @@ class OrganisationLinkCommandTest extends TestCase {
 	 * @param string             $text    Text the console shows.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider answers
 	 */
+	#[DataProvider('answers')]
 	public function testAnAllowedLinkWarnsAndAsks(array $options, array $inputs, bool $linked, string $text): void {
 		$sync = $this->createMock(OrganizationSyncService::class);
 		$sync->method('checkOrganisationLink')->with('org-uuid', 'or-uuid')->willReturn(null);

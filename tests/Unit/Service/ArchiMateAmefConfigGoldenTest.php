@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -82,9 +83,8 @@ class ArchiMateAmefConfigGoldenTest extends TestCase {
 	 * @param array<string, string>|string $values The stored values, or 'throw'.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testConfigMatchesTheRecording(string $class, array|string $values): void {
 		$this->trace = [];
 		$result      = $this->service(class: $class, values: $values)->getAmefConfig();
