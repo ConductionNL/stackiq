@@ -210,6 +210,7 @@ An application's or service's detail page SHALL offer Publish when the entry is 
 - THEN the endpoint sets the depublication date, the badge changes to Not published and the entry leaves the public catalogue
 
 #### Scenario: A reader without rights
+@e2e exclude covered by tests/vitest/publicationAction.spec.js 'offers no actions to a reader the page does not let edit' (vitest: the badge stays, neither Publish nor Withdraw is rendered) and 'offers no actions on a read-only copy from another instance'; seen failing with the edit-rights check removed
 - GIVEN a user who may not publish the entry
 - WHEN they open its actions menu
 - THEN Publish and Withdraw are not offered
