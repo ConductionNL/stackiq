@@ -31,6 +31,7 @@ The delete and lock dialogs SHALL confirm the action with the user and dispatch 
 `DeleteObject.vue` confirms and dispatches deletion; `LockObject.vue` confirms and dispatches lock/unlock.
 
 #### Scenario: Confirm a delete
+<!-- @e2e exclude covered by tests/vitest/objectDialogsMounted.spec.js::'deletes, confirms, offers Close and closes itself after two seconds' and 'a failed delete shows the cause, or a fallback text' (vitest) — the tests click Delete and assert the store's deleteObject call with the object, the success text and the dialog closing; mutation-checked (removing the store call fails both) -->
 - WHEN the user confirms deletion
 - THEN the dialog MUST dispatch the delete action and report the result
 
@@ -41,6 +42,7 @@ The bulk-operation modals SHALL apply an operation (delete, depublish, publish, 
 `MassDeleteObject.vue`, `MassDepublishObjects.vue`, `MassPublishObjects.vue`, `MassLockObjects.vue`, `MassUnlockObjects.vue` and `MassValidateObjects.vue` each confirm the operation, iterate the selection through the store's mass-operation action, and surface progress and outcome.
 
 #### Scenario: Bulk publish selected objects
+<!-- @e2e exclude covered by tests/vitest/massObjectActions.spec.js (vitest, the 'publish, all succeed / some fail / all fail' cases of golden/massObjectActions.json) — the tests confirm a bulk publish over the selection and assert the publication.publish call with every selected object, the loading state, and the success or error outcome -->
 - WHEN the user confirms a bulk publish over the current selection
 - THEN the modal MUST dispatch the operation for each selected object and report the aggregate result
 
@@ -51,6 +53,7 @@ The selected-objects list SHALL display the current selection and allow removing
 `SelectedObjectsList.vue` renders the selection from store state and dispatches selection mutations.
 
 #### Scenario: Remove an object from the selection
+<!-- @e2e exclude covered by tests/vitest/selectedObjectsList.spec.js::'removes the clicked object from the store selection' (vitest) — the test clicks the remove button of the second of two objects and asserts setSelectedObjects is called with the remaining one -->
 - WHEN the user removes an item from the selected list
 - THEN it MUST be removed from the selection state
 
