@@ -216,30 +216,67 @@ class PortalSignIn {
 			return 'no-portal';
 		}
 
-		$audience = (self::AUDIENCES[mb_strtolower(trim($organisationType))] ?? '');
-		if ($audience === '' || trim($organisationUuid) === '') {
+		$audience = $this->audienceFor(organisationType: $organisationType, organisationUuid: $organisationUuid);
+		if ($audience === '') {
 			return 'no-audience';
 		}
 
-		if (class_exists($this->provisionEventClass) === false || class_exists($this->claimEventClass) === false
-			|| method_exists($this->provisionEventClass, 'getNextcloudUid') === false
-		) {
+		if ($this->portaliqCanProvision() === false) {
 			return 'portaliq-too-old';
 		}
 
+		return $this->provision(parts: ['user' => $user, 'portal' => $portal, 'audience' => $audience, 'org' => trim($organisationUuid)]);
+	}//end grantAccount()
+
+	/**
+	 * The portal audience of an organisation type, or '' for another type or no organisation.
+	 *
+	 * @param string $organisationType The organisation's type.
+	 * @param string $organisationUuid The contact's organisation.
+	 *
+	 * @return string The audience, or ''.
+	 */
+	private function audienceFor(string $organisationType, string $organisationUuid): string {
+		if (trim($organisationUuid) === '') {
+			return '';
+		}
+
+		return (self::AUDIENCES[mb_strtolower(trim($organisationType))] ?? '');
+	}//end audienceFor()
+
+	/**
+	 * Whether the installed portaliq has the provision and claim events this class dispatches.
+	 *
+	 * @return bool True when both events exist and the provision event carries a Nextcloud uid.
+	 */
+	private function portaliqCanProvision(): bool {
+		return class_exists($this->provisionEventClass) === true && class_exists($this->claimEventClass) === true
+			&& method_exists($this->provisionEventClass, 'getNextcloudUid') === true;
+	}//end portaliqCanProvision()
+
+	/**
+	 * Provision and claim, with a failure of portaliq answered as `unavailable`, and any outcome
+	 * other than `granted` logged.
+	 *
+	 * @param array $parts Keyed by user, portal, audience, org, as provisionAndClaim takes them.
+	 *
+	 * @return string `granted`, `unavailable` or portaliq's refusal word.
+	 */
+	private function provision(array $parts): string {
+		$uid = $parts['user']->getUID();
 		try {
-			$outcome = $this->provisionAndClaim(parts: ['user' => $user, 'portal' => $portal, 'audience' => $audience, 'org' => trim($organisationUuid)]);
+			$outcome = $this->provisionAndClaim(parts: $parts);
 		} catch (Throwable $e) {
 			$outcome = 'unavailable';
-			$this->logger->warning('Stackiq: asking portaliq for a portal account failed', ['user' => $user->getUID(), 'exception' => $e->getMessage()]);
+			$this->logger->warning('Stackiq: asking portaliq for a portal account failed', ['user' => $uid, 'exception' => $e->getMessage()]);
 		}
 
 		if ($outcome !== 'granted') {
-			$this->logger->warning('Stackiq: no portal account for a contact', ['user' => $user->getUID(), 'portal' => $portal, 'outcome' => $outcome]);
+			$this->logger->warning('Stackiq: no portal account for a contact', ['user' => $uid, 'portal' => $parts['portal'], 'outcome' => $outcome]);
 		}
 
 		return $outcome;
-	}//end grantAccount()
+	}//end provision()
 
 	/**
 	 * Dispatch the provision event, then the claim event.
