@@ -117,6 +117,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND the 3 modules MUST be stacked vertically without overlap
 - AND module width MUST match R1's width minus padding
 - not yet implemented: ViewModuleExpander places a module 150 by 50 to the right of its component, so modules do not stack inside it; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Deelnames module nodes include type marker
 <!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
@@ -135,6 +136,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
   - `organization`: the active organization's name and UUID
   - `timestamp`: ISO 8601 timestamp of when the enrichment was computed
 - not yet implemented: the response carries no `_enrichment` block; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST support organization context
 The enrichment API MUST know which organization to enrich for, either from the active organization setting or from a query parameter.
@@ -145,6 +147,7 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - THEN the enrichment MUST use the active organization's UUID
 - AND module mappings MUST be fetched for that organization
 - not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Organization parameter overrides active organization
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&organization={uuid}` is called
@@ -152,6 +155,7 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - THEN the enrichment MUST use the specified organization UUID
 - AND the active organization setting MUST be ignored for this request
 - not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: No organization available returns base view only
 - GIVEN no active organization is configured AND no `organization` parameter is provided
@@ -159,6 +163,7 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - THEN the response MUST return the base GEMMA view without any module enrichment
 - AND a warning header `X-Enrichment-Warning: no-organization` MUST be included
 - not yet implemented: no `X-Enrichment-Warning` header is sent; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 ### Requirement: Endpoint constants MUST be updated
 The frontend endpoint configuration MUST point to the stackiq enrichment API.
@@ -197,6 +202,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - THEN the response MUST be served from cache
 - AND the response time MUST be significantly faster than the first request
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache is invalidated when module mappings change
 - GIVEN a cached enriched view for organization A
@@ -204,6 +210,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - THEN the cache for all views of organization A MUST be invalidated
 - AND the next request MUST recompute the enrichment
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache key includes all relevant parameters
 - GIVEN enrichment requests with different parameter combinations
@@ -211,6 +218,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - THEN the cache key MUST include: viewId, organization UUID, include_modules, include_gebruik, include_deelnames_gebruik, include_products
 - AND different parameter combinations MUST NOT share cache entries
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache respects TTL
 - GIVEN a cached enriched view
@@ -218,6 +226,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - THEN the next request MUST recompute the enrichment
 - AND the stale cache entry MUST be replaced
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST return view relationships
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
@@ -233,6 +242,7 @@ The enrichment API MUST include both base GEMMA relationships and any enrichment
 - WHEN the enrichment API returns the view with `include_modules=true`
 - THEN the `viewRelationships` array MUST contain 5 additional specialization relationships
 - AND each relationship MUST link a module viewNode to its parent referentiecomponent viewNode
+@e2e exclude not built yet: ViewModuleExpander adds module nodes only and no relationship; ConductionNL/stackiq#3365 builds it with its test, which replaces this marker
 
 #### Scenario: No enrichment returns only base relationships
 - GIVEN a view requested without enrichment parameters
@@ -249,6 +259,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 - THEN all 5 responses MUST be identical
 - AND the backend MUST NOT execute 5 separate enrichment computations (cache should serve 4 of 5)
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Different organizations request the same view
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
@@ -267,6 +278,7 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - AND `_meta.baseNodes` with value 500
 - AND `_meta.overlayNodes` with value 200
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: View response includes timing metadata
 - GIVEN an enrichment request
@@ -274,12 +286,14 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
 - AND this value MUST help frontend developers identify slow enrichments
 - not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST validate input parameters
 The API MUST validate all input parameters and return clear error messages for invalid input.
 
 #### Scenario: Invalid view ID format
 - not yet implemented as written: `ViewController::getView` refuses only an empty id with 400 (tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAnEmptyIdWith400, phpunit); an id that is not a UUID goes to the service, which answers 404 when no such view exists
+@e2e exclude covered in part by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAnEmptyIdWith400 (phpunit): an empty id is refused with 400; an id that is not a UUID is not, so the rest of the scenario is not built yet
 - GIVEN `GET /stackiq/api/views/not-a-uuid?include_modules=true`
 - WHEN the request is processed
 - THEN the response MUST have status 400
@@ -287,6 +301,7 @@ The API MUST validate all input parameters and return clear error messages for i
 
 #### Scenario: Invalid organization UUID
 - not yet implemented: the controller reads no `organization` parameter, so `organization=invalid` is ignored like any unknown parameter; ConductionNL/stackiq#3215 builds the parameter with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 - GIVEN `GET /stackiq/api/views/{viewId}?organization=invalid`
 - WHEN the request is processed
 - THEN the response MUST have status 400
