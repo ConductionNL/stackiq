@@ -40,6 +40,7 @@ The user-groups section SHALL let the admin configure which Nextcloud groups map
 <!-- @e2e exclude covered by tests/vitest/roleMappingSettings.spec.js::'loads the mapping with the user groups and sends it back on save' and 'posts the source groups per role without blanks, the type defaults and the interval' (vitest) — the save posts the role mapping to /api/user-groups/config; mutation-checked (dropping sourceGroups from the payload fails both) -->
 - WHEN the admin changes the group mapping and saves
 - THEN the section MUST persist the mapping and report the result
+<!-- @e2e exclude admin save needs a stack with several groups; covered by tests/vitest/sbomComplianceAndUserGroups.spec.js::'reloads the groups on mount quietly, saves them and says how it went' (a save reports success, a refused save reports the error) and tests/vitest/userGroupsConfigurationRender.spec.js::'shows validation errors and the save outcome of each tab' (vitest) -->
 
 ### Requirement: Email configuration (REQ-FE-304)
 
@@ -52,6 +53,7 @@ The email section SHALL let the admin configure email delivery settings, test th
 <!-- @e2e exclude covered by tests/vitest/emailConfigurationMounted.spec.js::'reports the connection test and the test email, also when they fail' and 'saves through the store and survives a failing save' (vitest) -->
 - WHEN the admin tests the email connection and saves
 - THEN the section MUST report the test result and persist the settings
+<!-- @e2e exclude the connection test needs a mail server; covered by tests/vitest/emailConfigurationMounted.spec.js::'reports the connection test and the test email, also when they fail' and ::'saves through the store and survives a failing save' (vitest) -->
 
 ### Requirement: Cronjob configuration (REQ-FE-305)
 
@@ -64,6 +66,7 @@ The cronjob section SHALL let the admin view and configure the app's scheduled j
 <!-- @e2e exclude covered by tests/vitest/syncAndCronjobSettings.spec.js::'saves a job with its organisation, or says why not' (vitest) -->
 - WHEN the admin changes the cronjob settings and saves
 - THEN the section MUST persist the configuration and report the result
+<!-- @e2e exclude covered by tests/vitest/cronjobConfigurationActions.spec.js::'saves the organisation and enabled flag' and ::'reports a refused save with and without a message' and tests/vitest/cronjobConfigurationMounted.spec.js::'saves the job with its switch flipped, and saves a newly chosen organisation' (vitest) -->
 
 ### Requirement: Organization synchronization configuration (REQ-FE-306)
 
