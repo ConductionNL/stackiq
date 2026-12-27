@@ -1097,33 +1097,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
 
 			try {
-				// First try the post-import auto-configuration (more specific).
-				$configuration = $this->autoConfigureAfterImport();
-				if (empty($configuration) === false) {
-					$this->updateSettings(data: $configuration);
-					$results['autoConfigAfterImport'] = true;
-					$results['autoConfigured'] = true;
-					$this->logger->info(
-						'SettingsService: Auto-configuration after import successful',
-						[
-							'configuration' => array_keys($configuration),
-						]
-					);
-				} else {
-					// Fallback to general auto-configuration.
-					$this->logger->info('SettingsService: Post-import auto-config yielded no results, trying general auto-config');
-					$configuration = $this->autoConfigure();
-					if (empty($configuration) === false) {
-						$this->updateSettings(data: $configuration);
-						$results['autoConfigured'] = true;
-						$this->logger->info(
-							'SettingsService: General auto-configuration successful',
-							[
-								'configuration' => array_keys($configuration),
-							]
-						);
-					}
-				}//end if
+				$this->runAutoConfiguration(results: $results);
 			} catch (\Exception $e) {
 				$error = 'Auto-configuration failed: ' . $e->getMessage();
 				$results['errors'][] = $error;
@@ -1140,6 +1114,44 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		$results['timing']['auto_config'] = (string) round((microtime(true) - $autoConfigStart) * 1000.0, 2) . 'ms';
 	}//end initializeAutoConfigure()
+
+	/**
+	 * Applies the post-import auto-configuration, or the general one when that yields nothing.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 */
+	private function runAutoConfiguration(array &$results): void {
+		// First try the post-import auto-configuration (more specific).
+		$configuration = $this->autoConfigureAfterImport();
+		if (empty($configuration) === false) {
+			$this->updateSettings(data: $configuration);
+			$results['autoConfigAfterImport'] = true;
+			$results['autoConfigured'] = true;
+			$this->logger->info(
+				'SettingsService: Auto-configuration after import successful',
+				[
+					'configuration' => array_keys($configuration),
+				]
+			);
+			return;
+		}
+
+		// Fallback to general auto-configuration.
+		$this->logger->info('SettingsService: Post-import auto-config yielded no results, trying general auto-config');
+		$configuration = $this->autoConfigure();
+		if (empty($configuration) === false) {
+			$this->updateSettings(data: $configuration);
+			$results['autoConfigured'] = true;
+			$this->logger->info(
+				'SettingsService: General auto-configuration successful',
+				[
+					'configuration' => array_keys($configuration),
+				]
+			);
+		}
+	}//end runAutoConfiguration()
 
 	/**
 	 * Records the final configuration status, a warning when it is incomplete, and the timing.
