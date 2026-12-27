@@ -614,4 +614,19 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($this->stub(id: 'Psr\Log\LoggerInterface'), $this->property($service, 'logger'));
 
 	}//end testProgressTrackerIsWiredToItsSessionAndLogger()
+
+	/**
+	 * The review submission takes its author from the registered user session, never from the request.
+	 *
+	 * @return void
+	 */
+	public function testReviewServiceIsWiredToTheUserSession(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ReviewService::class);
+
+		$this->assertSame([SettingsService::class, 'OCP\IUserSession', 'Psr\Log\LoggerInterface'], $this->requested);
+		$this->assertSame($this->stub(id: 'OCP\IUserSession'), $this->property($service, 'userSession'));
+		$this->assertSame($this->stub(id: SettingsService::class), $this->property($service, 'settingsService'));
+
+	}//end testReviewServiceIsWiredToTheUserSession()
 }//end class

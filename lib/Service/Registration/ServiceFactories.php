@@ -541,82 +541,88 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerReviewAndSbomServices(IRegistrationContext $context): void {
-		// Register the authenticated review-submission service (catalog-ratings,
-		// stackiq#375). Author identity comes from IUserSession, never
-		// from client input.
-		$context->registerService(
-			ReviewService::class,
-			function ($container) {
-				return new ReviewService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					userSession: $container->get(\OCP\IUserSession::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
-		);
-
-		// Register the public approved-only review aggregate/read service
-		// (catalog-ratings, stackiq#375) — split from ReviewService
-		// to keep each class under the complexity budget.
-		$context->registerService(
-			ReviewAggregateService::class,
-			function ($container) {
-				return new ReviewAggregateService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
-		);
-
-		// Register module version service (creates default 1.0.0 version for new modules).
-
-		$this->registerReviewAndSbomServicesContinued(context: $context);
+		// Authenticated review submission (catalog-ratings, stackiq#375); the author comes from IUserSession, never from client input.
+		$context->registerService(ReviewService::class, static fn ($container) => self::makeReviewService(container: $container));
+		// The public approved-only review aggregate, split from ReviewService to keep each class under the complexity budget.
+		$context->registerService(ReviewAggregateService::class, static fn ($container) => self::makeReviewAggregateService(container: $container));
+		// Creates the default 1.0.0 version for a new module.
+		$context->registerService(ModuleVersionService::class, static fn ($container) => self::makeModuleVersionService(container: $container));
+		// The pure SBOM parser (no OR/HTTP dependency, ADR-008).
+		$context->registerService(SbomParserService::class, static fn () => new SbomParserService());
+		// The SBOM import: parse, replace the previous component set, bulk-save the new set, record provenance.
+		$context->registerService(SbomImportService::class, static fn ($container) => self::makeSbomImportService(container: $container));
 	}//end registerReviewAndSbomServices()
 
 	/**
-	 * Register the second half of the review and SBOM services.
+	 * Build the authenticated review-submission service.
 	 *
-	 * @param IRegistrationContext $context Registration context
+	 * @param ContainerInterface $container The app container.
 	 *
-	 * @return void
+	 * @return ReviewService The service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function registerReviewAndSbomServicesContinued(IRegistrationContext $context): void {
-		$context->registerService(
-			ModuleVersionService::class,
-			function ($container) {
-				return new ModuleVersionService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
+	private static function makeReviewService(ContainerInterface $container): ReviewService {
+		return new ReviewService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			userSession: $container->get(\OCP\IUserSession::class),
+			logger: $container->get('Psr\Log\LoggerInterface')
 		);
+	}//end makeReviewService()
 
-		// Register the pure SBOM parser (no OR/HTTP dependency — ADR-008).
-		$context->registerService(
-			SbomParserService::class,
-			function () {
-				return new SbomParserService();
-			}
+	/**
+	 * Build the public approved-only review aggregate service.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ReviewAggregateService The service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeReviewAggregateService(ContainerInterface $container): ReviewAggregateService {
+		return new ReviewAggregateService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get('Psr\Log\LoggerInterface')
 		);
+	}//end makeReviewAggregateService()
 
-		// Register the SBOM import orchestrator (parse → replace previous
-		// component set → bulk-save new set → record provenance).
-		$context->registerService(
-			SbomImportService::class,
-			function ($container) {
-				return new SbomImportService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					parser: $container->get(SbomParserService::class),
-					progressTracker: $container->get(ProgressTracker::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
+	/**
+	 * Build the module version service.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ModuleVersionService The service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeModuleVersionService(ContainerInterface $container): ModuleVersionService {
+		return new ModuleVersionService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get('Psr\Log\LoggerInterface')
 		);
-	}//end registerReviewAndSbomServicesContinued()
+	}//end makeModuleVersionService()
+
+	/**
+	 * Build the SBOM import on the registered parser and progress tracker.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return SbomImportService The service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeSbomImportService(ContainerInterface $container): SbomImportService {
+		return new SbomImportService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			parser: $container->get(SbomParserService::class),
+			progressTracker: $container->get(ProgressTracker::class),
+			logger: $container->get('Psr\Log\LoggerInterface')
+		);
+	}//end makeSbomImportService()
 
 	/**
 	 * Register the ArchiMate import and export services.
