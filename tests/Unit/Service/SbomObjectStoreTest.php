@@ -11,6 +11,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\SbomObjectStore;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -42,7 +43,7 @@ final class SbomObjectStoreTest extends TestCase {
 	}//end testObjectServiceFrom()
 
 	/**
-	 * Find passes the caller flag on as the RBAC and multitenancy switch.
+	 * Find reads in the target's register and schema, and passes the caller flag on as the RBAC and multitenancy switch.
 	 *
 	 * @return void
 	 */
@@ -50,7 +51,7 @@ final class SbomObjectStoreTest extends TestCase {
 		$service = $this->createMock(ObjectServiceInterface::class);
 		$service->expects(self::once())->method('find')->with(
 			self::identicalTo('uuid-1'),
-			self::anything(),
+			self::callback(static fn (mixed $options): bool => $options instanceof ObjectFindOptions && $options->register === 3 && $options->schema === 4),
 			self::identicalTo(true),
 			self::identicalTo(true)
 		)->willReturn(null);
