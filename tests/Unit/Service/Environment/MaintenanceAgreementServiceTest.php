@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Opening the agreement ticket once per window, and writing the agreement back.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 final class MaintenanceAgreementServiceTest extends TestCase {
 

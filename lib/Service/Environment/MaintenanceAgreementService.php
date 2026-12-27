@@ -35,7 +35,7 @@ use Psr\Container\ContainerInterface;
  * (design D1, D2, D3). Runs from MaintenanceAgreementJob, outside the write
  * that triggered it.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 class MaintenanceAgreementService {
 
@@ -78,7 +78,7 @@ class MaintenanceAgreementService {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function openTicket(string $windowUuid): ?string {
 		$window = $this->find(id: $windowUuid, where: self::WINDOW);
@@ -105,7 +105,7 @@ class MaintenanceAgreementService {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function recordAgreement(string $requestUuid, array $message): ?string {
 		$request    = $this->find(id: $requestUuid, where: self::TICKET);

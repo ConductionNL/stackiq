@@ -31,7 +31,7 @@ use Throwable;
  * window, outside the write that asked for it (ADR-078, design D3). Tries
  * three times, five minutes apart.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 class MaintenanceAgreementJob extends QueuedJob {
 
@@ -117,7 +117,7 @@ class MaintenanceAgreementJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	#[Override]
 	protected function run($argument): void {
