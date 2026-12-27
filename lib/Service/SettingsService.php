@@ -2743,9 +2743,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			// For force update, if import succeeded, consider it successful.
 			// Version matching is less critical since we forced the update.
-			$success = $importResult['success']
-				&& ($finalVersionInfo['isFullyConfigured'] !== false
-				|| $finalVersionInfo['versionsMatch'] === true);
+			$success = self::forceUpdateSucceeded(importResult: $importResult, versionInfo: $finalVersionInfo);
 
 			$this->logger->info(
 				'SettingsService: Force update completed',
@@ -2757,11 +2755,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			return $this->forceUpdateSummary(
-				success: $success,
+			return self::forceUpdateSummary(
 				importResult: $importResult,
-				finalVersionInfo: $finalVersionInfo,
-				finalConfigStatus: $finalConfigStatus
+				final: ['versionInfo' => $finalVersionInfo, 'configStatus' => $finalConfigStatus]
 			);
 		} catch (\Exception $e) {
 			$this->logger->error('SettingsService: Force update failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
@@ -2774,17 +2770,31 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end forceUpdate()
 
 	/**
+	 * Whether a force update counts as successful: the import succeeded and
+	 * the app is fully configured or its versions match. Version matching is
+	 * less critical since the update was forced.
+	 *
+	 * @param array $importResult The forced import's result.
+	 * @param array $versionInfo  The version information after the update.
+	 *
+	 * @return bool Whether the force update succeeded.
+	 */
+	private static function forceUpdateSucceeded(array $importResult, array $versionInfo): bool {
+		return ($importResult['success'] ?? false) === true
+			&& (($versionInfo['isFullyConfigured'] ?? null) !== false || ($versionInfo['versionsMatch'] ?? false) === true);
+	}//end forceUpdateSucceeded()
+
+	/**
 	 * Builds the concise force-update answer; the full version and status
 	 * structures are cut down to avoid serialization issues.
 	 *
-	 * @param bool  $success           Whether the force update counts as successful.
-	 * @param array $importResult      The forced import's result.
-	 * @param array $finalVersionInfo  The version information after the update.
-	 * @param array $finalConfigStatus The configuration status after the update.
+	 * @param array                                       $importResult The forced import's result.
+	 * @param array{versionInfo: array, configStatus: array} $final     The version information and configuration status after the update.
 	 *
 	 * @return array The force update results.
 	 */
-	private function forceUpdateSummary(bool $success, array $importResult, array $finalVersionInfo, array $finalConfigStatus): array {
+	private static function forceUpdateSummary(array $importResult, array $final): array {
+		$success = self::forceUpdateSucceeded(importResult: $importResult, versionInfo: $final['versionInfo']);
 		$message = 'Force update completed but configuration needs attention';
 		if ($success === true) {
 			$message = 'Force update completed successfully';
@@ -2795,16 +2805,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			'message'           => $message,
 			'importSuccess'     => $importResult['success'] ?? false,
 			'importMessage'     => $importResult['message'] ?? '',
-			'finalVersionInfo'  => [
-				'appVersion'        => $finalVersionInfo['appVersion'] ?? null,
-				'configuredVersion' => $finalVersionInfo['configuredVersion'] ?? null,
-				'versionsMatch'     => $finalVersionInfo['versionsMatch'] ?? false,
-				'needsUpdate'       => $finalVersionInfo['needsUpdate'] ?? false,
-				'isFullyConfigured' => $finalVersionInfo['isFullyConfigured'] ?? false,
-			],
-			'finalConfigStatus' => $finalConfigStatus,
+			'finalVersionInfo'  => self::conciseVersionInfo(versionInfo: $final['versionInfo']),
+			'finalConfigStatus' => $final['configStatus'],
 		];
 	}//end forceUpdateSummary()
+
+	/**
+	 * The version information fields the force-update answer keeps.
+	 *
+	 * @param array $versionInfo The version information after the update.
+	 *
+	 * @return array{appVersion: mixed, configuredVersion: mixed, versionsMatch: mixed, needsUpdate: mixed, isFullyConfigured: mixed}
+	 */
+	private static function conciseVersionInfo(array $versionInfo): array {
+		return [
+			'appVersion'        => $versionInfo['appVersion'] ?? null,
+			'configuredVersion' => $versionInfo['configuredVersion'] ?? null,
+			'versionsMatch'     => $versionInfo['versionsMatch'] ?? false,
+			'needsUpdate'       => $versionInfo['needsUpdate'] ?? false,
+			'isFullyConfigured' => $versionInfo['isFullyConfigured'] ?? false,
+		];
+	}//end conciseVersionInfo()
 
 	/**
 	 * Resets the auto-configuration to allow it to run again
@@ -3197,18 +3218,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$registers = $this->catalogue->getRegisterService()->findAll();
 		} catch (\TypeError|\Exception $e) {
-			$this->logger->warning(
-				'OpenRegister RegisterService->findAll() failed in configureVoorzieningen',
-				[
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-				]
-			);
-			return [
-				'register' => null,
-				'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $e->getMessage()],
-			];
+			$where = ['exception' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()];
+			$this->logger->warning('OpenRegister RegisterService->findAll() failed in configureVoorzieningen', $where);
+			return ['register' => null, 'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $e->getMessage()]];
 		}
 
 		if (empty($registers) === true) {
