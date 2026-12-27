@@ -11,12 +11,14 @@ Provides the stackiq view enrichment API that augments base GEMMA architecture v
 The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`) instead of the OpenRegister direct API (`/openregister/api/objects/vng-gemma/view/{id}`) for all view rendering.
 
 #### Scenario: Beheer view loads with enrichment
+@e2e exclude spec drift: the app has no `/beheer/view/{id}` route; a view opens at `/views/:id` (src/manifest.d/architecture-views.json), which tests/vitest/architectureViewEditorUsageOverlay.spec.js drives (vitest): switching a toggle on asks `GET /apps/stackiq/api/views/{id}` with exactly that toggle's enrichment parameter. The scenario holds once it names the route the app has
 - GIVEN a user navigates to `/beheer/view/{id}`
 - WHEN the view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
 - AND the request MUST include enrichment parameters based on active filter toggles
 
 #### Scenario: Public view loads with enrichment
+@e2e exclude covered in part by tests/vitest/architectureViewEditorUsageOverlay.spec.js (vitest): on `/views/:id` the request goes to `GET /apps/stackiq/api/views/{id}` with the enrichment parameters of the active toggles; no test opens the page as a visitor who is not signed in
 - GIVEN a visitor navigates to `/views/{id}`
 - WHEN the public view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
