@@ -19,6 +19,7 @@ field — it is computed at render/query time from the dates (single source of
 truth).
 
 #### Scenario: Phase follows the most recent past phase date
+<!-- @e2e exclude covered by tests/vitest/lifecyclePhase.spec.js 'returns the most advanced phase whose date is in the past' and ::'advances to Uit te faseren once that date passes (no write)' (vitest) — the phase is a pure function of the five dates and the current day, so the same gebruik derives In productie before the phase-out date and Uit te faseren after it, with no object write; the views read that function -->
 
 
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
@@ -70,6 +71,7 @@ the roadmap SHALL show the successor module and planned date on the entry.
 - **AND** within a group, entries are ordered by nearest urgency date
 
 #### Scenario: Replacement is visible on the roadmap
+<!-- @e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js 'renders the phase groups with badges, dates and the successor' and ::'opens the successor module from the successor link' (vitest) — the entry in phase Phasing out shows the planned replacement date and "Successor: New DMS", an entry without a replacement shows none, and the link opens the module's detail route -->
 
 
 - **WHEN** a gebruik in phase `Uit te faseren` has a planned replacement set
