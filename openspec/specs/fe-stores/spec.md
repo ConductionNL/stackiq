@@ -17,10 +17,12 @@ The settings store SHALL load, hold and persist the app's configuration (general
 `settings.js` exposes load*/save*/test*/validate*/poll actions and clears/holds error and status state for the settings UI.
 
 #### Scenario: Load configuration
+<!-- @e2e exclude covered by tests/vitest/settingsStoreBasic.spec.js::'reads only /api/settings and writes the admin flag and registers' (vitest) — one load fills the admin flag, the OpenRegister flag and the available registers in the store; the store has no UI of its own -->
 - WHEN a load action runs
 - THEN the store MUST populate the corresponding configuration state
 
 #### Scenario: Save configuration
+<!-- @e2e exclude covered by tests/vitest/settingsStoreSaveExport.spec.js::'saveConfiguration / <state> / <answer>' (vitest, golden) — every save posts its sections and records success, an HTTP error, a refused answer or a network failure in the store's state, compared against tests/vitest/golden/settingsStoreSaveExport.json -->
 - WHEN a save action runs with valid input
 - THEN the store MUST persist it and reflect success or error state
 
@@ -35,6 +37,7 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 - THEN the store MUST populate the contact persons with their linked-user details
 
 #### Scenario: Run a user-management action
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js::'updateUserGroups / <answer>' and the other user-management actions (vitest, golden) — a successful group change updates the contact person's groups in the store and a failure leaves them and sets `error`, compared against tests/vitest/golden/organisatieStoreGolden.json -->
 - WHEN a user-management action runs
 - THEN the store MUST perform it and reflect the updated state
 

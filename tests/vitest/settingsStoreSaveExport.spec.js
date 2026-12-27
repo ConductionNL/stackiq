@@ -297,6 +297,7 @@ describe('settings store save and export', () => {
 		vi.restoreAllMocks()
 	})
 
+	// @spec openspec/specs/fe-stores/spec.md#scenario-save-configuration
 	for (const [stateName, prepare] of Object.entries(SAVE_STATES)) {
 		for (const [answerName, answerFor] of Object.entries(SAVE_ANSWERS)) {
 			const key = `saveConfiguration / ${stateName} / ${answerName}`

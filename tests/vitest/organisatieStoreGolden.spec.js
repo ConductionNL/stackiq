@@ -134,6 +134,7 @@ afterEach(() => {
 	delete globalThis.fetch
 })
 
+// @spec openspec/specs/fe-stores/spec.md#scenario-run-a-user-management-action
 describe('organisatie store API actions', () => {
 	for (const [action, call] of Object.entries(actions)) {
 		for (const [answerName, answer] of Object.entries(answers)) {
