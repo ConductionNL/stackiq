@@ -260,6 +260,62 @@ describe('ArchiMateImportExport mounted', () => {
 		).toBeUndefined()
 	})
 
+	it('starts with Modules on and Deelnames and Usage off, and sends them with the export', async () => {
+		config.fetchOrganizationOptions.mockResolvedValue([
+			{ label: 'Generic', value: null },
+			{ label: 'Gemeente A', value: 'o1' },
+		])
+		const wrapper = await mountSection()
+		await wrapper.find('[data-testid="org-select"]').setValue('1')
+
+		const checked = wrapper
+			.findAll('.switch input')
+			.map((input) => input.element.checked)
+		expect(checked.slice(0, 3)).toEqual([true, false, false])
+
+		await button(wrapper, 'Organization Export').trigger('click')
+		await flushPromises()
+		const [url] = global.fetch.mock.calls.at(-1)
+		expect(url).toContain('/archimate/export/organization/')
+		expect(url).toContain('modules=true')
+		expect(url).toContain('deelnames=false')
+		expect(url).toContain('usage=false')
+	})
+
+	it('disables the organisation export while it downloads and enables it again afterwards', async () => {
+		config.fetchOrganizationOptions.mockResolvedValue([
+			{ label: 'Generic', value: null },
+			{ label: 'Gemeente A', value: 'o1' },
+		])
+		let finish
+		global.fetch = vi.fn(
+			() =>
+				new Promise((resolve) => {
+					finish = () =>
+						resolve({
+							ok: true,
+							blob: async () => new Blob(['x']),
+							headers: { get: () => 'attachment; filename="a.xml"' },
+						})
+				}),
+		)
+		const wrapper = await mountSection()
+		await wrapper.find('[data-testid="org-select"]').setValue('1')
+
+		await button(wrapper, 'Organization Export').trigger('click')
+		await flushPromises()
+		expect(wrapper.vm.exportingOrg).toBe(true)
+		expect(button(wrapper, 'Exporting…').attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Organization Export')).toBeUndefined()
+
+		finish()
+		await flushPromises()
+		expect(wrapper.vm.exportingOrg).toBe(false)
+		expect(
+			button(wrapper, 'Organization Export').attributes('disabled'),
+		).toBeUndefined()
+	})
+
 	it('runs a base export through fetch and notifies on success', async () => {
 		const wrapper = await mountSection()
 		await button(wrapper, 'Export Base').trigger('click')
