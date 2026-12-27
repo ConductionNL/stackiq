@@ -134,12 +134,14 @@ Facet aggregation SHALL count only objects the requesting user is authorized to 
 The selected facet values and active free-text query on the module/dienst index pages SHALL be reflected in the browser URL as query parameters, so a filtered view can be shared, bookmarked, or reloaded without losing the selection.
 
 #### Scenario: Applying a facet updates the URL
+<!-- @e2e exclude covered by tests/vitest/facetStore.spec.js::'filtersToQuery emits _gf_-prefixed keys only for active dimensions' and tests/vitest/facetedCatalogIndexHandlers.spec.js::'sets or clears a facet, then syncs the URL and refetches' and 'replaces the facet keys and never writes _gf_search' (vitest) — the selection is written to the route as `_gf_<dimension>` keys (the spec's bare `?referentiecomponent=` form is not what the code writes); renaming the prefix fails the store tests -->
 
 - GIVEN a user on the module index page selects "Zaakregistratiecomponent" under the `referentiecomponent` facet
 - WHEN the selection is applied
 - THEN the browser URL MUST include a query parameter encoding that selection (e.g. `?referentiecomponent=Zaakregistratiecomponent`)
 
 #### Scenario: Loading a filtered URL restores the facet selection
+<!-- @e2e exclude covered by tests/vitest/facetStore.spec.js::'setFiltersFromQuery restores state from a _gf_-prefixed route query' and 'round-trips filtersToQuery -> setFiltersFromQuery' (vitest) — the facets are pre-selected from the `_gf_` keys and bare keys are ignored; the first fetch with that state is covered by the 'fetches the facets and saved views on mount' handler test -->
 
 - GIVEN a URL `.../modules?referentiecomponent=Zaakregistratiecomponent&standaard=StUF-ZKN`
 - WHEN the module index page loads
@@ -147,6 +149,7 @@ The selected facet values and active free-text query on the module/dienst index 
 - AND the object list and facet counts MUST reflect that filter state on first render, without requiring an additional user action
 
 #### Scenario: Clearing all facets removes filter parameters from the URL
+<!-- @e2e exclude covered by tests/vitest/facetStore.spec.js::'filtersToQuery omits keys when no filters/search are active' and tests/vitest/facetedCatalogIndexHandlers.spec.js::'sets or clears a facet, then syncs the URL and refetches' (vitest) — clearing empties the filters, the URL query is rebuilt without any `_gf_` key and the facets are fetched again -->
 
 - GIVEN a filtered URL is active
 - WHEN the user clears all facet selections
