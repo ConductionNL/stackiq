@@ -38,6 +38,7 @@ use OCA\Stackiq\EventListener\FacetCacheInvalidationListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
+use OCA\Stackiq\EventListener\MaintenanceAgreementListener;
 use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
 use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
 use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
@@ -142,6 +143,8 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class],
 				[ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class],
 				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
+				[ObjectCreatedEvent::class, MaintenanceAgreementListener::class],
+				[ObjectUpdatedEvent::class, MaintenanceAgreementListener::class],
 				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],
 				[ObjectCreatedEvent::class, ModuleVersionPublicationListener::class],

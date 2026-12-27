@@ -158,7 +158,8 @@ OC.L10N.register(
         "_%n removed node_::_%n removed nodes_": ["%n removed node","%n removed nodes"],
         "_%n changed node_::_%n changed nodes_": ["%n changed node","%n changed nodes"],
         "_%n application in use shares a reference component with another one._::_%n applications in use share a reference component with another one._": ["%n application in use shares a reference component with another one.","%n applications in use share a reference component with another one."],
-        "_{count} consecutive failure (stale after {threshold})_::_{count} consecutive failures (stale after {threshold})_": ["{count} consecutive failure (stale after {threshold})","{count} consecutive failures (stale after {threshold})"]
+        "_{count} consecutive failure (stale after {threshold})_::_{count} consecutive failures (stale after {threshold})_": ["{count} consecutive failure (stale after {threshold})","{count} consecutive failures (stale after {threshold})"],
+        "_Applications in use whose version ends support within the next day, earliest first._::_Applications in use whose version ends support within the next {days} days, earliest first._": ["Applications in use whose version ends support within the next day, earliest first.","Applications in use whose version ends support within the next {days} days, earliest first."]
     },
     "nplurals=2; plural=(n != 1);"
 )

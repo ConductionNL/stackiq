@@ -31,6 +31,7 @@
 						<th scope="col">{{ t('stackiq', 'Contract type') }}</th>
 						<th scope="col">{{ t('stackiq', 'End date') }}</th>
 						<th scope="col">{{ t('stackiq', 'Status') }}</th>
+						<th scope="col">{{ t('stackiq', 'Cost per year') }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -50,8 +51,17 @@
 						<td>{{ contract.contractType || '' }}</td>
 						<td>{{ contract.endDate || '' }}</td>
 						<td>{{ contract.status || '' }}</td>
+						<td>{{ costOf(contract) }}</td>
 					</tr>
 				</tbody>
+				<tfoot>
+					<tr class="application-contracts-panel__total">
+						<th scope="row" colspan="4">
+							{{ t('stackiq', 'Total per year of the running contracts') }}
+						</th>
+						<td>{{ formatCurrency(runningTotal.annual) }}</td>
+					</tr>
+				</tfoot>
 			</table>
 		</div>
 	</CnWidgetWrapper>
@@ -63,7 +73,9 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { objectStore } from '../../store/store.js'
 import { loadApplicationContracts } from '../../utils/applicationContracts.js'
+import { costLabel, runningAnnualisedCost } from '../../utils/contractCost.js'
 import { ensureObjectType } from '../../utils/objectTypes.js'
+import { formatCurrency } from '../../utils/portfolioReport.js'
 
 /**
  * The contracts behind one application, on its page: contracts on a usage of
@@ -97,6 +109,18 @@ export default {
 		}
 	},
 
+	computed: {
+		/**
+		 * What the running contracts cost per year together.
+		 *
+		 * @return {{annual: number, oneOff: number}}
+		 * @spec openspec/specs/contract-administration/spec.md
+		 */
+		runningTotal() {
+			return runningAnnualisedCost(this.contracts)
+		},
+	},
+
 	watch: {
 		/**
 		 * Reload when the page moves to another application.
@@ -115,6 +139,18 @@ export default {
 
 	methods: {
 		t,
+		formatCurrency,
+
+		/**
+		 * One contract's cost per year, or its amount marked as one-off.
+		 *
+		 * @param {object} contract The contract
+		 * @return {string} The label
+		 * @spec openspec/specs/contract-administration/spec.md
+		 */
+		costOf(contract) {
+			return costLabel(contract, { format: formatCurrency, oneOffLabel: (amount) => t('stackiq', '{amount} one-off', { amount }) })
+		},
 
 		/**
 		 * The id of a contract row.
