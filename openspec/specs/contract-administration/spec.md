@@ -114,6 +114,7 @@ derived figures SHALL never be persisted on the objects.
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
+- partly covered: the derivation (monthly x12, yearly x1, one-off kept apart) is tested in tests/vitest/contractCost.spec.js; the Contracten index does not show the figure yet, ConductionNL/stackiq#3151 builds it with its test (PR ConductionNL/stackiq#3155)
 
 #### Scenario: Application detail totals its contract cost
 
@@ -122,6 +123,7 @@ derived figures SHALL never be persisted on the objects.
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts
 - **THEN** the Contracts tab shows the summed annualised cost of those contracts
+- partly covered: the total is tested in tests/vitest/contractCost.spec.js::'sums annual and one-off separately across contracts'; the application's Contracts tab does not show it yet, ConductionNL/stackiq#3151 builds it with its test (PR ConductionNL/stackiq#3155)
 
 ### Requirement: Contract documents are NC Files references
 
