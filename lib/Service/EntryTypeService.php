@@ -519,7 +519,7 @@ class EntryTypeService {
 	 * @return void
 	 */
 	private function write(array $context, array $data): void {
-		$this->entryMove->saveInPlace(context: $context, data: $data, checks: ['validation' => false]);
+		$this->entryMove->saveInPlace(context: $context + ['checks' => ['validation' => false]], data: $data);
 
 	}//end write()
 

@@ -602,7 +602,7 @@ class EnvironmentSummaryService {
 		$open = [];
 		foreach ($windows as $window) {
 			$start = self::openStart(window: $window);
-			if (EnvironmentRowFacts::startsWithin(start: $start, from: $from, until: $until) === false) {
+			if (EnvironmentRowFacts::startsWithin(start: $start, range: ['from' => $from, 'until' => $until]) === false) {
 				continue;
 			}
 

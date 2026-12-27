@@ -41,8 +41,8 @@ final class ObjectSaverTest extends TestCase {
 	public function testTargetCarriesTheRegisterSchemaAndUuid(): void {
 		$saver = new ObjectSaver();
 
-		$update = $saver->target(register: 3, schema: 'person', uuid: 'u-1');
-		$create = $saver->target(register: 'r', schema: null);
+		$update = $saver->target(place: ['register' => 3, 'schema' => 'person', 'uuid' => 'u-1']);
+		$create = $saver->target(place: ['register' => 'r', 'schema' => null]);
 
 		$this->assertSame([3, 'person', 'u-1'], [$update->register, $update->schema, $update->uuid]);
 		$this->assertSame(['r', null, null], [$create->register, $create->schema, $create->uuid]);

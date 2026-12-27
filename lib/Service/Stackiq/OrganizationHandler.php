@@ -243,7 +243,7 @@ class OrganizationHandler {
 		$saver->save(
 			objectService: $objectService,
 			object: $objectData,
-			target: $saver->target(register: $register, schema: $schema, uuid: $organizationObject->getUuid())
+			target: $saver->target(place: ['register' => $register, 'schema' => $schema, 'uuid' => $organizationObject->getUuid()])
 		);
 	}//end saveOrganizationWithGroup()
 
@@ -471,10 +471,12 @@ class OrganizationHandler {
 	 */
 	private function saveContactgegevens(array $parts): object {
 		$saver                 = new ObjectSaver();
+		$place                 = ['register' => $parts['registerId'], 'schema' => $parts['contactgegevensSchemaId']];
+		$place['uuid']         = $parts['existing']?->getUuid();
 		$contactgegevensObject = $saver->save(
 			objectService: $parts['objectService'],
 			object: $this->contactgegevensPayload(contact: $parts),
-			target: $saver->target(register: $parts['registerId'], schema: $parts['contactgegevensSchemaId'], uuid: $parts['existing']?->getUuid())
+			target: $saver->target(place: $place)
 		);
 
 		// SaveObject() returns a non-nullable entity and throws on failure; no null guard needed.

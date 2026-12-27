@@ -330,8 +330,8 @@ class EnvironmentHealthService {
 		$best     = null;
 		$bestTime = null;
 		foreach ($runs as $run) {
-			$time = self::startOfNewer(run: $run, kind: $kind, than: $bestTime);
-			if ($time !== null) {
+			$time = self::time(value: $run['startedAt'] ?? null);
+			if (self::isOfKind(run: $run, kind: $kind) === true && self::isLater(time: $time, than: $bestTime) === true) {
 				$best     = $run;
 				$bestTime = $time;
 			}
@@ -339,29 +339,6 @@ class EnvironmentHealthService {
 
 		return $best;
 	}//end newest()
-
-	/**
-	 * The start of a run when it is of the kind asked for and later than $than, else null.
-	 *
-	 * @param array<string, mixed> $run  The run.
-	 * @param string|null          $kind The kind asked for, or null for any.
-	 * @param mixed                $than The start to beat, or null for none.
-	 *
-	 * @return mixed The start, or null.
-	 */
-	private static function startOfNewer(array $run, ?string $kind, mixed $than): mixed {
-		if (self::isOfKind(run: $run, kind: $kind) === false) {
-			return null;
-		}
-
-		$time = self::time(value: $run['startedAt'] ?? null);
-
-		if (self::isLater(time: $time, than: $than) === true) {
-			return $time;
-		}
-
-		return null;
-	}//end startOfNewer()
 
 	/**
 	 * Whether a run is of the kind asked for; any run is when no kind is asked.

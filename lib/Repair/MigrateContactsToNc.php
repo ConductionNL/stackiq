@@ -367,7 +367,7 @@ class MigrateContactsToNc implements IRepairStep {
 				return $saver->save(
 					objectService: $objectService,
 					object: $data,
-					target: $saver->target(register: $registerId, schema: $schemaId, uuid: $uuid),
+					target: $saver->target(place: ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]),
 					checks: ['rbac' => false, 'multitenancy' => false]
 				);
 			};

@@ -327,7 +327,7 @@ class ClaimedUsageService {
 			$saved = $saver->save(
 				objectService: $objectService,
 				object: $data,
-				target: $saver->target(register: $usage->getRegister(), schema: $usage->getSchema(), uuid: $usage->getUuid()),
+				target: $saver->target(place: ['register' => $usage->getRegister(), 'schema' => $usage->getSchema(), 'uuid' => $usage->getUuid()]),
 				checks: ['rbac' => false, 'multitenancy' => false]
 			);
 		} catch (Exception $e) {

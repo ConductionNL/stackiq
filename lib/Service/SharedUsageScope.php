@@ -118,8 +118,7 @@ final class SharedUsageScope {
 	 */
 	public static function merge(array $own, array $shared): array {
 		$results = self::resultsOf(own: $own);
-		$seen = self::idsOf(usages: $results);
-		[$results, $added] = self::appendUnseen(results: $results, seen: $seen, shared: $shared);
+		[$results, $added] = self::appendUnseen(results: $results, shared: $shared);
 
 		$own['results'] = $results;
 		$own['total']   = (int) ($own['total'] ?? 0) + $added;
@@ -169,13 +168,13 @@ final class SharedUsageScope {
 	 * The results with every shared usage whose id is not yet in them added, and how many were added.
 	 *
 	 * @param array<int, mixed>          $results The usages already on the page.
-	 * @param array<string, true>        $seen    The ids already on the page.
 	 * @param list<array<string, mixed>> $shared  The shared usages.
 	 *
 	 * @return array{0: array<int, mixed>, 1: int} The merged results and the number added.
 	 */
-	private static function appendUnseen(array $results, array $seen, array $shared): array {
-		$added = 0;
+	private static function appendUnseen(array $results, array $shared): array {
+		$seen   = self::idsOf(usages: $results);
+		$before = count($results);
 		foreach ($shared as $usage) {
 			$id = self::idOf(usage: $usage);
 			if ($id !== null && isset($seen[$id]) === true) {
@@ -187,10 +186,9 @@ final class SharedUsageScope {
 			}
 
 			$results[] = $usage;
-			$added++;
 		}
 
-		return [$results, $added];
+		return [$results, count($results) - $before];
 	}//end appendUnseen()
 
 	/**

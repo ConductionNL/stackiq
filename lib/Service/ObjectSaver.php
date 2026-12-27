@@ -76,13 +76,15 @@ final class ObjectSaver {
 	/**
 	 * The target to save into, so a caller does not need to know the value's class.
 	 *
-	 * @param int|string|null $register The register id or slug.
-	 * @param int|string|null $schema   The schema id or slug.
-	 * @param string|null     $uuid     The uuid to update, or null to create.
+	 * @param array{register: int|string|null, schema: int|string|null, uuid?: string|null} $place The register and schema
+	 *                                                                                           ids or slugs, and the uuid to
+	 *                                                                                           update (null or absent to create).
 	 *
 	 * @return SaveTarget The target.
+	 *
+	 * @spec openspec/specs/catalog-ratings/spec.md
 	 */
-	public function target(int|string|null $register, int|string|null $schema, ?string $uuid=null): SaveTarget {
-		return new SaveTarget(register: $register, schema: $schema, uuid: $uuid);
+	public function target(array $place): SaveTarget {
+		return new SaveTarget(register: $place['register'], schema: $place['schema'], uuid: ($place['uuid'] ?? null));
 	}//end target()
 }//end class
