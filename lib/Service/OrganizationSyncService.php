@@ -615,13 +615,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$registerIdContact = (int)$register;
 		$schemaIdContact = (int)$contactSchema;
 		if ($registerIdContact <= 0 || $schemaIdContact <= 0) {
-			$this->logger->warning(
-				'ContactSync: register or contactpersoon_schema is not a valid positive integer',
-				[
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
+			$context = ['register' => $register, 'contactSchema' => $contactSchema];
+			$this->logger->warning('ContactSync: register or contactpersoon_schema is not a valid positive integer', $context);
 			return null;
 		}
 
@@ -2995,14 +2990,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$contactSchema       = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
 
 		if (empty($register) === true || empty($contactSchema) === true) {
-			$this->logger->warning(
-				'[FLOW] Contact person processing skipped - configuration missing',
-				[
-					'organizationId' => $organizationUuid,
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
+			$context = ['organizationId' => $organizationUuid, 'register' => $register, 'contactSchema' => $contactSchema];
+			$this->logger->warning('[FLOW] Contact person processing skipped - configuration missing', $context);
 			return null;
 		}
 
@@ -4672,26 +4661,17 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return void
 	 */
 	private function logScheduledSyncSummary(array $syncResults): void {
-		$this->logger->info(
-			'[CRONJOB] OrganizationSyncService: Scheduled synchronization completed',
-			[
-				'organizationsProcessed' => $syncResults['organizationsProcessed'] ?? 0,
-				'entitiesCreated' => $syncResults['entitiesCreated'] ?? 0,
-				'entitiesUpdated' => $syncResults['entitiesUpdated'] ?? 0,
-				'contactPersonsProcessed' => $syncResults['contactPersonsProcessed'] ?? 0,
-				'errorCount' => count($syncResults['errors'] ?? []),
-				'duration' => $syncResults['duration'] ?? 0,
-			]
-		);
+		$summary = [];
+		foreach (['organizationsProcessed', 'entitiesCreated', 'entitiesUpdated', 'contactPersonsProcessed'] as $key) {
+			$summary[$key] = $syncResults[$key] ?? 0;
+		}
+
+		$summary += ['errorCount' => count($syncResults['errors'] ?? []), 'duration' => $syncResults['duration'] ?? 0];
+		$this->logger->info('[CRONJOB] OrganizationSyncService: Scheduled synchronization completed', $summary);
 
 		// Log errors if any occurred.
 		if (empty($syncResults['errors']) === false) {
-			$this->logger->warning(
-				'OrganizationSyncService: Scheduled synchronization completed with errors',
-				[
-					'errors' => $syncResults['errors'],
-				]
-			);
+			$this->logger->warning('OrganizationSyncService: Scheduled synchronization completed with errors', ['errors' => $syncResults['errors']]);
 		}
 	}//end logScheduledSyncSummary()
 
@@ -4704,28 +4684,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 * @return array The zeroed results, carrying the failure as their only error.
 	 */
 	private function scheduledSyncFailure(\Exception $exception, SyncProgress $progress): array {
-		$this->logger->error(
-			'[CRONJOB] OrganizationSyncService: Scheduled synchronization failed',
-			[
-				'exception' => $exception->getMessage(),
-				'file' => $exception->getFile(),
-				'line' => $exception->getLine(),
-				'trace' => $exception->getTraceAsString(),
-			]
-		);
+		$where = ['exception' => $exception->getMessage(), 'file' => $exception->getFile(), 'line' => $exception->getLine()];
+		$this->logger->error('[CRONJOB] OrganizationSyncService: Scheduled synchronization failed', $where + ['trace' => $exception->getTraceAsString()]);
 
-		$failed = [
-			'organizationsProcessed' => 0,
-			'entitiesCreated' => 0,
-			'entitiesUpdated' => 0,
-			'contactPersonsProcessed' => 0,
-			'usersCreated' => 0,
-			'usersUpdated' => 0,
-			'errors' => ['Scheduled synchronization failed: ' . $exception->getMessage()],
-			'startTime' => date('Y-m-d H:i:s'),
-			'endTime' => date('Y-m-d H:i:s'),
-			'duration' => '00:00:00',
-		];
+		$failed  = ['organizationsProcessed' => 0, 'entitiesCreated' => 0, 'entitiesUpdated' => 0, 'contactPersonsProcessed' => 0];
+		$failed += ['usersCreated' => 0, 'usersUpdated' => 0, 'errors' => ['Scheduled synchronization failed: ' . $exception->getMessage()]];
+		$failed += ['startTime' => date('Y-m-d H:i:s'), 'endTime' => date('Y-m-d H:i:s'), 'duration' => '00:00:00'];
 		$this->recordSyncResult(result: $progress->lastResult(results: $failed));
 		$progress->fail(message: $exception->getMessage());
 
