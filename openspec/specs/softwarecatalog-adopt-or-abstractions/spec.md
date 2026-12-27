@@ -90,6 +90,8 @@ feature flags) MUST remain on `IAppConfig`.
 - AND MUST NOT call `$this->config->getValueString(...)` for
   the `_register` / `_schema` suffixes
 
+@e2e exclude covered by tests/Unit/Service/ModuleComplianceServiceNoObjectServiceTest.php, ModuleComplianceServiceUpdateFlowTest.php and ModuleComplianceBulkSyncGoldenTest.php (phpunit): the service asks the settings resolver for the compliancy register and never reads the voorzieningen config; each test fails when it does. The resolver call is `getRegisterIdForObjectType`, not `resolveForObjectType`.
+
 #### Scenario: Sync services use resolver
 
 - GIVEN `GebruikSyncService` and `OrganizationSyncService` run
@@ -98,6 +100,8 @@ feature flags) MUST remain on `IAppConfig`.
 - THEN both MUST use `RegisterResolverService`
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
+
+@e2e exclude partly covered by tests/Unit/Service/GebruikSyncServiceAmefElementsTest.php, GebruikSyncServiceStatusDatesTest.php and GebruikSyncServiceFailurePathsTest.php (phpunit): GebruikSyncService takes the AMEF register, the element schema and the usage register and schema from the settings resolver and never reads the voorzieningen config. OrganizationSyncService is not covered by this slice.
 
 #### Scenario: Resolver fallback during upgrade window
 

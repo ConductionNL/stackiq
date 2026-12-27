@@ -150,7 +150,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoReferenceComponents(): void {
-		$this->settingsService->expects($this->never())->method('getVoorzieningenConfig');
+		$this->settingsService->expects($this->never())->method('getRegisterIdForObjectType');
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => []]));
 
@@ -167,7 +167,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoValidIds(): void {
-		$this->settingsService->expects($this->never())->method('getVoorzieningenConfig');
+		$this->settingsService->expects($this->never())->method('getRegisterIdForObjectType');
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => [['name' => 'x'], ['id' => null]]]));
 
@@ -187,14 +187,14 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingConfiguration(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7']);
+		$this->configure(['amef_register' => '7']);
 		$this->objectService->expects($this->never())->method('searchObjects');
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => [['id' => 'r-1']]]));
 
 		$this->assertSame(['amefElementsProcessed' => 0, 'errors' => ['AMEF register or element schema not configured']], $stats);
 		$this->assertSame(
-			['error', 'AMEF configuration missing', ['app' => 'stackiq', 'amefRegister' => '7', 'elementSchema' => '']],
+			['error', 'AMEF configuration missing', ['app' => 'stackiq', 'amefRegister' => 7, 'elementSchema' => '']],
 			$this->logger->records[1]
 		);
 		$this->assertCount(2, $this->logger->records);
@@ -206,7 +206,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testElementsWithoutSlugs(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7', 'element_schema' => '8']);
+		$this->configure(['amef_register' => '7', 'element_schema' => '8']);
 		$this->objectService->method('searchObjects')->willReturn([$this->element(['name' => 'no slug'])]);
 		$this->objectService->expects($this->never())->method('saveObject');
 
@@ -230,7 +230,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testElementsWithSlugsAreSaved(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(
+		$this->configure(
 			['amef_register' => '7', 'element_schema' => '8', 'register' => '3', 'gebruik_schema' => '4']
 		);
 		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
@@ -271,7 +271,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testFailingSaveIsReported(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7', 'element_schema' => '8']);
+		$this->configure(['amef_register' => '7', 'element_schema' => '8']);
 		$this->objectService->method('searchObjects')->willReturn([$this->element(['slug' => 'a'])]);
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => [['id' => 'r-1']]]));
@@ -286,4 +286,22 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 		);
 		$this->assertSame('error Failed to update gebruik object', $this->trail()[2]);
 	}//end testFailingSaveIsReported()
+	/**
+	 * Gives the resolver the ids a voorzieningen config used to carry.
+	 *
+	 * @param array<string, string> $config The register and schema ids by their old config key.
+	 *
+	 * @return void
+	 */
+	private function configure(array $config): void {
+		$this->settingsService->expects($this->never())->method('getVoorzieningenConfig');
+		$id = static fn (string $key) => (isset($config[$key]) === true ? (int)$config[$key] : null);
+		$this->settingsService->method('getRegisterIdForObjectType')->willReturnCallback(
+			static fn (string $type): ?int => ($type === 'element' ? $id('amef_register') : $id('register'))
+		);
+		$this->settingsService->method('getSchemaIdForObjectType')->willReturnCallback(
+			static fn (string $type): ?int => ($type === 'element' ? $id('element_schema') : $id('gebruik_schema'))
+		);
+	}//end configure()
+
 }//end class

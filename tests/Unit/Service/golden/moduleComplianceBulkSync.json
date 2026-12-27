@@ -44,7 +44,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "log",
@@ -74,7 +75,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -108,7 +110,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -154,7 +157,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -217,7 +221,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -447,7 +452,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -1214,7 +1220,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
@@ -2353,7 +2360,8 @@
                 "compliancy"
             ],
             [
-                "settings.getVoorzieningenConfig"
+                "settings.getRegisterIdForObjectType",
+                "compliancy"
             ],
             [
                 "settings.getSchemaIdForObjectType",
