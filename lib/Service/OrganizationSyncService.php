@@ -562,7 +562,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 
 			try {
-				$this->linkContactToAccount(contact: $contact, register: $register, contactSchema: $contactSchema);
+				$this->linkContactToAccount(contact: $contact, target: ['register' => $register, 'schema' => $contactSchema]);
 
 				$stats['contactPersonsProcessed']++;
 			} catch (\Exception $e) {
@@ -627,18 +627,14 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Write a contact person's Nextcloud username onto its object.
 	 *
-	 * @param array $contact       The contact row, with its `uuid` and `uid`.
-	 * @param mixed $register      The configured register id.
-	 * @param mixed $contactSchema The configured contact person schema id.
+	 * @param array                            $contact The contact row, with its `uuid` and `uid`.
+	 * @param array{register: mixed, schema: mixed} $target  The configured register and contact person schema ids.
 	 *
 	 * @return void
 	 */
-	private function linkContactToAccount(array $contact, mixed $register, mixed $contactSchema): void {
-		$contactEntity = $this->objectService->find(
-			id: $contact['uuid'],
-			options: new ObjectFindOptions(register: $register, schema: $contactSchema),
-			_rbac: false
-		);
+	private function linkContactToAccount(array $contact, array $target): void {
+		$options       = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+		$contactEntity = $this->objectService->find(id: $contact['uuid'], options: $options, _rbac: false);
 		$contactEntityObject = $contactEntity->getObject();
 		$contactEntityObject['username'] = $contact['uid'];
 
@@ -650,15 +646,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		// published ObjectEntityInterface (ADR-084) and the mutated entity
 		// was never read back; `saveObject()` is PUT-semantic, so
 		// $contactEntityObject already carries every unchanged field.
-		$this->objectService->saveObject(
-			object: $contactEntityObject,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $contactSchema),
-				uuid: $contactEntity->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$saveTarget = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
+		$save       = new ObjectSaveOptions(target: $saveTarget, uuid: $contactEntity->getUuid());
+		$this->objectService->saveObject(object: $contactEntityObject, options: $save, _rbac: false, _multitenancy: false);
 	}//end linkContactToAccount()
 
 	/**
@@ -2960,8 +2950,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 
 			$this->processNestedEntries(
-				contactPersons: $contactPersons,
-				run: ['organizationUuid' => $organizationUuid, 'target' => $target, 'entity' => $parts['entity']],
+				run: ['organizationUuid' => $organizationUuid, 'target' => $target, 'entity' => $parts['entity'], 'contactPersons' => $contactPersons],
 				stats: $stats
 			);
 		} catch (\Exception $e) {
@@ -3001,14 +2990,13 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Processes each nested contact person of an organisation.
 	 *
-	 * @param array $contactPersons The nested contact persons.
-	 * @param array $run            The `organizationUuid`, `target` (register and schema) and `entity`.
-	 * @param array $stats          The sync stats, updated in place.
+	 * @param array $run   The `organizationUuid`, `target` (register and schema), `entity` and the nested `contactPersons`.
+	 * @param array $stats The sync stats, updated in place.
 	 *
 	 * @return void
 	 */
-	private function processNestedEntries(array $contactPersons, array $run, array &$stats): void {
-		foreach ($contactPersons as $index => $contactData) {
+	private function processNestedEntries(array $run, array &$stats): void {
+		foreach ($run['contactPersons'] as $index => $contactData) {
 			$this->processNestedEntry(
 				contactData: $contactData,
 				run: [
