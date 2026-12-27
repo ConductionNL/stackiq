@@ -49,6 +49,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  * @SuppressWarnings(PHPMD.NPathComplexity)
+ * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the shared query guard.
  * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
  * @SuppressWarnings(PHPMD.LongVariable)
  * @SuppressWarnings(PHPMD.ShortVariable)
@@ -1010,7 +1011,8 @@ XML;
 	 * @return array The imported (and legacy) objects.
 	 */
 	private function searchImported(\OCA\OpenRegister\Contract\ObjectServiceInterface $objectService, array $query): array {
-		return (new ViewOrigin())->importedOnly(objects: $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+		$found = $objectService->searchObjects(query: SearchBounds::bounded(query: $query), _rbac: false, _multitenancy: false);
+		return (new ViewOrigin())->importedOnly(objects: $found);
 	}//end searchImported()
 
 	/**
