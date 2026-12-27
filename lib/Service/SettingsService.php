@@ -1664,12 +1664,26 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			);
 		}
 
-		// Also confirm the object types this app's own status reporting tracks
-		// (see getConfigurationStatus()) resolve to a schema id post-import.
+		$verification['unresolvedObjectTypes'] = $this->unresolvedObjectTypes();
+		if (empty($verification['unresolvedObjectTypes']) === false) {
+			$verification['ok'] = false;
+		}
+
+		return $verification;
+	}//end verifyRegisterAgainstEffectiveConfig()
+
+	/**
+	 * The object types this app's own status reporting tracks that resolve to no schema id after import.
+	 *
+	 * Each one is logged as a warning (see getConfigurationStatus()).
+	 *
+	 * @return array<int, string> The unresolved object types.
+	 */
+	private function unresolvedObjectTypes(): array {
+		$unresolved = [];
 		foreach (['organization', 'contactPerson'] as $objectType) {
 			if ($this->catalogue->getSchemaIdForObjectType(objectType: $objectType) === null) {
-				$verification['ok'] = false;
-				$verification['unresolvedObjectTypes'][] = $objectType;
+				$unresolved[] = $objectType;
 				$this->logger->warning(
 					'SettingsService: register verification found an object type this app tracks '
 					. 'that does not resolve to a configured schema id after import.',
@@ -1678,8 +1692,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 		}
 
-		return $verification;
-	}//end verifyRegisterAgainstEffectiveConfig()
+		return $unresolved;
+	}//end unresolvedObjectTypes()
 
 	/**
 	 * The schema slugs that do not resolve in OpenRegister; non-string and empty slugs are skipped.
@@ -1860,16 +1874,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			return $result;
 		} catch (\Exception $e) {
 			$this->logger->error('SettingsService: Failed to create and configure user groups', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Failed to create user groups: ' . $e->getMessage(),
-				'created' => [],
-				'existing' => [],
-				'total' => 0,
-				'error' => $e->getMessage(),
-			];
+			return $this->failedGroupCreation(message: $e->getMessage());
 		}//end try
 	}//end createAndConfigureUserGroups()
+
+	/**
+	 * The result of a user group creation that failed.
+	 *
+	 * @param string $message The failure's message
+	 *
+	 * @return array{success: false, message: string, created: array, existing: array, total: int, error: string} The failed result
+	 */
+	private function failedGroupCreation(string $message): array {
+		return [
+			'success' => false,
+			'message' => 'Failed to create user groups: ' . $message,
+			'created' => [],
+			'existing' => [],
+			'total' => 0,
+			'error' => $message,
+		];
+	}//end failedGroupCreation()
 
 	/**
 	 * Create one required group unless it exists, recording the outcome in the result.
