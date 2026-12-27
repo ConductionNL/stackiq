@@ -3553,88 +3553,175 @@ XML;
 	 */
 	private function processNodesForInjection(array $nodes, array $refCompApps, array &$newConnections): array {
 		foreach ($nodes as &$node) {
-			if (is_array($node) === false) {
-				continue;
+			if (is_array($node) === true) {
+				$newConnections = [...$newConnections, ...$this->injectIntoNode(node: $node, refCompApps: $refCompApps)];
 			}
-
-			$elementRef = $node['_elementRef'] ?? $node['_attributes']['elementRef'] ?? null;
-
-			if ($elementRef !== null && isset($refCompApps[$elementRef]) === true) {
-				$apps = $refCompApps[$elementRef];
-				$parentW = (int)($node['_w'] ?? $node['_attributes']['w'] ?? 120);
-				$parentH = (int)($node['_h'] ?? $node['_attributes']['h'] ?? 80);
-				$parentIdentifier = $node['_identifier'] ?? $node['_attributes']['identifier'] ?? null;
-
-				// Calculate child node positions.
-				$childW = max($parentW - 20, 40);
-				$childH = 18;
-				$gap = 2;
-				$childX = 10;
-
-				// Ensure nested nodes array.
-				if (isset($node['node']) === false) {
-					$node['node'] = [];
-				} elseif ($this->isList(arr: $node['node']) === false) {
-					$node['node'] = [$node['node']];
-				}
-
-				$existingChildCount = count($node['node']);
-
-				foreach ($apps as $index => $app) {
-					$stackIndex = $existingChildCount + $index;
-					$childY = $parentH - 5 - (($stackIndex + 1) * ($childH + $gap));
-					if ($childY < 20) {
-						$childY = 20 + ($stackIndex * ($childH + $gap));
-					}
-
-					$childNodeId = 'id-swc-node-' . $app['appIdentifier'] . '-' . str_replace('id-', '', $elementRef);
-
-					$childNode = [
-						'_identifier' => $childNodeId,
-						'_elementRef' => $app['appIdentifier'],
-						'_xsi__type' => 'Element',
-						'_x' => (string)$childX,
-						'_y' => (string)max(20, $childY),
-						'_w' => (string)$childW,
-						'_h' => (string)$childH,
-						'style' => $this->applicationNodeStyle(kind: $app['kind'] ?? 'own'),
-					];
-
-					$node['node'][] = $childNode;
-
-					// Create connection for the relationship.
-					if (empty($parentIdentifier) === false) {
-						$connId = 'id-swc-conn-' . str_replace('id-swc-rel-', '', $app['relIdentifier']);
-						$newConnections[] = [
-							'_identifier' => $connId,
-							'_relationshipRef' => $app['relIdentifier'],
-							'_source' => $childNodeId,
-							'_target' => $parentIdentifier,
-							'_xsi__type' => 'Relationship',
-						];
-					}
-				}//end foreach
-			}//end if
-
-			// Recurse into nested nodes.
-			if (isset($node['node']) === true && is_array($node['node']) === true) {
-				$nestedNodes = $node['node'];
-				if ($this->isList(arr: $nestedNodes) === false) {
-					$nestedNodes = [$nestedNodes];
-				}
-
-				$node['node'] = $this->processNodesForInjection(
-					nodes: $nestedNodes,
-					refCompApps: $refCompApps,
-					newConnections: $newConnections
-				);
-			}
-		}//end foreach
+		}
 
 		unset($node);
 
 		return $nodes;
 	}//end processNodesForInjection()
+
+	/**
+	 * Inject the applications into one view node and, recursively, into its children.
+	 *
+	 * @param array $node        The view node, changed in place.
+	 * @param array $refCompApps The ref component apps map.
+	 *
+	 * @return list<array> The new connections: the node's own first, then its children's.
+	 */
+	private function injectIntoNode(array &$node, array $refCompApps): array {
+		$connections = [];
+		$apps        = $this->applicationsForNode(node: $node, refCompApps: $refCompApps);
+		if ($apps !== null) {
+			$connections = $this->injectApplications(node: $node, apps: $apps);
+		}
+
+		if (is_array($node['node'] ?? null) === true) {
+			$node['node'] = $this->processNodesForInjection(nodes: $this->childNodeList(node: $node), refCompApps: $refCompApps, newConnections: $connections);
+		}
+
+		return $connections;
+	}//end injectIntoNode()
+
+	/**
+	 * The applications to nest in a view node, or null when its element is not a reference component with applications.
+	 *
+	 * @param array $node        The view node.
+	 * @param array $refCompApps The ref component apps map.
+	 *
+	 * @return array|null The applications.
+	 */
+	private function applicationsForNode(array $node, array $refCompApps): array|null {
+		$elementRef = $node['_elementRef'] ?? $node['_attributes']['elementRef'] ?? null;
+		if ($elementRef === null || isset($refCompApps[$elementRef]) === false) {
+			return null;
+		}
+
+		return $refCompApps[$elementRef];
+	}//end applicationsForNode()
+
+	/**
+	 * A node's children as a list: none when it has no `node` entry, one when it has a single child.
+	 *
+	 * @param array $node The view node.
+	 *
+	 * @return array The child nodes.
+	 */
+	private function childNodeList(array $node): array {
+		if (isset($node['node']) === false) {
+			return [];
+		}
+
+		if ($this->isList(arr: $node['node']) === false) {
+			return [$node['node']];
+		}
+
+		return $node['node'];
+	}//end childNodeList()
+
+	/**
+	 * Nest one child node per application in a reference component node, stacked below the
+	 * children it already has, and answer a connection from each to the node.
+	 *
+	 * @param array $node The reference component's view node, changed in place.
+	 * @param array $apps The applications, each with appIdentifier, relIdentifier and kind.
+	 *
+	 * @return list<array> The new connections; none when the node has no identifier.
+	 */
+	private function injectApplications(array &$node, array $apps): array {
+		$parentIdentifier = $node['_identifier'] ?? $node['_attributes']['identifier'] ?? null;
+		$placement        = $this->applicationPlacement(node: $node);
+		$node['node']     = $this->childNodeList(node: $node);
+		$first            = count($node['node']);
+		$connections      = [];
+		foreach ($apps as $index => $app) {
+			$child          = $this->applicationChildNode(app: $app, placement: $placement + ['stack' => ($first + $index)]);
+			$node['node'][] = $child;
+			if (empty($parentIdentifier) === false) {
+				$connections[] = $this->applicationConnection(app: $app, ends: [$child['_identifier'], $parentIdentifier]);
+			}
+		}
+
+		return $connections;
+	}//end injectApplications()
+
+	/**
+	 * Where a reference component's application nodes go: its element ref, the child width
+	 * (20 narrower than the node, at least 40) and the node's height.
+	 *
+	 * @param array $node The reference component's view node.
+	 *
+	 * @return array{ref: string, width: int, height: int} The placement.
+	 */
+	private function applicationPlacement(array $node): array {
+		return [
+			'ref' => ($node['_elementRef'] ?? $node['_attributes']['elementRef']),
+			'width' => max((int)($node['_w'] ?? $node['_attributes']['w'] ?? 120) - 20, 40),
+			'height' => (int)($node['_h'] ?? $node['_attributes']['h'] ?? 80),
+		];
+	}//end applicationPlacement()
+
+	/**
+	 * The child node of one application inside a reference component node: 18 high, 10 in from
+	 * the left, stacked up from the bottom with a gap of 2, or down from the top margin when
+	 * the node is too small.
+	 *
+	 * @param array $app       The application, with appIdentifier and kind.
+	 * @param array $placement Keyed by ref, width, height and stack: the reference component's element ref, the child's
+	 *                         width, the parent's height, and the child's place in the stack.
+	 *
+	 * @return array The child node.
+	 */
+	private function applicationChildNode(array $app, array $placement): array {
+		return [
+			'_identifier' => 'id-swc-node-' . $app['appIdentifier'] . '-' . str_replace('id-', '', $placement['ref']),
+			'_elementRef' => $app['appIdentifier'],
+			'_xsi__type' => 'Element',
+			'_x' => '10',
+			'_y' => (string)$this->stackedChildY(height: $placement['height'], stack: $placement['stack']),
+			'_w' => (string)$placement['width'],
+			'_h' => '18',
+			'style' => $this->applicationNodeStyle(kind: $app['kind'] ?? 'own'),
+		];
+	}//end applicationChildNode()
+
+	/**
+	 * The y of the stack-th application node: up from the parent's bottom in steps of 20, or
+	 * down from the top margin of 20 when that would leave the node.
+	 *
+	 * @param int $height The parent node's height.
+	 * @param int $stack  The child's place in the stack, from 0.
+	 *
+	 * @return int The y.
+	 */
+	private function stackedChildY(int $height, int $stack): int {
+		$childY = ($height - 5 - (($stack + 1) * 20));
+		if ($childY < 20) {
+			return (20 + ($stack * 20));
+		}
+
+		return $childY;
+	}//end stackedChildY()
+
+	/**
+	 * The connection that draws an application's relationship from its child node to the reference component node.
+	 *
+	 * @param array $app  The application, with relIdentifier.
+	 * @param array $ends The child node's identifier and the parent node's identifier.
+	 *
+	 * @return array The connection.
+	 */
+	private function applicationConnection(array $app, array $ends): array {
+		return [
+			'_identifier' => 'id-swc-conn-' . str_replace('id-swc-rel-', '', $app['relIdentifier']),
+			'_relationshipRef' => $app['relIdentifier'],
+			'_source' => $ends[0],
+			'_target' => $ends[1],
+			'_xsi__type' => 'Relationship',
+		];
+	}//end applicationConnection()
 
 	/**
 	 * The style of a nested application node: own green, shared blue.

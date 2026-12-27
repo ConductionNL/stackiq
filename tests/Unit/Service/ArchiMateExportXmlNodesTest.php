@@ -258,6 +258,47 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testApplicationsAreStackedInsideAReferenceComponentNode()
 
 	/**
+	 * A reference component nested as a single child is found and gets its application, with a
+	 * connection from the application node to it; a reference component without an identifier
+	 * gets the node but no connection.
+	 *
+	 * @return void
+	 */
+	public function testApplicationsAreInjectedIntoNestedNodes(): void {
+		$apps        = ['id-rc' => [['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-7', 'kind' => 'own']]];
+		$connections = [];
+
+		$nodes = self::call(
+			method: 'processNodesForInjection',
+			args: [
+				'nodes' => [
+					['_identifier' => 'id-group', 'node' => ['_identifier' => 'id-inner', '_elementRef' => 'id-rc']],
+					['_attributes' => ['elementRef' => 'id-rc']],
+				],
+				'refCompApps' => $apps,
+				'newConnections' => &$connections,
+			]
+		);
+
+		$inner = $nodes[0]['node'][0];
+		$this->assertSame(expected: 'id-inner', actual: $inner['_identifier']);
+		$this->assertSame(expected: 'id-swc-node-id-a1-rc', actual: $inner['node'][0]['_identifier']);
+		$this->assertSame(expected: 'id-a1', actual: $nodes[1]['node'][0]['_elementRef']);
+		$this->assertSame(
+			expected: [
+				[
+					'_identifier' => 'id-swc-conn-7',
+					'_relationshipRef' => 'id-swc-rel-7',
+					'_source' => 'id-swc-node-id-a1-rc',
+					'_target' => 'id-inner',
+					'_xsi__type' => 'Relationship',
+				],
+			],
+			actual: $connections
+		);
+	}//end testApplicationsAreInjectedIntoNestedNodes()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void
