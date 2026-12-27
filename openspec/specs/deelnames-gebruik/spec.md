@@ -209,18 +209,21 @@ The development environment MUST have test data demonstrating the deelnames flow
 After implementation, the system MUST be tested with the organization that has the highest number of applications and gebruiksobjecten set as active.
 
 #### Scenario: Performance test with largest organization
+@e2e exclude no test: nothing seeds the 388-node BBN view for the largest organisation and times the render, and tests/performance/budget.json budgets pages and routes, not this view with all flags on; the 3 second bound is unmeasured
 - GIVEN the organization with the most applications is set as active
 - WHEN the BBN poster view (388+ base nodes) is loaded with all enrichment flags enabled
 - THEN the total render time (including overlay nodes) MUST be under 3 seconds
 - AND the page MUST remain interactive (no browser freeze)
 
 #### Scenario: Performance test with large deelnames result set
+@e2e exclude no test: nothing creates 100 or more shared usages and times the deelnames query or the render, and ViewGebruikLoader caps the query at 500 rows (tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php covers the query's scope, not its time); the 2 and 5 second bounds are unmeasured
 - GIVEN an organization that appears as deelnemer in 100+ gebruiksobjecten
 - WHEN the view is loaded with deelnames enabled
 - THEN the deelnames query MUST complete within 2 seconds
 - AND the combined render time (base + owned + deelnames) MUST be under 5 seconds
 
 #### Scenario: Performance test with concurrent owned and deelnames queries
+@e2e exclude not built yet: ViewEnricher::usageEnrichmentData reads the owned gebruik and then the deelnames one after the other, so the retrieval time is the sum of both; the scenario says SHOULD, and no test times it
 - GIVEN both gebruik and deelnames toggles are enabled
 - WHEN the view data is fetched
 - THEN the owned gebruik query and deelnames query SHOULD execute in parallel where possible
@@ -315,6 +318,7 @@ The Connections page SHALL show a column "Shared with" listing the participant o
 - THEN that connection shows "Alblasserdam, Papendrecht" under Shared with
 
 #### Scenario: The participant's list
+@e2e exclude covered in part by tests/Unit/Service/SharedUsageScopeTest.php::testConnectionsListWithWhomEachIsShared (phpunit): for a user of Papendrecht the connection is listed, with the owner and the other participant; that the connection then opens read only is not asserted by any test
 - GIVEN the same connection
 - WHEN a user of Papendrecht opens Connections
 - THEN the connection is listed and opens read only
