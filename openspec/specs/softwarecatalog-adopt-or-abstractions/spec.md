@@ -89,6 +89,7 @@ feature flags) MUST remain on `IAppConfig`.
 - THEN it MUST call `$this->resolver->resolveForObjectType('modules')`
 - AND MUST NOT call `$this->config->getValueString(...)` for
   the `_register` / `_schema` suffixes
+<!-- @e2e exclude register ids are not on a page; the service asks the settings service (`RegisterConfigReaderInterface::getSchemaIdForObjectType`), which the CatalogueLocator answers through RegisterResolverService: covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdRoutesThroughResolverWhenAvailable and ::testGetRegisterIdRoutesThroughResolverWhenAvailable (phpunit). The service does not hold the resolver itself, so the wording above names the old design -->
 
 #### Scenario: Sync services use resolver
 
@@ -98,6 +99,7 @@ feature flags) MUST remain on `IAppConfig`.
 - THEN both MUST use `RegisterResolverService`
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
+<!-- @e2e exclude not a page; GebruikSyncService holds the same settings service, so it takes the resolver route covered by CatalogueLocatorResolverWiringTest::testGetSchemaIdRoutesThroughResolverWhenAvailable (phpunit). The wording above names the old design, where each sync service held the resolver -->
 
 #### Scenario: Resolver fallback during upgrade window
 
@@ -108,6 +110,7 @@ feature flags) MUST remain on `IAppConfig`.
   null-check
 - AND MUST fall back to legacy `getValueString` path
 - AND MUST log a deprecation warning
+<!-- partly covered: the fallback is tested in tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty and ::testGetSchemaIdSkipsResolverWhenOpenRegisterAbsent (phpunit); the deprecation warning is not logged yet, ConductionNL/stackiq#3227 builds it with its test -->
 
 ### Requirement: Stackiq OR fetches MUST pass `?_lang={user locale}`
 
