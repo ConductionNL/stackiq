@@ -34,13 +34,15 @@ use PHPUnit\Framework\TestCase;
 final class ObjectSaverTest extends TestCase {
 
 	/**
-	 * A save target carries the register, schema and uuid a save is aimed at; the uuid defaults to a create.
+	 * The target factory builds the register, schema and uuid a save is aimed at; the uuid defaults to a create.
 	 *
 	 * @return void
 	 */
 	public function testTargetCarriesTheRegisterSchemaAndUuid(): void {
-		$update = new SaveTarget(register: 3, schema: 'person', uuid: 'u-1');
-		$create = new SaveTarget(register: 'r', schema: null);
+		$saver = new ObjectSaver();
+
+		$update = $saver->target(place: ['register' => 3, 'schema' => 'person', 'uuid' => 'u-1']);
+		$create = $saver->target(place: ['register' => 'r', 'schema' => null]);
 
 		$this->assertSame([3, 'person', 'u-1'], [$update->register, $update->schema, $update->uuid]);
 		$this->assertSame(['r', null, null], [$create->register, $create->schema, $create->uuid]);
