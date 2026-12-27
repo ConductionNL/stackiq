@@ -3469,32 +3469,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactData = $contactObject->getObject();
 			$email = ($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
 
-			// Ensure the contact has the organisatie field set before processing.
-			// (may be missing when contacts were linked via inversedBy from the org side).
-			if (empty($contactData['organization']) === true) {
-				$contactData['organization'] = $organizationUuid;
-				$contactObject->setObject($contactData);
-				// Published contract instead of OpenRegister's Db layer; see
-				// ContactpersonenController for the reasoning.
-				$this->objectService->saveObject(
-					object: $contactData,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $contactObject->getRegister(),
-								schema: $contactObject->getSchema()
-							),
-						uuid: $contactObject->getUuid(),
-						policy: new SavePolicy(silent: true, validation: false)
-					)
-				);
-				$this->logger->info(
-					'[FLOW] Set missing organisatie field on related contact',
-					[
-						'contactId' => $contactUuid,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-			}//end if
+			$this->ensureContactOrganization(contactObject: $contactObject, organizationUuid: $organizationUuid, contactUuid: $contactUuid);
 
 			if ($email === false || $email === '' || $email === null) {
 				$email = 'unknown';
@@ -3512,13 +3487,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			// Process the contact person through processSpecificContactPerson.
 			$contactStats = $this->processSpecificContactPerson(contactObject: $contactObject);
 
-			// Merge stats.
-			$run['stats']['contactPersonsProcessed'] += ($contactStats['contactPersonsProcessed'] ?? 0);
-			$run['stats']['usersCreated'] += ($contactStats['usersCreated'] ?? 0);
-			$run['stats']['usersUpdated'] += ($contactStats['usersUpdated'] ?? 0);
-			if (empty($contactStats['errors']) === false) {
-				$run['stats']['errors'] = array_merge($run['stats']['errors'], $contactStats['errors']);
-			}
+			$this->mergeContactStats(stats: $run['stats'], contactStats: $contactStats);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'[FLOW] Failed to process related contact person',
@@ -3531,6 +3500,65 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$run['stats']['errors'][] = "Related contact {$contactObject->getUuid()}: " . $e->getMessage();
 		}//end try
 	}//end processRelatedContact()
+
+	/**
+	 * Sets the organisation on a related contact that lacks it, and saves the contact.
+	 *
+	 * The field can be missing when contacts were linked via inversedBy from the
+	 * organisation side.
+	 *
+	 * @param object $contactObject    The related contact.
+	 * @param string $organizationUuid The organisation's uuid.
+	 * @param string $contactUuid      The contact's uuid before it was completed, for the log.
+	 *
+	 * @return void
+	 */
+	private function ensureContactOrganization(object $contactObject, string $organizationUuid, string $contactUuid): void {
+		$contactData = $contactObject->getObject();
+		if (empty($contactData['organization']) === false) {
+			return;
+		}
+
+		$contactData['organization'] = $organizationUuid;
+		$contactObject->setObject($contactData);
+		// Published contract instead of OpenRegister's Db layer; see
+		// ContactpersonenController for the reasoning.
+		$this->objectService->saveObject(
+			object: $contactData,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(
+					register: $contactObject->getRegister(),
+					schema: $contactObject->getSchema()
+				),
+				uuid: $contactObject->getUuid(),
+				policy: new SavePolicy(silent: true, validation: false)
+			)
+		);
+		$this->logger->info(
+			'[FLOW] Set missing organisatie field on related contact',
+			[
+				'contactId' => $contactUuid,
+				'organizationUuid' => $organizationUuid,
+			]
+		);
+	}//end ensureContactOrganization()
+
+	/**
+	 * Adds one contact person's results to the run's stats.
+	 *
+	 * @param array $stats        The run's stats, updated in place.
+	 * @param array $contactStats The contact person's stats.
+	 *
+	 * @return void
+	 */
+	private function mergeContactStats(array &$stats, array $contactStats): void {
+		$stats['contactPersonsProcessed'] += ($contactStats['contactPersonsProcessed'] ?? 0);
+		$stats['usersCreated'] += ($contactStats['usersCreated'] ?? 0);
+		$stats['usersUpdated'] += ($contactStats['usersUpdated'] ?? 0);
+		if (empty($contactStats['errors']) === false) {
+			$stats['errors'] = array_merge($stats['errors'], $contactStats['errors']);
+		}
+	}//end mergeContactStats()
 
 	/**
 	 * A related contact with its full data: one without an email is fetched again by uuid.
