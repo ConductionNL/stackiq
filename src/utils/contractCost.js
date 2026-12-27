@@ -26,6 +26,7 @@
  * @spec openspec/specs/contract-administration/spec.md
  */
 
+import { translate } from '@nextcloud/l10n'
 import { dataOf } from './lifecyclePhase.js'
 
 /**
@@ -171,4 +172,32 @@ export function costLabel(contract, format, oneOffLabel) {
  */
 export function runningAnnualisedCost(contracts) {
 	return totalAnnualisedCost((contracts || []).filter(isRunning))
+}
+
+/**
+ * Cell formatter for a contract list's cost column: the contract's cost per
+ * year, or its amount marked as one-off (`formatter: "annualisedCost"`).
+ *
+ * @param {*} _value The raw `cost` value (the row carries what is needed).
+ * @param {object} row The contract.
+ * @return {string} The label.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function annualisedCostCell(_value, row) {
+	return costLabel(row, formatEuro, (amount) => translate('stackiq', '{amount} one-off', { amount }))
+}
+
+/**
+ * An amount in euros without decimals, as the portfolio report shows it.
+ *
+ * @param {number} amount The amount.
+ * @return {string} The label.
+ */
+function formatEuro(amount) {
+	try {
+		return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount)
+	} catch {
+		return `€ ${Math.round(amount)}`
+	}
 }

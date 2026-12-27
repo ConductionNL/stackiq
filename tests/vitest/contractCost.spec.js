@@ -129,3 +129,16 @@ describe('contractCost.runningAnnualisedCost', () => {
 		expect(runningAnnualisedCost(null)).toEqual({ annual: 0, oneOff: 0 })
 	})
 })
+
+describe('contractCost.annualisedCostCell', () => {
+	it('shows the Contracten index cost column per year, and marks a one-off', async () => {
+		const { annualisedCostCell } = await import('../../src/utils/contractCost.js')
+		const { default: formatters } = await import('../../src/formatters.js')
+
+		expect(formatters.annualisedCost).toBe(annualisedCostCell)
+		expect(annualisedCostCell(1000, { cost: 1000, costPeriod: PERIOD.MONTHLY }).replace(/\s/g, ' ')).toBe('€ 12.000')
+		expect(annualisedCostCell(6000, { cost: 6000, costPeriod: PERIOD.YEARLY }).replace(/\s/g, ' ')).toBe('€ 6.000')
+		expect(annualisedCostCell(500, { cost: 500, costPeriod: PERIOD.ONEOFF }).replace(/\s/g, ' ')).toBe('€ 500 one-off')
+		expect(annualisedCostCell(null, {})).toBe('')
+	})
+})
