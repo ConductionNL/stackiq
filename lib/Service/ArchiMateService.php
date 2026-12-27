@@ -590,39 +590,58 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function mergeAllModules(array $parts): array {
-		$allModules = $parts['objectService']->searchObjects(
-			query: SearchBounds::bounded(query: $parts['query']),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$allModules = $parts['objectService']->searchObjects(query: SearchBounds::bounded(query: $parts['query']), _rbac: false, _multitenancy: false);
+
 		// Merge into modulesData, deduplicating by ID.
-		$existingIds = [];
-		foreach ($parts['modulesData'] as $m) {
-			$mid = null;
-			if (is_array($m) === true) {
-				$mid = $m['id'] ?? $m['@self']['id'] ?? null;
-			}
-
-			if (empty($mid) === false) {
-				$existingIds[$mid] = true;
-			}
-		}
-
+		$existingIds = $this->moduleIdSet(modulesData: $parts['modulesData']);
 		foreach ($allModules as $mod) {
-			$modArr = $mod;
-			if (is_object($mod) === true && method_exists($mod, 'jsonSerialize') === true) {
-				$modArr = $mod->jsonSerialize();
-			}
-
-			$modId = $modArr['id'] ?? $modArr['@self']['id'] ?? null;
+			$modId = $this->serialisedModuleId(module: $mod);
 			if ($modId !== false && isset($existingIds[$modId]) === false) {
 				$parts['modulesData'][] = $mod;
-				$existingIds[$modId] = true;
+				$existingIds[$modId]    = true;
 			}
 		}
 
 		return $parts['modulesData'];
 	}//end mergeAllModules()
+
+	/**
+	 * The ids of the modules found so far, as a set.
+	 *
+	 * @param array $modulesData The modules found so far.
+	 *
+	 * @return array<string|int, true> The module ids.
+	 */
+	private function moduleIdSet(array $modulesData): array {
+		$existingIds = [];
+		foreach ($modulesData as $module) {
+			$moduleId = null;
+			if (is_array($module) === true) {
+				$moduleId = $module['id'] ?? $module['@self']['id'] ?? null;
+			}
+
+			if (empty($moduleId) === false) {
+				$existingIds[$moduleId] = true;
+			}
+		}
+
+		return $existingIds;
+	}//end moduleIdSet()
+
+	/**
+	 * A module's id, read from its jsonSerialize() result when it has one.
+	 *
+	 * @param mixed $module A module array or entity.
+	 *
+	 * @return mixed The id, or null when it has none.
+	 */
+	private function serialisedModuleId(mixed $module): mixed {
+		if (is_object($module) === true && method_exists($module, 'jsonSerialize') === true) {
+			$module = $module->jsonSerialize();
+		}
+
+		return ($module['id'] ?? $module['@self']['id'] ?? null);
+	}//end serialisedModuleId()
 
 	/**
 	 * Resolves the organisation register + schema id pair for an org-scoped export.
