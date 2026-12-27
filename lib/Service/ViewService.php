@@ -195,6 +195,18 @@ class ViewService implements ViewServiceInterface {
 			];
 		}
 
+		return $this->foundViewResponse(view: $view, options: $options);
+	}//end viewResponse()
+
+	/**
+	 * The answer for a view that exists: the view with its enrichments and, when any applied, what they added.
+	 *
+	 * @param array $view The stored view.
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The success response.
+	 */
+	private function foundViewResponse(array $view, array $options): array {
 		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
 		$response = [
 			'success' => true,
@@ -208,7 +220,7 @@ class ViewService implements ViewServiceInterface {
 		}
 
 		return $response;
-	}//end viewResponse()
+	}//end foundViewResponse()
 
 	/**
 	 * Apply the requested enrichments to one view, and expand its modules when asked.

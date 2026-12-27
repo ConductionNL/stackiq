@@ -338,29 +338,30 @@ class ViewEnricher {
 	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
 	 */
 	public function enrichmentMetadata(array $view): array {
-		$modules = 0;
-		$deelnames = 0;
-		foreach (($view['viewNodes'] ?? []) as $node) {
-			if (is_array(value: $node) === false) {
-				continue;
-			}
-
-			if (($node['_isModuleExpansion'] ?? false) === true) {
-				$modules++;
-			}
-
-			if (is_array(value: $node['deelnamesGebruik'] ?? null) === true) {
-				$deelnames += count($node['deelnamesGebruik']);
-			}
-		}
+		$nodes = array_filter(($view['viewNodes'] ?? []), 'is_array');
 
 		return [
-			'modules_count' => $modules,
-			'deelnames_count' => $deelnames,
+			'modules_count' => count(array_filter($nodes, static fn (array $node): bool => ($node['_isModuleExpansion'] ?? false) === true)),
+			'deelnames_count' => array_sum(array_map(self::deelnamesCount(...), $nodes)),
 			'organization' => $this->access->currentOrganisationSummary(),
 			'timestamp' => (new DateTimeImmutable())->format(DATE_ATOM),
 		];
 	}//end enrichmentMetadata()
+
+	/**
+	 * The number of deelnames rows on one node.
+	 *
+	 * @param array $node The view node.
+	 *
+	 * @return int The rows, 0 for a node without deelnames.
+	 */
+	private static function deelnamesCount(array $node): int {
+		if (is_array(value: $node['deelnamesGebruik'] ?? null) === false) {
+			return 0;
+		}
+
+		return count($node['deelnamesGebruik']);
+	}//end deelnamesCount()
 
 	/**
 	 * Get products for a specific node based on elementRef linkage.

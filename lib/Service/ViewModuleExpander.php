@@ -226,27 +226,32 @@ class ViewModuleExpander {
 	 * @return array<int, array{x: int, y: int, width: int, height: int}> One geometry per module.
 	 */
 	private function moduleGeometry(array $parentNode, int $count): array {
-		$parentX = (int) ($parentNode['x'] ?? 0);
-		$parentY = (int) ($parentNode['y'] ?? 0);
-		$parentWidth = (int) ($parentNode['width'] ?? 100);
-		$parentHeight = (int) ($parentNode['height'] ?? 60);
-
-		$available = $parentHeight - self::MODULE_HEADER - self::MODULE_PADDING - (($count - 1) * self::MODULE_GAP);
-		$height = max(1, min(self::MODULE_MAX_HEIGHT, intdiv(max($available, 0), max($count, 1))));
-		$width = max(1, $parentWidth - (2 * self::MODULE_PADDING));
+		$left = (int) ($parentNode['x'] ?? 0) + self::MODULE_PADDING;
+		$top = (int) ($parentNode['y'] ?? 0) + self::MODULE_HEADER;
+		$width = max(1, (int) ($parentNode['width'] ?? 100) - (2 * self::MODULE_PADDING));
+		$height = $this->moduleHeight(parentHeight: (int) ($parentNode['height'] ?? 60), count: $count);
 
 		$geometry = [];
 		for ($position = 0; $position < $count; $position++) {
-			$geometry[] = [
-				'x' => $parentX + self::MODULE_PADDING,
-				'y' => $parentY + self::MODULE_HEADER + ($position * ($height + self::MODULE_GAP)),
-				'width' => $width,
-				'height' => $height,
-			];
+			$geometry[] = ['x' => $left, 'y' => $top + ($position * ($height + self::MODULE_GAP)), 'width' => $width, 'height' => $height];
 		}
 
 		return $geometry;
 	}//end moduleGeometry()
+
+	/**
+	 * The height each of a referentiecomponent's modules gets: an equal share below its label, at most the maximum.
+	 *
+	 * @param int $parentHeight The referentiecomponent's height.
+	 * @param int $count The number of modules it holds.
+	 *
+	 * @return int The height of one module node, at least 1.
+	 */
+	private function moduleHeight(int $parentHeight, int $count): int {
+		$available = $parentHeight - self::MODULE_HEADER - self::MODULE_PADDING - (($count - 1) * self::MODULE_GAP);
+
+		return max(1, min(self::MODULE_MAX_HEIGHT, intdiv(max($available, 0), max($count, 1))));
+	}//end moduleHeight()
 
 	/**
 	 * Create a lookup of existing nodes by modelNodeId for quick parent matching.
