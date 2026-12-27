@@ -1091,7 +1091,11 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 	private static function fileNamePart(string $name): string {
 		$safe = preg_replace('/[^\p{L}\p{N}_-]+/u', '', str_replace(' ', '_', $name));
-		return ($safe === null || $safe === '') ? 'organisation' : $safe;
+		if ($safe === null || $safe === '') {
+			return 'organisation';
+		}
+
+		return $safe;
 	}//end fileNamePart()
 
 }//end class
