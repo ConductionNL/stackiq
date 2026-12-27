@@ -101,4 +101,22 @@ abstract class OrganisationService {
 	 */
 	abstract public function createOrganisation(NewOrganisation $details, bool $addCurrentUser = true): Organisation;
 
+	/**
+	 * The organisation with a uuid.
+	 *
+	 * @param string $uuid The organisation uuid.
+	 *
+	 * @return Organisation
+	 */
+	abstract public function organisation(string $uuid): Organisation;
+
+	/**
+	 * Whether the current user has access to an organisation.
+	 *
+	 * @param string $organisationUuid The organisation uuid.
+	 *
+	 * @return bool
+	 */
+	abstract public function hasAccessToOrganisation(string $organisationUuid): bool;
+
 }//end class

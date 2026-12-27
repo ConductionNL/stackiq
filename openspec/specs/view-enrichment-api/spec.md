@@ -110,6 +110,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND no error MUST be returned
 
 #### Scenario: Module node positioning is calculated server-side
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testThreeModulesOfOneReferentiecomponentAreStackedInsideIt (phpunit) and ::testModulesShareASmallReferentiecomponentWithoutLeavingIt — the expander places every module of one referentiecomponent inside it, stacked below its label, with its width minus 10 px padding on both sides; the geometry is data in the API answer, not a rendered screen -->
 - GIVEN referentiecomponent R1 at position (100, 200) with size (300, 150)
 - AND 3 modules are mapped to R1
 - WHEN the enrichment API generates module overlay nodes
@@ -126,6 +127,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each MUST have `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Response includes metadata about enrichment
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceEnrichmentMetadataTest.php::testAnEnrichedViewSaysWhatWasAddedForWhichOrganisationAndWhen, ::testTheCountsAreTheModuleNodesAndDeelnamesRowsOfTheView and ::testAPlainViewHasNoEnrichmentBlock (phpunit) — getView answers `_enrichment` with modules_count, deelnames_count, organization {uuid, name} and an ISO 8601 timestamp whenever an enrichment was applied -->
 - GIVEN a view is requested with enrichment parameters
 - WHEN the response is generated
 - THEN the response MUST include a `_enrichment` metadata object containing:
@@ -138,6 +140,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 The enrichment API MUST know which organization to enrich for, either from the active organization setting or from a query parameter.
 
 #### Scenario: Active organization is used by default
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceEnrichmentMetadataTest.php::testTheActiveOrganisationIsUsedWithoutAParameter (phpunit) — without a parameter ViewOpenRegisterAccess::currentOrganisation() is OpenRegister's active organisation, which the module and gebruik loaders filter on and `_enrichment.organization` names -->
 - GIVEN the stackiq app has an active organization configured
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called without an `organization` parameter
 - THEN the enrichment MUST use the active organization's UUID

@@ -102,6 +102,47 @@ class ViewOpenRegisterAccess {
 	}//end currentOrganisation()
 
 	/**
+	 * The uuid and name of the organisation this request enriches for, null without one.
+	 *
+	 * The name is null when OpenRegister cannot give it, so a missing name never
+	 * drops the enrichment.
+	 *
+	 * @return array{uuid: string, name: string|null}|null The organisation.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
+	 */
+	public function currentOrganisationSummary(): ?array {
+		$uuid = $this->currentOrganisation();
+		if ($uuid === null) {
+			return null;
+		}
+
+		return ['uuid' => $uuid, 'name' => $this->organisationName(uuid: $uuid)];
+	}//end currentOrganisationSummary()
+
+	/**
+	 * The name OpenRegister holds for an organisation, null when it has none or cannot give it.
+	 *
+	 * @param string $uuid The organisation uuid.
+	 *
+	 * @return string|null The name.
+	 */
+	private function organisationName(string $uuid): ?string {
+		try {
+			$name = $this->container->get('OCA\OpenRegister\Service\OrganisationService')->organisation($uuid)->getName();
+		} catch (\Throwable $e) {
+			$this->logger->warning(message: 'Failed to read the organisation name', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+			return null;
+		}
+
+		if ($name === null || $name === '') {
+			return null;
+		}
+
+		return (string) $name;
+	}//end organisationName()
+
+	/**
 	 * Enrich this request for the given organisation instead of the active one.
 	 *
 	 * Only an organisation the current user has access to is accepted, so the

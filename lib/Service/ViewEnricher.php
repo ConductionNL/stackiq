@@ -328,6 +328,40 @@ class ViewEnricher {
 	}//end getAppliedEnrichments()
 
 	/**
+	 * What the enrichment of one view added, for whom and when.
+	 *
+	 * @param array $view The enriched view.
+	 *
+	 * @return array{modules_count: int, deelnames_count: int, organization: array{uuid: string, name: string|null}|null, timestamp: string}
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
+	 */
+	public function enrichmentMetadata(array $view): array {
+		$modules = 0;
+		$deelnames = 0;
+		foreach (($view['viewNodes'] ?? []) as $node) {
+			if (is_array(value: $node) === false) {
+				continue;
+			}
+
+			if (($node['_isModuleExpansion'] ?? false) === true) {
+				$modules++;
+			}
+
+			if (is_array(value: $node['deelnamesGebruik'] ?? null) === true) {
+				$deelnames += count($node['deelnamesGebruik']);
+			}
+		}
+
+		return [
+			'modules_count' => $modules,
+			'deelnames_count' => $deelnames,
+			'organization' => $this->access->currentOrganisationSummary(),
+			'timestamp' => (new \DateTimeImmutable())->format(DATE_ATOM),
+		];
+	}//end enrichmentMetadata()
+
+	/**
 	 * Get products for a specific node based on elementRef linkage.
 	 *
 	 * @param string $modelNodeId The model node identifier (elementRef).

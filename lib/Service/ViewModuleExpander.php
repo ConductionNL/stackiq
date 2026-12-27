@@ -35,6 +35,26 @@ use Psr\Log\LoggerInterface;
 class ViewModuleExpander {
 
 	/**
+	 * The space between a module node and the edge of its referentiecomponent.
+	 */
+	private const MODULE_PADDING = 10;
+
+	/**
+	 * The space left at the top of a referentiecomponent for its own label.
+	 */
+	private const MODULE_HEADER = 20;
+
+	/**
+	 * The space between two stacked module nodes.
+	 */
+	private const MODULE_GAP = 4;
+
+	/**
+	 * The height of a module node when its referentiecomponent has room for it.
+	 */
+	private const MODULE_MAX_HEIGHT = 30;
+
+	/**
 	 * The module fields that can hold referentiecomponent relationships, in lookup order.
 	 */
 	private const REFERENCE_COMPONENT_FIELDS = [
@@ -162,8 +182,71 @@ class ViewModuleExpander {
 			$expandedNodes = $this->expandModuleToNodes(module: $module, existingNodes: $expandedNodes, nodesByModelId: $nodesByModelId);
 		}
 
-		return $expandedNodes;
+		return $this->layoutModuleNodes(nodes: $expandedNodes, nodesByModelId: $nodesByModelId);
 	}//end expandNodesWithModules()
+
+	/**
+	 * Place every module node inside its referentiecomponent, stacked from the top.
+	 *
+	 * Each module node gets the width of its referentiecomponent minus the padding
+	 * on both sides, and the modules of one referentiecomponent share its height
+	 * below the label, so they never overlap and never leave its bounds.
+	 *
+	 * @param array $nodes The view nodes with the added module nodes.
+	 * @param array $nodesByModelId The original nodes, keyed by modelNodeId.
+	 *
+	 * @return array The nodes, with the geometry of each module node set.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-module-node-positioning-is-calculated-server-side
+	 */
+	private function layoutModuleNodes(array $nodes, array $nodesByModelId): array {
+		$groups = [];
+		foreach ($nodes as $index => $node) {
+			if (($node['_isModuleExpansion'] ?? false) === true) {
+				$groups[(string) $node['_parentReferentieComponent']][] = $index;
+			}
+		}
+
+		foreach ($groups as $parentId => $indexes) {
+			$geometry = $this->moduleGeometry(parentNode: $nodesByModelId[$parentId] ?? [], count: count($indexes));
+			foreach ($indexes as $position => $index) {
+				$nodes[$index] = array_merge($nodes[$index], $geometry[$position]);
+			}
+		}
+
+		return $nodes;
+	}//end layoutModuleNodes()
+
+	/**
+	 * The position and size of each of a referentiecomponent's module nodes, top to bottom.
+	 *
+	 * @param array $parentNode The referentiecomponent node.
+	 * @param int $count The number of modules it holds.
+	 *
+	 * @return array<int, array{x: int, y: int, width: int, height: int}> One geometry per module.
+	 */
+	private function moduleGeometry(array $parentNode, int $count): array {
+		$parentX = (int) ($parentNode['x'] ?? 0);
+		$parentY = (int) ($parentNode['y'] ?? 0);
+		$parentWidth = (int) ($parentNode['width'] ?? 100);
+		$parentHeight = (int) ($parentNode['height'] ?? 60);
+
+		$available = $parentHeight - self::MODULE_HEADER - self::MODULE_PADDING - (($count - 1) * self::MODULE_GAP);
+		$height = max(1, min(self::MODULE_MAX_HEIGHT, intdiv(max($available, 0), max($count, 1))));
+		$width = max(1, $parentWidth - (2 * self::MODULE_PADDING));
+
+		$geometry = [];
+		for ($position = 0; $position < $count; $position++) {
+			$geometry[] = [
+				'x' => $parentX + self::MODULE_PADDING,
+				'y' => $parentY + self::MODULE_HEADER + ($position * ($height + self::MODULE_GAP)),
+				'width' => $width,
+				'height' => $height,
+			];
+		}
+
+		return $geometry;
+	}//end moduleGeometry()
 
 	/**
 	 * Create a lookup of existing nodes by modelNodeId for quick parent matching.
@@ -326,19 +409,14 @@ class ViewModuleExpander {
 		$moduleId = $parts['module']['id'] ?? $parts['module']['identifier'] ?? uniqid('module_');
 		$moduleName = $parts['module']['name'] ?? 'Unnamed Module';
 
-		// Position the module node relative to parent (slightly offset).
-		$parentX = $parts['parentNode']['x'] ?? 0;
-		$parentY = $parts['parentNode']['y'] ?? 0;
-		$parentWidth = $parts['parentNode']['width'] ?? 100;
-
 		return [
 			'modelNodeId' => $moduleId,
 			'viewNodeId' => 'module-' . $moduleId . '-' . uniqid(),
-			// Position to the right of parent.
-			'x' => $parentX + $parentWidth + 20,
-			'y' => $parentY,
-			'width' => 150,
-			'height' => 50,
+			// The geometry is set by layoutModuleNodes() once every module of the parent is known.
+			'x' => 0,
+			'y' => 0,
+			'width' => 0,
+			'height' => 0,
 			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
 			'name' => $moduleName,
 			'type' => 'module',

@@ -195,11 +195,19 @@ class ViewService implements ViewServiceInterface {
 			];
 		}
 
-		return [
+		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
+		$response = [
 			'success' => true,
-			'view' => $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options),
+			'view' => $enriched,
 			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
 		];
+
+		// Only an enriched answer says what the enrichment added.
+		if ($response['enrichments_applied'] !== []) {
+			$response['_enrichment'] = $this->enricher()->enrichmentMetadata(view: $enriched);
+		}
+
+		return $response;
 	}//end viewResponse()
 
 	/**
