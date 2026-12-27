@@ -181,6 +181,39 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 	}//end testTheSwcViewTitle()
 
 	/**
+	 * A matching property without a value is passed over for the next one, and the name matches in any case.
+	 *
+	 * @return void
+	 */
+	public function testTheSwcViewTitleSkipsAPropertyWithoutValue(): void {
+		$view = ['properties' => [['name' => 'Titel view SWC'], ['_name' => 'titel VIEW swc', 'value' => 'Later']]];
+
+		$this->assertSame(expected: 'Later', actual: self::call(method: 'getViewSwcTitle', args: [$view]));
+	}//end testTheSwcViewTitleSkipsAPropertyWithoutValue()
+
+	/**
+	 * The written attributes: the identifier, the relationship attributes by name, type as xsi:type
+	 * outside a property definition, and nothing for other keys.
+	 *
+	 * @return void
+	 */
+	public function testTheDeclaredAttributesOfARelationship(): void {
+		$data = [
+			'identifier' => 'id-r1',
+			'_attributes' => ['isDirected' => 'true', 'accessType' => 'Read', 'name' => 'not written', 'type' => 'Flow'],
+		];
+
+		$this->assertSame(
+			expected: ['identifier' => 'id-r1', 'isDirected' => 'true', 'accessType' => 'Read', 'xsi:type' => 'Flow'],
+			actual: self::call(method: 'declaredAttributes', args: [$data, false])
+		);
+		$this->assertSame(
+			expected: ['type' => 'string'],
+			actual: self::call(method: 'declaredAttributes', args: [['_attributes' => ['xsi:type' => 'string']], true])
+		);
+	}//end testTheDeclaredAttributesOfARelationship()
+
+	/**
 	 * A view is named by its value, its plain name, or "View".
 	 *
 	 * @return void

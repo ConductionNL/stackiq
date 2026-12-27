@@ -1942,40 +1942,78 @@ XML;
 	 * @return array<string,string> The attributes to write.
 	 */
 	private function declaredAttributes(array $data, bool $isPropertyDefinition): array {
-		$attributes = [];
-		if (isset($data['identifier']) === true) {
-			$attributes['identifier'] = (string)$data['identifier'];
-		}
-
-		if (isset($data['_attributes']) === false || is_array($data['_attributes']) === false) {
+		$attributes = $this->identifierAttribute(data: $data);
+		if (is_array($data['_attributes'] ?? null) === false) {
 			return $attributes;
 		}
 
 		foreach ($data['_attributes'] as $attrKey => $attrValue) {
-			// Skip colon-prefixed duplicate keys.
-			if (str_starts_with($attrKey, ':') === true) {
-				continue;
-			}
-
-			if ($attrKey === 'xsi:type') {
-				$name = 'xsi:type';
-				if ($isPropertyDefinition === true) {
-					$name = 'type';
-				}
-
-				$attributes[$name] = (string)$attrValue;
-			} elseif (in_array($attrKey, ['identifier', 'source', 'target', 'accessType', 'isDirected', 'type']) === true) {
-				$name = $attrKey;
-				if ($attrKey === 'type' && $isPropertyDefinition === false) {
-					$name = 'xsi:type';
-				}
-
+			$name = $this->exportedAttributeName(key: $attrKey, isPropertyDefinition: $isPropertyDefinition);
+			if ($name !== null) {
 				$attributes[$name] = (string)$attrValue;
 			}
 		}
 
 		return $attributes;
 	}//end declaredAttributes()
+
+	/**
+	 * The identifier attribute of a data array, when it has an identifier.
+	 *
+	 * @param array $data The data array.
+	 *
+	 * @return array<string,string> The identifier attribute, or none.
+	 */
+	private function identifierAttribute(array $data): array {
+		if (isset($data['identifier']) === false) {
+			return [];
+		}
+
+		return ['identifier' => (string)$data['identifier']];
+	}//end identifierAttribute()
+
+	/**
+	 * The name an imported attribute is written under, or null when it is not written.
+	 *
+	 * Colon-prefixed duplicate keys are skipped; xsi:type and type both become `type` on a
+	 * property definition and `xsi:type` elsewhere; identifier, source, target, accessType and
+	 * isDirected keep their name.
+	 *
+	 * @param mixed $key                  The attribute key from `_attributes`.
+	 * @param bool  $isPropertyDefinition Whether the node is a property definition.
+	 *
+	 * @return string|null The attribute name.
+	 */
+	private function exportedAttributeName(mixed $key, bool $isPropertyDefinition): string|null {
+		if (str_starts_with($key, ':') === true) {
+			return null;
+		}
+
+		if ($key === 'xsi:type' || $key === 'type') {
+			return $this->typeAttributeName(isPropertyDefinition: $isPropertyDefinition);
+		}
+
+		if (in_array($key, ['identifier', 'source', 'target', 'accessType', 'isDirected']) === true) {
+			return $key;
+		}
+
+		return null;
+	}//end exportedAttributeName()
+
+	/**
+	 * The type attribute's name: `type` on a property definition, `xsi:type` elsewhere.
+	 *
+	 * @param bool $isPropertyDefinition Whether the node is a property definition.
+	 *
+	 * @return string The attribute name.
+	 */
+	private function typeAttributeName(bool $isPropertyDefinition): string {
+		if ($isPropertyDefinition === true) {
+			return 'type';
+		}
+
+		return 'xsi:type';
+	}//end typeAttributeName()
 
 	/**
 	 * Add the first usable type key of a data array to the attributes.
@@ -3485,28 +3523,56 @@ XML;
 			$properties = [$properties];
 		}
 
+		$value = $this->propertyValue(prop: ($this->firstSwcTitleProperty(properties: $properties) ?? []));
+		if (is_string($value) === false) {
+			return null;
+		}
+
+		return $value;
+	}//end getViewSwcTitle()
+
+	/**
+	 * The first property whose name contains "Titel view SWC" and that has a value.
+	 *
+	 * @param array $properties The view's properties.
+	 *
+	 * @return array|null The property, or null when there is none.
+	 */
+	private function firstSwcTitleProperty(array $properties): array|null {
 		foreach ($properties as $prop) {
 			if (is_array($prop) === false) {
 				continue;
 			}
 
-			// Check property definition name or ref.
-			$value = $prop['value']['_value'] ?? $prop['value'] ?? null;
-			// We look for a property whose name contains "Titel view SWC".
-			// This is stored as the property's propertyDefinitionRef linking to a named definition.
-			// For now, check if the property key/label matches.
-			$propName = $prop['_name'] ?? $prop['name'] ?? '';
-			if (is_string($propName) === true && stripos($propName, 'Titel view SWC') !== false && $value !== null) {
-				if (is_string($value) === true) {
-					return $value;
-				}
-
-				return null;
+			if ($this->isSwcTitleName(name: ($prop['_name'] ?? $prop['name'] ?? '')) === true && $this->propertyValue(prop: $prop) !== null) {
+				return $prop;
 			}
 		}
 
 		return null;
-	}//end getViewSwcTitle()
+	}//end firstSwcTitleProperty()
+
+	/**
+	 * Whether a property name contains "Titel view SWC", in any case.
+	 *
+	 * @param mixed $name The property's name.
+	 *
+	 * @return bool True for the SWC title property.
+	 */
+	private function isSwcTitleName(mixed $name): bool {
+		return is_string($name) === true && stripos($name, 'Titel view SWC') !== false;
+	}//end isSwcTitleName()
+
+	/**
+	 * A property's value: its value's `_value`, else its value as stored.
+	 *
+	 * @param array $prop The property.
+	 *
+	 * @return mixed The value, or null when it has none.
+	 */
+	private function propertyValue(array $prop): mixed {
+		return ($prop['value']['_value'] ?? $prop['value'] ?? null);
+	}//end propertyValue()
 
 	/**
 	 * Extract view name from view XML data.
