@@ -32,7 +32,7 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 
 #### Scenario: Fetch contact persons with user details
 - WHEN the fetch action runs for an organisation
-- THEN the store MUST populate the contact persons with their linked-user details
+- THEN the action MUST return the contact persons with their linked-user details, and on a failure MUST record the message in `error` and return an empty list
 
 #### Scenario: Run a user-management action
 - WHEN a user-management action runs

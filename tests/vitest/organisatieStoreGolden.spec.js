@@ -135,6 +135,7 @@ afterEach(() => {
 })
 
 describe('organisatie store API actions', () => {
+	// @spec openspec/specs/fe-stores/spec.md#scenario-fetch-contact-persons-with-user-details (the fetchContactPersonsWithUserDetails cases)
 	for (const [action, call] of Object.entries(actions)) {
 		for (const [answerName, answer] of Object.entries(answers)) {
 			const name = `${action} / ${answerName}`

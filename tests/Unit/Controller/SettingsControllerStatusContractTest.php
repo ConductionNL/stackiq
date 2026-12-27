@@ -480,6 +480,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 	/**
 	 * An unknown operation id is the same 404 envelope.
 	 *
+	 * @spec   openspec/specs/method-decomposition/spec.md#scenario-getprogress-returns-404-for-unknown-id
+	 *
 	 * @return void
 	 */
 	public function testGetProgressReturns404ForAnUnknownOperation(): void {
