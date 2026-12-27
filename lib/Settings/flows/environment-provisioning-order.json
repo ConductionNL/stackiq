@@ -1,0 +1,133 @@
+{
+  "name": "Environment order to the platform portal: %HOST%",
+  "app": "stackiq",
+  "description": "Sends a new environment order (a provisioningRequest in status requested) to the platform portal through its integriq source with the portal's machine login (change environment-provisioning, REQ-EPR-002, design D1). The portal writes the tenant file and opens the pull request; stackiq holds no GitHub credential and never writes to Nextcloud-base. When the portal answers with a pull request number, the request moves to pr-open and keeps that number.",
+  "trigger": "object.created",
+  "triggerRegister": "%REGISTER%",
+  "triggerSchema": "provisioningRequest",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 50
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-object",
+      "config": {
+        "event": "object.created",
+        "register": "%REGISTER%",
+        "schema": "provisioningRequest"
+      }
+    },
+    {
+      "id": "requested",
+      "type": "openregister.filter",
+      "config": {
+        "condition": {
+          "==": [
+            {
+              "var": "json.status"
+            },
+            "requested"
+          ]
+        }
+      }
+    },
+    {
+      "id": "order",
+      "type": "openregister.set-fields",
+      "config": {
+        "set": {
+          "requestId": "{{ @self.id }}",
+          "order.reference": "{{ @self.id }}",
+          "order.organisation": "{{ organisationSlug }}",
+          "order.stage": "{{ stage }}",
+          "order.host": "{{ host }}",
+          "order.apps": "{{ apps }}",
+          "order.size": "{{ size }}",
+          "order.outgoingMail": "{{ outgoingMail }}",
+          "order.contact": "{{ contact }}"
+        }
+      }
+    },
+    {
+      "id": "send",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/tenant/order",
+        "method": "POST",
+        "bodyFrom": "order",
+        "output": "response"
+      }
+    },
+    {
+      "id": "has-pull-request",
+      "type": "openregister.filter",
+      "config": {
+        "condition": {
+          "!!": {
+            "var": "json.response.body.pullRequest"
+          }
+        }
+      }
+    },
+    {
+      "id": "pr-open",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "provisioningRequest",
+        "operation": "update",
+        "match": [
+          {
+            "property": "@self.uuid",
+            "value": "{{ requestId }}"
+          }
+        ],
+        "fields": {
+          "status": "pr-open",
+          "pullRequest": "{{ response.body.pullRequest }}"
+        },
+        "output": "request"
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-requested",
+      "from": "start",
+      "to": "requested"
+    },
+    {
+      "id": "e-requested-order",
+      "from": "requested",
+      "to": "order"
+    },
+    {
+      "id": "e-order-send",
+      "from": "order",
+      "to": "send"
+    },
+    {
+      "id": "e-send-has-pull-request",
+      "from": "send",
+      "to": "has-pull-request"
+    },
+    {
+      "id": "e-has-pull-request-pr-open",
+      "from": "has-pull-request",
+      "to": "pr-open"
+    },
+    {
+      "id": "e-pr-open-end",
+      "from": "pr-open",
+      "to": "end"
+    }
+  ]
+}

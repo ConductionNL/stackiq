@@ -105,6 +105,7 @@ Vrij en open source onder de EUPL-licentie.
 		<job>OCA\Stackiq\BackgroundJob\StandardsOverdueJob</job>
 		<job>OCA\Stackiq\BackgroundJob\AvailabilityRollupJob</job>
 		<job>OCA\Stackiq\BackgroundJob\EnvironmentProbeJob</job>
+		<job>OCA\Stackiq\BackgroundJob\ProvisioningStatusJob</job>
 	</background-jobs>
 
 	<repair-steps>
