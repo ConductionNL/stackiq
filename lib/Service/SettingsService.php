@@ -4981,30 +4981,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$adminGroup = $groupManager->get('admin');
 			if ($adminGroup !== null) {
 				foreach ($adminGroup->getUsers() as $user) {
-					$users[] = [
-						'id' => $user->getUID(),
-						'displayName' => $user->getDisplayName(),
-						'email' => $user->getEMailAddress(),
-					];
+					$users[] = $this->userEntry(user: $user);
 				}
 			}
 
 			// Also include users from super user groups if configured.
-			$superUserGroups = $this->roleGroupSettings->getSuperUserGroups();
-			foreach ($superUserGroups as $groupName) {
+			foreach ($this->roleGroupSettings->getSuperUserGroups() as $groupName) {
 				$group = $groupManager->get($groupName);
 				if ($group !== null) {
-					foreach ($group->getUsers() as $user) {
-						// Avoid duplicates.
-						$exists = array_filter($users, fn ($u) => $u['id'] === $user->getUID());
-						if (empty($exists) === true) {
-							$users[] = [
-								'id' => $user->getUID(),
-								'displayName' => $user->getDisplayName(),
-								'email' => $user->getEMailAddress(),
-							];
-						}
-					}
+					$users = $this->withNewUsersOf(users: $users, group: $group);
 				}
 			}
 
@@ -5021,6 +5006,41 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end getAvailableUsersForCronjobs()
+
+	/**
+	 * A user as the cronjob user list shows it.
+	 *
+	 * @param \OCP\IUser $user The user.
+	 *
+	 * @return array{id: string, displayName: string, email: string|null} The entry
+	 */
+	private function userEntry(\OCP\IUser $user): array {
+		return [
+			'id' => $user->getUID(),
+			'displayName' => $user->getDisplayName(),
+			'email' => $user->getEMailAddress(),
+		];
+	}//end userEntry()
+
+	/**
+	 * The list with the group's users added, skipping those already in it.
+	 *
+	 * @param array        $users The entries so far.
+	 * @param \OCP\IGroup $group The group.
+	 *
+	 * @return array The list, extended
+	 */
+	private function withNewUsersOf(array $users, \OCP\IGroup $group): array {
+		foreach ($group->getUsers() as $user) {
+			// Avoid duplicates.
+			$exists = array_filter($users, fn ($u) => $u['id'] === $user->getUID());
+			if (empty($exists) === true) {
+				$users[] = $this->userEntry(user: $user);
+			}
+		}
+
+		return $users;
+	}//end withNewUsersOf()
 
 	/**
 	 * After a fragment merge, give every schema the highest version any file declared.
