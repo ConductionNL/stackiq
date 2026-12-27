@@ -661,4 +661,21 @@ class ServiceFactoriesTest extends TestCase {
 		);
 
 	}//end testPublicationServiceIsWiredToTheProfileWriter()
+
+	/**
+	 * The group handler gets the registered role grant sync, so it never builds its own.
+	 *
+	 * @return void
+	 */
+	public function testGroupHandlerIsWiredToTheRegisteredRoleGrantSync(): void {
+		$registrations = $this->register(method: 'registerHandlerServices');
+		$handler       = $this->build(registrations: $registrations, name: 'OCA\Stackiq\Service\Stackiq\GroupHandler');
+
+		$this->assertInstanceOf(GroupHandler::class, $handler);
+		$this->assertSame(
+			$this->stub(id: 'OCA\Stackiq\Service\RoleGrantSync'),
+			$this->property($handler, '_roleGrantSync')
+		);
+
+	}//end testGroupHandlerIsWiredToTheRegisteredRoleGrantSync()
 }//end class

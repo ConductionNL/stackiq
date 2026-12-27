@@ -115,80 +115,99 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function registerHandlerServices(IRegistrationContext $context): void {
-		$context->registerService(
-			'OCA\Stackiq\Service\Stackiq\OrganizationHandler',
-			function (ContainerInterface $c) {
-				return new OrganizationHandler(
-					_groupManager: $c->get(IGroupManager::class),
-					_userManager: $c->get(IUserManager::class),
-					_container: $c,
-					_appManager: $c->get(IAppManager::class),
-					_logger: $c->get(LoggerInterface::class)
-				);
-			}
-		);
-
-		$context->registerService(
-			'OCA\Stackiq\Service\Stackiq\ContactPersonHandler',
-			function (ContainerInterface $c) {
-				return new ContactPersonHandler(
-					_userManager: $c->get(IUserManager::class),
-					_secureRandom: $c->get(ISecureRandom::class),
-					_groupManager: $c->get(IGroupManager::class),
-					_config: $c->get(IAppConfig::class),
-					_container: $c,
-					_appManager: $c->get(IAppManager::class),
-					_logger: $c->get(LoggerInterface::class),
-					_emailService: $c->get(SymfonyEmailService::class),
-					config: $c->get(IConfig::class),
-					collaborators: new ContactPersonCollaborators(
-						roleGroupMap: $c->get(RoleGroupMap::class),
-						contactPersonEmail: $c->get(ContactPersonEmail::class),
-						portalSignIn: $c->get(PortalSignIn::class)
-					)
-				);
-			}
-		);
-
-		$this->registerGroupAndHierarchyHandlers(context: $context);
+		$context->registerService('OCA\Stackiq\Service\Stackiq\OrganizationHandler', static fn ($c) => self::makeOrganizationHandler(c: $c));
+		$context->registerService('OCA\Stackiq\Service\Stackiq\ContactPersonHandler', static fn ($c) => self::makeContactPersonHandler(c: $c));
+		$context->registerService('OCA\Stackiq\Service\Stackiq\GroupHandler', static fn ($c) => self::makeGroupHandler(c: $c));
+		// On the organisation and contact person handlers registered above.
+		$context->registerService('OCA\Stackiq\Service\Stackiq\HierarchyHandler', static fn ($c) => self::makeHierarchyHandler(c: $c));
 	}//end registerHandlerServices()
 
 	/**
-	 * Register the group and hierarchy handlers.
+	 * Build the organisation handler.
 	 *
-	 * @param IRegistrationContext $context Registration context
+	 * @param ContainerInterface $c The app container.
 	 *
-	 * @return void
+	 * @return OrganizationHandler The handler.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function registerGroupAndHierarchyHandlers(IRegistrationContext $context): void {
-		$context->registerService(
-			'OCA\Stackiq\Service\Stackiq\GroupHandler',
-			function (ContainerInterface $c) {
-				return new GroupHandler(
-					_groupManager: $c->get(IGroupManager::class),
-					_userManager: $c->get(IUserManager::class),
-					_appConfig: $c->get(IAppConfig::class),
-					_container: $c,
-					_appManager: $c->get(IAppManager::class),
-					_logger: $c->get(LoggerInterface::class),
-					_roleGrantSync: $c->get(RoleGrantSync::class)
-				);
-			}
+	private static function makeOrganizationHandler(ContainerInterface $c): OrganizationHandler {
+		return new OrganizationHandler(
+			_groupManager: $c->get(IGroupManager::class),
+			_userManager: $c->get(IUserManager::class),
+			_container: $c,
+			_appManager: $c->get(IAppManager::class),
+			_logger: $c->get(LoggerInterface::class)
 		);
+	}//end makeOrganizationHandler()
 
-		$context->registerService(
-			'OCA\Stackiq\Service\Stackiq\HierarchyHandler',
-			function (ContainerInterface $c) {
-				return new HierarchyHandler(
-					_organizationHandler: $c->get('OCA\Stackiq\Service\Stackiq\OrganizationHandler'),
-					_contactPersonHandler: $c->get('OCA\Stackiq\Service\Stackiq\ContactPersonHandler'),
-					_logger: $c->get(LoggerInterface::class),
-					_userManager: $c->get(IUserManager::class),
-					_groupManager: $c->get(IGroupManager::class)
-				);
-			}
+	/**
+	 * Build the contact person handler with its collaborators.
+	 *
+	 * @param ContainerInterface $c The app container.
+	 *
+	 * @return ContactPersonHandler The handler.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContactPersonHandler(ContainerInterface $c): ContactPersonHandler {
+		return new ContactPersonHandler(
+			_userManager: $c->get(IUserManager::class),
+			_secureRandom: $c->get(ISecureRandom::class),
+			_groupManager: $c->get(IGroupManager::class),
+			_config: $c->get(IAppConfig::class),
+			_container: $c,
+			_appManager: $c->get(IAppManager::class),
+			_logger: $c->get(LoggerInterface::class),
+			_emailService: $c->get(SymfonyEmailService::class),
+			config: $c->get(IConfig::class),
+			collaborators: new ContactPersonCollaborators(
+				roleGroupMap: $c->get(RoleGroupMap::class),
+				contactPersonEmail: $c->get(ContactPersonEmail::class),
+				portalSignIn: $c->get(PortalSignIn::class)
+			)
 		);
-	}//end registerGroupAndHierarchyHandlers()
+	}//end makeContactPersonHandler()
+
+	/**
+	 * Build the group handler.
+	 *
+	 * @param ContainerInterface $c The app container.
+	 *
+	 * @return GroupHandler The handler.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeGroupHandler(ContainerInterface $c): GroupHandler {
+		return new GroupHandler(
+			_groupManager: $c->get(IGroupManager::class),
+			_userManager: $c->get(IUserManager::class),
+			_appConfig: $c->get(IAppConfig::class),
+			_container: $c,
+			_appManager: $c->get(IAppManager::class),
+			_logger: $c->get(LoggerInterface::class),
+			_roleGrantSync: $c->get(RoleGrantSync::class)
+		);
+	}//end makeGroupHandler()
+
+	/**
+	 * Build the hierarchy handler on the registered organisation and contact person handlers.
+	 *
+	 * @param ContainerInterface $c The app container.
+	 *
+	 * @return HierarchyHandler The handler.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeHierarchyHandler(ContainerInterface $c): HierarchyHandler {
+		return new HierarchyHandler(
+			_organizationHandler: $c->get('OCA\Stackiq\Service\Stackiq\OrganizationHandler'),
+			_contactPersonHandler: $c->get('OCA\Stackiq\Service\Stackiq\ContactPersonHandler'),
+			_logger: $c->get(LoggerInterface::class),
+			_userManager: $c->get(IUserManager::class),
+			_groupManager: $c->get(IGroupManager::class)
+		);
+	}//end makeHierarchyHandler()
 
 	/**
 	 * Register the domain services, one domain after the other.
