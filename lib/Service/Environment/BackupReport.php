@@ -351,7 +351,11 @@ class BackupReport {
 			return null;
 		}
 
-		return self::isBefore(moment: $moment, after: $after) === true ? null : $moment;
+		if (self::isBefore(moment: $moment, after: $after) === true) {
+			return null;
+		}
+
+		return $moment;
 	}//end moment()
 
 	/**
