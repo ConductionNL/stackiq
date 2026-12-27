@@ -433,9 +433,7 @@ class EntryTypeService {
 		(new ObjectSaver())->save(
 			objectService: $context['objects'],
 			object: $data,
-			register: $context['registerId'],
-			schema: $context['sourceSchemaId'],
-			uuid: $context['preview']['uuid']
+			target: new SaveTarget(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid'])
 		);
 
 		return ['uuid' => $context['preview']['uuid'], 'targetType' => $context['targetType'], 'moved' => false, 'errors' => []];
@@ -528,9 +526,7 @@ class EntryTypeService {
 		(new ObjectSaver())->save(
 			objectService: $context['objects'],
 			object: $data,
-			register: $context['registerId'],
-			schema: $context['sourceSchemaId'],
-			uuid: $context['preview']['uuid'],
+			target: new SaveTarget(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid']),
 			checks: ['validation' => false]
 		);
 
