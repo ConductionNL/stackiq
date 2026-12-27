@@ -53,6 +53,7 @@ partial or best-effort cache invalidation that could leave one surface
 showing stale, cross-organisation data.
 
 #### Scenario: List view shows only the new organisation's data after a switch
+<!-- @e2e exclude covered by tests/vitest/organisationSwitcherSwitch.spec.js 'allows a switch the server accepts and reloads' (vitest) — a switch the server accepts reloads the page (OrganisationSwitcher.vue), so every view boots again under the new session and refetches; the test asserts the set-active request for the new organisation and exactly one reload, and goes red when the reload is dropped; the data scoping itself is OpenRegister's -->
 - GIVEN a user viewing an index page scoped to organisation A, which is currently active
 - WHEN the user switches the active organisation to organisation B
 - THEN the index page MUST refetch its data
@@ -60,6 +61,7 @@ showing stale, cross-organisation data.
 - AND no object scoped to organisation A MUST remain rendered
 
 #### Scenario: Detail view navigates back to the index on a switch
+<!-- @e2e exclude spec drift, no test can hold: a switch reloads the page and keeps the current route (OrganisationSwitcher.vue calls window.location.reload() and nothing else), so no code navigates a detail view back to the index; the scenario needs rewriting to the reload, or the navigation adding (story ConductionNL/stackiq#3027) -->
 - GIVEN a user viewing an object's detail page under organisation A
 - WHEN the user switches the active organisation to organisation B
 - THEN the view MUST navigate back to the parent index

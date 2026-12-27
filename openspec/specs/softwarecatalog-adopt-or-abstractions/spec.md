@@ -198,6 +198,7 @@ canonical nc-vue badge style.
 Stackiq MUST consume `useTenantContext()` from nc-vue when surfacing tenant-scoped OR data. Once `useTenantContext()` is exported from a versioned nc-vue release, Stackiq views that surface OR data MUST adopt the composable.
 
 #### Scenario: Tenant switch refetches apps list
+<!-- @e2e exclude covered by tests/vitest/organisationSwitcherSwitch.spec.js 'allows a switch the server accepts and reloads' (vitest) — a switch the server accepts reloads the page (OrganisationSwitcher.vue), so every view boots again under the new session and refetches; the test asserts the set-active request for the new organisation and exactly one reload, and goes red when the reload is dropped; the data scoping itself is OpenRegister's -->
 
 - GIVEN the user is viewing the apps index in tenant A
 - WHEN the user switches to tenant B
@@ -207,6 +208,7 @@ Stackiq MUST consume `useTenantContext()` from nc-vue when surfacing tenant-scop
 - AND the rendered list MUST contain only apps scoped to B
 
 #### Scenario: Tenant switch on detail navigates back
+<!-- @e2e exclude spec drift, no test can hold: a switch reloads the page and keeps the current route (OrganisationSwitcher.vue calls window.location.reload() and nothing else), so no code navigates a detail view back to the index; the scenario needs rewriting to the reload, or the navigation adding (story ConductionNL/stackiq#3027) -->
 
 - GIVEN the user is viewing an application detail in tenant A
 - WHEN the user switches to tenant B
