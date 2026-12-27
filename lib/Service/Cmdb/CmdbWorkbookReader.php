@@ -947,26 +947,73 @@ class CmdbWorkbookReader {
 				rowNumber: $rowNumber
 			);
 			if ($empty === true) {
-				if ($uncached !== [] && $unseen !== null && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true)) {
-					$unseen[] = $rowNumber;
-				}
+				self::noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $keyColumn);
 
 				continue;
 			}
 
-			if (count($rows) >= $limit) {
-				throw new CmdbImportException(
-					errorCode: CmdbImportException::TOO_MANY_ROWS,
-					message: 'A source sheet has more rows than the profile allows',
-					details: ['sheet' => $sheetName, 'limit' => $limit]
-				);
-			}
+			self::assertRowRoom(count: count($rows), limit: $limit, sheetName: $sheetName);
 
 			$rows[] = ['sheet' => $sheetName, 'row' => $rowNumber, 'cells' => $cells, 'uncached' => $uncached];
 		}//end for
 
 		return $rows;
 	}//end readRows()
+
+	/**
+	 * Note an empty row that only reads as empty because a formula in it has no cached value.
+	 *
+	 * @param array<int, int>|null $unseen The collected row numbers; null to not collect them.
+	 * @param int $rowNumber The 1-based row number.
+	 * @param array<int, string> $uncached The columns whose formula has no cached value.
+	 * @param string|null $keyColumn When set, the row only counts if its uncached columns include this one.
+	 *
+	 * @return void
+	 */
+	private static function noteUnseenRow(?array &$unseen, int $rowNumber, array $uncached, ?string $keyColumn): void {
+		if ($unseen === null) {
+			return;
+		}
+
+		if (self::uncachedAt(uncached: $uncached, keyColumn: $keyColumn) === true) {
+			$unseen[] = $rowNumber;
+		}
+	}//end noteUnseenRow()
+
+	/**
+	 * Whether a formula has no cached value in the key column, or in any column when there is no key column.
+	 *
+	 * @param array<int, string> $uncached The columns whose formula has no cached value.
+	 * @param string|null $keyColumn The key column, or null for any column.
+	 *
+	 * @return bool True when such a column exists.
+	 */
+	private static function uncachedAt(array $uncached, ?string $keyColumn): bool {
+		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
+	}//end uncachedAt()
+
+	/**
+	 * Refuse another row when the sheet already holds the most rows the profile allows.
+	 *
+	 * @param int $count The rows collected so far.
+	 * @param int $limit The most rows a sheet may hold.
+	 * @param string $sheetName The sheet name.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 */
+	private static function assertRowRoom(int $count, int $limit, string $sheetName): void {
+		if ($count < $limit) {
+			return;
+		}
+
+		throw new CmdbImportException(
+			errorCode: CmdbImportException::TOO_MANY_ROWS,
+			message: 'A source sheet has more rows than the profile allows',
+			details: ['sheet' => $sheetName, 'limit' => $limit]
+		);
+	}//end assertRowRoom()
 
 	/**
 	 * The kept cells of one row, the columns whose formula has no cached value,
@@ -983,24 +1030,55 @@ class CmdbWorkbookReader {
 		$uncached = [];
 		$empty = true;
 		foreach ($columns as $letters => $name) {
-			$value = null;
-			$coordinate = $letters . $rowNumber;
-			if ($worksheet->cellExists($coordinate) === true) {
-				$cell = $worksheet->getCell($coordinate);
-				$value = $this->cellValue(cell: $cell);
-				if (self::isUncachedFormula(cell: $cell) === true) {
-					$uncached[] = $name;
-				}
+			['value' => $value, 'uncached' => $isUncached] = $this->readCell(worksheet: $worksheet, coordinate: $letters . $rowNumber);
+			if ($isUncached === true) {
+				$uncached[] = $name;
 			}
 
 			$cells[$name] = $value;
-			if ($value !== null && (is_string($value) === false || trim($value) !== '')) {
+			if (self::hasContent(value: $value) === true) {
 				$empty = false;
 			}
 		}
 
 		return ['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty];
 	}//end readRow()
+
+	/**
+	 * The value of one cell and whether its formula has no cached value.
+	 *
+	 * @param object $worksheet The worksheet.
+	 * @param string $coordinate The cell coordinate, such as B7.
+	 *
+	 * @return array{value: mixed, uncached: bool}
+	 */
+	private function readCell(object $worksheet, string $coordinate): array {
+		if ($worksheet->cellExists($coordinate) !== true) {
+			return ['value' => null, 'uncached' => false];
+		}
+
+		$cell = $worksheet->getCell($coordinate);
+
+		return [
+			'value' => $this->cellValue(cell: $cell),
+			'uncached' => self::isUncachedFormula(cell: $cell) === true,
+		];
+	}//end readCell()
+
+	/**
+	 * Whether a cell value holds anything besides whitespace.
+	 *
+	 * @param mixed $value The cell value.
+	 *
+	 * @return bool True when the value is not null, not an empty string.
+	 */
+	private static function hasContent(mixed $value): bool {
+		if ($value === null) {
+			return false;
+		}
+
+		return is_string($value) === false || trim($value) !== '';
+	}//end hasContent()
 
 	/**
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
