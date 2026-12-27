@@ -108,12 +108,14 @@ contract cost per application and per organisation in their detail views. The
 derived figures SHALL never be persisted on the objects.
 
 #### Scenario: Contract list shows annualised cost
+<!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js 'annualises a monthly contract ×12', 'passes a yearly contract through ×1' and 'excludes a one-off from the annual figure' (vitest): a monthly 1000 reads 12000, a yearly 6000 reads 6000 and a one-off is kept out of the annual figure. Spec drift for the display: the Contracten index in src/manifest.json lists the raw `cost` column, not the derived figure, and no code marks a one-off in that list; the derivation is consumed by the portfolio, licence-posture and SaaS views. The scenario needs rewriting to those views, or the column adding (story ConductionNL/stackiq#3027) -->
 
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
 
 #### Scenario: Application detail totals its contract cost
+<!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js 'sums annual and one-off separately across contracts' (vitest): the total of several contracts is the sum of their annualised costs, with one-off amounts apart. Spec drift for the display: the Contracts panel on the application page (tests/vitest/contractPanelsRender.spec.js) lists number, type, end date and status and shows no total; the sums reach the portfolio report instead. The scenario needs rewriting to that report, or the total adding to the panel (story ConductionNL/stackiq#3027) -->
 
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts
