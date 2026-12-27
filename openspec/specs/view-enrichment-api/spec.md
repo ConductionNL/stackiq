@@ -326,7 +326,6 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 `ViewService::getProductsData()` MUST query the organisation-scoped product data via OpenRegister's `ObjectService` (ADR-022), and `ViewService::getNodeProducts()` MUST match that data against the node's linkage field before returning it.
 
 #### Scenario: Product filter is enabled and linked products exist
-<!-- @e2e exclude covered in part by tests/Unit/Controller/ViewControllerProductsEnrichmentTest.php::testIncludeProductsPutsTheLinkedProductsOnTheirNodes (phpunit) — the view fetched with include_products=true carries the matched product entities on each node by id and name; the count is not covered: `available_products_count` is only a field of a debug log line in ViewEnricher, not of the response -->
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -338,7 +337,6 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - AND `available_products_count` MUST equal the number of matched products
 
 #### Scenario: Product filter is enabled and no products are linked
-<!-- @e2e exclude covered in part by tests/Unit/Controller/ViewControllerProductsEnrichmentTest.php::testIncludeProductsPutsTheLinkedProductsOnTheirNodes (phpunit) — a node with no linked product answers `products` as an empty array; the count is not covered: `available_products_count` is only a field of a debug log line in ViewEnricher, not of the response -->
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle
 - WHEN the view is fetched with `include_products=true`

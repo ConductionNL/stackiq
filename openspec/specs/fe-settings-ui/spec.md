@@ -36,10 +36,8 @@ The user-groups section SHALL let the admin configure which Nextcloud groups map
 
 
 #### Scenario: Save group mapping
-<!-- @e2e exclude covered by tests/vitest/roleMappingSettings.spec.js::'loads the mapping with the user groups and sends it back on save' and 'posts the source groups per role without blanks, the type defaults and the interval' (vitest) — the save posts the role mapping to /api/user-groups/config; mutation-checked (dropping sourceGroups from the payload fails both) -->
 - WHEN the admin changes the group mapping and saves
 - THEN the section MUST persist the mapping and report the result
-<!-- @e2e exclude admin save needs a stack with several groups; covered by tests/vitest/sbomComplianceAndUserGroups.spec.js::'reloads the groups on mount quietly, saves them and says how it went' (a save reports success, a refused save reports the error) and tests/vitest/userGroupsConfigurationRender.spec.js::'shows validation errors and the save outcome of each tab' (vitest) -->
 
 ### Requirement: Email configuration (REQ-FE-304)
 
@@ -126,7 +124,6 @@ The navigation configuration panel SHALL load the current configuration and pers
 The admin page SHALL be one `CnAdminSettingsShell` with the board look and an underline tab strip General, Data, Exchange and Access (ids `general`, `data`, `exchange`, `access`). The open tab SHALL be in the address fragment, only the open tab SHALL be mounted, and the version card SHALL be on the first tab. Each tab SHALL hold the sections its board draws: Data the ArchiMate import and export, the end-of-life feed, organisation synchronisation and the CMDB import (board SkSettingsData); Exchange catalogue federation, the service desk exchange and the webhooks (board SkSettingsExchange); Access the roles and groups (each catalogue role, what it may do and the groups that grant it), registration and review moderation and the mail templates (board SkAdminAccess); General the statistics, the general settings, the OpenRegister integration, the background jobs, the user group lists (generic, organisation admin and super user groups) and the mail transport (sending, types and testing). A link into the page SHALL name the tab that holds its section.
 
 #### Scenario: A link opens the tab of its section
-<!-- @e2e exclude covered in two parts (vitest). tests/vitest/adminSettingsTabs.spec.js::'uses the board look, the underline strip, the fragment and lazy tabs' shows the admin page asks the shell for fragment tabs and lazy tabs, and ::'Exchange (SkSettingsExchange): federation, integrations, service desk exchange, webhooks' shows the service desk exchange sits on the Exchange tab; the shell is the library's CnAdminSettingsShell, whose ConductionNL/nextcloud-vue tests/components/CnAdminSettingsShellTabInFragment.spec.js::'opens the tab the fragment names' shows `#exchange` opens that tab. That the other tabs' sections stay unmounted is the shell's lazy-tab behaviour and is not asserted here -->
 - GIVEN the service desk exchange sits on the Exchange tab
 - WHEN an admin follows the CMDB page's settings button to `/settings/admin/stackiq#exchange`
 - THEN the Exchange tab MUST be open, with the service desk exchange section mounted
