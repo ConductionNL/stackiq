@@ -282,6 +282,28 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 	}
 
 	/**
+	 * POST /settings (create) with an unknown generic group answers 400 with the error and the validation result.
+	 */
+	public function testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$this->roleGroupSettings = $this->createMock(RoleGroupSettings::class);
+		$this->roleGroupSettings->method('validateGroups')
+			->willReturn(['valid' => [], 'invalid' => ['no-such-group']]);
+		$this->roleGroupSettings->expects($this->never())->method('setGenericUserGroups');
+
+		$response = $this->makeController(
+			['userGroups' => ['generic' => ['no-such-group']]],
+			$settingsService
+		)->create();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(
+			['error' => 'Invalid generic group names provided', 'validation' => ['valid' => [], 'invalid' => ['no-such-group']]],
+			$response->getData()
+		);
+	}//end testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation()
+
+	/**
 	 * `create()` is a pure delegation to `update()` — identical payload.
 	 */
 	public function testCreateDelegatesToUpdateAndReturnsTheSamePayload(): void {
