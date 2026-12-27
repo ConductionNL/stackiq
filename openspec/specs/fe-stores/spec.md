@@ -34,7 +34,7 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 
 #### Scenario: Fetch contact persons with user details
 - WHEN the fetch action runs for an organisation
-- THEN the store MUST populate the contact persons with their linked-user details
+- THEN the action MUST return the contact persons with their linked-user details, and on a failure MUST record the message in `error` and return an empty list
 
 #### Scenario: Run a user-management action
 <!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js::'updateUserGroups / <answer>' and the other user-management actions (vitest, golden) — a successful group change updates the contact person's groups in the store and a failure leaves them and sets `error`, compared against tests/vitest/golden/organisatieStoreGolden.json -->

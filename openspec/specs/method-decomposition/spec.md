@@ -94,7 +94,7 @@ The SettingsController MUST expose lightweight endpoints for ops + diagnostics: 
 
 The SettingsController MUST expose two progress-related endpoints that consume the `ProgressTracker` service (see `progress-tracking#REQ-005`): `getProgress(operationId)` (one-shot JSON snapshot) and `streamProgress(operationId)` (Server-Sent Events stream).
 
-`getProgress` MUST delegate to `ProgressTracker::getProgress($operationId)` and return `{success: true, progress: <snapshot>}` with HTTP 200 when a snapshot exists, or `{success: false, error: "Operation not found"}` with HTTP 404 when it does not.
+`getProgress` MUST delegate to `ProgressTracker::getProgress($operationId)` and return `{success: true, progress: <snapshot>}` with HTTP 200 when a snapshot exists, or `{success: false, message: "Operation not found", error: "OPERATION_NOT_FOUND"}` with HTTP 404 when it does not. An operation that belongs to another user answers the same 404, so the response does not reveal whether the id exists.
 
 `streamProgress` MUST return an `OCP\AppFramework\Http\Response` subclass that streams `text/event-stream` events for the operation until the operation reaches phase `completed` or the client disconnects. The response MUST set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, and `Connection: keep-alive`.
 
@@ -102,7 +102,7 @@ The SettingsController MUST expose two progress-related endpoints that consume t
 - GIVEN no operation with id `import_xyz` exists in the session
 - WHEN `GET /settings/progress/import_xyz` is invoked
 - THEN the response status MUST be `404`
-- AND the body MUST contain `{success: false, error: "Operation not found"}`
+- AND the body MUST contain `{success: false, error: "OPERATION_NOT_FOUND"}`
 
 #### Scenario: streamProgress sets SSE headers
 - WHEN `GET /settings/stream-progress/import_abc` is invoked
