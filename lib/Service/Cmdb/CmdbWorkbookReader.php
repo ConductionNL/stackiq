@@ -111,6 +111,20 @@ class CmdbWorkbookReader {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file name does not end in .xlsx');
 		}
 
+		self::assertZipSignature(path: $path);
+		self::assertWorkbookPart(path: $path);
+	}//end assertXlsx()
+
+	/**
+	 * Refuse a file that does not start with the ZIP signature.
+	 *
+	 * @param string $path The file.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException NOT_XLSX when the file is not a ZIP package.
+	 */
+	private static function assertZipSignature(string $path): void {
 		$head = false;
 		if (is_file($path) === true && is_readable($path) === true) {
 			$head = file_get_contents($path, false, null, 0, 4);
@@ -119,7 +133,18 @@ class CmdbWorkbookReader {
 		if ($head !== self::ZIP_SIGNATURE) {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file is not a ZIP package');
 		}
+	}//end assertZipSignature()
 
+	/**
+	 * Refuse a ZIP package that holds no xl/workbook.xml.
+	 *
+	 * @param string $path The ZIP package.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened or holds no workbook.
+	 */
+	private static function assertWorkbookPart(string $path): void {
 		$zip = new ZipArchive();
 		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
@@ -131,7 +156,7 @@ class CmdbWorkbookReader {
 		if ($hasWorkbook === false) {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The package holds no xl/workbook.xml');
 		}
-	}//end assertXlsx()
+	}//end assertWorkbookPart()
 
 	/**
 	 * Whether PhpSpreadsheet's Xlsx reader can be loaded.
@@ -243,12 +268,7 @@ class CmdbWorkbookReader {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
 		}
 
-		for ($index = ($zip->numFiles - 1); $index >= 0; $index--) {
-			if (in_array((string)$zip->getNameIndex($index), $parts, true) === true) {
-				$zip->deleteIndex($index);
-			}
-		}
-
+		self::deleteParts(zip: $zip, parts: $parts);
 		foreach (array_unique($parts) as $part) {
 			$zip->addFromString($part, self::EMPTY_WORKSHEET);
 		}
@@ -260,6 +280,22 @@ class CmdbWorkbookReader {
 
 		return $copy;
 	}//end blankedCopy()
+
+	/**
+	 * Delete every named part from an open ZIP package.
+	 *
+	 * @param ZipArchive $zip The open package.
+	 * @param array<int, string> $parts The part names to delete.
+	 *
+	 * @return void
+	 */
+	private static function deleteParts(ZipArchive $zip, array $parts): void {
+		for ($index = ($zip->numFiles - 1); $index >= 0; $index--) {
+			if (in_array((string)$zip->getNameIndex($index), $parts, true) === true) {
+				$zip->deleteIndex($index);
+			}
+		}
+	}//end deleteParts()
 
 	/**
 	 * A copy of the file in the temporary directory, removed at the end of the request at the latest.
@@ -895,17 +931,12 @@ class CmdbWorkbookReader {
 		$lastColumn = self::columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
 		for ($index = 1; $index <= $lastColumn; $index++) {
 			$letters = self::columnLetters(index: $index);
-			$coordinate = $letters . '1';
-			if ($worksheet->cellExists($coordinate) === false) {
+			$header = $this->headerAt(worksheet: $worksheet, letters: $letters);
+			if ($header === null) {
 				continue;
 			}
 
-			$header = $this->cellValue(cell: $worksheet->getCell($coordinate));
-			if (is_scalar($header) === false) {
-				continue;
-			}
-
-			$name = $wanted[self::normaliseHeader(header: (string)$header)] ?? null;
+			$name = $wanted[self::normaliseHeader(header: $header)] ?? null;
 			// The first column with a matching header wins.
 			if ($name !== null && in_array($name, $columns, true) === false) {
 				$columns[$letters] = $name;
@@ -914,6 +945,25 @@ class CmdbWorkbookReader {
 
 		return $columns;
 	}//end resolveColumns()
+
+	/**
+	 * The header text of a column, or null when its header cell is missing or not a plain value.
+	 *
+	 * @param object $worksheet The worksheet.
+	 * @param string $letters The column letters.
+	 *
+	 * @return string|null The header, or null.
+	 */
+	private function headerAt(object $worksheet, string $letters): ?string {
+		$coordinate = $letters . '1';
+		if ($worksheet->cellExists($coordinate) === false) {
+			return null;
+		}
+
+		$header = $this->cellValue(cell: $worksheet->getCell($coordinate));
+
+		return is_scalar($header) === true ? (string)$header : null;
+	}//end headerAt()
 
 	/**
 	 * Read the non-empty data rows of one sheet.
