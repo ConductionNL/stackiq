@@ -49,6 +49,7 @@ When the workplace check fails on two consecutive results, stackiq SHALL write a
 The environment SHALL hold its back-up schedule, retention, location, whether the copy is encrypted and the restore target in hours. Board: conduction/PtEnvironment (Back-ups), commonground/PtEnvironment (tab Back-ups: Bewaard, Locatie).
 
 #### Scenario: The policy is shown as recorded
+@e2e exclude covered by tests/Unit/Service/Environment/EnvironmentHealthServiceStoreTest.php::testTheBackupPolicyIsReturnedAsRecorded (phpunit) — the policy is read from the environment row by the health read; the test records all five values and asserts the same five come back, and goes red when one is dropped or renamed
 - **GIVEN** Zuiddrecht's policy: daily, 30 days, second data centre in NL, encrypted, restore within 4 hours
 - **WHEN** the back-ups of Zuiddrecht are read
 - **THEN** all five values are returned as recorded
