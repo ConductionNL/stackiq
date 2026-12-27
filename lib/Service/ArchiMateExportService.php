@@ -3930,6 +3930,31 @@ XML;
 
 		$bySection = $this->groupBySection(objects: $parts['baseObjects']);
 
+		$this->appendModelFolders(xml: $xml, bySection: $bySection, propDefMap: $propDefMap, parts: $parts);
+
+		$this->appendOrganizations(
+			orgsFolder: $xml->addChild('organizations'),
+			objects: ($bySection['organization'] ?? []),
+			parts: $parts
+		);
+
+		$this->appendViewFolders(xml: $xml, bySection: $bySection, propDefMap: $propDefMap, parts: $parts);
+
+		return $this->formatXmlOutput(xmlString: $xml->asXML());
+
+	}//end assembleOrganizationXml()
+
+	/**
+	 * Write the elements, relationships and property definitions folders of an organisation's model.
+	 *
+	 * @param \SimpleXMLElement $xml        The model.
+	 * @param array             $bySection  The base objects grouped by section.
+	 * @param array             $propDefMap The property definition map of the base model.
+	 * @param array             $parts      The assembly parts (appElements, relationships, SWC data).
+	 *
+	 * @return void
+	 */
+	private function appendModelFolders(\SimpleXMLElement $xml, array $bySection, array $propDefMap, array $parts): void {
 		$elementsFolder = $xml->addChild('elements');
 		$this->writeSection(
 			folder: $elementsFolder,
@@ -3956,13 +3981,19 @@ XML;
 			propDefMap: $propDefMap
 		);
 		$this->appendPropertyDefinitions(folder: $propDefsFolder, parts: $parts, hasSharedBy: $hasSharedBy);
+	}//end appendModelFolders()
 
-		$this->appendOrganizations(
-			orgsFolder: $xml->addChild('organizations'),
-			objects: ($bySection['organization'] ?? []),
-			parts: $parts
-		);
-
+	/**
+	 * Write the views folder: the base views, then each organisation view copy.
+	 *
+	 * @param \SimpleXMLElement $xml        The model.
+	 * @param array             $bySection  The base objects grouped by section.
+	 * @param array             $propDefMap The property definition map of the base model.
+	 * @param array             $parts      The assembly parts; its viewCopies are appended.
+	 *
+	 * @return void
+	 */
+	private function appendViewFolders(\SimpleXMLElement $xml, array $bySection, array $propDefMap, array $parts): void {
 		$diagramsFolder = $xml->addChild('views')->addChild('diagrams');
 		$this->writeSection(
 			folder: $diagramsFolder,
@@ -3973,10 +4004,7 @@ XML;
 		foreach ($parts['viewCopies'] as $viewCopy) {
 			$this->addViewDataToXmlNode(viewNode: $diagramsFolder->addChild('view'), viewData: $viewCopy['xml']);
 		}
-
-		return $this->formatXmlOutput(xmlString: $xml->asXML());
-
-	}//end assembleOrganizationXml()
+	}//end appendViewFolders()
 
 	/**
 	 * Replace the model's name with the organisation's.
