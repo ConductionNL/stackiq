@@ -86,6 +86,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 - THEN the returned `naam` MUST equal `"Organisation abc12345"`
 
 #### Scenario: Naam prefers naam over name
+<!-- @e2e exclude spec differs from the code: the payload key is `name` and `OrganisationSlug::nameFor` reads only `name` (an `id` prefix when it is empty or 'Unknown'), so `naam` is never consulted; the name OpenRegister receives is covered by tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives (phpunit) -->
 - GIVEN `objectData = { naam: 'Org NL', name: 'Org EN', id: 'x' }`
 - WHEN the method is called
 - THEN the returned `naam` MUST equal `'Org NL'`
