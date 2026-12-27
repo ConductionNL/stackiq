@@ -27,7 +27,7 @@ The OpenRegister integration section SHALL let the admin select registers/schema
 #### Scenario: Save OpenRegister mapping
 - WHEN the admin selects registers/schemas and saves
 - THEN the section MUST persist the configuration and report the result
-<!-- @e2e exclude needs an OpenRegister with several registers; covered in part by tests/vitest/openRegisterIntegrationMounted.spec.js::'saves and refreshes through the store with the right toasts' (vitest): it asserts the refresh and that a refused save reports its error; the successful save has no assertion yet -->
+<!-- @e2e exclude needs an OpenRegister with several registers; covered by tests/vitest/openRegisterIntegrationMounted.spec.js::'saves and refreshes through the store with the right toasts' (vitest): a save goes through the store and reports success, a refused save reports its error, and a refresh reloads the essentials -->
 
 ### Requirement: User groups configuration (REQ-FE-303)
 
