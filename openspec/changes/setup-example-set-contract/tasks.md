@@ -1,4 +1,6 @@
 - [x] Answer `load-example-set` and `skip-example-set` in SetupController
 - [x] Serialise loads with an exclusive lock, release on failure
 - [x] Unit tests for the new ids, the refused second load and the release
-- [ ] Offer the Conduction example set once the OpenRegister example-set service has an HTTP path
+- [x] Offer the Conduction example set once the OpenRegister example-set service has an HTTP path
+- [x] Answer `example-set-run` with the set's last run and its new accounts as `users`, shown once
+- [ ] Let the wizard's example-sets step poll `example-set-run` after a 202 (nextcloud-vue `CnExampleSetStep`)

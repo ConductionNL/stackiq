@@ -3220,6 +3220,8 @@
         "Whether the environment sends mail.": "Of de omgeving mail verstuurt.",
         "Why the request failed.": "Waarom de aanvraag mislukte.",
         "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Leest elk uur alle omgevingen op het platform, met hun versie en apps, uit het platformportaal.",
-        "The feed for {host} is set up.": "De feed voor {host} is ingesteld."
+        "The feed for {host} is set up.": "De feed voor {host} is ingesteld.",
+        "Load a cross-app example set?": "Een voorbeeldset voor alle apps laden?",
+        "A cross-app example set, such as the Conduction set, fills this app and the other Conduction apps with one coherent story, including the people who work in it. It creates user accounts, so first check what it would write. Leave it on a production install.": "Een voorbeeldset voor alle apps, zoals de Conduction-set, vult deze app en de andere apps van Conduction met één samenhangend verhaal, inclusief de mensen die erin werken. De set maakt gebruikersaccounts aan, dus controleer eerst wat hij zou schrijven. Laat hem weg op een productie-installatie."
 }
 }

@@ -32,6 +32,7 @@ namespace OCA\Stackiq\Controller;
 
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\DemoDataServiceInterface;
+use OCA\Stackiq\Service\Setup\ExampleSetOffer;
 use OCA\Stackiq\Settings\StackiqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -90,6 +91,7 @@ class SetupController extends Controller {
 	 * @param LoggerInterface $logger          Records a failed import.
 	 * @param DemoDataServiceInterface $demoDataService Imports the shipped demo dataset.
 	 * @param ILockingProvider|null    $lockingProvider Serialises imports, so two clicks cannot run two.
+	 * @param ExampleSetOffer|null $exampleSets The cross-app example sets OpenRegister runs; null offers none.
 	 *
 	 * @return void
 	 */
@@ -99,6 +101,7 @@ class SetupController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly DemoDataServiceInterface $demoDataService,
 		private readonly ?ILockingProvider $lockingProvider = null,
+		private readonly ?ExampleSetOffer $exampleSets = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
@@ -126,7 +129,10 @@ class SetupController extends Controller {
 				// The choice step reads its options from here: it declares
 				// `optionsSource: datasets` and no options of its own, so a
 				// dataset missing from this list is a dataset nobody can pick.
-				'datasets'  => $this->demoDataService->listChoices(),
+				'datasets'    => $this->demoDataService->listChoices(),
+				// The example-sets step lists these: the cross-app sets with a
+				// part of this app (the Conduction set), run by OpenRegister.
+				'exampleSets' => ($this->exampleSets?->rows() ?? []),
 				// Every id of `manifest.setup.steps`, asserted by the status
 				// contract test: a step the server never reports stays open,
 				// and an open step reopens the wizard on every page.
@@ -151,6 +157,9 @@ class SetupController extends Controller {
 			// ran. A pick without a load still counts: a wizard that
 			// predates `loadAction` can only record the pick.
 			'demo-data' => ['done' => ($demoDecided === true || $picked !== '')],
+			// Optional like the dataset step and answered by the same choice:
+			// skipping answers both, and loading a set is never required.
+			'example-sets' => ['done' => ($demoDecided === true || $picked !== '')],
 			'done' => ['done' => true],
 		];
 
@@ -213,7 +222,8 @@ class SetupController extends Controller {
 	 *
 	 * Admin-only by Nextcloud's default for an un-attributed method.
 	 *
-	 * @param string $actionId One of `load-example-set` | `skip-example-set`, or the older `load-demo-data` | `install-demo-data` | `skip-demo-data`.
+	 * @param string $actionId One of `load-example-set` | `skip-example-set` | `example-set-run`,
+	 *                         or the older `load-demo-data` | `install-demo-data` | `skip-demo-data`.
 	 *
 	 * @return JSONResponse `{ success, message }`.
 	 *
@@ -240,6 +250,13 @@ class SetupController extends Controller {
 			return $this->skipDataset();
 		}
 
+		// The example-sets step polls the run it queued: OpenRegister runs a
+		// set in the background, and the run report carries the new accounts'
+		// one-time passwords on its first read after an install.
+		if ($actionId === 'example-set-run') {
+			return $this->exampleSetRun();
+		}
+
 		return new JSONResponse(data: ['success' => false, 'message' => 'Unknown setup action: ' . $actionId], statusCode: Http::STATUS_NOT_FOUND);
 
 	}//end runAction()
@@ -260,6 +277,14 @@ class SetupController extends Controller {
 	 * @spec openspec/specs/first-time-setup/spec.md
 	 */
 	private function loadDataset(string $actionId): JSONResponse {
+		// The example-sets step posts `sets` (and `dryRun` for its preview):
+		// those runs are OpenRegister's, which queues one run per set and
+		// answers 409 while a set is already running.
+		$sets = $this->request->getParam('sets');
+		if ($actionId === 'load-example-set' && is_array($sets) === true) {
+			return $this->runExampleSets(sets: $sets);
+		}
+
 		$picked = $this->pickedDataset(actionId: $actionId);
 		if ($picked instanceof JSONResponse) {
 			return $picked;
@@ -312,6 +337,49 @@ class SetupController extends Controller {
 
 		return $picked;
 	}//end pickedDataset()
+
+	/**
+	 * Run the posted example sets through OpenRegister: a check for the preview, else an install.
+	 *
+	 * @param array<int|string, mixed> $sets The posted set ids.
+	 *
+	 * @return JSONResponse The queued runs, or why they were refused.
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md
+	 */
+	private function runExampleSets(array $sets): JSONResponse {
+		if ($this->exampleSets === null) {
+			return new JSONResponse(data: ['success' => false, 'message' => 'Example sets are not available.'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		$dryRun = filter_var($this->request->getParam('dryRun', false), FILTER_VALIDATE_BOOLEAN);
+		$ids    = array_values(array_map('strval', array_filter($sets, 'is_scalar')));
+		$result = $this->exampleSets->run(sets: $ids, dryRun: $dryRun);
+
+		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
+	}//end runExampleSets()
+
+	/**
+	 * The last run of the posted example set, with its new accounts shown once.
+	 *
+	 * @return JSONResponse The run and `users`, or why there is none.
+	 *
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md
+	 */
+	private function exampleSetRun(): JSONResponse {
+		if ($this->exampleSets === null) {
+			return new JSONResponse(data: ['success' => false, 'message' => 'Example sets are not available.'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		$set = $this->request->getParam('set', '');
+		if (is_scalar($set) === false) {
+			$set = '';
+		}
+
+		$result = $this->exampleSets->report(set: (string)$set);
+
+		return new JSONResponse(data: $result['data'], statusCode: $result['status']);
+	}//end exampleSetRun()
 
 	/**
 	 * The 400 when no dataset was chosen.
