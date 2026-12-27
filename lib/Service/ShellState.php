@@ -36,8 +36,10 @@ use OCP\IUser;
  * preferences nextcloud-vue's CnAppRoot otherwise asks `GET
  * /api/preferences/{key}` for), and once organisations are OpenRegister's
  * shared organisation `organisation_source` (the register and schema ids the
- * organisation pages then read). With them on the page the shell sends no
- * request of its own before the page's content.
+ * organisation pages then read), and when the config is at hand
+ * `eol_warning_window_days` (the end-of-support warning window the
+ * applications-in-use filter and the roadmap use). With them on the page the
+ * shell sends no request of its own before the page's content.
  *
  * @spec openspec/specs/multi-org-membership/spec.md#requirement-the-organisation-switcher-must-list-only-the-authenticated-user-s-own-organisations-req-003
  */
@@ -49,6 +51,13 @@ final class ShellState {
 	 * @var string
 	 */
 	public const WALKTHROUGH_KEY = 'walkthrough_completed_version';
+
+	/**
+	 * The end-of-support warning window when `eol_warning_window_days` is unset or not positive.
+	 *
+	 * @var int
+	 */
+	public const DEFAULT_EOL_WARNING_WINDOW_DAYS = 180;
 
 	/**
 	 * Constructor.
@@ -80,7 +89,7 @@ final class ShellState {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public function forUser(?IUser $user): array {
-		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user);
+		$state = ['permissions' => $this->permissions->forUser(user: $user)] + $this->describedState(user: $user) + $this->settingsState();
 		if ($this->config !== null && $user !== null) {
 			$state += $this->preferenceState(user: $user);
 		}
@@ -112,6 +121,37 @@ final class ShellState {
 
 		return $state;
 	}//end describedState()
+
+	/**
+	 * The app settings the page carries when the config is at hand: the end-of-support warning window.
+	 *
+	 * @return array<string, int> `eol_warning_window_days`, or nothing without the config.
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	private function settingsState(): array {
+		if ($this->config === null) {
+			return [];
+		}
+
+		return ['eol_warning_window_days' => $this->eolWarningWindowDays()];
+	}//end settingsState()
+
+	/**
+	 * The end-of-support warning window in days: `eol_warning_window_days`, or 180 when unset or not positive.
+	 *
+	 * @return int The window in days.
+	 *
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
+	 */
+	private function eolWarningWindowDays(): int {
+		$days = (int)$this->config?->getAppValue(AppIdentity::APP_ID, 'eol_warning_window_days', (string)self::DEFAULT_EOL_WARNING_WINDOW_DAYS);
+		if ($days <= 0) {
+			return self::DEFAULT_EOL_WARNING_WINDOW_DAYS;
+		}
+
+		return $days;
+	}//end eolWarningWindowDays()
 
 	/**
 	 * The preferences the page carries for a signed-in user: the walkthrough's two and every stored one.
