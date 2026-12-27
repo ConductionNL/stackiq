@@ -129,6 +129,39 @@ class EnvironmentReportSenderTest extends TestCase {
 		$this->assertFalse($this->sender->send());
 	}//end testAnInstanceWithoutATokenSendsNothing()
 
+	public function testAPlainHttpReportUrlIsRefused(): void {
+		$this->settings = [
+			EnvironmentReportSender::KEY_URL => 'http://stackiq.example.org/apps/stackiq/api/environments/report',
+			EnvironmentReportSender::KEY_TOKEN => 'secret-token',
+		];
+		$this->client->expects($this->never())->method('post');
+		$this->logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('https'),
+			$this->callback(static fn (array $context): bool => $context['setting'] === EnvironmentReportSender::KEY_URL)
+		);
+		$this->assertFalse($this->sender->send());
+	}//end testAPlainHttpReportUrlIsRefused()
+
+	public function testAUrlWithoutASchemeIsRefused(): void {
+		$this->settings = [
+			EnvironmentReportSender::KEY_URL => 'stackiq.example.org/report',
+			EnvironmentReportSender::KEY_TOKEN => 'secret-token',
+		];
+		$this->client->expects($this->never())->method('post');
+		$this->logger->expects($this->once())->method('warning');
+		$this->assertFalse($this->sender->send());
+	}//end testAUrlWithoutASchemeIsRefused()
+
+	public function testAnUppercaseHttpsUrlIsSent(): void {
+		$this->settings = [
+			EnvironmentReportSender::KEY_URL => 'HTTPS://stackiq.example.org/report',
+			EnvironmentReportSender::KEY_TOKEN => 'secret-token',
+		];
+		$this->client->expects($this->once())->method('post')->willReturn($this->answer(204));
+		$this->logger->expects($this->never())->method('warning');
+		$this->assertTrue($this->sender->send());
+	}//end testAnUppercaseHttpsUrlIsSent()
+
 	public function testARefusedReportIsLoggedAndDoesNotThrow(): void {
 		$this->configure();
 		$this->client->method('post')->willReturn($this->answer(401));

@@ -131,14 +131,27 @@ class EnvironmentReportSender {
 	}//end send()
 
 	/**
-	 * The operator's report URL and token, or null while either is empty.
+	 * The operator's report URL and token, or null while either is empty or the URL is not https.
+	 *
+	 * The token travels as a bearer header, so a plain-http URL is refused with a warning
+	 * naming the setting rather than sending the token in the clear.
 	 *
 	 * @return array{url: string, token: string}|null
+	 *
+	 * @spec openspec/changes/environment-report-sender/specs/environment-report-sender/spec.md#requirement-the-report-is-only-sent-over-https-req-ers-003
 	 */
 	private function target(): ?array {
 		$url = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_URL, ''));
 		$token = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_TOKEN, ''));
 		if ($url === '' || $token === '') {
+			return null;
+		}
+
+		if (strtolower((string) parse_url($url, PHP_URL_SCHEME)) !== 'https') {
+			$this->logger->warning(
+				'Stackiq did not send the environment report: the setting {setting} must be an https URL',
+				['app' => self::APP_ID, 'setting' => self::KEY_URL]
+			);
 			return null;
 		}
 
