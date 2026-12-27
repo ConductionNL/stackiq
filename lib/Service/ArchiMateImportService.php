@@ -1051,16 +1051,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$modelIdentifier = $scope->modelIdentifier();
 		$syntheticId     = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
 
-		return [
-			$syntheticId => [
-				'identifier' => $syntheticId,
-				'section' => 'organization',
-				'model_identifier' => $modelIdentifier,
-				'name' => 'Organizations',
-				// Complete hierarchy preserved.
-				'xml' => $sectionData,
-			],
-		];
+		$entry = ['identifier' => $syntheticId, 'section' => 'organization', 'model_identifier' => $modelIdentifier, 'name' => 'Organizations'];
+
+		// Complete hierarchy preserved.
+		return [$syntheticId => $entry + ['xml' => $sectionData]];
 	}//end normalizedSection()
 
 	/**
