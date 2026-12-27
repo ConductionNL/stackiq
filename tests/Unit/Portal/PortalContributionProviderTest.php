@@ -403,11 +403,30 @@ class PortalContributionProviderTest extends TestCase {
 		// The apps table reads the store's newest version, its state and the use.
 		$columns = $environment['fieldConfigs']['apps']['columns'];
 		$this->assertSame(
-			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'usage'],
+			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'enabled', 'usage'],
 			actual: array_column($columns, 'field')
 		);
 		$this->assertSame(expected: 'Update klaar', actual: $columns[3]['valueLabels']['update']);
+		$this->assertArrayHasKey(key: 'enabled', array: $line, message: 'enabled is not declared on an app line');
 	}//end testClientEnvironmentMarksItsAppsAgainstTheAppStore()
+
+	/**
+	 * Each app reads whether it is on in the environment, read-only, as a chip
+	 * (board commonground/PtEnvironment 'Aan in je omgeving'; portaliq#5269).
+	 *
+	 * @spec openspec/changes/environment-app-on-mark/specs/portal-contribution/spec.md#requirement-each-app-of-a-client-environment-reads-whether-it-is-on
+	 *
+	 * @return void
+	 */
+	public function testClientEnvironmentMarksEachAppOnOrOff(): void {
+		$manifest    = $this->provider->getContribution(['audience' => 'client']);
+		$environment = $manifest['collections'][0];
+		$columns     = array_column(array: $environment['fieldConfigs']['apps']['columns'], column_key: null, index_key: 'field');
+
+		$this->assertSame(expected: 'chip', actual: $columns['enabled']['render']);
+		$this->assertSame(expected: ['true' => 'Aan', 'false' => 'Uit'], actual: $columns['enabled']['valueLabels']);
+		$this->assertSame(expected: ['true' => 'success', 'false' => 'neutral'], actual: $columns['enabled']['tones']);
+	}//end testClientEnvironmentMarksEachAppOnOrOff()
 
 	/**
 	 * Planned maintenance labels every field and reads its impact, status and
