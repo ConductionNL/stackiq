@@ -279,12 +279,14 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 The API MUST validate all input parameters and return clear error messages for invalid input.
 
 #### Scenario: Invalid view ID format
+- not yet implemented as written: `ViewController::getView` refuses only an empty id with 400 (tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAnEmptyIdWith400, phpunit); an id that is not a UUID goes to the service, which answers 404 when no such view exists
 - GIVEN `GET /stackiq/api/views/not-a-uuid?include_modules=true`
 - WHEN the request is processed
 - THEN the response MUST have status 400
 - AND the error message MUST indicate the view ID format is invalid
 
 #### Scenario: Invalid organization UUID
+- not yet implemented: the controller reads no `organization` parameter, so `organization=invalid` is ignored like any unknown parameter; ConductionNL/stackiq#3215 builds the parameter with its test
 - GIVEN `GET /stackiq/api/views/{viewId}?organization=invalid`
 - WHEN the request is processed
 - THEN the response MUST have status 400
