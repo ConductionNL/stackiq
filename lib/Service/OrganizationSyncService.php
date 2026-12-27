@@ -381,8 +381,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		// skipping the whole batch rather than syncing it.
 
 		$this->syncOrganisationRows(
-			rows: $rows,
 			run: [
+				'rows' => $rows,
 				'register' => $register,
 				'organizationSchema' => $organizationSchema,
 				'startTime' => $startTime,
@@ -410,35 +410,21 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	/**
 	 * Make an organisation entity for each row, until the time limit is reached.
 	 *
-	 * @param array $rows  The organisations to sync, each with its `uuid`.
-	 * @param array $run   The run: `register` and `organizationSchema` (the configured ids),
-	 *                     `startTime` (a timestamp) and `maxExecutionSeconds` (the longest it may run).
+	 * @param array $run   The run: the `rows` to sync (each with its `uuid`), `register` and `organizationSchema`
+	 *                     (the configured ids), `startTime` (a timestamp) and `maxExecutionSeconds` (the longest it may run).
 	 * @param array $stats The sync statistics, updated in place.
 	 *
 	 * @return void
 	 */
-	private function syncOrganisationRows(array $rows, array $run, array &$stats): void {
-		$startTime = $run['startTime'];
-		foreach ($rows as $row) {
-			if ((time() - $startTime) >= $run['maxExecutionSeconds']) {
-				$stats['timeoutReached'] = true;
-				$this->logger->info(
-					'OrganizationSync: time limit reached',
-					[
-						'processed' => $stats['organizationsProcessed'],
-						'elapsed' => (time() - $startTime),
-					]
-				);
+	private function syncOrganisationRows(array $run, array &$stats): void {
+		foreach ($run['rows'] as $row) {
+			if ($this->timeLimitReached(run: $run, stats: $stats) === true) {
 				break;
 			}
 
 			try {
-				$object = $this->objectService->find(
-					id: $row['uuid'],
-					options: new ObjectFindOptions(register: $run['register'], schema: $run['organizationSchema']),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$options = new ObjectFindOptions(register: $run['register'], schema: $run['organizationSchema']);
+				$object  = $this->objectService->find(id: $row['uuid'], options: $options, _rbac: false, _multitenancy: false);
 
 				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
 				$stats['organizationsProcessed']++;
@@ -447,6 +433,25 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 		}//end foreach
 	}//end syncOrganisationRows()
+
+	/**
+	 * Whether the organisation sync has used its time; when it has, the stats and the log say so.
+	 *
+	 * @param array $run   The run, with its `startTime` and `maxExecutionSeconds`.
+	 * @param array $stats The sync statistics, updated in place.
+	 *
+	 * @return bool True when the sync must stop.
+	 */
+	private function timeLimitReached(array $run, array &$stats): bool {
+		$elapsed = (time() - $run['startTime']);
+		if ($elapsed < $run['maxExecutionSeconds']) {
+			return false;
+		}
+
+		$stats['timeoutReached'] = true;
+		$this->logger->info('OrganizationSync: time limit reached', ['processed' => $stats['organizationsProcessed'], 'elapsed' => $elapsed]);
+		return true;
+	}//end timeLimitReached()
 
 	/**
 	 * How many active organisations in the table have no OpenRegister organisation entity yet.
