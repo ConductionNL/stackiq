@@ -116,6 +116,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - THEN each module node MUST have `x`, `y`, `width`, `height` values that fit within R1's bounds
 - AND the 3 modules MUST be stacked vertically without overlap
 - AND module width MUST match R1's width minus padding
+- not yet implemented: ViewModuleExpander places a module 150 by 50 to the right of its component, so modules do not stack inside it; ConductionNL/stackiq#3215 builds it with its test
 
 #### Scenario: Deelnames module nodes include type marker
 <!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
@@ -133,6 +134,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
   - `deelnames_count`: number of deelnames overlay nodes added
   - `organization`: the active organization's name and UUID
   - `timestamp`: ISO 8601 timestamp of when the enrichment was computed
+- not yet implemented: the response carries no `_enrichment` block; ConductionNL/stackiq#3215 builds it with its test
 
 ### Requirement: Enrichment API MUST support organization context
 The enrichment API MUST know which organization to enrich for, either from the active organization setting or from a query parameter.
@@ -142,18 +144,21 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called without an `organization` parameter
 - THEN the enrichment MUST use the active organization's UUID
 - AND module mappings MUST be fetched for that organization
+- not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
 
 #### Scenario: Organization parameter overrides active organization
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&organization={uuid}` is called
 - WHEN the `organization` parameter is provided
 - THEN the enrichment MUST use the specified organization UUID
 - AND the active organization setting MUST be ignored for this request
+- not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
 
 #### Scenario: No organization available returns base view only
 - GIVEN no active organization is configured AND no `organization` parameter is provided
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called
 - THEN the response MUST return the base GEMMA view without any module enrichment
 - AND a warning header `X-Enrichment-Warning: no-organization` MUST be included
+- not yet implemented: no `X-Enrichment-Warning` header is sent; ConductionNL/stackiq#3215 builds it with its test
 
 ### Requirement: Endpoint constants MUST be updated
 The frontend endpoint configuration MUST point to the stackiq enrichment API.
