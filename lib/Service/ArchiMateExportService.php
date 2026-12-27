@@ -550,9 +550,7 @@ XML;
 	 *
 	 * @param \SimpleXMLElement $xml Root XML element.
 	 * @param array $objects Array of objects from database.
-	 * @param string $folderName Name for the folder.
-	 * @param string $folderId ID for the folder.
-	 * @param string $folderType Type attribute for the folder.
+	 * @param array{name: string, id: string, type: string} $folder The folder's name, ID and type attribute.
 	 * @param string $childTagName Tag name for child elements.
 	 *
 	 * @return void
@@ -561,19 +559,17 @@ XML;
 	public function addObjectsToXml(
 		\SimpleXMLElement $xml,
 		array $objects,
-		string $folderName,
-		string $folderId,
-		string $folderType,
+		array $folder,
 		string $childTagName = 'element',
 	): void {
 		if (empty($objects) === true) {
 			return;
 		}
 
-		$folder = $this->createFolderNode(parent: $xml, name: $folderName, id: $folderId, type: $folderType);
+		$node = $this->createFolderNode(parent: $xml, name: $folder['name'], id: $folder['id'], type: $folder['type']);
 
 		foreach ($objects as $object) {
-			$this->addObjectToFolder(folder: $folder, object: $object, childTagName: $childTagName);
+			$this->addObjectToFolder(folder: $node, object: $object, childTagName: $childTagName);
 		}
 	}//end addObjectsToXml()
 
@@ -621,9 +617,7 @@ XML;
 		$this->addObjectsToXml(
 			xml: $xml,
 			objects: $elements,
-			folderName: 'Application',
-			folderId: 'folder-elements',
-			folderType: 'application',
+			folder: ['name' => 'Application', 'id' => 'folder-elements', 'type' => 'application'],
 			childTagName: 'element'
 		);
 	}//end addElementsToXml()
@@ -641,9 +635,7 @@ XML;
 		$this->addObjectsToXml(
 			xml: $xml,
 			objects: $relationships,
-			folderName: 'Relations',
-			folderId: 'folder-relations',
-			folderType: 'relations',
+			folder: ['name' => 'Relations', 'id' => 'folder-relations', 'type' => 'relations'],
 			childTagName: 'element'
 		);
 	}//end addRelationshipsToXml()
@@ -685,9 +677,7 @@ XML;
 		$this->addObjectsToXml(
 			xml: $xml,
 			objects: $organizations,
-			folderName: 'Organizations',
-			folderId: 'folder-organizations',
-			folderType: 'business',
+			folder: ['name' => 'Organizations', 'id' => 'folder-organizations', 'type' => 'business'],
 			childTagName: 'item'
 		);
 	}//end addOrganizationsToXml()
@@ -1080,9 +1070,7 @@ XML;
 		$this->addObjectsToXml(
 			xml: $xml,
 			objects: $propertyDefinitions,
-			folderName: 'Property Definitions',
-			folderId: 'folder-property-definitions',
-			folderType: 'other',
+			folder: ['name' => 'Property Definitions', 'id' => 'folder-property-definitions', 'type' => 'other'],
 			childTagName: 'propertyDefinition'
 		);
 	}//end addPropertyDefinitionsToXml()
@@ -2856,8 +2844,6 @@ XML;
 				moduleRefMap: $deelnameRefMap,
 				moduleNameMap: $deelnameNameMap,
 				sourcePropDefId: $parts['sourcePropDefId'],
-				prefix: 'deelname',
-				kind: 'shared',
 				partnerMap: $this->buildPartnerMap(deelnamesData: $parts['deelnamesData'])
 			),
 			$this->generateSpecializationRelationships(
@@ -3307,9 +3293,9 @@ XML;
 	 * @param array $moduleRefMap Module to ref component ID map.
 	 * @param array $moduleNameMap Module to name map.
 	 * @param string $sourcePropDefId Bron property definition ID.
-	 * @param string $prefix Optional prefix for IDs.
-	 * @param string $kind own for the organisation's own applications, shared for deelnames.
-	 * @param array $partnerMap Module ID to the names of the partners sharing it.
+	 * @param array<string, array<int, string>>|null $partnerMap Null for the organisation's own applications; for
+	 *                                                          deelnames (shared) the module ID to the names of
+	 *                                                          the partners sharing it.
 	 *
 	 * @return array Array of element data arrays ready for XML generation.
 	 */
@@ -3317,13 +3303,15 @@ XML;
 		array $moduleRefMap,
 		array $moduleNameMap,
 		string $sourcePropDefId,
-		string $prefix = '',
-		string $kind = 'own',
-		array $partnerMap = [],
+		?array $partnerMap=null,
 	): array {
 		$elements = [];
+		$kind     = 'own';
+		$prefix   = '';
 		$idPrefix = 'id-swc-app-';
-		if ($prefix !== '') {
+		if ($partnerMap !== null) {
+			$kind     = 'shared';
+			$prefix   = 'deelname';
 			$idPrefix = $prefix . '-app-';
 		}
 
