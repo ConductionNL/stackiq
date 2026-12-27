@@ -274,6 +274,24 @@ class SettingsControllerStatusContractTest extends TestCase {
 	}//end testHeartbeatEchoesTheClientTimestampAndStampsTheServer()
 
 	/**
+	 * Without a client timestamp the heartbeat answers the server's own time in milliseconds.
+	 *
+	 * @return void
+	 */
+	public function testHeartbeatWithoutATimestampUsesTheServerTime(): void {
+		$controller = $this->makeController([]);
+		$this->withUser();
+
+		$before = (time() * 1000);
+		$data   = $controller->heartbeat()->getData();
+		$after  = ((time() + 1) * 1000);
+
+		$this->assertGreaterThanOrEqual($before, $data['timestamp']);
+		$this->assertLessThanOrEqual($after, $data['timestamp']);
+		$this->assertSame(0, ($data['timestamp'] % 1000), 'the server time counts whole seconds in milliseconds');
+	}//end testHeartbeatWithoutATimestampUsesTheServerTime()
+
+	/**
 	 * GET /api/settings/version returns the service's version info plus a
 	 * cache-busting timestamp.
 	 *
@@ -284,10 +302,12 @@ class SettingsControllerStatusContractTest extends TestCase {
 		$this->withUser();
 		$this->settingsService->method('getVersionInfo')->willReturn(['appVersion' => '0.2.22']);
 
-		$data = $controller->getVersionInfo()->getData();
+		$before = time();
+		$data   = $controller->getVersionInfo()->getData();
 
 		$this->assertSame('0.2.22', $data['appVersion']);
-		$this->assertIsInt($data['timestamp']);
+		$this->assertGreaterThanOrEqual($before, $data['timestamp']);
+		$this->assertLessThanOrEqual((time() + 1), $data['timestamp']);
 
 	}//end testGetVersionInfoReturnsTheServiceDataWithACacheBustingTimestamp()
 
@@ -307,6 +327,7 @@ class SettingsControllerStatusContractTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
 		$this->assertSame('registry unreachable', $response->getData()['error']);
+		$this->assertGreaterThanOrEqual((time() - 2), $response->getData()['timestamp'], 'the error body carries the cache-busting timestamp too');
 
 	}//end testGetVersionInfoReportsAServiceFailureAs500()
 
