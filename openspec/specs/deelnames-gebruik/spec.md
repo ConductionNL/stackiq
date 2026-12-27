@@ -172,6 +172,7 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 - AND enabling/disabling one MUST NOT affect the other
 
 #### Scenario: Deelnames toggle triggers re-fetch with correct parameters
+@e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'loads shared usage only and nests it, dashed and badged, inside its component' (vitest: switching Shared with partners on issues GET with include_deelnames_gebruik=true and the shared node is drawn) and tests/vitest/viewStoreToggles.spec.js 'the deelnames toggle alone sends include_deelnames_gebruik'; seen failing with the parameter name changed
 - GIVEN the deelnames toggle is currently disabled
 - WHEN the user enables the deelnames toggle
 - THEN a new API request MUST be made with `include_deelnames_gebruik=true`
