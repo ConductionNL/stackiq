@@ -170,8 +170,7 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		$mappedModules = $this->findMappedModules(
 			objectService: $scope['objectService'],
-			moduleRegisterId: $scope['moduleRegisterId'],
-			moduleSchemaId: $prepared['moduleSchemaId']
+			self: $this->moduleSelf(registerId: $scope['moduleRegisterId'], schemaId: $prepared['moduleSchemaId'])
 		);
 
 		$scope['fetchedAt'] = $this->timeFactory->getDateTime()->format(\DateTimeInterface::ATOM);
@@ -378,21 +377,12 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * performance note).
 	 *
 	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param int $moduleRegisterId The module register id.
-	 * @param int $moduleSchemaId The module schema id.
+	 * @param array                  $self          The register and schema the modules are listed from.
 	 *
 	 * @return array The mapped module rows (normalised arrays).
 	 */
-	private function findMappedModules(ObjectServiceInterface $objectService, int $moduleRegisterId, int $moduleSchemaId): array {
-		$query = [
-			'@self' => [
-				'schema' => $moduleSchemaId,
-				'register' => $moduleRegisterId,
-			],
-			'_limit' => 1000,
-		];
-
-		$modules = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+	private function findMappedModules(ObjectServiceInterface $objectService, array $self): array {
+		$modules = $objectService->searchObjects(query: ['@self' => $self, '_limit' => 1000], _rbac: false, _multitenancy: false);
 		if (is_array($modules) === false) {
 			return [];
 		}
@@ -407,6 +397,18 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		return $mapped;
 	}//end findMappedModules()
+
+	/**
+	 * The `@self` block that lists the modules of one register and schema.
+	 *
+	 * @param int $registerId The module register id.
+	 * @param int $schemaId   The module schema id.
+	 *
+	 * @return array The `@self` block.
+	 */
+	private function moduleSelf(int $registerId, int $schemaId): array {
+		return ['schema' => $schemaId, 'register' => $registerId];
+	}//end moduleSelf()
 
 	/**
 	 * Fetch the `eol_cycle` rows for one product slug, scoped to the
