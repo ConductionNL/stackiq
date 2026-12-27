@@ -193,21 +193,10 @@ class ProvisioningStatusRun {
 	 * @return list<ObjectEntityInterface>
 	 */
 	private function entities(): array {
-		$service  = $this->container->get(ObjectServiceInterface::class);
 		$entities = [];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$query = [
-				'@self'  => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA],
-				'status' => ProvisioningStatus::OPEN,
-				'_limit' => self::PAGE_SIZE,
-				'_page'  => $page,
-			];
-			$result = $service->searchObjects(query: $query, _rbac: false, _multitenancy: false);
-			if (is_array($result) === false) {
-				break;
-			}
-
-			$found    = array_filter($result, static fn ($entity): bool => $entity instanceof ObjectEntityInterface);
+			$result = $this->openPage(page: $page);
+			$found  = array_filter($result, static fn ($entity): bool => $entity instanceof ObjectEntityInterface);
 			$entities = array_merge($entities, array_values($found));
 			if (count($result) < self::PAGE_SIZE) {
 				break;
@@ -216,6 +205,29 @@ class ProvisioningStatusRun {
 
 		return $entities;
 	}//end entities()
+
+	/**
+	 * One page of the requests that are still open.
+	 *
+	 * @param int $page The page number, from 1.
+	 *
+	 * @return array<int, mixed> The rows of the page, empty when the search answers otherwise.
+	 */
+	private function openPage(int $page): array {
+		$query  = [
+			'@self'  => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA],
+			'status' => ProvisioningStatus::OPEN,
+			'_limit' => self::PAGE_SIZE,
+			'_page'  => $page,
+		];
+		$result = $this->container->get(ObjectServiceInterface::class)->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+
+		if (is_array($result) === false) {
+			return [];
+		}
+
+		return $result;
+	}//end openPage()
 
 	/**
 	 * Move one request on; a failure is logged and the next pass tries again.
