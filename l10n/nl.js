@@ -7234,7 +7234,12 @@ OC.L10N.register(
         "Whether the environment sends mail.": "Of de omgeving mail verstuurt.",
         "Why the request failed.": "Waarom de aanvraag mislukte.",
         "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Leest elk uur alle omgevingen op het platform, met hun versie en apps, uit het platformportaal.",
-        "The feed for {host} is set up.": "De feed voor {host} is ingesteld."
+        "The feed for {host} is set up.": "De feed voor {host} is ingesteld.",
+        "_Applications in use whose version ends support within the next day, earliest first._::_Applications in use whose version ends support within the next {days} days, earliest first._": ["Applicaties in gebruik waarvan de versie binnen een dag de ondersteuning verliest, de eerste bovenaan.","Applicaties in gebruik waarvan de versie binnen {days} dagen de ondersteuning verliest, de eerste bovenaan."],
+        "Applications in use whose version ends support within the next day, earliest first.": "Applicaties in gebruik waarvan de versie binnen een dag de ondersteuning verliest, de eerste bovenaan.",
+        "Applications in use whose version ends support within the next {days} days, earliest first.": "Applicaties in gebruik waarvan de versie binnen {days} dagen de ondersteuning verliest, de eerste bovenaan.",
+        "EOL approaching": "Einde ondersteuning nadert",
+        "No application in use ends support soon": "Geen applicatie in gebruik verliest binnenkort de ondersteuning"
     },
     "nplurals=2; plural=(n != 1);"
 )
