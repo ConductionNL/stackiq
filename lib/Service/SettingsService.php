@@ -625,21 +625,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// Step 3: Configure AMEF using the consolidated method.
-			$this->logger->info('Running AMEF auto-configuration');
-			$amefResult = $this->configureAmef();
-			$this->logOptionalStepOutcome(
-				result: $amefResult,
-				step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']
-			);
-
-			// Step 4: Configure OpenCatalogi app settings for pages/menus/themes.
-			$this->logger->info('Running OpenCatalogi auto-configuration');
-			$openCatalogiResult = $this->configureOpenCatalogi();
-			$this->logOptionalStepOutcome(
-				result: $openCatalogiResult,
-				step: ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed']
-			);
+			$optionalResults = $this->configureOptionalSteps();
 
 			// Mark auto-configuration as completed.
 			$this->config->setValueString($this->appName, 'auto_config_completed', 'true');
@@ -648,14 +634,40 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			// Return the consolidated configuration result.
 			return [
 				'voorzieningen' => $voorzieningenResult,
-				'amef' => $amefResult,
-				'opencatalogi' => $openCatalogiResult,
+				'amef' => $optionalResults['amef'],
+				'opencatalogi' => $optionalResults['opencatalogi'],
 				'user_groups_created' => true,
 			];
 		} catch (\Exception $e) {
 			throw new \RuntimeException('Failed to auto-configure after import: ' . $e->getMessage());
 		}//end try
 	}//end autoConfigureAfterImport()
+
+	/**
+	 * Runs the auto-configuration steps that may legitimately find nothing to do.
+	 *
+	 * @return array The AMEF and OpenCatalogi results, keyed amef and opencatalogi.
+	 */
+	private function configureOptionalSteps(): array {
+		$this->logger->info('Running AMEF auto-configuration');
+		$amefResult = $this->configureAmef();
+		$this->logOptionalStepOutcome(
+			result: $amefResult,
+			step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']
+		);
+
+		$this->logger->info('Running OpenCatalogi auto-configuration');
+		$openCatalogiResult = $this->configureOpenCatalogi();
+		$this->logOptionalStepOutcome(
+			result: $openCatalogiResult,
+			step: ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed']
+		);
+
+		return [
+			'amef' => $amefResult,
+			'opencatalogi' => $openCatalogiResult,
+		];
+	}//end configureOptionalSteps()
 
 	/**
 	 * Log the outcome of an optional auto-configuration step.
@@ -3114,38 +3126,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				];
 			}
 
-			try {
-				$registerService = $this->catalogue->getRegisterService();
-				$registers = $registerService->findAll();
-			} catch (\TypeError|\Exception $e) {
-				$this->logger->warning(
-					'OpenRegister RegisterService->findAll() failed in configureVoorzieningen',
-					[
-						'exception' => $e->getMessage(),
-						'file' => $e->getFile(),
-						'line' => $e->getLine(),
-					]
-				);
-				return [
-					'success' => false,
-					'message' => 'Failed to retrieve registers: ' . $e->getMessage(),
-				];
+			$lookup = $this->findVoorzieningenTarget();
+			if ($lookup['failure'] !== null) {
+				return $lookup['failure'];
 			}
 
-			if (empty($registers) === true) {
-				return [
-					'success' => false,
-					'message' => 'No registers available',
-				];
-			}
-
-			$targetRegister = $this->findVoorzieningenRegister(registers: $registers, schemaMapper: $this->voorzieningenSchemaMapper());
-			if ($targetRegister === null) {
-				return [
-					'success' => false,
-					'message' => 'Voorzieningen register not found',
-				];
-			}
+			$targetRegister = $lookup['register'];
 
 			$config = $this->mapVoorzieningenSchemas(targetRegister: $targetRegister);
 
@@ -3167,6 +3153,41 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end configureVoorzieningen()
+
+	/**
+	 * Lists the registers and picks the Voorzieningen one.
+	 *
+	 * @return array The register under `register`, or the failure answer under `failure`.
+	 */
+	private function findVoorzieningenTarget(): array {
+		try {
+			$registers = $this->catalogue->getRegisterService()->findAll();
+		} catch (\TypeError|\Exception $e) {
+			$this->logger->warning(
+				'OpenRegister RegisterService->findAll() failed in configureVoorzieningen',
+				[
+					'exception' => $e->getMessage(),
+					'file' => $e->getFile(),
+					'line' => $e->getLine(),
+				]
+			);
+			return [
+				'register' => null,
+				'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $e->getMessage()],
+			];
+		}
+
+		if (empty($registers) === true) {
+			return ['register' => null, 'failure' => ['success' => false, 'message' => 'No registers available']];
+		}
+
+		$targetRegister = $this->findVoorzieningenRegister(registers: $registers, schemaMapper: $this->voorzieningenSchemaMapper());
+		if ($targetRegister === null) {
+			return ['register' => null, 'failure' => ['success' => false, 'message' => 'Voorzieningen register not found']];
+		}
+
+		return ['register' => $targetRegister, 'failure' => null];
+	}//end findVoorzieningenTarget()
 
 	/**
 	 * The OpenRegister schema mapper, or null when it is not available.
