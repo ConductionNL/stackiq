@@ -11,6 +11,7 @@ What stackiq gets from the platform it runs on, independent of any one page: whe
 stackiq SHALL install and run as a Nextcloud app on a server the customer operates, with OpenRegister as its only required app. It SHALL NOT need a service run by Conduction or another vendor to start, store data or serve its pages. Provider: Nextcloud; stackiq inherits hosting by being a Nextcloud app (`appinfo/info.xml`, licence EUPL-1.2).
 
 #### Scenario: An installation without access to vendor services
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN a Nextcloud server with OpenRegister and no route to any Conduction service
 - WHEN an administrator enables stackiq and loads the catalogue register
 - THEN the dashboard, the Applications page and an application's detail page load and an application can be created
@@ -28,12 +29,14 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's objects API (`/apps/openregister/api/objects/{register}/{schema}`) reads and writes it under the schema's authorization rules. stackiq's own routes under `/api/*` SHALL apply the same rules, and the stackiq pages SHALL use the same API as an outside client. Provider: OpenRegister.
 
 #### Scenario: An outside client reads applications
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 
 - GIVEN a signed-in user with read access to the module schema
 - WHEN the client calls GET on the objects API for the catalogue register and the module schema
 - THEN it receives the same applications the Applications page lists for that user
 
 #### Scenario: A write without rights is refused
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 
 - GIVEN a user without write access to the usage schema
 - WHEN the client posts a usage to the objects API
@@ -44,6 +47,7 @@ Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's object
 stackiq's styles SHALL use the Nextcloud theme variables (and through them the NL Design System tokens thematiq supplies) for colours, fonts and radii, and SHALL NOT hard-code colour values in components except as the fallback of a `var()`. Provider: Nextcloud theming; stackiq inherits it through the CSS variables.
 
 #### Scenario: An organisation applies its house style
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN an administrator sets a primary colour in Nextcloud theming
 - WHEN a user opens the stackiq dashboard and the Applications page
 - THEN buttons, links and active menu items use that colour
@@ -108,6 +112,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 Each catalogue detail page SHALL have a History tab that shows who changed the record, what changed and when, read from OpenRegister's audit trail for that object. Provider: OpenRegister audit trail; stackiq declares the tab (`widget type audit`) on its detail pages.
 
 #### Scenario: A user reads an application's history
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN an application that a colleague changed yesterday
 - WHEN the user opens the application and the History tab
 - THEN the change is listed with the colleague's name, the changed fields and the time
