@@ -335,6 +335,7 @@ Each application node plotted inside a referentiecomponent MUST have a correspon
 - AND `target` pointing to the referentiecomponent node identifier
 
 #### Scenario: Connection identifiers are unique
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAddedConnectionIdentifiersAreUniqueAndStable (phpunit: every added `<connection>` has its own identifier and a second export returns the same ones) -->
 - GIVEN 10 application nodes plotted across 3 views
 - WHEN the export is generated
 - THEN each `<connection>` element MUST have a unique `identifier` attribute
