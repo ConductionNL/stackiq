@@ -65,6 +65,7 @@ The contact sync turns a contact person into an account in the contact's organis
 When a contact person is turned into a user account, manually or automatically, stackiq SHALL read the email address from the Nextcloud contact its `contactsUid` names. The account SHALL get the role group that matches the organisation's type.
 
 #### Scenario: A contact made with the current form becomes a user
+<!-- @e2e exclude covered in part by tests/Unit/Controller/ContactpersonenControllerConvertToUserTest.php::testTheLinkedContactsEmailIsValidated and ::testASuccessfulConvertLinksSavesAndAnswersWithTheCatalogueGroups, and tests/Unit/Service/Stackiq/ContactPersonHandlerRoleMappingTest.php::testANewContactGetsTheRoleGroupOfTheirOrganisationType (phpunit): converting a contact whose `contactsUid` names a Nextcloud contact validates the linked contact's current address (not the stale one on the record), creates the account, links it and derives the groups, and a contact of a Supplier organisation gets the aanbod-beheerder role group through the real handler. The account creation itself is mocked in the controller tests, so no test creates a real Nextcloud account for anna@leverancier.nl -->
 
 - **GIVEN** a contact person of a supplier whose `contactsUid` names a Nextcloud contact with email anna@leverancier.nl
 - **WHEN** a beheerder chooses Convert to user
