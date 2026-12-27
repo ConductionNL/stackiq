@@ -39,8 +39,8 @@ final class RecipientRecordingTest extends TestCase {
 	public function testDataAndModuleIdStartEmpty(): void {
 		$recording = new RecipientRecording();
 
-		$this->assertSame([], $recording->data);
-		$this->assertSame('', $recording->moduleId);
+		$this->assertSame(expected: [], actual: $recording->data);
+		$this->assertSame(expected: '', actual: $recording->moduleId);
 	}//end testDataAndModuleIdStartEmpty()
 
 	/**
@@ -51,8 +51,8 @@ final class RecipientRecordingTest extends TestCase {
 	public function testTheWindowMustBeSetBeforeItIsRead(): void {
 		$recording = new RecipientRecording();
 
-		$this->expectException(Error::class);
-		$this->expectExceptionMessage('must not be accessed before initialization');
+		$this->expectException(exception: Error::class);
+		$this->expectExceptionMessage(message: 'must not be accessed before initialization');
 		$recording->window;
 	}//end testTheWindowMustBeSetBeforeItIsRead()
 
@@ -62,8 +62,8 @@ final class RecipientRecordingTest extends TestCase {
 	 * @return void
 	 */
 	public function testItCarriesWhatItIsFilledWith(): void {
-		$window  = $this->createMock(ObjectEntityInterface::class);
-		$service = $this->createMock(ObjectServiceInterface::class);
+		$window  = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
 
 		$recording                = new RecipientRecording();
 		$recording->window        = $window;
@@ -71,9 +71,9 @@ final class RecipientRecordingTest extends TestCase {
 		$recording->moduleId      = 'module-1';
 		$recording->objectService = $service;
 
-		$this->assertSame($window, $recording->window);
-		$this->assertSame(['title' => 'Patch night'], $recording->data);
-		$this->assertSame('module-1', $recording->moduleId);
-		$this->assertSame($service, $recording->objectService);
+		$this->assertSame(expected: $window, actual: $recording->window);
+		$this->assertSame(expected: ['title' => 'Patch night'], actual: $recording->data);
+		$this->assertSame(expected: 'module-1', actual: $recording->moduleId);
+		$this->assertSame(expected: $service, actual: $recording->objectService);
 	}//end testItCarriesWhatItIsFilledWith()
 }//end class
