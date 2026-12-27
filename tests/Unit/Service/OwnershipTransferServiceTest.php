@@ -35,6 +35,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Moving keeps the uuid and re-points only ownership; the dry run names what stays.
  *
  * @covers \OCA\Stackiq\Service\OwnershipTransferService
+ * @uses   \OCA\Stackiq\Service\Organisation\OwnershipMove
  * @covers \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
