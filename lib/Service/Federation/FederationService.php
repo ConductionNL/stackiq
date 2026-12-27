@@ -32,6 +32,7 @@ use OCA\Stackiq\Kernel\Contracts\FederationServiceInterface;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ObjectDataBag;
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use Override;
@@ -714,7 +715,11 @@ class FederationService implements FederationServiceInterface {
 		foreach ($mirrors as $mirror) {
 			$uuid = (string)($mirror[(string)$uuidKey] ?? '');
 			try {
-				(new ObjectSaver())->save(objectService: $objectService, object: $mirror, register: $target['register'], schema: $target['schema'], uuid: $uuid);
+				(new ObjectSaver())->save(
+					objectService: $objectService,
+					object: $mirror,
+					target: new SaveTarget(register: $target['register'], schema: $target['schema'], uuid: $uuid)
+				);
 				$count++;
 			} catch (\Throwable $e) {
 				$this->logger->error('[Federation] mirror save failed', ['error' => $e->getMessage()]);

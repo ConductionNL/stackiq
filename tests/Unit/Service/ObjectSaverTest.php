@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +47,7 @@ final class ObjectSaverTest extends TestCase {
 			}
 		};
 
-		$result = (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], register: 3, schema: 4);
+		$result = (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], target: new SaveTarget(register: 3, schema: 4));
 
 		$this->assertSame('saved', $result);
 		$this->assertSame(['a' => 1], $service->received['object']);
@@ -73,9 +74,7 @@ final class ObjectSaverTest extends TestCase {
 		(new ObjectSaver())->save(
 			objectService: $service,
 			object: [],
-			register: 3,
-			schema: 4,
-			uuid: 'u-1',
+			target: new SaveTarget(register: 3, schema: 4, uuid: 'u-1'),
 			checks: ['rbac' => false, 'multitenancy' => false]
 		);
 
@@ -103,9 +102,7 @@ final class ObjectSaverTest extends TestCase {
 		(new ObjectSaver())->save(
 			objectService: $service,
 			object: [],
-			register: 3,
-			schema: 4,
-			uuid: 'u-1',
+			target: new SaveTarget(register: 3, schema: 4, uuid: 'u-1'),
 			checks: ['validation' => false]
 		);
 

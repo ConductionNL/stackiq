@@ -38,6 +38,7 @@ use OCA\Stackiq\Kernel\AppIdentity;
 use OCA\Stackiq\Kernel\Contracts\StackiqContactSyncServiceInterface;
 use OCA\Stackiq\Service\Contactpersoon\SystemContactWrites;
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -365,9 +366,7 @@ class MigrateContactsToNc implements IRepairStep {
 				return (new ObjectSaver())->save(
 					objectService: $objectService,
 					object: $data,
-					register: $registerId,
-					schema: $schemaId,
-					uuid: $uuid,
+					target: new SaveTarget(register: $registerId, schema: $schemaId, uuid: $uuid),
 					checks: ['rbac' => false, 'multitenancy' => false]
 				);
 			};
