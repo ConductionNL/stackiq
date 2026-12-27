@@ -629,4 +629,36 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($this->stub(id: SettingsService::class), $this->property($service, 'settingsService'));
 
 	}//end testReviewServiceIsWiredToTheUserSession()
+
+	/**
+	 * The moderation queue gets the container, the settings service and the logger, and nothing else.
+	 *
+	 * @return void
+	 */
+	public function testModerationServiceIsBuiltOnSettingsAndLogger(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ModerationService::class);
+
+		$this->assertInstanceOf(ModerationService::class, $service);
+		$this->assertSame([SettingsService::class, 'Psr\Log\LoggerInterface'], $this->requested);
+		$this->assertSame($this->stub(id: SettingsService::class), $this->property($service, 'settingsService'));
+		$this->assertSame($this->stub(id: 'Psr\Log\LoggerInterface'), $this->property($service, 'logger'));
+
+	}//end testModerationServiceIsBuiltOnSettingsAndLogger()
+
+	/**
+	 * The publication service also gets the organisation profile writer.
+	 *
+	 * @return void
+	 */
+	public function testPublicationServiceIsWiredToTheProfileWriter(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: PublicationService::class);
+
+		$this->assertSame(
+			[SettingsService::class, 'Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Organisation\OrganisationProfileWriter'],
+			$this->requested
+		);
+
+	}//end testPublicationServiceIsWiredToTheProfileWriter()
 }//end class

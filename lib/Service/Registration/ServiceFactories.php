@@ -454,82 +454,66 @@ final class ServiceFactories {
 	 */
 	private function registerModuleServices(IRegistrationContext $context): void {
 		// Event listener uses direct service access like OpenCatalogi - no service registration needed.
-		// Register module compliance service.
 		$context->registerService(
 			ModuleComplianceService::class,
-			function ($container) {
-				return new ModuleComplianceService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
+			static fn ($c) => self::storeService(class: ModuleComplianceService::class, container: $c)
 		);
-
-		// Register module registration service (auto-sets registeredBy).
+		// Auto-sets registeredBy.
 		$context->registerService(
 			ModuleRegistrationService::class,
-			function ($container) {
-				return new ModuleRegistrationService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
+			static fn ($c) => self::storeService(class: ModuleRegistrationService::class, container: $c)
 		);
-
-		// Register open-data publication service (sets/clears publicatiedatum — the
-		// live OR RBAC publish gate; no @self.published, no app-local flag).
-
-		$this->registerModuleServicesContinued(context: $context);
+		// Sets or clears publicatiedatum, the live OR RBAC publish gate (no @self.published, no app-local flag).
+		$context->registerService(PublicationService::class, static fn ($container) => self::makePublicationService(container: $container));
+		// Anonymous registration intake: queued as registratiestatus=pending, no publicatiedatum, invisible until approved.
+		$context->registerService(
+			IntakeService::class,
+			static fn ($c) => self::storeService(class: IntakeService::class, container: $c)
+		);
+		// The registration and review moderation queue (also moderates beoordeeling, stackiq#375).
+		$context->registerService(
+			ModerationService::class,
+			static fn ($c) => self::storeService(class: ModerationService::class, container: $c)
+		);
 	}//end registerModuleServices()
 
 	/**
-	 * Register the second half of the module services.
+	 * Build a service whose constructor takes only the container, the settings service and the logger.
 	 *
-	 * @param IRegistrationContext $context Registration context
+	 * @param class-string<T>    $class     The service class.
+	 * @param ContainerInterface $container The app container.
 	 *
-	 * @return void
+	 * @return T The service.
+	 *
+	 * @template T of object
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function registerModuleServicesContinued(IRegistrationContext $context): void {
-		$context->registerService(
-			PublicationService::class,
-			function ($container) {
-				return new PublicationService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					profiles: $container->get(OrganisationProfileWriter::class)
-				);
-			}
+	private static function storeService(string $class, ContainerInterface $container): object {
+		return new $class(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get('Psr\Log\LoggerInterface')
 		);
+	}//end storeService()
 
-		// Register the anonymous-registration intake service (queues submissions
-		// as registratiestatus=pending, no publicatiedatum — invisible until approved).
-		$context->registerService(
-			IntakeService::class,
-			function ($container) {
-				return new IntakeService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
+	/**
+	 * Build the open-data publication service with the organisation profile writer.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return PublicationService The service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makePublicationService(ContainerInterface $container): PublicationService {
+		return new PublicationService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			profiles: $container->get(OrganisationProfileWriter::class)
 		);
-
-		// Register the registration/review moderation/approval-queue service
-		// (generalised to also moderate beoordeeling — stackiq#375).
-		$context->registerService(
-			ModerationService::class,
-			function ($container) {
-				return new ModerationService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
-		);
-	}//end registerModuleServicesContinued()
+	}//end makePublicationService()
 
 	/**
 	 * Register the review, module version and SBOM services.
