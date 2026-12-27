@@ -175,4 +175,33 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 		$this->assertSame(['pd-1', 'pd-2', 'pd-bron'], array_column($list['properties']['property'], '_propertyDefinitionRef'));
 		$this->assertSame(['pd-bron'], array_column($other['properties']['property'], '_propertyDefinitionRef'));
 	}//end testTheSourcePropertyJoinsEveryPropertyShape()
+
+	/**
+	 * A reference component's entries carry the application's partner, and 'Module' and own
+	 * for an application without a name or kind, also one that is not among the elements.
+	 *
+	 * @return void
+	 */
+	public function testTheReferenceComponentEntriesFallBackToModuleAndOwn(): void {
+		$entries = self::call(
+			method: 'buildRefCompApps',
+			args: [
+				[['identifier' => 'id-a', 'kind' => 'shared', 'partner' => 'Gemeente A', 'moduleId' => 'm2']],
+				[
+					['identifier' => 'id-swc-rel-1', 'source' => 'id-a', 'target' => 'id-rc'],
+					['identifier' => 'id-swc-rel-2', 'source' => 'id-unknown', 'target' => 'id-rc'],
+				],
+			]
+		);
+
+		$this->assertSame(
+			expected: [
+				'id-rc' => [
+					['appIdentifier' => 'id-a', 'relIdentifier' => 'id-swc-rel-1', 'name' => 'Module', 'kind' => 'shared', 'partner' => 'Gemeente A'],
+					['appIdentifier' => 'id-unknown', 'relIdentifier' => 'id-swc-rel-2', 'name' => 'Module', 'kind' => 'own', 'partner' => null],
+				],
+			],
+			actual: $entries
+		);
+	}//end testTheReferenceComponentEntriesFallBackToModuleAndOwn()
 }//end class
