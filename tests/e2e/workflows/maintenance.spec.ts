@@ -102,6 +102,8 @@ test.afterAll(async () => {
 })
 
 // @e2e maintenance-and-supplier-roadmap::a-supplier-announces-a-maintenance-window
+// @e2e maintenance-and-supplier-roadmap::a-product-window-still-needs-no-environment
+// The second citation covers in part: the window is saved on a product with no environment and listed as planned. Not asserted here: that the usage owners are notified (REQ-MSR-003), and the schema rule that an environment window needs no module is tested by tests/Unit/Settings/EnvironmentMaintenanceFragmentTest.php.
 test('announcing maintenance lists the window as planned on the product page', async ({
 	page,
 }) => {
