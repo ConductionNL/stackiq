@@ -171,49 +171,96 @@ class AskService implements AskServiceInterface {
 	 * @return list<array<string, string>> The entries, numbered E1 onwards.
 	 */
 	private function search(string $question): array {
-		try {
-			$objects = $this->registers->getObjectService();
-		} catch (Throwable $e) {
-			$this->logger->warning('AskService: OpenRegister is not available', ['error' => $e->getMessage()]);
-			return [];
-		}
-
-		if ($objects === null) {
-			return [];
-		}
-
+		$objects = $this->objectService();
 		$entries = [];
 		foreach (array_keys(self::SCHEMAS) as $type) {
 			$remaining = (self::MAX_ENTRIES - count($entries));
-			if ($remaining <= 0) {
+			if ($remaining <= 0 || $objects === null) {
 				break;
 			}
 
-			$registerId = $this->locator->getRegisterIdForObjectType(objectType: $type);
-			$schemaId   = $this->locator->getSchemaIdForObjectType(objectType: $type);
-			if ($registerId === null || $schemaId === null) {
-				continue;
-			}
-
-			try {
-				// As the caller: RBAC and organisation scoping stay on.
-				$result = $objects->searchObjectsPaginated(
-					query: ['@self' => ['register' => $registerId, 'schema' => $schemaId], '_search' => $question, '_limit' => $remaining],
-					_rbac: true,
-					_multitenancy: true
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning('AskService: catalogue search failed', ['schema' => $type, 'error' => $e->getMessage()]);
-				continue;
-			}
-
-			foreach (array_slice((array)($result['results'] ?? []), 0, $remaining) as $row) {
-				$entries[] = $this->entry(ref: 'E' . (count($entries) + 1), type: $type, row: $this->asArray(row: $row));
-			}
-		}//end foreach
+			$search  = ['type' => $type, 'question' => $question, 'limit' => $remaining, 'first' => (count($entries) + 1)];
+			$entries = [...$entries, ...$this->schemaEntries(objects: $objects, search: $search)];
+		}
 
 		return $entries;
 	}//end search()
+
+	/**
+	 * The entries one schema's search finds.
+	 *
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $search  Keyed by type, question, limit and first: the schema, the question, the most entries to
+	 *                        return, and the number of the first entry.
+	 *
+	 * @return list<array<string, string>> The entries, numbered from first onwards.
+	 */
+	private function schemaEntries(object $objects, array $search): array {
+		$query = $this->queryFor(type: $search['type'], question: $search['question']);
+		if ($query === null) {
+			return [];
+		}
+
+		$query['_limit'] = $search['limit'];
+		$entries         = [];
+		foreach ($this->rows(objects: $objects, search: ['type' => $search['type'], 'query' => $query]) as $row) {
+			$entries[] = $this->entry(ref: 'E' . ($search['first'] + count($entries)), type: $search['type'], row: $this->asArray(row: $row));
+		}
+
+		return $entries;
+	}//end schemaEntries()
+
+	/**
+	 * OpenRegister's object service, or null when OpenRegister is not available.
+	 *
+	 * @return object|null The object service.
+	 */
+	private function objectService(): ?object {
+		try {
+			return $this->registers->getObjectService();
+		} catch (Throwable $e) {
+			$this->logger->warning('AskService: OpenRegister is not available', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end objectService()
+
+	/**
+	 * The full-text query for one schema, or null when the schema has no register mapped.
+	 *
+	 * @param string $type     The schema.
+	 * @param string $question The question, used as the full-text search.
+	 *
+	 * @return array<string, mixed>|null The query without its limit.
+	 */
+	private function queryFor(string $type, string $question): ?array {
+		$registerId = $this->locator->getRegisterIdForObjectType(objectType: $type);
+		$schemaId   = $this->locator->getSchemaIdForObjectType(objectType: $type);
+		if ($registerId === null || $schemaId === null) {
+			return null;
+		}
+
+		return ['@self' => ['register' => $registerId, 'schema' => $schemaId], '_search' => $question];
+	}//end queryFor()
+
+	/**
+	 * The rows one schema's search returns, at most its query's limit; none when the search fails.
+	 *
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $search  Keyed by type and query: the schema, and its query with its limit.
+	 *
+	 * @return array The rows.
+	 */
+	private function rows(object $objects, array $search): array {
+		try {
+			// As the caller: RBAC and organisation scoping stay on.
+			$result = $objects->searchObjectsPaginated(query: $search['query'], _rbac: true, _multitenancy: true);
+		} catch (Throwable $e) {
+			$this->logger->warning('AskService: catalogue search failed', ['schema' => $search['type'], 'error' => $e->getMessage()]);
+			return [];
+		}
+
+		return array_slice((array)($result['results'] ?? []), 0, $search['query']['_limit']);
+	}//end rows()
 
 	/**
 	 * One entry as the assistant and the panel see it.
