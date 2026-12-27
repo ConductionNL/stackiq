@@ -248,6 +248,49 @@
                         "order": 17,
                         "facetable": false,
                         "maxLength": 64
+                    },
+                    "signals": {
+                        "type": "object",
+                        "title": "Latest signals",
+                        "description": "The last reading of the platform portal for this request: the pull request state and number, and Argo's health and sync. Written by the status flow; the status job decides the next status from it.",
+                        "order": 18,
+                        "facetable": false,
+                        "properties": {
+                            "pr": {
+                                "type": "object",
+                                "title": "Pull request",
+                                "description": "The tenant pull request: its state (open, merged or closed) and number.",
+                                "properties": {
+                                    "state": {
+                                        "type": "string",
+                                        "title": "State",
+                                        "description": "open, merged or closed."
+                                    },
+                                    "number": {
+                                        "type": "integer",
+                                        "title": "Number",
+                                        "description": "The pull request number."
+                                    }
+                                }
+                            },
+                            "argo": {
+                                "type": "object",
+                                "title": "Argo",
+                                "description": "Argo's view of the application: health and sync status, empty while Argo does not have it.",
+                                "properties": {
+                                    "health": {
+                                        "type": "string",
+                                        "title": "Health",
+                                        "description": "For example Healthy or Degraded."
+                                    },
+                                    "sync": {
+                                        "type": "string",
+                                        "title": "Sync",
+                                        "description": "For example Synced or OutOfSync."
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
