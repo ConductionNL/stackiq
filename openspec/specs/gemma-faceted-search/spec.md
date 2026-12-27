@@ -168,6 +168,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 - AND the free-text search (the Search tab of the page's Search and columns sidebar, sent by the list as `_search`) and any `quickFilters` MUST continue to render and function
 
 #### Scenario: Selecting a facet value updates the object list without a full page reload
+<!-- @e2e exclude covered by tests/vitest/facetedCatalogIndexHandlers.spec.js::'sets or clears a facet, then syncs the URL and refetches' (vitest) — selecting a value sets it in the store, replaces the route query without a navigation away from the page and refetches the facets, which is how the list and the other dimensions' counts update; the counts themselves are FacetServiceTest's -->
 
 - GIVEN the facet panel is visible on the module index page
 - WHEN the user selects a facet value
@@ -187,6 +188,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 A user SHALL be able to save the currently active facet selection (and free-text query, if any) as a saved view via the existing dashboard-views-api `ViewService`, so it can be recalled later without re-selecting each facet.
 
 #### Scenario: Saving the current filter state as a view
+<!-- @e2e exclude covered by tests/vitest/facetedCatalogIndexHandlers.spec.js::'saves the current filters, closes the modal and confirms' and tests/vitest/saveFacetViewModal.spec.js::'emits the trimmed name on submit' (vitest), and tests/vitest/facetStore.spec.js's round trip of filtersToQuery and setFiltersFromQuery for the same selection -->
 
 - GIVEN a user has selected `referentiecomponent=Zaakregistratiecomponent` and `standaard=StUF-ZKN` on the module index page
 - WHEN they choose "Save as view" and provide a name
@@ -194,6 +196,7 @@ A user SHALL be able to save the currently active facet selection (and free-text
 - AND the saved view's stored filter state MUST reproduce the same facet selection when loaded
 
 #### Scenario: Loading a saved view restores its facet selection
+<!-- @e2e exclude covered by tests/vitest/facetedCatalogIndexHandlers.spec.js::'applies a view with its search into the route and remounts the list' and tests/vitest/facetApplyViewGolden.spec.js::'matches the recorded outcomes' (vitest) — applying a view puts its stored selection into the store and the URL -->
 
 - GIVEN a saved view exists with a stored facet selection
 - WHEN a user opens that saved view from the module index page
@@ -236,6 +239,7 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 All facet dimension labels, facet value display strings sourced from the UI layer (not raw data values), empty-state text, and the "Save as view" action SHALL be available in Dutch and English, with translation keys written in English per ADR-005.
 
 #### Scenario: Facet panel renders in the user's selected language
+<!-- @e2e exclude covered by tests/vitest/facetPanelL10nKeys.spec.js::'gives every panel key a Dutch nl value that differs from the key' (vitest) — the locale is applied by Nextcloud from the catalogue, so the test checks the four dimension labels and Save as view each have a Dutch value -->
 
 - GIVEN a user's Nextcloud locale is set to `nl_NL`
 - WHEN the facet panel renders
