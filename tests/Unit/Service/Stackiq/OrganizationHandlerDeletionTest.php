@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -45,15 +47,50 @@ class OrganizationHandlerDeletionTest extends TestCase {
 	 *
 	 * @return OrganizationHandler
 	 */
-	private function handler(): OrganizationHandler {
+	private function handler(?array $others = []): OrganizationHandler {
+		$settings = $this->createMock(RegisterConfigReaderInterface::class);
+		$settings->method('getRegisterIdForObjectType')->willReturn(1);
+		$settings->method('getSchemaIdForObjectType')->willReturn(2);
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		if ($others === null) {
+			$objects->method('findAll')->willThrowException(new RuntimeException('register down'));
+		} else {
+			$objects->method('findAll')->willReturn($others);
+		}
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === RegisterConfigReaderInterface::class ? $settings : $objects
+		);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(['openregister']);
+
 		return new OrganizationHandler(
 			$this->groupManager,
 			$this->createMock(IUserManager::class),
-			$this->createMock(ContainerInterface::class),
-			$this->createMock(IAppManager::class),
+			$container,
+			$apps,
 			$this->createMock(LoggerInterface::class)
 		);
 	}//end handler()
+
+	/**
+	 * A stand-in organisation object with a uuid.
+	 *
+	 * @param string $uuid The uuid.
+	 *
+	 * @return object
+	 */
+	private function other(string $uuid): object {
+		return new class($uuid) {
+			public function __construct(private readonly string $uuid) {
+			}
+
+			public function getUuid(): string {
+				return $this->uuid;
+			}
+		};
+	}//end other()
 
 	/**
 	 * An organisation object carrying the given data.
@@ -82,6 +119,13 @@ class OrganizationHandlerDeletionTest extends TestCase {
 			 */
 			public function getId(): int {
 				return 7;
+			}
+
+			/**
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return 'uuid-7';
 			}
 		};
 	}//end organisation()
@@ -149,4 +193,32 @@ class OrganizationHandlerDeletionTest extends TestCase {
 
 		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'admin'])));
 	}//end testARefusedRemovalIsReportedAsNotRemoved()
+
+	/**
+	 * A group another organisation still names is kept.
+	 *
+	 * @return void
+	 */
+	public function testAGroupSharedWithAnotherOrganisationIsKept(): void {
+		$group = $this->createMock(IGroup::class);
+		$group->expects($this->never())->method('delete');
+		$this->groupManager->method('get')->willReturn($group);
+
+		$removed = $this->handler(others: [$this->other('uuid-7'), $this->other('uuid-9')])->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Shared']));
+
+		$this->assertFalse($removed);
+	}//end testAGroupSharedWithAnotherOrganisationIsKept()
+
+	/**
+	 * When the lookup of other organisations fails, the group is kept.
+	 *
+	 * @return void
+	 */
+	public function testAGroupIsKeptWhenSharingCannotBeChecked(): void {
+		$group = $this->createMock(IGroup::class);
+		$group->expects($this->never())->method('delete');
+		$this->groupManager->method('get')->willReturn($group);
+
+		$this->assertFalse($this->handler(others: null)->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Unknown'])));
+	}//end testAGroupIsKeptWhenSharingCannotBeChecked()
 }//end class

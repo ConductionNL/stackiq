@@ -665,6 +665,12 @@ class OrganizationHandler {
 			return false;
 		}
 
+		// A group another organisation still names is shared: keep it. A failing lookup keeps it too.
+		if ($this->isGroupNamedByAnotherOrganisation(groupId: $groupId, organizationObject: $organizationObject) !== false) {
+			$this->_logger->info('Kept the group of a deleted organisation: it is still in use', ['objectId' => $organizationObject->getId(), 'groupId' => $groupId]);
+			return false;
+		}
+
 		try {
 			$removed = $group->delete();
 		} catch (\Exception $e) {
@@ -679,6 +685,43 @@ class OrganizationHandler {
 
 		return $removed === true;
 	}//end handleOrganizationDeletion()
+
+	/**
+	 * Whether another organisation object still names the group.
+	 *
+	 * @param string $groupId            The group id.
+	 * @param object $organizationObject The organisation being deleted.
+	 *
+	 * @return bool|null True when in use, false when free, null when it cannot be told.
+	 */
+	private function isGroupNamedByAnotherOrganisation(string $groupId, object $organizationObject): ?bool {
+		try {
+			$settings = $this->_container->get(RegisterConfigReaderInterface::class);
+			$register = $settings->getRegisterIdForObjectType('organization');
+			$schema   = $settings->getSchemaIdForObjectType('organization');
+			if ($register === null || $schema === null) {
+				return null;
+			}
+
+			$found = $this->getObjectService()->findAll(
+				config: [
+					'filters'   => ['group' => $groupId],
+					'_register' => (int)$register,
+					'_schema'   => (int)$schema,
+				]
+			);
+			foreach ($found as $other) {
+				if ($other->getUuid() !== $organizationObject->getUuid()) {
+					return true;
+				}
+			}
+
+			return false;
+		} catch (\Throwable $e) {
+			$this->_logger->warning('Could not check whether a group is shared: ' . $e->getMessage(), ['groupId' => $groupId]);
+			return null;
+		}
+	}//end isGroupNamedByAnotherOrganisation()
 
 	/**
 	 * Gets all beheerders for an organization.

@@ -33,9 +33,9 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 - THEN the organisation MUST be created in OpenRegister and a welcome email sent
 
 #### Scenario: REQ-002 case 2
-@e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerDeletionTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event); seen failing with the removal replaced
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerDeletionTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event), testAGroupSharedWithAnotherOrganisationIsKept and testAGroupIsKeptWhenSharingCannotBeChecked (a shared group stays); seen failing with the removal replaced
 - WHEN `handleOrganizationDeletion(obj)` fires
-- THEN the organisation's Nextcloud group MUST be removed, and no user account is deleted
+- THEN the organisation's Nextcloud group MUST be removed, unless another organisation still names it or that cannot be checked, and no user account is deleted
 
 ### Requirement: The system SHALL react to gebruiker lifecycle events and manage account access (REQ-003)
 
