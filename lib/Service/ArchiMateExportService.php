@@ -63,6 +63,19 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/archimate-export/spec.md
  */
 class ArchiMateExportService {
+
+	/**
+	 * The SWC organisation folders, by the part they list: the typed application folders first,
+	 * then the shared ones. A folder is only written when its part has items.
+	 *
+	 * @var array<string, string>
+	 */
+	private const SWC_FOLDER_LABELS = [
+		'gebruiktAppElements' => 'Gebruikt (Stackiq)',
+		'deelnamesAppElements' => 'Deelnames (Stackiq)',
+		'relationships' => 'Relaties (Stackiq)',
+		'viewCopies' => 'Views (Stackiq)',
+	];
 	/**
 	 * Fields that only belong in the <properties><property> structure, never as direct children.
 	 */
@@ -3464,46 +3477,87 @@ XML;
 	 * @spec   openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
 	 */
 	private function buildRefCompApps(array $appElements, array $relationships): array {
+		$elementMap  = $this->elementsByIdentifier(appElements: $appElements);
+		$ownModules  = $this->ownModulesByRefComp(relationships: $relationships, elementMap: $elementMap);
+		$refCompApps = [];
+		foreach ($relationships as $rel) {
+			$element = $elementMap[$rel['source']] ?? [];
+			if ($this->isSharedCopyOfOwn(element: $element, ownModules: ($ownModules[$rel['target']] ?? [])) === true) {
+				continue;
+			}
+
+			$refCompApps[$rel['target']][] = $this->refCompAppEntry(rel: $rel, element: $element);
+		}
+
+		return $refCompApps;
+	}//end buildRefCompApps()
+
+	/**
+	 * The application elements by their identifier.
+	 *
+	 * @param array $appElements Application elements.
+	 *
+	 * @return array<string, array> The elements.
+	 */
+	private function elementsByIdentifier(array $appElements): array {
 		$elementMap = [];
 		foreach ($appElements as $el) {
 			$elementMap[$el['identifier']] = $el;
 		}
 
-		$refCompApps = [];
+		return $elementMap;
+	}//end elementsByIdentifier()
+
+	/**
+	 * The modules each reference component has as an own application.
+	 *
+	 * @param array $relationships Relationship data, from application to reference component.
+	 * @param array $elementMap    The application elements by identifier.
+	 *
+	 * @return array<string, array<string, true>> Reference component identifier to its own module ids.
+	 */
+	private function ownModulesByRefComp(array $relationships, array $elementMap): array {
 		$ownModules = [];
 		foreach ($relationships as $rel) {
 			$element = $elementMap[$rel['source']] ?? [];
-			$kind = ($element['kind'] ?? 'own');
-			if ($kind === 'own' && isset($element['moduleId']) === true) {
+			if (($element['kind'] ?? 'own') === 'own' && isset($element['moduleId']) === true) {
 				$ownModules[$rel['target']][(string)$element['moduleId']] = true;
 			}
 		}
 
-		foreach ($relationships as $rel) {
-			$appIdentifier = $rel['source'];
-			$refCompIdentifier = $rel['target'];
-			$element = $elementMap[$appIdentifier] ?? [];
-			$kind = ($element['kind'] ?? 'own');
-			$moduleId = $element['moduleId'] ?? null;
+		return $ownModules;
+	}//end ownModulesByRefComp()
 
-			if ($kind === 'shared' && $moduleId !== null
-				&& isset($ownModules[$refCompIdentifier][(string)$moduleId]) === true
-			) {
-				continue;
-			}
+	/**
+	 * Whether an application is shared for a module the reference component already has as its own.
+	 *
+	 * @param array $element    The application element.
+	 * @param array $ownModules The reference component's own module ids.
+	 *
+	 * @return bool True when the shared entry is left out in favour of the own one.
+	 */
+	private function isSharedCopyOfOwn(array $element, array $ownModules): bool {
+		$moduleId = $element['moduleId'] ?? null;
+		return ($element['kind'] ?? 'own') === 'shared' && $moduleId !== null && isset($ownModules[(string)$moduleId]) === true;
+	}//end isSharedCopyOfOwn()
 
-			$refCompApps[$refCompIdentifier] ??= [];
-			$refCompApps[$refCompIdentifier][] = [
-				'appIdentifier' => $appIdentifier,
-				'relIdentifier' => $rel['identifier'],
-				'name' => $element['name'] ?? 'Module',
-				'kind' => $kind,
-				'partner' => $element['partner'] ?? null,
-			];
-		}
-
-		return $refCompApps;
-	}//end buildRefCompApps()
+	/**
+	 * One application entry of a reference component.
+	 *
+	 * @param array $rel     The relationship from the application to the reference component.
+	 * @param array $element The application element.
+	 *
+	 * @return array{appIdentifier: string, relIdentifier: string, name: string, kind: string, partner: mixed} The entry.
+	 */
+	private function refCompAppEntry(array $rel, array $element): array {
+		return [
+			'appIdentifier' => $rel['source'],
+			'relIdentifier' => $rel['identifier'],
+			'name' => $element['name'] ?? 'Module',
+			'kind' => ($element['kind'] ?? 'own'),
+			'partner' => $element['partner'] ?? null,
+		];
+	}//end refCompAppEntry()
 
 	/**
 	 * Extract "Titel view SWC" property value from view XML data.
@@ -3868,55 +3922,11 @@ XML;
 	 */
 	private function buildSwcOrganizationFolders(array $parts): array {
 		$folders = [];
-
-		// Typed application folders — only created when data exists.
-		if (empty($parts['gebruiktAppElements']) === false) {
-			$items = [];
-			foreach ($parts['gebruiktAppElements'] as $el) {
-				$items[] = ['_identifierRef' => $el['identifier']];
+		foreach (self::SWC_FOLDER_LABELS as $part => $label) {
+			if (empty($parts[$part]) === false) {
+				$items     = array_map(static fn (array $item): array => ['_identifierRef' => $item['identifier']], $parts[$part]);
+				$folders[] = ['label' => ['_value' => $label], 'items' => array_values($items)];
 			}
-
-			$folders[] = [
-				'label' => ['_value' => 'Gebruikt (Stackiq)'],
-				'items' => $items,
-			];
-		}
-
-		if (empty($parts['deelnamesAppElements']) === false) {
-			$items = [];
-			foreach ($parts['deelnamesAppElements'] as $el) {
-				$items[] = ['_identifierRef' => $el['identifier']];
-			}
-
-			$folders[] = [
-				'label' => ['_value' => 'Deelnames (Stackiq)'],
-				'items' => $items,
-			];
-		}
-
-		// Shared folders — always present when data exists.
-		if (empty($parts['relationships']) === false) {
-			$relItems = [];
-			foreach ($parts['relationships'] as $rel) {
-				$relItems[] = ['_identifierRef' => $rel['identifier']];
-			}
-
-			$folders[] = [
-				'label' => ['_value' => 'Relaties (Stackiq)'],
-				'items' => $relItems,
-			];
-		}
-
-		if (empty($parts['viewCopies']) === false) {
-			$viewItems = [];
-			foreach ($parts['viewCopies'] as $vc) {
-				$viewItems[] = ['_identifierRef' => $vc['identifier']];
-			}
-
-			$folders[] = [
-				'label' => ['_value' => 'Views (Stackiq)'],
-				'items' => $viewItems,
-			];
 		}
 
 		return $folders;
