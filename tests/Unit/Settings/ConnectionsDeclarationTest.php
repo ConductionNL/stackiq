@@ -355,7 +355,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 	 */
 	public function testTheServiceDeskExchangeIsReportedAndSwitchedByTheSetUp(): void {
 		$itsm = $this->connectionsByKey()['itsm'];

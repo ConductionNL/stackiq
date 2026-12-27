@@ -7,7 +7,7 @@
 
 Stackiq is your CMDB for applications. It keeps the applications you use, their connections, licences and contracts in step with TOPdesk or ServiceNow, in both directions. Stackiq never holds the service desk password: integriq does.
 
-Specification: [`openspec/changes/sharing-itsm-exchange`](https://github.com/ConductionNL/stackiq/blob/development/openspec/changes/sharing-itsm-exchange/).
+Specification: [`openspec/changes/archive/2026-12-27-sharing-itsm-exchange`](https://github.com/ConductionNL/stackiq/blob/main/openspec/changes/archive/2026-12-27-sharing-itsm-exchange/).
 
 ## Who owns which field
 
