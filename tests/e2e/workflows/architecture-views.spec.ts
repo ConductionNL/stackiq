@@ -145,6 +145,12 @@ test.afterAll(async () => {
 	await api.dispose()
 })
 
+// @e2e architecture-views-editor::mine-shows-only-the-signed-in-users-views
+// Covers: the Mine tab lists the signed-in user's view. Not asserted: that a colleague's view is hidden.
+// @e2e architecture-views-editor::a-municipal-information-manager-finds-views-by-tag
+// Covers in part: the views endpoint answers only the tagged view for the tag filter. Not asserted: choosing the tag in the Views sidebar.
+// @e2e architecture-views-editor::a-municipal-information-manager-finds-views-by-status
+// Covers in part: the views endpoint answers only the published view for the status filter. Not asserted: choosing the status in the Views sidebar.
 test('the views list filters on drawn, imported and mine, and on tag and status', async ({
 	page,
 }) => {
@@ -291,6 +297,8 @@ test('an imported view is read-only and Copy to edit opens a drawn copy', async 
 	expect((await view(ids.imported)).origin).toBe('imported')
 })
 
+// @e2e architecture-views-editor::an-application-owner-sees-what-changed-since-the-last-version
+// Covers in part: the added node is marked Added in the comparison. Not asserted: the text list of one added, no removed and no changed node.
 test('an owner saves two versions and compares them', async ({ page }) => {
 	const editor = await openEditor(page, ids.drawn)
 	await editor.getByLabel('Version label').fill(`${RUN_ID} v1`)
