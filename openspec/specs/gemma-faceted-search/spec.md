@@ -134,7 +134,7 @@ Facet aggregation SHALL count only objects the requesting user is authorized to 
 The selected facet values and active free-text query on the module/dienst index pages SHALL be reflected in the browser URL as query parameters, so a filtered view can be shared, bookmarked, or reloaded without losing the selection.
 
 #### Scenario: Applying a facet updates the URL
-<!-- @e2e exclude covered by tests/vitest/facetStore.spec.js::'filtersToQuery emits _gf_-prefixed keys only for active dimensions' and tests/vitest/facetedCatalogIndexHandlers.spec.js::'sets or clears a facet, then syncs the URL and refetches' and 'replaces the facet keys and never writes _gf_search' (vitest) — the selection is written to the route as `_gf_<dimension>` keys (the spec's bare `?referentiecomponent=` form is not what the code writes); renaming the prefix fails the store and handler tests -->
+<!-- @e2e exclude covered by tests/vitest/facetStore.spec.js::'filtersToQuery emits _gf_-prefixed keys only for active dimensions' and tests/vitest/facetedCatalogIndexHandlers.spec.js::'sets or clears a facet, then syncs the URL and refetches' and 'replaces the facet keys and never writes _gf_search' (vitest) — the selection is written to the route as `_gf_<dimension>` keys (the spec's bare `?referentiecomponent=` form is not what the code writes); renaming the prefix fails the store tests -->
 
 - GIVEN a user on the module index page selects "Zaakregistratiecomponent" under the `referentiecomponent` facet
 - WHEN the selection is applied
