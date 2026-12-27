@@ -20,11 +20,13 @@ The SettingsController MUST expose JSON endpoints to read and write the four pri
 **`create()` routing**: It MUST inspect `request.params` and dispatch on the presence of `configuration` / `selectedRegister` → `SettingsService::updateSettings`; `userGroups.generic` / `.organizationAdmin` / `.superUser` → validate each via `validateGroups`, return HTTP 400 with the validation envelope on any `invalid` entries, otherwise persist via the matching setter; `emailSettings` → `updateEmailSettings`. Multiple sections in one body MUST be processed in sequence and reported under a combined `data` map.
 
 #### Scenario: index attaches openRegisters availability + isAdmin
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php testIndexAddsOpenRegisterAndAdminFlags (the settings tree gets openRegisters and isAdmin merged in); seen failing with isAdmin forced to false
 - GIVEN the OpenRegister app is installed and the current user is in the `admin` group
 - WHEN `GET /settings` is invoked
 - THEN the response body MUST include `openRegisters: true` and `isAdmin: true` alongside the settings tree
 
 #### Scenario: create with invalid generic group returns 400
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCanonicalWriteTest.php testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation (400 with the error text and the validation result, nothing written); seen failing with the validation dropped from the body
 - GIVEN `request.params = { userGroups: { generic: ['no-such-group'] } }`
 - AND `validateGroups` flags `'no-such-group'` as invalid
 - WHEN `POST /settings` is invoked
@@ -32,6 +34,7 @@ The SettingsController MUST expose JSON endpoints to read and write the four pri
 - AND the body MUST equal `{error: "Invalid generic group names provided", validation: {...}}`
 
 #### Scenario: getGeneralConfig surfaces catalogLocation
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php testGetGeneralConfigReturnsCatalogLocation (the body equals success true and the catalogLocation config); seen failing with the location altered
 - WHEN `GET /settings/general` is invoked
 - THEN the response body MUST equal `{success: true, config: {catalogLocation: <value>}}`
 
