@@ -703,45 +703,52 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerViewServices(IRegistrationContext $context): void {
-		// Register View service for ArchiMate views with enrichment capabilities.
-		$context->registerService(
-			ViewService::class,
-			function ($container) {
-				return self::viewService(container: $container);
-			}
-		);
-
-		// Register Facet service for GEMMA-dimension facet aggregation
-		// (gemma-faceted-search) — mirrors ViewService's cache-factory wiring.
-		$context->registerService(
-			FacetService::class,
-			function ($container) {
-				return new FacetService(
-					container: $container,
-					catalogue: $container->get(CatalogueLocator::class),
-					archiMateService: $container->get(ArchiMateService::class),
-					queryBuilder: $container->get(ViewQueryBuilder::class),
-					userSession: $container->get('OCP\IUserSession'),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					cacheFactory: $container->get(ICacheFactory::class)
-				);
-			}
-		);
-
-		// Register progress tracking service.
-		$context->registerService(
-			ProgressTracker::class,
-			function ($container) {
-				return new ProgressTracker(
-					cacheFactory: $container->get(ICacheFactory::class),
-					userSession: $container->get('OCP\IUserSession'),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					config: $container->get(IConfig::class),
-					appConfig: $container->get(IAppConfig::class)
-				);
-			}
-		);
+		// View service for ArchiMate views with enrichment capabilities.
+		$context->registerService(ViewService::class, static fn ($container) => self::viewService(container: $container));
+		// Facet aggregation over the GEMMA dimensions (gemma-faceted-search).
+		$context->registerService(FacetService::class, static fn ($container) => self::makeFacetService(container: $container));
+		$context->registerService(ProgressTracker::class, static fn ($container) => self::makeProgressTracker(container: $container));
 	}//end registerViewServices()
+
+	/**
+	 * Build the facet service on the registered ArchiMate service and view query builder.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return FacetService The facet service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeFacetService(ContainerInterface $container): FacetService {
+		return new FacetService(
+			container: $container,
+			catalogue: $container->get(CatalogueLocator::class),
+			archiMateService: $container->get(ArchiMateService::class),
+			queryBuilder: $container->get(ViewQueryBuilder::class),
+			userSession: $container->get('OCP\IUserSession'),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			cacheFactory: $container->get(ICacheFactory::class)
+		);
+	}//end makeFacetService()
+
+	/**
+	 * Build the progress tracker, whose progress lives in the distributed cache.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ProgressTracker The progress tracker.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeProgressTracker(ContainerInterface $container): ProgressTracker {
+		return new ProgressTracker(
+			cacheFactory: $container->get(ICacheFactory::class),
+			userSession: $container->get('OCP\IUserSession'),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			config: $container->get(IConfig::class),
+			appConfig: $container->get(IAppConfig::class)
+		);
+	}//end makeProgressTracker()
 
 	/**
 	 * Build the view service with its OpenRegister reader.

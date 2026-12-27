@@ -596,4 +596,22 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($this->stub(id: ProgressTracker::class), $this->property($service, 'progressTracker'));
 
 	}//end testArchiMateImportServiceIsWiredToTheProgressTracker()
+
+	/**
+	 * The progress tracker asks the container for its cache factory, session, logger and both configs, in that order.
+	 *
+	 * @return void
+	 */
+	public function testProgressTrackerIsWiredToItsSessionAndLogger(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ProgressTracker::class);
+
+		$this->assertSame(
+			['OCP\ICacheFactory', 'OCP\IUserSession', 'Psr\Log\LoggerInterface', 'OCP\IConfig', 'OCP\IAppConfig'],
+			$this->requested
+		);
+		$this->assertSame($this->stub(id: 'OCP\IUserSession'), $this->property($service, 'userSession'));
+		$this->assertSame($this->stub(id: 'Psr\Log\LoggerInterface'), $this->property($service, 'logger'));
+
+	}//end testProgressTrackerIsWiredToItsSessionAndLogger()
 }//end class
