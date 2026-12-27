@@ -43,13 +43,53 @@ class ClientEnvironmentFragmentTest extends TestCase {
 		$this->assertTrue($env['hardValidation']);
 		$this->assertSame(['host', 'kind'], $env['required']);
 		$this->assertSame(
-			[['if' => ['properties' => ['status' => ['not' => ['const' => 'planned']]]], 'then' => ['required' => ['client']]]],
+			[
+				[
+					'if' => ['properties' => ['status' => ['not' => ['const' => 'planned']], 'source' => ['not' => ['const' => 'probe']]]],
+					'then' => ['required' => ['client']],
+				],
+			],
 			$env['allOf']
 		);
 		$this->assertSame(['planned', 'active', 'suspended', 'retired'], $env['properties']['status']['enum']);
 		$this->assertSame(['platform', 'instance', 'self-hosted', 'website'], $env['properties']['kind']['enum']);
 		$this->assertSame(['NL', 'EU', 'US', 'Elsewhere'], $env['properties']['hostingLocation']['enum']);
 	}//end testAnActiveEnvironmentNeedsAClientAndAPlannedOneDoesNot()
+
+	/**
+	 * An environment an uptime probe found is created active without a client, so the
+	 * client rule leaves it alone; a person's own active environment still needs one.
+	 *
+	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-003-a-monitor-list-imports-as-environments-with-probes-idempotently
+	 */
+	public function testOnlyAnEnvironmentNotFoundByAProbeNeedsAClientWhenActive(): void {
+		$rule = $this->merged()['components']['schemas']['clientEnvironment']['allOf'][0];
+
+		$this->assertSame([], $this->missingUnder(rule: $rule, object: ['status' => 'active', 'source' => 'probe']));
+		$this->assertSame([], $this->missingUnder(rule: $rule, object: ['status' => 'planned', 'source' => 'manual']));
+		$this->assertSame(['client'], $this->missingUnder(rule: $rule, object: ['status' => 'active', 'source' => 'manual']));
+		$this->assertSame(['client'], $this->missingUnder(rule: $rule, object: ['status' => 'active']));
+		$this->assertSame([], $this->missingUnder(rule: $rule, object: ['status' => 'active', 'source' => 'manual', 'client' => 'c-1']));
+	}//end testOnlyAnEnvironmentNotFoundByAProbeNeedsAClientWhenActive()
+
+	/**
+	 * The properties an if/then rule of the shape `properties: {name: {not: {const}}}` requires
+	 * of an object and the object lacks; an absent property satisfies its `if` clause, as in JSON Schema.
+	 *
+	 * @param array<string, mixed> $rule   The rule.
+	 * @param array<string, mixed> $object The object.
+	 *
+	 * @return list<string>
+	 */
+	private function missingUnder(array $rule, array $object): array {
+		foreach ($rule['if']['properties'] as $name => $condition) {
+			if (array_key_exists($name, $object) === true && $object[$name] === $condition['not']['const']) {
+				return [];
+			}
+		}
+
+		return array_values(array_diff($rule['then']['required'], array_keys($object)));
+	}//end missingUnder()
 
 	/**
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-001-an-environment-can-carry-one-http-probe
@@ -82,7 +122,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 		$this->assertGreaterThan(2147483647, $props['storageUsedBytes']['maximum']);
 
 		$this->assertSame(
-			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt', 'usage', 'state', 'plannedFor'],
+			['appId', 'name', 'installedVersion', 'enabled', 'module', 'icon', 'color', 'firstSeenAt', 'updatedAt', 'usage', 'state', 'plannedFor'],
 			array_keys($props['apps']['items']['properties'])
 		);
 	}//end testInUseNumbersOnlyNoContractedOnes()
