@@ -104,7 +104,8 @@ final class ArchiMateBuilders {
 	 *
 	 * @param ContainerInterface $container The app container.
 	 *
-	 * @return array<string, mixed> The arguments by name.
+	 * @return array{config: IAppConfig, userSession: \OCP\IUserSession, appManager: IAppManager, container: ContainerInterface,
+	 *     logger: LoggerInterface, settingsService: SettingsService} The arguments by name.
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
