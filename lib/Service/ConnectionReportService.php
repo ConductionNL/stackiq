@@ -194,7 +194,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		[$status, $message] = $described;
 
-		return $this->report(key: self::KEY_EMAIL, status: $status, message: $message);
+		return $this->report(key: self::KEY_EMAIL, outcome: new ConnectionOutcome(status: $status, message: $message));
 	}//end emailSettingsSaved()
 
 	/**
@@ -272,7 +272,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 			return false;
 		}
 
-		return $this->report(key: self::KEY_FEDERATION, status: $blocked[0], message: $blocked[1]);
+		return $this->report(key: self::KEY_FEDERATION, outcome: new ConnectionOutcome(status: $blocked[0], message: $blocked[1]));
 	}//end federationPeersChanged()
 
 	/**
@@ -312,7 +312,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		[$status, $message] = $described;
 
-		return $this->report(key: self::KEY_FEDERATION, status: $status, message: $message);
+		return $this->report(key: self::KEY_FEDERATION, outcome: new ConnectionOutcome(status: $status, message: $message));
 	}//end federationPulled()
 
 	/**
@@ -347,7 +347,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		[$status, $message] = $described;
 
-		return $this->report(key: self::KEY_EOL, status: $status, message: $message);
+		return $this->report(key: self::KEY_EOL, outcome: new ConnectionOutcome(status: $status, message: $message));
 	}//end eolSyncRan()
 
 	/**
@@ -392,7 +392,8 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 			$status = 'configured';
 		}
 
-		return $this->report(key: self::KEY_ITSM, status: $status, message: (new ReportText())->shorten(text: $message));
+		$message = (new ReportText())->shorten(text: $message);
+		return $this->report(key: self::KEY_ITSM, outcome: new ConnectionOutcome(status: $status, message: $message));
 	}//end itsmSetUp()
 
 	/**
@@ -411,7 +412,8 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 			$status = 'configured';
 		}
 
-		return $this->report(key: self::KEY_ENVIRONMENTS, status: $status, message: (new ReportText())->shorten(text: $message));
+		$message = (new ReportText())->shorten(text: $message);
+		return $this->report(key: self::KEY_ENVIRONMENTS, outcome: new ConnectionOutcome(status: $status, message: $message));
 	}//end environmentFeedSetUp()
 
 	/**
@@ -438,15 +440,14 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 	/**
 	 * Report one status for one connection.
 	 *
-	 * @param string $key     The connection key.
-	 * @param string $status  One of the six registry statuses.
-	 * @param string $message What stackiq observed.
+	 * @param string            $key     The connection key.
+	 * @param ConnectionOutcome $outcome The status and what stackiq observed.
 	 *
 	 * @return bool True when the event was dispatched.
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
 	 */
-	private function report(string $key, string $status, string $message): bool {
+	private function report(string $key, ConnectionOutcome $outcome): bool {
 		$eventClass = $this->resolveEventClass(eventClass: self::STATUS_EVENT);
 		if ($eventClass === null) {
 			return false;
@@ -454,7 +455,7 @@ class ConnectionReportService implements ConnectionReportServiceInterface {
 
 		return $this->send(
 			key: $key,
-			build: static fn (): object => new $eventClass(app: AppIdentity::APP_ID, key: $key, status: $status, message: $message)
+			build: static fn (): object => new $eventClass(app: AppIdentity::APP_ID, key: $key, status: $outcome->status, message: $outcome->message)
 		);
 	}//end report()
 
