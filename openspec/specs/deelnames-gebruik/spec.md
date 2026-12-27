@@ -149,6 +149,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 - AND the node MUST include `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Tooltip shows source organization for deelnames nodes
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js::'names the partner on a shared application before the click, and the click opens its usage' and 'loads shared usage only and nests it, dashed and badged, inside its component' (vitest) — a shared node's title and accessible name read "<application>, shared by <partner>" and it carries the Shared badge; mutation-checked (dropping the partner from the label fails both) -->
 - GIVEN a rendered deelnames module node on a GEMMA view
 - WHEN the user hovers over the node
 - THEN the tooltip MUST display the source organization name
