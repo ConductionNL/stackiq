@@ -15,10 +15,12 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 `processContactpersoon`, `handleNewContact`, `handleContactUpdate`, `handleContactpersoonUpdate`, `handleContactDeletion`, `createUserForContactIfNotExists`, `updateUserGroups`, `ensureOrganizationBeheerder`, `getUserManager`, `syncContactPersonUsernamesWithOrganization`, `ensureContactPersonInOrganization`, `shouldAddContactpersoonToOrganization`, and `addContactpersoonToOrganization` MUST create/maintain the contact's Nextcloud user, group membership, beheerder role, and organisation linkage in response to contact lifecycle events.
 
 #### Scenario: REQ-001 case 1
+@e2e exclude covered by tests/Unit/Service/Stackiq/ContactPersonHandlerOrganisationMembershipTest.php testProcessingAContactWithUsernameEnsuresMembership (handleNewContact writes the contact into its organisation's users, no second account) and ContactPersonHandlerCreateUserTest.php testANewAccountIsCreatedFromTheContact (the account is created when absent); seen failing with the membership write removed
 - WHEN `handleNewContact(obj)` fires
 - THEN the contact's user account MUST be created if absent and linked to its organisation
 
 #### Scenario: REQ-001 case 2
+@e2e exclude covered by tests/Unit/Service/Stackiq/ContactPersonHandlerOrganisationMembershipTest.php testAddAppendsTheUserAndSavesTheOrganisation (the username is appended to the organisation's users and the organisation saved); seen failing with the append removed
 - WHEN `shouldAddContactpersoonToOrganization(obj)` returns true and `addContactpersoonToOrganization(obj)` is called
 - THEN the contact MUST be added to the organisation entity
 
@@ -51,10 +53,12 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 `getGenericUserGroups`/`setGenericUserGroups`/`ensureGenericUserGroupsExist`, `getUserHierarchy(username)`, and `getOrganizationStructure(orgUuid)` MUST read/maintain the generic user groups and report the user-manager hierarchy and organisation structure.
 
 #### Scenario: REQ-004 case 1
+@e2e exclude covered by tests/Unit/Service/Stackiq/GroupHandlerGroupsGoldenTest.php testMissingGroupsAreCreated (every missing generic and role-based group is created, existing ones are kept); seen failing with the creation removed
 - WHEN `ensureGenericUserGroupsExist()` is called
 - THEN the generic user groups MUST be created if missing
 
 #### Scenario: REQ-004 case 2
+@e2e exclude covered by tests/Unit/Service/Stackiq/HierarchyHandlerReadsTest.php testOrganizationStructure (the structure holds the organisation, its beheerders, the primary manager and the hierarchy); seen failing with the primary manager removed
 - WHEN `getOrganizationStructure(orgUuid)` is called
 - THEN the organisation's structure MUST be returned
 
