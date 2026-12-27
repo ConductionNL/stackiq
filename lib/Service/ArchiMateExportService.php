@@ -691,54 +691,68 @@ XML;
 	 * @return void
 	 */
 	private function logViewDiagnostics(array $view, array $viewData): void {
-		// DEBUG: Check if this is our target view with nodes.
-		$targetId = 'id-1c197dc3-71e5-40dc-8f5d-a96e983b41af';
-		if (isset($viewData['_identifier']) === true && $viewData['_identifier'] === $targetId) {
-			$nodeCountValue = 0;
-			if (is_array($viewData['node'] ?? null) === true) {
-				$nodeCountValue = count($viewData['node']);
-			}
-
-			$nodeSampleValue = 'NO FIRST NODE';
-			if (isset($viewData['node'][0]) === true) {
-				$nodeSampleValue = $viewData['node'][0];
-			}
-
-			$this->logger->debug(
-				'Found target view with specific ID',
-				[
-					'identifier' => $viewData['_identifier'],
-					'raw_view' => $view,
-					'extracted_view_data' => $viewData,
-					'node_analysis' => [
-						'has_node' => isset($viewData['node']) === true,
-						'node_count' => $nodeCountValue,
-						'node_sample' => $nodeSampleValue,
-					],
-				]
-			);
-		}//end if
-
-		$nodeCountValue = 0;
-		if (is_array($viewData['node'] ?? null) === true) {
-			$nodeCountValue = count($viewData['node']);
-		}
-
-		$connectionCountValue = 0;
-		if (is_array($viewData['connection'] ?? null) === true) {
-			$connectionCountValue = count($viewData['connection']);
-		}
+		$this->logTargetView(view: $view, viewData: $viewData);
 
 		$this->logger->debug(
 			'Processing view with custom logic',
 			[
 				'has_node' => isset($viewData['node']) === true,
-				'node_count' => $nodeCountValue,
+				'node_count' => $this->countOf(viewData: $viewData, key: 'node'),
 				'has_connection' => isset($viewData['connection']) === true,
-				'connection_count' => $connectionCountValue,
+				'connection_count' => $this->countOf(viewData: $viewData, key: 'connection'),
 			]
 		);
 	}//end logViewDiagnostics()
+
+	/**
+	 * Log the one view that is traced by its identifier, with its nodes.
+	 *
+	 * @param array $view     The raw view data.
+	 * @param array $viewData The extracted view data.
+	 *
+	 * @return void
+	 */
+	private function logTargetView(array $view, array $viewData): void {
+		$targetId = 'id-1c197dc3-71e5-40dc-8f5d-a96e983b41af';
+		if (isset($viewData['_identifier']) === false || $viewData['_identifier'] !== $targetId) {
+			return;
+		}
+
+		$nodeSampleValue = 'NO FIRST NODE';
+		if (isset($viewData['node'][0]) === true) {
+			$nodeSampleValue = $viewData['node'][0];
+		}
+
+		$this->logger->debug(
+			'Found target view with specific ID',
+			[
+				'identifier' => $viewData['_identifier'],
+				'raw_view' => $view,
+				'extracted_view_data' => $viewData,
+				'node_analysis' => [
+					'has_node' => isset($viewData['node']) === true,
+					'node_count' => $this->countOf(viewData: $viewData, key: 'node'),
+					'node_sample' => $nodeSampleValue,
+				],
+			]
+		);
+	}//end logTargetView()
+
+	/**
+	 * How many entries a view holds under a key; 0 when it is absent or not a list.
+	 *
+	 * @param array  $viewData The extracted view data.
+	 * @param string $key      The key, such as node or connection.
+	 *
+	 * @return int The count
+	 */
+	private function countOf(array $viewData, string $key): int {
+		if (is_array($viewData[$key] ?? null) === false) {
+			return 0;
+		}
+
+		return count($viewData[$key]);
+	}//end countOf()
 
 	/**
 	 * Specialized method to add a view to the views folder with custom node handling.
