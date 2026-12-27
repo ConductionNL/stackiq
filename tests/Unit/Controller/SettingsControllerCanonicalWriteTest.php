@@ -263,7 +263,10 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 	}
 
 	/**
-	 * Invalid group names still short-circuit to 400 through `update()`.
+	 * Invalid group names still short-circuit to 400 through `update()`, the
+	 * method `create()` delegates to.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-create-with-invalid-generic-group-returns-400
 	 */
 	public function testUpdateReturns400OnInvalidGroupNames(): void {
 		$settingsService = $this->createMock(SettingsService::class);
@@ -278,7 +281,13 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 		)->update();
 
 		$this->assertSame(400, $response->getStatus());
-		$this->assertSame('Invalid generic group names provided', $response->getData()['error']);
+		$this->assertSame(
+			[
+				'error'      => 'Invalid generic group names provided',
+				'validation' => ['valid' => [], 'invalid' => ['no-such-group']],
+			],
+			$response->getData()
+		);
 	}
 
 	/**

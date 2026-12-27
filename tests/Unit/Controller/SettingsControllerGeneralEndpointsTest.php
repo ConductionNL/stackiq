@@ -207,6 +207,8 @@ class SettingsControllerGeneralEndpointsTest extends TestCase {
 	/**
 	 * index merges the OpenRegister flag and the admin flag into the settings.
 	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-index-attaches-openregisters-availability-isadmin
+	 *
 	 * @return void
 	 */
 	public function testIndexAddsOpenRegisterAndAdminFlags(): void {
@@ -489,6 +491,8 @@ class SettingsControllerGeneralEndpointsTest extends TestCase {
 
 	/**
 	 * getGeneralConfig returns the catalog location.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-getgeneralconfig-surfaces-cataloglocation
 	 *
 	 * @return void
 	 */
