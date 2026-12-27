@@ -25,6 +25,7 @@ use Closure;
 use OCA\Stackiq\Service\Registration\ArchiMateBuilders;
 use OCA\Stackiq\Service\Registration\CatalogueServiceBuilders;
 use OCA\Stackiq\Service\Registration\HandlerBuilders;
+use OCA\Stackiq\Service\Registration\SettingsBuilders;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
@@ -93,6 +94,7 @@ use OCA\Stackiq\Service\ViewRegisterReader;
 #[CoversClass(HandlerBuilders::class)]
 #[CoversClass(ArchiMateBuilders::class)]
 #[CoversClass(CatalogueServiceBuilders::class)]
+#[CoversClass(SettingsBuilders::class)]
 #[UsesClass(ArchiMateExportService::class)]
 #[UsesClass(ArchiMateImportService::class)]
 #[UsesClass(ArchiMateService::class)]
@@ -702,4 +704,20 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($container, $this->property($moderation, 'container'));
 
 	}//end testTheBuildersMakeTheirServicesDirectly()
+
+	/**
+	 * The settings builder makes the mail service on the registered mail settings and portal sign-in.
+	 *
+	 * @return void
+	 */
+	public function testSettingsBuilderMakesTheMailService(): void {
+		$service = (new SettingsBuilders())->emailService(container: $this->container());
+
+		$this->assertInstanceOf(SymfonyEmailService::class, $service);
+		$this->assertSame(
+			['OCP\IAppConfig', 'Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Settings\EmailSettings', 'OCA\Stackiq\Portal\PortalSignIn'],
+			$this->requested
+		);
+
+	}//end testSettingsBuilderMakesTheMailService()
 }//end class

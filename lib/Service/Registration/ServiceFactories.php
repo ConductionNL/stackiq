@@ -23,7 +23,6 @@ namespace OCA\Stackiq\Service\Registration;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
-use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
@@ -52,9 +51,6 @@ use OCA\Stackiq\Service\ReviewAggregateService;
 use OCA\Stackiq\Service\ReviewService;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
-use OCA\Stackiq\Service\Settings\CatalogueLocator;
-use OCA\Stackiq\Service\Settings\EmailSettings;
-use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
@@ -276,37 +272,9 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerSettingsServices(IRegistrationContext $context): void {
-		// Register email service.
-		$context->registerService(
-			SymfonyEmailService::class,
-			function ($container) {
-				return new SymfonyEmailService(
-					config: $container->get(IAppConfig::class),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					emailSettings: $container->get(EmailSettings::class),
-					portalSignIn: $container->get(PortalSignIn::class)
-				);
-			}
-		);
-
-		// Register settings service.
-		$context->registerService(
-			SettingsService::class,
-			function ($container) {
-				return new SettingsService(
-					catalogue: $container->get(CatalogueLocator::class),
-					config: $container->get(IAppConfig::class),
-					request: $container->get('OCP\IRequest'),
-					roleGroupSettings: $container->get(RoleGroupSettings::class),
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					groupManager: $container->get(IGroupManager::class),
-					l10n: $container->get('OCP\IL10N'),
-					emailSettings: $container->get(EmailSettings::class)
-				);
-			}
-		);
+		$settings = new SettingsBuilders();
+		$context->registerService(SymfonyEmailService::class, static fn ($c) => $settings->emailService(container: $c));
+		$context->registerService(SettingsService::class, static fn ($c) => $settings->settingsService(container: $c));
 	}//end registerSettingsServices()
 
 	/**
