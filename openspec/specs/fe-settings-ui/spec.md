@@ -27,6 +27,7 @@ The OpenRegister integration section SHALL let the admin select registers/schema
 #### Scenario: Save OpenRegister mapping
 - WHEN the admin selects registers/schemas and saves
 - THEN the section MUST persist the configuration and report the result
+<!-- @e2e exclude needs an OpenRegister with several registers; covered in part by tests/vitest/openRegisterIntegrationMounted.spec.js::'saves and refreshes through the store with the right toasts' (vitest): it asserts the refresh and that a refused save reports its error; the successful save has no assertion yet -->
 
 ### Requirement: User groups configuration (REQ-FE-303)
 
@@ -97,6 +98,7 @@ The statistics overview SHALL load and display aggregate object counts and stati
 #### Scenario: View statistics
 - WHEN the statistics section loads
 - THEN it MUST display the current object counts and statistics
+<!-- @e2e exclude covered by tests/vitest/statisticsOverviewRender.spec.js::'loads on mount and renders one row per statistic' and ::'shows the last update moment when the statistics carry one' (vitest) -->
 
 ### Requirement: Version information (REQ-FE-309)
 
@@ -107,6 +109,7 @@ The version section SHALL load and display the app's version information.
 #### Scenario: View version information
 - WHEN the version section loads
 - THEN it MUST display the current version information
+<!-- @e2e exclude covered by tests/vitest/versionInformationRender.spec.js::'shows an up-to-date, auto-configured instance with OpenRegister active' and ::'shows a version mismatch and a missing OpenRegister' (vitest) -->
 
 ### Requirement: Navigation configuration panel (REQ-FE-310)
 
