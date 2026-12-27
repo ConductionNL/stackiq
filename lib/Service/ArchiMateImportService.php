@@ -409,13 +409,24 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			'timing_breakdown' => self::timingBreakdown(timings: $timings),
 			'save_operation_breakdown' => $this->lastSaveTiming,
 			'memory_usage' => self::memoryUsage(startMemory: $run['startMemory']),
-			'processing_rates' => [
-				'xml_parse_objects_per_second' => self::rate(run: $run, seconds: $timings['parse']),
-				'transform_objects_per_second' => self::rate(run: $run, seconds: $timings['transform']),
-				'save_objects_per_second' => self::rate(run: $run, seconds: $timings['save']),
-			],
+			'processing_rates' => self::processingRates(run: $run),
 		];
 	}//end performanceMetrics()
+
+	/**
+	 * The objects per second of the parse, transform and save phases.
+	 *
+	 * @param array<string,mixed> $run The object count and the timings in seconds.
+	 *
+	 * @return array<string,float> The rates.
+	 */
+	private static function processingRates(array $run): array {
+		return [
+			'xml_parse_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['parse']),
+			'transform_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['transform']),
+			'save_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['save']),
+		];
+	}//end processingRates()
 
 	/**
 	 * Objects per second over a duration, at least a millisecond.
