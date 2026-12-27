@@ -30,6 +30,7 @@ payload.
   computeds re-render the fresh data without a manual refresh
 
 #### Scenario: Subscription waits for lazy type registration
+<!-- @e2e exclude covered by tests/vitest/useLiveCollections.spec.js 'keeps a subscription off until its type is registered, then turns it on' (vitest): the enabled gate of each subscription is false until its type lands in objectTypeRegistry and turns true at that moment; a gate that is always on fails it -->
 
 - **GIVEN** a module view mounts before its `loadData()` has registered its object types
 - **WHEN** the registration lands in the store's `objectTypeRegistry`
