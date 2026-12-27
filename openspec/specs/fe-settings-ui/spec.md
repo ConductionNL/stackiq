@@ -58,6 +58,7 @@ The cronjob section SHALL let the admin view and configure the app's scheduled j
 
 
 #### Scenario: Save cronjob configuration
+@e2e exclude covered by tests/vitest/cronjobConfigurationActions.spec.js::'saves the organisation and enabled flag', ::'reports a refused save with and without a message' and ::'reports a failed save' (vitest) — the recorded outcomes hold the POST to the job's settings route with the chosen organisation and enabled flag, the success report, and the error report for a refused or failed save; the file also runs the job
 - WHEN the admin changes the cronjob settings and saves
 - THEN the section MUST persist the configuration and report the result
 
