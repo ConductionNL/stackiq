@@ -194,10 +194,18 @@ export default {
 			return this.t('stackiq', 'Create Organisation')
 		},
 
+		/**
+		 * @return {boolean} Whether the form has a name and a type.
+		 * @spec openspec/specs/fe-organizations/spec.md#requirement-an-organisation-is-registered-with-its-type
+		 */
 		isFormValid() {
 			return this.formData.name.trim().length > 0 && Boolean(this.formData.type)
 		},
 
+		/**
+		 * @return {boolean} Whether the type field shows its message.
+		 * @spec openspec/specs/fe-organizations/spec.md#requirement-an-organisation-is-registered-with-its-type
+		 */
 		typeMissing() {
 			// Shown once a save was tried, or once the name is filled in and the type is still empty
 			return (this.typeChecked || this.formData.name.trim().length > 0) && !this.formData.type
