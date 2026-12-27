@@ -724,15 +724,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$themeSchemaId = $this->findThemeSchemaId(schemaMapper: $schemaMapper, registerId: $registerId);
 
-			// Set the opencatalogi app configuration.
-			$configured = [];
-
-			if ($themeSchemaId !== null) {
-				$this->config->setValueString('opencatalogi', 'theme_schema', $themeSchemaId);
-				$this->config->setValueString('opencatalogi', 'theme_register', $registerId);
-				$configured['theme_schema'] = $themeSchemaId;
-				$configured['theme_register'] = $registerId;
-			}
+			$configured = $this->storeThemeConfiguration(registerId: $registerId, themeSchemaId: $themeSchemaId);
 
 			if (empty($configured) === false) {
 				$result['success'] = true;
@@ -749,6 +741,28 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $result;
 	}//end configureOpenCatalogi()
+
+	/**
+	 * Points OpenCatalogi at the theme schema and register, when there is a theme schema.
+	 *
+	 * @param string      $registerId    The publication register id.
+	 * @param string|null $themeSchemaId The theme schema id, or null when there is none.
+	 *
+	 * @return array<string, string> The settings written; empty when there is no theme schema.
+	 */
+	private function storeThemeConfiguration(string $registerId, ?string $themeSchemaId): array {
+		if ($themeSchemaId === null) {
+			return [];
+		}
+
+		$this->config->setValueString('opencatalogi', 'theme_schema', $themeSchemaId);
+		$this->config->setValueString('opencatalogi', 'theme_register', $registerId);
+
+		return [
+			'theme_schema' => $themeSchemaId,
+			'theme_register' => $registerId,
+		];
+	}//end storeThemeConfiguration()
 
 	/**
 	 * Finds the register OpenCatalogi publishes into, by its slug.
