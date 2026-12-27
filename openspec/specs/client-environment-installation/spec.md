@@ -11,6 +11,7 @@ Stackiq records each client's Nextcloud environment: which one it is, where it r
 Stackiq SHALL record a client environment as an `environment` object with its address, its other addresses, its test address, its kind (`platform`, `instance` or `self-hosted`), its hosting party and location, its package and support tier, the date the organisation became a client, and the pipelinq client it belongs to. An active environment SHALL NOT be saved without a client. Board: conduction/PtEnvironment (Nextcloud, Host, Pakket, Klant sinds), commonground/PtEnvironment (heading line).
 
 #### Scenario: Staff records Zuiddrecht's environment
+@e2e tests/e2e/spec-coverage/client-environments.spec.ts 'the Environments page lists Zuiddrecht under its client as active'
 - **GIVEN** the pipelinq client Gemeente Zuiddrecht
 - **WHEN** Noor saves an environment `zuiddrecht.conduction.cloud` of kind `instance`, host Procolix in `NL`, package "Common Ground+ met SLA Plus", client since 14 March 2024, client Gemeente Zuiddrecht
 - **THEN** the Environments page lists it under Gemeente Zuiddrecht with status active
@@ -26,6 +27,7 @@ Stackiq SHALL record a client environment as an `environment` object with its ad
 The environment SHALL hold its Nextcloud version and edition and a list of installed apps, each with app id, name, installed version, whether it is enabled, and the catalogue application it matches by Nextcloud app id when the catalogue has one. The list SHALL be replaced as a whole on each report. Board: conduction/PtEnvironment (table Apps: App, Versie), conduction/PtHome (Je omgeving), conduction/PtHomeMkb (Je apps van Conduction), commonground/PtEnvironment (Aan in je omgeving).
 
 #### Scenario: A report sets the app list
+@e2e tests/e2e/spec-coverage/client-environments.spec.ts 'a report sets exactly the apps it names, with their versions'; the link to each catalogue application is tests/Unit/Service/Environment/EnvironmentEventWriterTest.php::testLinkModulesSavesTheLinkedApps (phpunit)
 - **GIVEN** the environment `zuiddrecht.conduction.cloud`
 - **WHEN** a report names Nextcloud 31.0.4 Enterprise with Dossiq 2.4.1, OpenRegister 3.1.0 and Filinq 1.8.2
 - **THEN** the environment holds exactly those three apps with those versions, each linked to its catalogue application
@@ -51,6 +53,7 @@ When the stored app list or Nextcloud version of an environment changes, stackiq
 The environment SHALL hold storage in use, users in total, users active in the last 30 days, the end date of its certificate, its identity provider, how groups are synchronised and whether administrators need a second step. Contracted storage and licences SHALL NOT be stored here; they belong to the client's subscription. Board: conduction/PtEnvironment (Opslag "612 GB van 1 TB", Gebruikers "212 van 250 licenties"), commonground/PtEnvironment (Domein en inloggen).
 
 #### Scenario: In-use numbers sit on the environment, contracted numbers do not
+@e2e tests/e2e/spec-coverage/client-environments.spec.ts 'the environment returns what is in use and no contracted numbers'; the schema side is tests/Unit/Settings/ClientEnvironmentFragmentTest.php::testInUseNumbersOnlyNoContractedOnes (phpunit)
 - **GIVEN** a report of 612 GB in use, 212 users and 188 active in 30 days
 - **WHEN** the environment is read
 - **THEN** it returns those three numbers and no contracted storage or licence count
@@ -60,6 +63,7 @@ The environment SHALL hold storage in use, users in total, users active in the l
 An environment of kind `self-hosted` SHALL hold its address, its Nextcloud version and its apps, and SHALL leave hosting party, back-up, health and maintenance empty. Board: conduction/PtHomeMkb ("eigen beheer", "cloud.veldhuis.nl · Nextcloud 31.0.4").
 
 #### Scenario: Veldhuis reports its own versions
+@e2e tests/e2e/spec-coverage/client-environments.spec.ts 'a self-hosted environment holds its versions and no hosting party'; the report path is tests/Unit/Controller/EnvironmentReportControllerTest.php::testVeldhuisReports and ::testAReportFromASelfHostedClientLeavesTheHostingPartyEmpty (phpunit)
 - **GIVEN** Veldhuis Engineering hosts `cloud.veldhuis.nl` itself
 - **WHEN** its report names Nextcloud 31.0.4 and Pipelinq 1.5.2
 - **THEN** the environment holds those versions and no hosting party
@@ -75,6 +79,7 @@ Stackiq SHALL show an Environments page listing every environment with client, a
 - **THEN** the call returns no environment
 
 #### Scenario: A retired environment keeps its history
+@e2e tests/e2e/spec-coverage/client-environments.spec.ts 'a retired environment still lists its changes'
 - **GIVEN** an environment with events, set to retired
 - **WHEN** Noor opens it
 - **THEN** its events are still listed, and the status shows retired
