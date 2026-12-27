@@ -4520,6 +4520,7 @@ OC.L10N.register(
         "Select a register": "Selecteer een register",
         "Select a schema": "Selecteer een schema",
         "Select an organisation": "Selecteer een organisatie",
+        "Select an organisation type": "Selecteer een organisatietype",
         "Select groups for user: {username}": "Selecteer groepen voor gebruiker: {username}",
         "Select one or more standards": "Selecteer een of meer standaarden",
         "Select one or more {type} to use mass actions": "Selecteer een of meer {type} om bulkacties te gebruiken",
