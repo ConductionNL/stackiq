@@ -13,7 +13,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec exclude shared plumbing of ContactpersonenController, no spec surface of its own.
+ * @spec openspec/specs/contactpersonen-api/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,6 +28,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Build the contact-persons-with-user-details answer.
+ *
+ * @spec openspec/specs/contactpersonen-api/spec.md
  */
 class ContactPersonUserDetailsAnswer {
 
@@ -47,6 +49,8 @@ class ContactPersonUserDetailsAnswer {
 	 * @param iterable $contactPersons The contact person objects.
 	 *
 	 * @return array<int, array<string, mixed>> One array per contact person: id, uuid, object, register, schema, created, modified.
+	 *
+	 * @spec openspec/specs/contactpersonen-api/spec.md
 	 */
 	public function rows(iterable $contactPersons): array {
 		$rows = [];
@@ -72,6 +76,8 @@ class ContactPersonUserDetailsAnswer {
 	 * @param string     $organizationUuid The organisation the lookup was for.
 	 *
 	 * @return JSONResponse The failure answer.
+	 *
+	 * @spec openspec/specs/contactpersonen-api/spec.md
 	 */
 	public function failure(\Exception $exception, string $organizationUuid): JSONResponse {
 		$this->logger->error(
