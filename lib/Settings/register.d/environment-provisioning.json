@@ -267,9 +267,9 @@
                                         "description": "open, merged or closed."
                                     },
                                     "number": {
-                                        "type": "integer",
+                                        "type": "string",
                                         "title": "Number",
-                                        "description": "The pull request number."
+                                        "description": "The pull request number as the status flow renders it: digits, or empty while the pull request does not exist yet. The status job reads digits as a number."
                                     }
                                 }
                             },
