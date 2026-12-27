@@ -33,6 +33,7 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 `organisatie.js` fetches contact persons and bulk/single user info and dispatches user-management mutations, holding error state.
 
 #### Scenario: Fetch contact persons with user details
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js::'fetchContactPersonsWithUserDetails / <answer>' (vitest, golden): a successful answer returns the contact persons, and an unsuccessful answer, an HTTP error and a network failure each leave the message in `error` and return an empty list, compared against tests/vitest/golden/organisatieStoreGolden.json -->
 - WHEN the fetch action runs for an organisation
 - THEN the action MUST return the contact persons with their linked-user details, and on a failure MUST record the message in `error` and return an empty list
 
