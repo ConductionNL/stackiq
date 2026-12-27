@@ -27,6 +27,7 @@ use OCA\OpenRegister\Service\Object\MoveAddress;
 use OCA\OpenRegister\Service\Object\ObjectMove;
 use OCA\OpenRegister\Service\Object\PermissionAsk;
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\Stackiq\Service\EntryTypeService;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
@@ -142,7 +143,7 @@ final class EntryMove {
 		$saver->save(
 			objectService: $context['objects'],
 			object: $data,
-			target: $saver->target(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid']),
+			target: new SaveTarget(register: $context['registerId'], schema: $context['sourceSchemaId'], uuid: $context['preview']['uuid']),
 			checks: $checks
 		);
 

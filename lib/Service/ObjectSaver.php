@@ -72,19 +72,4 @@ final class ObjectSaver {
 
 		return $objectService->saveObject(...$arguments);
 	}//end save()
-
-	/**
-	 * The target to save into, so a caller does not need to know the value's class.
-	 *
-	 * @param int|string|null $register The register id or slug.
-	 * @param int|string|null $schema   The schema id or slug.
-	 * @param string|null     $uuid     The uuid to update, or null to create.
-	 *
-	 * @return SaveTarget The target.
-	 *
-	 * @spec openspec/specs/catalog-ratings/spec.md
-	 */
-	public function target(int|string|null $register, int|string|null $schema, ?string $uuid=null): SaveTarget {
-		return new SaveTarget(register: $register, schema: $schema, uuid: $uuid);
-	}//end target()
 }//end class
