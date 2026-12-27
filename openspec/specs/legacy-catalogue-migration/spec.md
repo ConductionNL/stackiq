@@ -33,7 +33,6 @@ The preview SHALL show, per row of the export, the supplier, product, version an
 - THEN the row shows "matched" for supplier and product and "create" for the usage
 
 #### Scenario: An unknown product
-<!-- @e2e exclude covered in part by tests/Unit/Service/LegacyCatalogueMigrationServiceTest.php::testThePreviewDecidesMatchOrCreatePerRow (phpunit) and tests/e2e/spec-coverage/legacy-catalogue-import.spec.ts 'the preview shows matched and created per row': a product stackiq does not hold is decided create. Not asserted: that the preview says it is created as a concept -->
 - GIVEN the export lists a product stackiq does not hold
 - WHEN the preview renders
 - THEN the row shows the product will be created as a concept

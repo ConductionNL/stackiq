@@ -144,14 +144,12 @@ explicit admin approval decision MAY transition it to `status: "approved"`.
 - **AND** it is not returned to unauthenticated readers
 
 #### Scenario: Admin approval makes the review public
-@e2e exclude covered by tests/Unit/Service/IntakeModerationTest.php::testBeoordeelingApprovalSetsStatusApproved (a pending review becomes approved and is saved) and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (anonymous readers get approved reviews only) (phpunit); the click through the queue screen is not asserted
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin approves it through the moderation queue
 - **THEN** the review's `status` becomes `"approved"`
 - **AND** it is now returned to unauthenticated readers
 
 #### Scenario: Admin rejection keeps the review hidden
-@e2e exclude covered by tests/Unit/Service/IntakeModerationTest.php::testBeoordeelingRejectionSetsStatusRejected (a pending review becomes rejected and is saved) and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (a rejected review is not in the anonymous read) (phpunit); the click through the queue screen is not asserted
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin rejects it through the moderation queue
 - **THEN** the review's `status` becomes `"rejected"`
@@ -173,13 +171,11 @@ duplicated, for the review moderation UI.
 - **THEN** the pending review appears in a `ModerationQueue.vue` instance with Approve/Reject actions
 
 #### Scenario: A non-admin cannot reach the review moderation endpoints
-@e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testEveryModerationEndpointIsAdminGated (pending, approve and reject each carry AuthorizedAdminSetting) (phpunit)
 - **GIVEN** a user who is not a Nextcloud admin
 - **WHEN** they call `GET /api/moderation/pending?type=beoordeeling`
 - **THEN** the request is rejected before the controller body runs (Nextcloud's `AuthorizedAdminSetting` middleware)
 
 #### Scenario: The default (unparameterised) organisatie moderation path is unchanged
-@e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testPendingDefaultsToOrganisations and tests/Unit/Service/IntakeModerationTest.php::testApprovalActivatesAndPublishes (with no type the organisation flow still sets active and the publication date) (phpunit)
 - **GIVEN** an admin approves a pending `organisatie` registration via `POST /api/moderation/{uuid}/approve` with no `type` query parameter
 - **WHEN** the request is processed
 - **THEN** the behavior is identical to the pre-existing `organisatie`/`registratiestatus`/`active` flow (unaffected by the `beoordeeling` generalisation)
