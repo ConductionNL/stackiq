@@ -252,6 +252,23 @@ final class SettingsServiceDiagnosticsTest extends TestCase {
 	}//end testANewerAppVersionNeedsAnUpdate()
 
 	/**
+	 * An app version older than the configured one needs no update and does not match.
+	 *
+	 * @return void
+	 */
+	public function testAnOlderAppVersionNeedsNoUpdate(): void {
+		$this->appManager->method('getAppVersion')->willReturn('2.0.0');
+		$this->configuredVersion('2.1.0');
+
+		$info = $this->service()->getVersionInfo();
+
+		$this->assertFalse($info['versionsMatch']);
+		$this->assertFalse($info['needsUpdate']);
+		$this->assertSame(-1, $info['versionComparison']);
+
+	}//end testAnOlderAppVersionNeedsNoUpdate()
+
+	/**
 	 * A configured version that cannot be read counts as "never configured":
 	 * no match, an update needed, no comparison.
 	 *

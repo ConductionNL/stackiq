@@ -2633,55 +2633,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	#[Override]
 	public function getVersionInfo(): array {
 		try {
-			// Get the current app version.
-			$currentAppVersion = $this->appManager->getAppVersion(\OCA\Stackiq\Kernel\AppIdentity::APP_ID);
+			$appId      = \OCA\Stackiq\Kernel\AppIdentity::APP_ID;
+			$appVersion = $this->appManager->getAppVersion($appId);
 
-			$this->logger->debug('SettingsService: Getting version information', ['current_app_version' => $currentAppVersion]);
+			$this->logger->debug('SettingsService: Getting version information', ['current_app_version' => $appVersion]);
 
-			// Get the configuration service to check stored version.
-			$configurationService = $this->catalogue->getConfigurationService();
-			$storedConfigVersion = null;
+			$storedVersion = $this->storedConfigurationVersion(appId: $appId);
+			$comparison    = $this->compareConfigurationVersion(appVersion: $appVersion, storedVersion: $storedVersion);
 
-			try {
-				$appId = \OCA\Stackiq\Kernel\AppIdentity::APP_ID;
-				$storedConfigVersion = $configurationService->getConfiguredAppVersion($appId);
-			} catch (\Exception $e) {
-				$this->logger->warning('SettingsService: Could not retrieve stored configuration version', ['exception_message' => $e->getMessage()]);
-				// Continue with null stored version.
-			}
-
-			// Determine if versions match.
-			$versionsMatch = $storedConfigVersion !== null
-						   && version_compare($currentAppVersion, $storedConfigVersion, '=');
-
-			$needsUpdate = $storedConfigVersion === null
-						  || version_compare($currentAppVersion, $storedConfigVersion, '>');
-
-			// Check OpenRegister status.
 			$openRegisterInstalled = $this->catalogue->isOpenRegisterInstalled();
-			$openRegisterEnabled = $openRegisterInstalled && $this->catalogue->isOpenRegisterEnabled();
-
-			if ($storedConfigVersion !== null) {
-				$versionComparisonValue = version_compare($currentAppVersion, $storedConfigVersion);
-			} else {
-				$versionComparisonValue = null;
-			}
 
 			$versionInfo = [
-				'appName' => 'Stackiq',
-				'appVersion' => $currentAppVersion,
-				'configuredVersion' => $storedConfigVersion,
-				'versionsMatch' => $versionsMatch,
-				'needsUpdate' => $needsUpdate,
-				'versionComparison' => $versionComparisonValue,
-				'isFullyConfigured' => $this->isFullyConfigured(),
-				'autoConfigCompleted' => $this->config->getValueString(
-					$this->appName,
-					'auto_config_completed',
-					'false'
-				) === 'true',
+				'appName'               => 'Stackiq',
+				'appVersion'            => $appVersion,
+				'configuredVersion'     => $storedVersion,
+				'versionsMatch'         => $comparison === 0,
+				'needsUpdate'           => $comparison === null || $comparison > 0,
+				'versionComparison'     => $comparison,
+				'isFullyConfigured'     => $this->isFullyConfigured(),
+				'autoConfigCompleted'   => $this->config->getValueString($this->appName, 'auto_config_completed', 'false') === 'true',
 				'openRegisterInstalled' => $openRegisterInstalled,
-				'openRegisterEnabled' => $openRegisterEnabled,
+				'openRegisterEnabled'   => $openRegisterInstalled && $this->catalogue->isOpenRegisterEnabled(),
 			];
 
 			$this->logger->info('SettingsService: Version information compiled', $versionInfo);
@@ -2692,6 +2664,38 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to get version information: ' . $e->getMessage());
 		}//end try
 	}//end getVersionInfo()
+
+	/**
+	 * Reads the configuration version stored in OpenRegister, or null when it cannot be read.
+	 *
+	 * @param string $appId The app id.
+	 *
+	 * @return string|null The stored version.
+	 */
+	private function storedConfigurationVersion(string $appId): ?string {
+		try {
+			return $this->catalogue->getConfigurationService()->getConfiguredAppVersion($appId);
+		} catch (\Exception $e) {
+			$this->logger->warning('SettingsService: Could not retrieve stored configuration version', ['exception_message' => $e->getMessage()]);
+			return null;
+		}
+	}//end storedConfigurationVersion()
+
+	/**
+	 * Compares the app version with the stored one; null when nothing is stored.
+	 *
+	 * @param string      $appVersion    The installed app version.
+	 * @param string|null $storedVersion The stored configuration version.
+	 *
+	 * @return int|null -1, 0 or 1 as version_compare() answers, or null.
+	 */
+	private function compareConfigurationVersion(string $appVersion, ?string $storedVersion): ?int {
+		if ($storedVersion === null) {
+			return null;
+		}
+
+		return version_compare($appVersion, $storedVersion);
+	}//end compareConfigurationVersion()
 
 	/**
 	 * Forces a complete configuration update regardless of version checks
@@ -2741,27 +2745,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			// Return concise response to avoid serialization issues with large nested structures.
-			if ($success === true) {
-				$messageValue = 'Force update completed successfully';
-			} else {
-				$messageValue = 'Force update completed but configuration needs attention';
-			}
-
-			return [
-				'success' => $success,
-				'message' => $messageValue,
-				'importSuccess' => $importResult['success'] ?? false,
-				'importMessage' => $importResult['message'] ?? '',
-				'finalVersionInfo' => [
-					'appVersion' => $finalVersionInfo['appVersion'] ?? null,
-					'configuredVersion' => $finalVersionInfo['configuredVersion'] ?? null,
-					'versionsMatch' => $finalVersionInfo['versionsMatch'] ?? false,
-					'needsUpdate' => $finalVersionInfo['needsUpdate'] ?? false,
-					'isFullyConfigured' => $finalVersionInfo['isFullyConfigured'] ?? false,
-				],
-				'finalConfigStatus' => $finalConfigStatus,
-			];
+			return $this->forceUpdateSummary(
+				success: $success,
+				importResult: $importResult,
+				finalVersionInfo: $finalVersionInfo,
+				finalConfigStatus: $finalConfigStatus
+			);
 		} catch (\Exception $e) {
 			$this->logger->error('SettingsService: Force update failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
 			return [
@@ -2771,6 +2760,39 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end forceUpdate()
+
+	/**
+	 * Builds the concise force-update answer; the full version and status
+	 * structures are cut down to avoid serialization issues.
+	 *
+	 * @param bool  $success           Whether the force update counts as successful.
+	 * @param array $importResult      The forced import's result.
+	 * @param array $finalVersionInfo  The version information after the update.
+	 * @param array $finalConfigStatus The configuration status after the update.
+	 *
+	 * @return array The force update results.
+	 */
+	private function forceUpdateSummary(bool $success, array $importResult, array $finalVersionInfo, array $finalConfigStatus): array {
+		$message = 'Force update completed but configuration needs attention';
+		if ($success === true) {
+			$message = 'Force update completed successfully';
+		}
+
+		return [
+			'success'           => $success,
+			'message'           => $message,
+			'importSuccess'     => $importResult['success'] ?? false,
+			'importMessage'     => $importResult['message'] ?? '',
+			'finalVersionInfo'  => [
+				'appVersion'        => $finalVersionInfo['appVersion'] ?? null,
+				'configuredVersion' => $finalVersionInfo['configuredVersion'] ?? null,
+				'versionsMatch'     => $finalVersionInfo['versionsMatch'] ?? false,
+				'needsUpdate'       => $finalVersionInfo['needsUpdate'] ?? false,
+				'isFullyConfigured' => $finalVersionInfo['isFullyConfigured'] ?? false,
+			],
+			'finalConfigStatus' => $finalConfigStatus,
+		];
+	}//end forceUpdateSummary()
 
 	/**
 	 * Resets the auto-configuration to allow it to run again
