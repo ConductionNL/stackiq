@@ -314,10 +314,9 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * @return array|null The register and schema, or null when not configured.
 	 */
 	private function amefSearchTarget(array &$stats): ?array {
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
 		$target = [
-			'register' => $voorzieningenConfig['amef_register'] ?? '',
-			'schema' => $voorzieningenConfig['element_schema'] ?? '',
+			'register' => ($this->settingsService->getRegisterIdForObjectType('element') ?? ''),
+			'schema' => ($this->settingsService->getSchemaIdForObjectType('element') ?? ''),
 		];
 
 		if (empty($target['register']) === true || empty($target['schema']) === true) {
@@ -631,10 +630,9 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 */
 	private function updateGebruikObject(ObjectEntity $gebruikObject, array $updatedData): void {
 		try {
-			// Get voorzieningenConfig to find the correct register and schema.
-			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$register = $voorzieningenConfig['register'] ?? '';
-			$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? '';
+			// The resolver names the correct register and schema.
+			$register = ($this->settingsService->getRegisterIdForObjectType('usage') ?? '');
+			$gebruikSchema = ($this->settingsService->getSchemaIdForObjectType('usage') ?? '');
 
 			if (empty($register) === true || empty($gebruikSchema) === true) {
 				throw new Exception('Register or gebruik schema not configured');
