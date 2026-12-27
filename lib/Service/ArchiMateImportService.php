@@ -962,6 +962,59 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end checkIfModelExists()
 
 	/**
+	 * Log the property definitions extracted from an import, when there are any.
+	 *
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return void
+	 */
+	private function logPropertyDefinitions(array $propDefMap): void {
+		if (empty($propDefMap) === true) {
+			return;
+		}
+
+		$this->logger->info(
+			'Property definitions extracted and mapped',
+			[
+				'total_properties' => count($propDefMap),
+				'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
+			]
+		);
+	}//end logPropertyDefinitions()
+
+	/**
+	 * Normalise one section of an import.
+	 *
+	 * Organizations are hierarchical folder trees, not flat objects with identifiers: the entire tree
+	 * is stored as one raw entry so a round-trip export can reconstruct it.
+	 *
+	 * @param string                $section     The section name.
+	 * @param mixed                 $sectionData The raw section data.
+	 * @param ArchiMateImportScope  $scope       The import scope.
+	 * @param string                $modelIdentifier The model identifier.
+	 *
+	 * @return array The normalised section.
+	 */
+	private function normalizedSection(string $section, mixed $sectionData, ArchiMateImportScope $scope, string $modelIdentifier): array {
+		if ($section !== 'organizations') {
+			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope->withSection(section: $section));
+		}
+
+		$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
+
+		return [
+			$syntheticId => [
+				'identifier' => $syntheticId,
+				'section' => 'organization',
+				'model_identifier' => $modelIdentifier,
+				'name' => 'Organizations',
+				// Complete hierarchy preserved.
+				'xml' => $sectionData,
+			],
+		];
+	}//end normalizedSection()
+
+	/**
 	 * Normalize ArchiMate data structure for storage as JSON blob
 	 *
 	 * This method processes the parsed XML data and prepares it for storage:
@@ -981,31 +1034,18 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 0: Extract propertyDefinition map and store in model metadata.
 		$propDefMap = $this->extractPropertyDefinitionMap(data: $data);
 
-		// Log property mapping for debugging.
-		if (empty($propDefMap) === false) {
-			$this->logger->info(
-				'Property definitions extracted and mapped',
-				[
-					'total_properties' => count($propDefMap),
-					'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
-				]
-			);
-		}
+		$this->logPropertyDefinitions(propDefMap: $propDefMap);
 
 		// Initialize normalized structure with model metadata.
 		$normalized = [
-			'model_metadata' => [],
+			'model_metadata' => $this->modelMetadataOf(data: $data, propDefMap: $propDefMap),
 			'model_identifier' => $modelIdentifier,
-			// Add model identifier for linking.
 			'elements' => [],
 			'relationships' => [],
 			'organizations' => [],
 			'views' => [],
 			'property_definitions' => [],
 		];
-
-		// STEP 1: Extract and store model metadata.
-		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -1021,28 +1061,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
 		foreach ($sections as $section) {
 			$sectionData = $this->sectionDataOf(data: $data, section: $section);
+			if ($sectionData === null) {
+				continue;
+			}
 
-			if ($sectionData !== null) {
-				// Organizations are hierarchical folder trees, not flat objects with identifiers.
-				// Store the entire tree as one raw entry so round-trip export can reconstruct it.
-				if ($section === 'organizations') {
-					$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
-					$normalized[$section][$syntheticId] = [
-						'identifier' => $syntheticId,
-						'section' => 'organization',
-						'model_identifier' => $modelIdentifier,
-						'name' => 'Organizations',
-						// Complete hierarchy preserved.
-						'xml' => $sectionData,
-					];
-				} else {
-					$normalized[$section] = $this->extractSectionDataWithProperties(
-						sectionData: $sectionData,
-						scope: $scope->withSection(section: $section)
-					);
-				}
-			}//end if
-		}//end foreach
+			$normalized[$section] = $this->normalizedSection(section: $section, sectionData: $sectionData, scope: $scope, modelIdentifier: $modelIdentifier);
+		}
 
 		$this->logger->info(
 			'Data normalization completed',
