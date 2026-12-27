@@ -59,7 +59,8 @@ class OrganisationSlug {
 	/**
 	 * The name OpenRegister receives for an organisatie.
 	 *
-	 * An empty, "Unknown" or "0" name is replaced by "Organisation " and the first
+	 * `name` wins, so no existing slug moves; `naam` fills in when `name` is empty, "Unknown" or "0".
+	 * When both are, the name is replaced by "Organisation " and the first
 	 * 8 characters of the organisatie id, so the slug to check is that name's.
 	 *
 	 * @param array $objectData The organisatie object data.
@@ -69,12 +70,14 @@ class OrganisationSlug {
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
 	public function nameFor(array $objectData): string {
-		$name = ($objectData['name'] ?? null);
-		if (empty($name) === true || $name === 'Unknown') {
-			return 'Organisation ' . substr((string) ($objectData['id'] ?? ''), 0, 8);
+		foreach (['name', 'naam'] as $key) {
+			$name = ($objectData[$key] ?? null);
+			if (empty($name) === false && $name !== 'Unknown') {
+				return (string) $name;
+			}
 		}
 
-		return (string) $name;
+		return 'Organisation ' . substr((string) ($objectData['id'] ?? ''), 0, 8);
 	}//end nameFor()
 
 	/**

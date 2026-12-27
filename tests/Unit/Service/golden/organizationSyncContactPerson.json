@@ -619,7 +619,7 @@
             ],
             [
                 "mapper.findBySlug",
-                "organisation"
+                "org-six"
             ],
             [
                 "log.debug",
