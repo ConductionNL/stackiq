@@ -2329,37 +2329,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$adminUsers = $this->getAdminUsers();
 			$allUsernames = array_unique(array_merge($parts['usernames'], $adminUsers));
 
-			// Check if users list has changed.
 			$currentUsersSet = array_unique($currentUsers);
 			sort($currentUsersSet);
 			sort($allUsernames);
-
-			if ($currentUsersSet !== $allUsernames) {
-				$this->logger->info(
-					'OrganizationSyncService: Updating organisation entity users',
-					[
-						'organisationUuid' => $organisationUuid,
-						'currentUsers' => count($currentUsers),
-						'newUsers' => count($allUsernames),
-						'addedUsers' => array_diff($allUsernames, $currentUsers),
-						'removedUsers' => array_diff($currentUsers, $allUsernames),
-					]
-				);
-
-				$parts['organisationEntity']->setUsers($allUsernames);
-
-				$this->organisationMapper->save($parts['organisationEntity']);
-
-				$stats['entitiesUpdated']++;
-
-				$this->logger->info(
-					'OrganizationSyncService: Successfully updated organisation entity users',
-					[
-						'organisationUuid' => $organisationUuid,
-						'totalUsers' => count($allUsernames),
-					]
-				);
-			}//end if
 
 			if ($currentUsersSet === $allUsernames) {
 				$this->logger->debug(
@@ -2369,7 +2341,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 						'userCount' => count($allUsernames),
 					]
 				);
+				return;
 			}
+
+			$this->saveOrganisationEntityUsers(entity: $parts['organisationEntity'], currentUsers: $currentUsers, newUsers: $allUsernames);
+			$stats['entitiesUpdated']++;
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to update organisation entity users',
@@ -2381,6 +2357,40 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end updateOrganisationEntityUsers()
+
+	/**
+	 * Saves a changed user list on the organisation entity and logs what was added and removed.
+	 *
+	 * @param object $entity       The organisation entity.
+	 * @param array  $currentUsers The usernames it had.
+	 * @param array  $newUsers     The usernames it gets.
+	 *
+	 * @return void
+	 */
+	private function saveOrganisationEntityUsers(object $entity, array $currentUsers, array $newUsers): void {
+		$organisationUuid = $entity->getUuid();
+		$this->logger->info(
+			'OrganizationSyncService: Updating organisation entity users',
+			[
+				'organisationUuid' => $organisationUuid,
+				'currentUsers' => count($currentUsers),
+				'newUsers' => count($newUsers),
+				'addedUsers' => array_diff($newUsers, $currentUsers),
+				'removedUsers' => array_diff($currentUsers, $newUsers),
+			]
+		);
+
+		$entity->setUsers($newUsers);
+		$this->organisationMapper->save($entity);
+
+		$this->logger->info(
+			'OrganizationSyncService: Successfully updated organisation entity users',
+			[
+				'organisationUuid' => $organisationUuid,
+				'totalUsers' => count($newUsers),
+			]
+		);
+	}//end saveOrganisationEntityUsers()
 
 	/**
 	 * Gets admin users that should always be included in organizations
