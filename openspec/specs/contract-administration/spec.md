@@ -135,6 +135,7 @@ Files references — the register stores the link, never the document content
 capability.
 
 #### Scenario: Linked document opens in Files
+@e2e exclude spec drift: no schema in lib/Settings/softwarecatalogus_register.json has a `documentReferentie` property; the contract detail page shows its documents in a Documents (files) panel (`ct-files` in src/manifest.json) instead, and no test opens a contract's file from it. The scenario holds once it names that panel
 
 
 - **WHEN** a user opens a contract whose `documentReferentie` points to an NC Files file
