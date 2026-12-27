@@ -61,28 +61,54 @@ class MaintenanceAgreementJob extends QueuedJob {
 	}//end __construct()
 
 	/**
-	 * Hand the argument to the service.
+	 * Open the ticket of the window in the argument.
 	 *
 	 * @param array<string, mixed> $argument The job argument.
 	 *
 	 * @return void
 	 */
-	private function step(array $argument): void {
-		$kind = ($argument['kind'] ?? null);
-		if ($kind === self::OPEN && is_string($argument['window'] ?? null) === true) {
+	private function open(array $argument): void {
+		if (is_string($argument['window'] ?? null) === true) {
 			$this->service->openTicket(windowUuid: $argument['window']);
+		}
+	}//end open()
+
+	/**
+	 * Record the agreement on the request in the argument.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 *
+	 * @return void
+	 */
+	private function agreed(array $argument): void {
+		if (is_string($argument['request'] ?? null) === false) {
 			return;
 		}
 
-		if ($kind === self::AGREED && is_string($argument['request'] ?? null) === true) {
-			$message = $argument['message'] ?? [];
-			if (is_array($message) === false) {
-				$message = [];
-			}
+		$message = (array) ($argument['message'] ?? []);
+		$this->service->recordAgreement(requestUuid: $argument['request'], message: $message);
+	}//end agreed()
 
-			$this->service->recordAgreement(requestUuid: $argument['request'], message: $message);
+	/**
+	 * Queue the argument again five minutes later, or give up after the last attempt.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 * @param Throwable            $error    What went wrong.
+	 *
+	 * @return void
+	 */
+	private function retry(array $argument, Throwable $error): void {
+		$attempt = (int) ($argument['attempt'] ?? 1);
+		$context = ['kind' => ($argument['kind'] ?? null), 'attempt' => $attempt, 'error' => $error->getMessage()];
+		if ($attempt >= self::MAX_ATTEMPTS) {
+			$this->logger->critical('MaintenanceAgreementJob: gave up', $context);
+			return;
 		}
-	}//end step()
+
+		$this->logger->error('MaintenanceAgreementJob: failed; tried again later', $context);
+		$argument['attempt'] = ($attempt + 1);
+		$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
+	}//end retry()
 
 	/**
 	 * Run the step named in the argument.
@@ -100,18 +126,13 @@ class MaintenanceAgreementJob extends QueuedJob {
 		}
 
 		try {
-			$this->step(argument: $argument);
+			match ($argument['kind'] ?? null) {
+				self::OPEN => $this->open(argument: $argument),
+				self::AGREED => $this->agreed(argument: $argument),
+				default => null,
+			};
 		} catch (Throwable $e) {
-			$attempt = (int) ($argument['attempt'] ?? 1);
-			$context = ['kind' => ($argument['kind'] ?? null), 'attempt' => $attempt, 'error' => $e->getMessage()];
-			if ($attempt >= self::MAX_ATTEMPTS) {
-				$this->logger->critical('MaintenanceAgreementJob: gave up', $context);
-				return;
-			}
-
-			$this->logger->error('MaintenanceAgreementJob: failed; tried again later', $context);
-			$argument['attempt'] = ($attempt + 1);
-			$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
+			$this->retry(argument: $argument, error: $e);
 		}
 	}//end run()
 }//end class

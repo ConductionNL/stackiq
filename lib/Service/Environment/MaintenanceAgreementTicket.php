@@ -45,6 +45,31 @@ final class MaintenanceAgreementTicket {
 	public const APPROVAL_WORDS = 'Akkoord gegeven.';
 
 	/**
+	 * The fixed fields of an agreement ticket: a portal request, created new.
+	 *
+	 * @var array<string, string>
+	 */
+	private const REQUEST = [
+		'ticketType'     => 'request',
+		'status'         => 'new',
+		'channel'        => 'portal',
+		'description'    => 'We hebben onderhoud aan je omgeving gepland. Geef akkoord of vraag om het te verplaatsen.',
+		'externalSystem' => self::SYSTEM,
+	];
+
+	/**
+	 * The shape of pipelinq's approval message: an inbound portal interaction with the approval words.
+	 *
+	 * @var array<string, string>
+	 */
+	private const APPROVAL = [
+		'ticketType'  => 'interaction',
+		'channel'     => 'portal',
+		'direction'   => 'inbound',
+		'description' => self::APPROVAL_WORDS,
+	];
+
+	/**
 	 * The longest ticket title pipelinq stores.
 	 *
 	 * @var integer
@@ -85,28 +110,34 @@ final class MaintenanceAgreementTicket {
 	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function ticketData(array $window, string $windowUuid): array {
+		return self::REQUEST + [
+			'client'         => self::text(value: ($window['client'] ?? null)),
+			'environment'    => self::text(value: ($window['environment'] ?? null)),
+			'title'          => mb_substr('Akkoord op onderhoud: '.self::title(window: $window), 0, self::MAX_TITLE),
+			'externalKey'    => $windowUuid,
+		];
+	}//end ticketData()
+
+	/**
+	 * The window's title with its start, as the ticket names it.
+	 *
+	 * @param array<string, mixed> $window The window's data.
+	 *
+	 * @return string
+	 */
+	private static function title(array $window): string {
 		$title = trim(self::text(value: ($window['title'] ?? null)));
 		if ($title === '') {
 			$title = 'Gepland onderhoud';
 		}
 
 		$startsAt = self::text(value: ($window['startsAt'] ?? null));
-		if ($startsAt !== '') {
-			$title .= ' ('.$startsAt.')';
+		if ($startsAt === '') {
+			return $title;
 		}
 
-		return [
-			'ticketType'     => 'request',
-			'status'         => 'new',
-			'channel'        => 'portal',
-			'client'         => self::text(value: $window['client']),
-			'environment'    => self::text(value: ($window['environment'] ?? null)),
-			'title'          => mb_substr('Akkoord op onderhoud: '.$title, 0, self::MAX_TITLE),
-			'description'    => 'We hebben onderhoud aan je omgeving gepland. Geef akkoord of vraag om het te verplaatsen.',
-			'externalSystem' => self::SYSTEM,
-			'externalKey'    => $windowUuid,
-		];
-	}//end ticketData()
+		return $title.' ('.$startsAt.')';
+	}//end title()
 
 	/**
 	 * The window a request ticket was opened for, or null when it is not a maintenance agreement ticket.
@@ -140,13 +171,7 @@ final class MaintenanceAgreementTicket {
 	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function approvedRequest(array $message): ?string {
-		$shape = [
-			'ticketType'  => 'interaction',
-			'channel'     => 'portal',
-			'direction'   => 'inbound',
-			'description' => self::APPROVAL_WORDS,
-		];
-		foreach ($shape as $field => $value) {
+		foreach (self::APPROVAL as $field => $value) {
 			if (($message[$field] ?? null) !== $value) {
 				return null;
 			}

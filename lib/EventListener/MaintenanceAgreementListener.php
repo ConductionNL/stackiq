@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\EventListener;
 
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\BackgroundJob\MaintenanceAgreementJob;
@@ -68,35 +69,61 @@ class MaintenanceAgreementListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		$object = match (true) {
-			$event instanceof ObjectCreatedEvent => $event->getObject(),
-			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
-			default => null,
-		};
+		$object = self::objectOf(event: $event);
 		if ($object === null) {
 			return;
 		}
 
 		try {
-			$data = (array) ($object->getObject() ?? []);
-			if ($this->isWindow(schema: $object->getSchema()) === true) {
-				if (MaintenanceAgreementTicket::needsTicket(window: $data) === true) {
-					$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::OPEN, 'window' => (string) $object->getUuid()]);
-				}
-
-				return;
-			}
-
-			$request = MaintenanceAgreementTicket::approvedRequest(message: $data);
-			if ($event instanceof ObjectCreatedEvent && $request !== null) {
-				$message = ['occurredAt' => ($data['occurredAt'] ?? null), 'reporterName' => ($data['reporterName'] ?? null)];
-				$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
-			}
+			$this->queueFor(object: $object, created: $event instanceof ObjectCreatedEvent);
 		} catch (Throwable $e) {
 			$context = ['uuid' => $object->getUuid(), 'error' => $e->getMessage()];
 			$this->logger->error('MaintenanceAgreementListener: could not queue the agreement work', $context);
 		}
 	}//end handle()
+
+	/**
+	 * The saved object of a created or updated event, or null for any other event.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return ObjectEntityInterface|null
+	 */
+	private static function objectOf(Event $event): ?ObjectEntityInterface {
+		return match (true) {
+			$event instanceof ObjectCreatedEvent => $event->getObject(),
+			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
+			default => null,
+		};
+	}//end objectOf()
+
+	/**
+	 * Queue the ticket for a planned window, or the write-back for a new approval message.
+	 *
+	 * @param ObjectEntityInterface $object  The saved object.
+	 * @param bool                  $created Whether it was just created.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Only a new message is an approval; an update is not.
+	 */
+	private function queueFor(ObjectEntityInterface $object, bool $created): void {
+		$data = (array) ($object->getObject() ?? []);
+		if ($this->isWindow(schema: $object->getSchema()) === true) {
+			if (MaintenanceAgreementTicket::needsTicket(window: $data) === true) {
+				$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::OPEN, 'window' => (string) $object->getUuid()]);
+			}
+
+			return;
+		}
+
+		$request = MaintenanceAgreementTicket::approvedRequest(message: $data);
+		if ($created === true && $request !== null) {
+			$message = ['occurredAt' => ($data['occurredAt'] ?? null), 'reporterName' => ($data['reporterName'] ?? null)];
+			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
+		}
+	}//end queueFor()
 
 	/**
 	 * Whether the object's schema is the maintenance window's.

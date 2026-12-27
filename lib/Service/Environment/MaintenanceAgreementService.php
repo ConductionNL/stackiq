@@ -39,13 +39,19 @@ use Psr\Container\ContainerInterface;
  */
 class MaintenanceAgreementService {
 
-	private const REGISTER = 'stackiq';
+	/**
+	 * Where a maintenance window lives: register and schema slug.
+	 *
+	 * @var array{0: string, 1: string}
+	 */
+	private const WINDOW = ['stackiq', 'maintenanceWindow'];
 
-	private const WINDOW = 'maintenanceWindow';
-
-	private const TICKETS = 'pipelinq';
-
-	private const TICKET = 'ticket';
+	/**
+	 * Where a pipelinq ticket lives: register and schema slug.
+	 *
+	 * @var array{0: string, 1: string}
+	 */
+	private const TICKET = ['pipelinq', 'ticket'];
 
 	/**
 	 * Constructor.
@@ -75,38 +81,14 @@ class MaintenanceAgreementService {
 	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function openTicket(string $windowUuid): ?string {
-		$service = $this->objects->resolve(owner: self::class);
-		$window  = $this->find(service: $service, id: $windowUuid, register: self::REGISTER, schema: self::WINDOW);
-		if ($service === null || $window === null) {
+		$window = $this->find(id: $windowUuid, where: self::WINDOW);
+		$data   = (array) $window?->getObject();
+		if ($window === null || MaintenanceAgreementTicket::needsTicket(window: $data) === false) {
 			return null;
 		}
 
-		$data = (array) $window->getObject();
-		if (MaintenanceAgreementTicket::needsTicket(window: $data) === false) {
-			return null;
-		}
-
-		$ticket = $this->existingTicket(service: $service, windowUuid: $windowUuid);
-		if ($ticket === null) {
-			$ticket = $service->saveObject(
-				object: MaintenanceAgreementTicket::ticketData(window: $data, windowUuid: $windowUuid),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::TICKETS, schema: self::TICKET)),
-				_rbac: false,
-				_multitenancy: false
-			);
-			$this->container->get(TransitionEngine::class)->transitionAsSystem(
-				objectId: (string) $ticket->getUuid(),
-				action: 'await',
-				app: 'stackiq'
-			);
-		}
-
-		$ticketUuid = (string) $ticket->getUuid();
-		$this->saveWindow(
-			service: $service,
-			windowUuid: $windowUuid,
-			data: array_merge($data, ['ticket' => $ticketUuid, 'agreement' => 'awaiting'])
-		);
+		$ticketUuid = ($this->existingTicket(windowUuid: $windowUuid) ?? $this->newTicket(window: $data, windowUuid: $windowUuid));
+		$this->saveWindow(windowUuid: $windowUuid, data: array_merge($data, ['ticket' => $ticketUuid, 'agreement' => 'awaiting']));
 
 		return $ticketUuid;
 	}//end openTicket()
@@ -126,106 +108,119 @@ class MaintenanceAgreementService {
 	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function recordAgreement(string $requestUuid, array $message): ?string {
-		$service = $this->objects->resolve(owner: self::class);
-		$request = $this->find(service: $service, id: $requestUuid, register: self::TICKETS, schema: self::TICKET);
-		if ($service === null || $request === null) {
-			return null;
-		}
-
-		$windowUuid = MaintenanceAgreementTicket::windowOf(request: (array) $request->getObject());
-		if ($windowUuid === null) {
-			return null;
-		}
-
-		$window = $this->find(service: $service, id: $windowUuid, register: self::REGISTER, schema: self::WINDOW);
-		if ($window === null) {
+		$request    = $this->find(id: $requestUuid, where: self::TICKET);
+		$windowUuid = MaintenanceAgreementTicket::windowOf(request: (array) $request?->getObject());
+		$window     = $this->find(id: (string) $windowUuid, where: self::WINDOW);
+		if ($windowUuid === null || $window === null) {
 			return null;
 		}
 
 		$now   = $this->time->getDateTime()->format(DateTimeInterface::ATOM);
 		$patch = MaintenanceAgreementTicket::agreedPatch(message: $message, now: $now);
-		$this->saveWindow(
-			service: $service,
-			windowUuid: $windowUuid,
-			data: array_merge((array) $window->getObject(), $patch, ['ticket' => $requestUuid])
-		);
+		$this->saveWindow(windowUuid: $windowUuid, data: array_merge((array) $window->getObject(), $patch, ['ticket' => $requestUuid]));
 
 		return $windowUuid;
 	}//end recordAgreement()
 
 	/**
-	 * The ticket already opened for this window, so a retried job opens no second one.
+	 * Open the ticket for a window and move it to waiting on the client.
 	 *
-	 * @param ObjectServiceInterface $service    The object service.
-	 * @param string                 $windowUuid The window.
+	 * @param array<string, mixed> $window     The window's data.
+	 * @param string               $windowUuid The window.
 	 *
-	 * @return ObjectEntityInterface|null
+	 * @return string The new ticket's uuid.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
 	 */
-	private function existingTicket(ObjectServiceInterface $service, string $windowUuid): ?ObjectEntityInterface {
-		$found = $service->searchObjects(
-			query: [
-				'@self'          => ['register' => self::TICKETS, 'schema' => self::TICKET],
-				'externalSystem' => MaintenanceAgreementTicket::SYSTEM,
-				'externalKey'    => $windowUuid,
-				'_limit'         => 1,
-			],
+	private function newTicket(array $window, string $windowUuid): string {
+		$ticket = $this->service()?->saveObject(
+			object: MaintenanceAgreementTicket::ticketData(window: $window, windowUuid: $windowUuid),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::TICKET[0], schema: self::TICKET[1])),
 			_rbac: false,
 			_multitenancy: false
 		);
-		if (is_array($found) === false) {
-			return null;
-		}
+		$uuid   = (string) $ticket?->getUuid();
+		$this->container->get(TransitionEngine::class)->transitionAsSystem(objectId: $uuid, action: 'await', app: 'stackiq');
 
-		foreach ($found as $ticket) {
-			if ($ticket instanceof ObjectEntityInterface) {
-				return $ticket;
+		return $uuid;
+	}//end newTicket()
+
+	/**
+	 * The ticket already opened for this window, so a retried job opens no second one.
+	 *
+	 * @param string $windowUuid The window.
+	 *
+	 * @return string|null The ticket's uuid.
+	 */
+	private function existingTicket(string $windowUuid): ?string {
+		$query = [
+			'@self'          => ['register' => self::TICKET[0], 'schema' => self::TICKET[1]],
+			'externalSystem' => MaintenanceAgreementTicket::SYSTEM,
+			'externalKey'    => $windowUuid,
+			'_limit'         => 1,
+		];
+
+		return self::firstUuid(found: $this->service()?->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+	}//end existingTicket()
+
+	/**
+	 * The uuid of the first object in a search result, or null.
+	 *
+	 * @param mixed $found The search result.
+	 *
+	 * @return string|null
+	 */
+	private static function firstUuid(mixed $found): ?string {
+		foreach ((array) $found as $object) {
+			if ($object instanceof ObjectEntityInterface) {
+				return (string) $object->getUuid();
 			}
 		}
 
 		return null;
-	}//end existingTicket()
+	}//end firstUuid()
 
 	/**
-	 * One object as the system, or null when there is no service or no such object.
+	 * One object as the system, or null when there is no service, no id or no such object.
 	 *
-	 * @param ObjectServiceInterface|null $service  The object service.
-	 * @param string                      $id       The object's uuid.
-	 * @param string                      $register The register slug.
-	 * @param string                      $schema   The schema slug.
+	 * @param string                    $id    The object's uuid.
+	 * @param array{0: string, 1: string} $where Its register and schema slug.
 	 *
 	 * @return ObjectEntityInterface|null
 	 */
-	private function find(?ObjectServiceInterface $service, string $id, string $register, string $schema): ?ObjectEntityInterface {
-		if ($service === null || $id === '') {
+	private function find(string $id, array $where): ?ObjectEntityInterface {
+		if ($id === '') {
 			return null;
 		}
 
-		return $service->find(
-			id: $id,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$options = new ObjectFindOptions(register: $where[0], schema: $where[1]);
+		return $this->service()?->find(id: $id, options: $options, _rbac: false, _multitenancy: false);
 	}//end find()
 
 	/**
 	 * Save the window in place as the system.
 	 *
-	 * @param ObjectServiceInterface $service    The object service.
-	 * @param string                 $windowUuid The window.
-	 * @param array<string, mixed>   $data       Its full data.
+	 * @param string               $windowUuid The window.
+	 * @param array<string, mixed> $data       Its full data.
 	 *
 	 * @return void
 	 */
-	private function saveWindow(ObjectServiceInterface $service, string $windowUuid, array $data): void {
-		$service->saveObject(
+	private function saveWindow(string $windowUuid, array $data): void {
+		$target = new ObjectFindTarget(register: self::WINDOW[0], schema: self::WINDOW[1]);
+		$this->service()?->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: self::WINDOW),
-				uuid: $windowUuid
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: $windowUuid),
 			_rbac: false,
 			_multitenancy: false
 		);
 	}//end saveWindow()
+
+	/**
+	 * OpenRegister's object service, or null when OpenRegister is absent.
+	 *
+	 * @return ObjectServiceInterface|null
+	 */
+	private function service(): ?ObjectServiceInterface {
+		return $this->objects->resolve(owner: self::class);
+	}//end service()
 }//end class
