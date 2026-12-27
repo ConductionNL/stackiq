@@ -3159,6 +3159,14 @@
         "Whether the environment sends mail.": "Whether the environment sends mail.",
         "Why the request failed.": "Why the request failed.",
         "Reads every environment on the platform, with its version and apps, from the platform portal every hour.": "Reads every environment on the platform, with its version and apps, from the platform portal every hour.",
-        "The feed for {host} is set up.": "The feed for {host} is set up."
+        "The feed for {host} is set up.": "The feed for {host} is set up.",
+        "_Applications in use whose version ends support within the next day, earliest first._::_Applications in use whose version ends support within the next {days} days, earliest first._": [
+            "Applications in use whose version ends support within the next day, earliest first.",
+            "Applications in use whose version ends support within the next {days} days, earliest first."
+        ],
+        "Applications in use whose version ends support within the next day, earliest first.": "Applications in use whose version ends support within the next day, earliest first.",
+        "Applications in use whose version ends support within the next {days} days, earliest first.": "Applications in use whose version ends support within the next {days} days, earliest first.",
+        "EOL approaching": "EOL approaching",
+        "No application in use ends support soon": "No application in use ends support soon"
 }
 }
