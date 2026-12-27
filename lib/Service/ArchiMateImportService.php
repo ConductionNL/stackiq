@@ -641,8 +641,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			$run = $this->pathImportRun(
 				options: array_merge($options, ['filePath' => $filePath]),
-				timing: ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
-				start: ['time' => $startTime, 'memory' => $startMemory]
+				measure: [
+					'timing' => ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
+					'start'  => ['time' => $startTime, 'memory' => $startMemory],
+				]
 			);
 
 			// Count objects by type for detailed statistics.
@@ -700,17 +702,16 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * Describes one finished path import for the result: options, timings and memory.
 	 *
 	 * @param array $options The import options, with the file path.
-	 * @param array $timing  The validation, parse and convert durations.
-	 * @param array $start   The start `time` and `memory` of the run.
+	 * @param array $measure The validation, parse and convert durations under `timing`, and the start `time` and `memory` of the run under `start`.
 	 *
 	 * @return array The run description importResult() reads.
 	 */
-	private function pathImportRun(array $options, array $timing, array $start): array {
+	private function pathImportRun(array $options, array $measure): array {
 		return [
 			'options' => $options,
-			'timing'  => ($timing + ['total' => (microtime(true) - $start['time'])]),
+			'timing'  => ($measure['timing'] + ['total' => (microtime(true) - $measure['start']['time'])]),
 			'memory'  => [
-				'start' => $start['memory'],
+				'start' => $measure['start']['memory'],
 				'end'   => memory_get_usage(true),
 				'peak'  => memory_get_peak_usage(true),
 			],
@@ -1037,19 +1038,18 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * Organizations are hierarchical folder trees, not flat objects with identifiers: the entire tree
 	 * is stored as one raw entry so a round-trip export can reconstruct it.
 	 *
-	 * @param string                $section     The section name.
-	 * @param mixed                 $sectionData The raw section data.
-	 * @param ArchiMateImportScope  $scope       The import scope.
-	 * @param string                $modelIdentifier The model identifier.
+	 * @param mixed                $sectionData The raw section data.
+	 * @param ArchiMateImportScope $scope       The import scope, set to the section and carrying the model identifier.
 	 *
 	 * @return array The normalised section.
 	 */
-	private function normalizedSection(string $section, mixed $sectionData, ArchiMateImportScope $scope, string $modelIdentifier): array {
-		if ($section !== 'organizations') {
-			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope->withSection(section: $section));
+	private function normalizedSection(mixed $sectionData, ArchiMateImportScope $scope): array {
+		if ($scope->section() !== 'organizations') {
+			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope);
 		}
 
-		$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
+		$modelIdentifier = $scope->modelIdentifier();
+		$syntheticId     = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
 
 		return [
 			$syntheticId => [
@@ -1114,7 +1114,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				continue;
 			}
 
-			$normalized[$section] = $this->normalizedSection(section: $section, sectionData: $sectionData, scope: $scope, modelIdentifier: $modelIdentifier);
+			$normalized[$section] = $this->normalizedSection(sectionData: $sectionData, scope: $scope->withSection(section: $section));
 		}
 
 		$this->logger->info(
