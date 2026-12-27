@@ -39,6 +39,16 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - THEN the response MUST have status 404
 - AND the response body MUST contain an error message indicating the view was not found
 
+#### Scenario: Invalid view ID format
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAMalformedIdWith400 (the 400 and its message, the service is never called) and testGetViewPassesUuidSlugAndArchimateIdsThrough (the valid forms still answer) (phpunit) -->
+
+- GIVEN a view ID that cannot be one: it holds a space, a slash or another character outside letters, digits, `.`, `_`, `:` and `-`, starts with one of those punctuation marks, or is longer than 128 characters
+- WHEN `GET /stackiq/api/views/{viewId}` is called
+- THEN the response MUST have status 400
+- AND the error message MUST say the view ID format is invalid
+- AND a view addressed by a UUID, a slug or an ArchiMate id such as `view-lv01` MUST still answer as before
+
 #### Scenario: Enrichment API handles server errors gracefully
 
 <!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAFailingServiceAnswers500WithAMessageAndLogsTheError (phpunit) — an unavailable ObjectService cannot be induced from a browser session; the unit test throws from the service and asserts the 500, the message and the error log entry -->
