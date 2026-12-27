@@ -134,6 +134,19 @@ class EnvironmentReportControllerTest extends TestCase {
 		$this->assertSame('active', $saved['status']);
 	}//end testVeldhuisReports()
 
+	public function testAReportFromASelfHostedClientLeavesTheHostingPartyEmpty(): void {
+		$token = $this->issue();
+
+		$response = $this->controller('Bearer '.$token, ['nextcloudVersion' => '31.0.4', 'apps' => [['id' => 'pipelinq', 'version' => '1.5.2', 'enabled' => true]], 'hostingParty' => 'Procolix', 'location' => 'NL'])->report();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertCount(1, $this->saved);
+		$this->assertSame('31.0.4', $this->saved[0]['nextcloudVersion']);
+		$this->assertSame('1.5.2', $this->saved[0]['apps'][0]['installedVersion']);
+		$this->assertArrayNotHasKey('hostingParty', $this->saved[0], 'a self-hosted environment has no hosting party');
+		$this->assertArrayNotHasKey('location', $this->saved[0]);
+	}//end testAReportFromASelfHostedClientLeavesTheHostingPartyEmpty()
+
 	/**
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-004-b-the-report-token-is-kept-secret-and-guessing-it-is-slowed-down
 	 */
