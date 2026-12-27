@@ -81,6 +81,8 @@ final class ObjectSaver {
 	 * @param string|null     $uuid     The uuid to update, or null to create.
 	 *
 	 * @return SaveTarget The target.
+	 *
+	 * @spec openspec/specs/catalog-ratings/spec.md
 	 */
 	public function target(int|string|null $register, int|string|null $schema, ?string $uuid=null): SaveTarget {
 		return new SaveTarget(register: $register, schema: $schema, uuid: $uuid);
