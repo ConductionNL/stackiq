@@ -129,36 +129,13 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 	 * @return void
 	 */
 	private function apply(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): void {
-		$schemaId = $this->container->get(ObjectTypeLocatorInterface::class)->getSchemaIdForObjectType('maintenanceWindow');
-		if ($schemaId === null || ((int) $object->getSchema()) !== $schemaId) {
+		$window = $this->environmentWindow(event: $event, object: $object);
+		if ($window === null) {
 			return;
 		}
 
-		$window = array_merge((array) ($object->getObject() ?? []), $event->getModifiedData());
-		if (is_string($window['environment'] ?? null) === false || $window['environment'] === '') {
-			return;
-		}
-
-		try {
-			$environment = $this->container->get(ObjectServiceInterface::class)->find(
-				id: $window['environment'],
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'clientEnvironment'),
-				_rbac: false,
-				_multitenancy: false
-			);
-			$client      = null;
-			if ($environment !== null && is_string($environment->getObject()['client'] ?? null) === true) {
-				$client = $environment->getObject()['client'];
-			}
-		} catch (Throwable $exception) {
-			$this->container->get(LoggerInterface::class)->warning(
-				'MaintenanceEnvironmentClientListener: could not read the environment',
-				['environment' => $window['environment'], 'exception' => $exception->getMessage()]
-			);
-			$client = null;
-		}
-
-		$patch = array_merge(
+		$client = self::clientOf(environment: $this->findEnvironment(id: $window['environment']));
+		$patch  = array_merge(
 			self::patch(window: $window, envClient: $client),
 			self::agreementPatch(window: $window, now: gmdate('Y-m-d\TH:i:sP'))
 		);
@@ -166,4 +143,93 @@ class MaintenanceEnvironmentClientListener implements IEventListener {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $patch));
 		}
 	}//end apply()
+
+	/**
+	 * The window's data as it will be saved, or null when it is no maintenance window or names no environment.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The event.
+	 * @param ObjectEntity                            $object The object.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function environmentWindow(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): ?array {
+		$schemaId = $this->container->get(ObjectTypeLocatorInterface::class)->getSchemaIdForObjectType('maintenanceWindow');
+		if ($schemaId === null || ((int) $object->getSchema()) !== $schemaId) {
+			return null;
+		}
+
+		$window = array_merge((array) ($object->getObject() ?? []), $event->getModifiedData());
+		if (self::namesEnvironment(window: $window) === false) {
+			return null;
+		}
+
+		return $window;
+	}//end environmentWindow()
+
+	/**
+	 * Whether the window names an environment.
+	 *
+	 * @param array<string, mixed> $window The window's data.
+	 *
+	 * @return bool
+	 */
+	private static function namesEnvironment(array $window): bool {
+		return is_string($window['environment'] ?? null) === true && $window['environment'] !== '';
+	}//end namesEnvironment()
+
+	/**
+	 * The environment, or null when it cannot be read (the failure is logged).
+	 *
+	 * @param string $id The environment's uuid.
+	 *
+	 * @return object|null
+	 */
+	private function findEnvironment(string $id): ?object {
+		try {
+			return $this->container->get(ObjectServiceInterface::class)->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'stackiq', schema: 'clientEnvironment'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $exception) {
+			$this->logUnreadable(id: $id, exception: $exception);
+			return null;
+		}
+	}//end findEnvironment()
+
+	/**
+	 * Log that the environment could not be read.
+	 *
+	 * @param string    $id        The environment's uuid.
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return void
+	 */
+	private function logUnreadable(string $id, Throwable $exception): void {
+		$this->container->get(LoggerInterface::class)->warning(
+			'MaintenanceEnvironmentClientListener: could not read the environment',
+			['environment' => $id, 'exception' => $exception->getMessage()]
+		);
+	}//end logUnreadable()
+
+	/**
+	 * The client uuid the environment names, or null when there is none.
+	 *
+	 * @param object|null $environment The environment.
+	 *
+	 * @return string|null
+	 */
+	private static function clientOf(?object $environment): ?string {
+		if ($environment === null) {
+			return null;
+		}
+
+		$client = ($environment->getObject()['client'] ?? null);
+		if (is_string($client) === true) {
+			return $client;
+		}
+
+		return null;
+	}//end clientOf()
 }//end class
