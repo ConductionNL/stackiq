@@ -66,6 +66,8 @@ class MaintenanceAgreementJob extends QueuedJob {
 	 * @param mixed $argument {kind: open, window: uuid} or {kind: agreed, request: uuid, message: array}, plus attempt.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	#[Override]
 	protected function run($argument): void {

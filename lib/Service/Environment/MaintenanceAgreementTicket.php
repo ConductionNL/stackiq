@@ -57,6 +57,8 @@ final class MaintenanceAgreementTicket {
 	 * @param array<string, mixed> $window The window's data.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function needsTicket(array $window): bool {
 		foreach (['environment', 'client'] as $field) {
@@ -79,6 +81,8 @@ final class MaintenanceAgreementTicket {
 	 * @param string               $windowUuid The window's uuid.
 	 *
 	 * @return array<string, mixed> The ticket's data, created as `new` and moved to `awaiting_customer`.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function ticketData(array $window, string $windowUuid): array {
 		$title = trim(self::text(value: ($window['title'] ?? null)));
@@ -110,6 +114,8 @@ final class MaintenanceAgreementTicket {
 	 * @param array<string, mixed> $request The request ticket's data.
 	 *
 	 * @return string|null The window's uuid.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function windowOf(array $request): ?string {
 		if (($request['externalSystem'] ?? null) !== self::SYSTEM) {
@@ -130,6 +136,8 @@ final class MaintenanceAgreementTicket {
 	 * @param array<string, mixed> $message The new ticket's data.
 	 *
 	 * @return string|null The request's uuid.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function approvedRequest(array $message): ?string {
 		$shape = [
@@ -159,6 +167,8 @@ final class MaintenanceAgreementTicket {
 	 * @param string               $now     The current time, used when the message has no moment.
 	 *
 	 * @return array<string, string> The patch.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function agreedPatch(array $message, string $now): array {
 		$agreedAt = self::text(value: ($message['occurredAt'] ?? null));

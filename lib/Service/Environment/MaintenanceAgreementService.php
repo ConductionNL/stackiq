@@ -71,6 +71,8 @@ class MaintenanceAgreementService {
 	 * @throws \Throwable When OpenRegister refuses a write; the job decides whether to retry.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function openTicket(string $windowUuid): ?string {
 		$service = $this->objects->resolve(owner: self::class);
@@ -120,6 +122,8 @@ class MaintenanceAgreementService {
 	 * @throws \Throwable When OpenRegister refuses the write; the job decides whether to retry.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public function recordAgreement(string $requestUuid, array $message): ?string {
 		$service = $this->objects->resolve(owner: self::class);

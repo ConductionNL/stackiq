@@ -63,6 +63,8 @@ class MaintenanceAgreementListener implements IEventListener {
 	 * @return void
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 *
+	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	#[Override]
 	public function handle(Event $event): void {
@@ -95,7 +97,8 @@ class MaintenanceAgreementListener implements IEventListener {
 				$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
 			}
 		} catch (Throwable $e) {
-			$this->logger->error('MaintenanceAgreementListener: could not queue the agreement work', ['uuid' => $object->getUuid(), 'error' => $e->getMessage()]);
+			$context = ['uuid' => $object->getUuid(), 'error' => $e->getMessage()];
+			$this->logger->error('MaintenanceAgreementListener: could not queue the agreement work', $context);
 		}
 	}//end handle()
 
