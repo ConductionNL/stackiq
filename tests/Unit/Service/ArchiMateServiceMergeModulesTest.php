@@ -29,6 +29,7 @@ use ReflectionMethod;
  * register, each module once, by its id or its @self id.
  *
  * @covers \OCA\Stackiq\Service\ArchiMateService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  */
 class ArchiMateServiceMergeModulesTest extends TestCase {
 

@@ -23,12 +23,14 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\SaveTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The saver hands the object and its target to the object service and returns what it returns.
  */
 #[CoversClass(ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 final class ObjectSaverTest extends TestCase {
 
 	/**

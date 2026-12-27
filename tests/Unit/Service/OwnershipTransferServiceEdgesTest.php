@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\OwnershipTransferService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Organisation\OwnershipMove;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -40,6 +41,7 @@ use RuntimeException;
  */
 #[CoversClass(OwnershipTransferService::class)]
 #[UsesClass(OwnershipMap::class)]
+#[UsesClass(OwnershipMove::class)]
 class OwnershipTransferServiceEdgesTest extends TestCase {
 
 	/**
