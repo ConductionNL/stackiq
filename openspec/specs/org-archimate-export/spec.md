@@ -146,6 +146,7 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 - AND a `<connection>` element MUST be added for the specialization relationship between "Topdesk" and "Zaakregistratiecomponent"
 
 #### Scenario: Multiple applications stacked inside one referentiecomponent
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportXmlNodesTest.php::testThreeApplicationsStackInsideTheParentWithoutOverlap (phpunit: three applications give three child nodes inside the parent bounds without vertical overlap, seen failing when the stacking offset is dropped) -->
 - GIVEN referentiecomponent "Zaakregistratiecomponent" has 3 mapped applications
 - WHEN the organization export is generated
 - THEN the referentiecomponent node MUST contain 3 child `<node>` elements
