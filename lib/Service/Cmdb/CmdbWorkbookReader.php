@@ -613,7 +613,7 @@ class CmdbWorkbookReader {
 				unseen: $unseen
 			);
 			if ($unseen !== []) {
-				$uncachedKeyRows[$sheetName] = array_values((array)$unseen);
+				$uncachedKeyRows[(string)$sheetName] = array_values((array)$unseen);
 			}
 
 			array_push($rows, ...$sheetRows);

@@ -383,10 +383,11 @@ class ClaimedUsageService {
 		);
 
 		try {
-			$saved = (new ObjectSaver())->save(
+			$saver = new ObjectSaver();
+			$saved = $saver->save(
 				objectService: $objectService,
 				object: $data,
-				target: new SaveTarget(register: $usage->getRegister(), schema: $usage->getSchema(), uuid: $usage->getUuid()),
+				target: $saver->target(register: $usage->getRegister(), schema: $usage->getSchema(), uuid: $usage->getUuid()),
 				checks: ['rbac' => false, 'multitenancy' => false]
 			);
 		} catch (Exception $e) {
