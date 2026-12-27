@@ -164,11 +164,7 @@ class EnvironmentReportService {
 	 * @return bool True when both parts are well formed.
 	 */
 	private function isWellFormed(array $parts): bool {
-		if (count($parts) !== 2 || preg_match(self::UUID, $parts[0]) !== 1) {
-			return false;
-		}
-
-		return strlen($parts[1]) >= 32 && strlen($parts[1]) <= 128;
+		return count($parts) === 2 && preg_match(self::UUID, $parts[0]) === 1 && preg_match('/^.{32,128}\z/s', $parts[1]) === 1;
 	}//end isWellFormed()
 
 	/**

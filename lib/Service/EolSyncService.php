@@ -170,7 +170,7 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		$mappedModules = $this->findMappedModules(
 			objectService: $scope['objectService'],
-			self: $this->moduleSelf(registerId: $scope['moduleRegisterId'], schemaId: $prepared['moduleSchemaId'])
+			self: ['schema' => $prepared['moduleSchemaId'], 'register' => $scope['moduleRegisterId']]
 		);
 
 		$scope['fetchedAt'] = $this->timeFactory->getDateTime()->format(\DateTimeInterface::ATOM);
@@ -397,18 +397,6 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		return $mapped;
 	}//end findMappedModules()
-
-	/**
-	 * The `@self` block that lists the modules of one register and schema.
-	 *
-	 * @param int $registerId The module register id.
-	 * @param int $schemaId   The module schema id.
-	 *
-	 * @return array The `@self` block.
-	 */
-	private function moduleSelf(int $registerId, int $schemaId): array {
-		return ['schema' => $schemaId, 'register' => $registerId];
-	}//end moduleSelf()
 
 	/**
 	 * Fetch the `eol_cycle` rows for one product slug, scoped to the
