@@ -177,7 +177,7 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 				return false;
 			}
 
-			return $this->processForUsername(contactPersonObject: $contactPersonObject, contactData: $contactData, username: $emailValue);
+			return $this->processForUsername(contactPersonObject: $contactPersonObject, username: $emailValue);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to process contactpersoon object',
@@ -201,16 +201,16 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * Create the user account for the contactpersoon's organisation, or sync the account that exists.
 	 *
 	 * @param object $contactPersonObject The contactpersoon object.
-	 * @param array  $contactData         The contactpersoon data.
 	 * @param string $username            The username, which is the email address.
 	 *
 	 * @return bool Whether the account was created or synced.
 	 */
-	private function processForUsername(object $contactPersonObject, array $contactData, string $username): bool {
+	private function processForUsername(object $contactPersonObject, string $username): bool {
 		$userManager = $this->container->get('OCP\IUserManager');
 
 		if ($userManager->get($username) === null) {
 			// Check if organization is active before creating user account.
+			$contactData      = $contactPersonObject->getObject();
 			$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
 
 			if (empty($organizationUuid) === false) {
