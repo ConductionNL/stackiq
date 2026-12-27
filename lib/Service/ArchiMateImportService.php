@@ -2941,58 +2941,82 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return void
 	 */
 	private function applyNodeStyle(array &$viewNode, array $style): void {
-		// Extract fillColor.
 		if (isset($style['fillColor']['_attributes']) === true) {
-			$fillColor = $style['fillColor']['_attributes'];
-			$r = (int)($fillColor['r'] ?? 255);
-			$g = (int)($fillColor['g'] ?? 255);
-			$b = (int)($fillColor['b'] ?? 255);
+			$viewNode['color'] = $this->rgbColor(attributes: $style['fillColor']['_attributes'], default: 255);
+		}
 
-			$viewNode['color'] = "rgb($r, $g, $b)";
-		}//end if
-
-		// Extract lineColor (including alpha for border visibility).
+		// The line colour keeps its alpha, so a translucent border stays visible as such.
 		if (isset($style['lineColor']['_attributes']) === true) {
-			$lineColor = $style['lineColor']['_attributes'];
-			$r = (int)($lineColor['r'] ?? 0);
-			$g = (int)($lineColor['g'] ?? 0);
-			$b = (int)($lineColor['b'] ?? 0);
-			$a = (int)($lineColor['a'] ?? 100);
+			$viewNode['borderColor'] = $this->borderColor(attributes: $style['lineColor']['_attributes']);
+		}
 
-			if ($a < 100) {
-				$viewNode['borderColor'] = "rgba($r, $g, $b, " . (string) round($a / 100, 2) . ')';
-			} else {
-				$viewNode['borderColor'] = "rgb($r, $g, $b)";
-			}
-		}//end if
-
-		// Extract font information.
 		if (isset($style['font']) === true) {
-			$font = [];
-			if (isset($style['font']['_attributes']) === true) {
-				$font['name'] = $style['font']['_attributes']['name'] ?? 'Segoe UI, Arial';
-				if (isset($style['font']['_attributes']['size']) === true) {
-					$font['size'] = (int)$style['font']['_attributes']['size'];
-				} else {
-					$font['size'] = 12;
-				}
-
-				$font['style'] = 'normal';
-			}
-
-			if (isset($style['font']['color']['_attributes']) === true) {
-				$fontColor = $style['font']['color']['_attributes'];
-				$r = (int)($fontColor['r'] ?? 0);
-				$g = (int)($fontColor['g'] ?? 0);
-				$b = (int)($fontColor['b'] ?? 0);
-				$font['color'] = "rgb($r, $g, $b)";
-			}//end if
-
+			$font = $this->fontStyle(font: $style['font']);
 			if (empty($font) === false) {
 				$viewNode['font'] = array_merge($viewNode['font'], $font);
 			}
-		}//end if
+		}
 	}//end applyNodeStyle()
+
+	/**
+	 * An ArchiMate colour as a CSS rgb() value.
+	 *
+	 * @param array $attributes The colour's r, g and b attributes.
+	 * @param int   $default    The value of a missing channel.
+	 *
+	 * @return string The rgb() value.
+	 */
+	private function rgbColor(array $attributes, int $default): string {
+		$r = (int)($attributes['r'] ?? $default);
+		$g = (int)($attributes['g'] ?? $default);
+		$b = (int)($attributes['b'] ?? $default);
+
+		return "rgb($r, $g, $b)";
+	}//end rgbColor()
+
+	/**
+	 * A line colour as rgba() when its alpha is below 100, else as rgb().
+	 *
+	 * @param array $attributes The colour's r, g, b and a attributes.
+	 *
+	 * @return string The CSS colour.
+	 */
+	private function borderColor(array $attributes): string {
+		$a = (int)($attributes['a'] ?? 100);
+		if ($a >= 100) {
+			return $this->rgbColor(attributes: $attributes, default: 0);
+		}
+
+		$r = (int)($attributes['r'] ?? 0);
+		$g = (int)($attributes['g'] ?? 0);
+		$b = (int)($attributes['b'] ?? 0);
+
+		return "rgba($r, $g, $b, " . (string) round($a / 100, 2) . ')';
+	}//end borderColor()
+
+	/**
+	 * The font settings of a node style: name, size and style from its attributes, and its colour.
+	 *
+	 * @param array $font The style's font element.
+	 *
+	 * @return array The font settings, empty when the element has neither.
+	 */
+	private function fontStyle(array $font): array {
+		$settings = [];
+		if (isset($font['_attributes']) === true) {
+			$settings = [
+				'name' => ($font['_attributes']['name'] ?? 'Segoe UI, Arial'),
+				'size' => (int)($font['_attributes']['size'] ?? 12),
+				'style' => 'normal',
+			];
+		}
+
+		if (isset($font['color']['_attributes']) === true) {
+			$settings['color'] = $this->rgbColor(attributes: $font['color']['_attributes'], default: 0);
+		}
+
+		return $settings;
+	}//end fontStyle()
 
 	/**
 	 * Extract view relationships with proper JSON structure for frontend consumption

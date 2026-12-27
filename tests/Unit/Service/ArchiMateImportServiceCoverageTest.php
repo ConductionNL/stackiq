@@ -481,6 +481,35 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 	}//end testNodeStyleTranslucentLineAndDefaultFontSize()
 
 	/**
+	 * A fill colour with a missing channel takes 255, an opaque line colour stays rgb, and the
+	 * font gets its size and colour; a font element with neither leaves the node's font alone.
+	 *
+	 * @return void
+	 */
+	public function testNodeStyleFillOpaqueLineAndFontColour(): void {
+		$node  = ['font' => ['name' => 'Kept', 'weight' => 'bold']];
+		$style = [
+			'fillColor' => ['_attributes' => ['r' => '10', 'g' => '20']],
+			'lineColor' => ['_attributes' => ['r' => '4', 'g' => '5', 'b' => '6', 'a' => '100']],
+			'font' => ['_attributes' => ['size' => '9'], 'color' => ['_attributes' => ['r' => '7', 'b' => '8']]],
+		];
+		$method = new ReflectionMethod(ArchiMateImportService::class, 'applyNodeStyle');
+		$method->setAccessible(true);
+		$method->invokeArgs($this->service(), [&$node, $style]);
+
+		$this->assertSame(expected: 'rgb(10, 20, 255)', actual: $node['color']);
+		$this->assertSame(expected: 'rgb(4, 5, 6)', actual: $node['borderColor']);
+		$this->assertSame(
+			expected: ['name' => 'Segoe UI, Arial', 'weight' => 'bold', 'size' => 9, 'style' => 'normal', 'color' => 'rgb(7, 0, 8)'],
+			actual: $node['font']
+		);
+
+		$bare = ['font' => ['name' => 'Kept']];
+		$method->invokeArgs($this->service(), [&$bare, ['font' => ['other' => 'x']]]);
+		$this->assertSame(expected: ['font' => ['name' => 'Kept']], actual: $bare);
+	}//end testNodeStyleFillOpaqueLineAndFontColour()
+
+	/**
 	 * Small helpers: namespaced node types, text values, xsi types and relationship ends from attributes.
 	 *
 	 * @return void
