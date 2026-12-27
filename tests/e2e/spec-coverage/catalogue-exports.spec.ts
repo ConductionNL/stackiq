@@ -143,6 +143,8 @@ for (const route of [
 	})
 }
 
+// @e2e catalogue-exports-and-reports::an-information-manager-exports-their-own-organisation
+// Covers in part: Export as ArchiMate on the organisation page downloads an XML model. Not asserted: that the signed-in user is a municipal information manager (this test signs in as admin) or that the file holds that organisation.
 test('the admin exports an organisation as ArchiMate from its page', async ({
 	page,
 }) => {
