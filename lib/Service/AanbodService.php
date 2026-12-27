@@ -276,7 +276,8 @@ class AanbodService implements AanbodServiceInterface {
 			// RBAC and multitenancy are off to find cross-organisation objects.
 			$searchResult = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
-			$found = $this->notYetAccepted(results: ($searchResult['results'] ?? []), currentOrg: $search['currentOrg'], type: $schemaConfig['type']);
+			$filter = ['currentOrg' => $search['currentOrg'], 'type' => $schemaConfig['type']];
+			$found  = $this->notYetAccepted(results: ($searchResult['results'] ?? []), filter: $filter);
 
 			$this->logger->debug(
 				'Found aanbod objects for schema',
@@ -297,13 +298,12 @@ class AanbodService implements AanbodServiceInterface {
 	/**
 	 * Keep the objects whose @self.organisation is not the current organisation (not accepted by it yet), tagged with their type.
 	 *
-	 * @param iterable $results The search results, arrays or serialisable objects.
-	 * @param mixed $currentOrg The current organisation.
-	 * @param string $type The aanbod type of the searched schema.
+	 * @param iterable                            $results The search results, arrays or serialisable objects.
+	 * @param array{currentOrg: mixed, type: string} $filter  The current organisation, and the aanbod type of the searched schema.
 	 *
 	 * @return array<int, array> The objects, each with its `_aanbod_type`.
 	 */
-	private function notYetAccepted(iterable $results, mixed $currentOrg, string $type): array {
+	private function notYetAccepted(iterable $results, array $filter): array {
 		$found = [];
 		foreach ($results as $result) {
 			// The serialised object keeps the @self metadata, which getObject() drops.
@@ -312,8 +312,8 @@ class AanbodService implements AanbodServiceInterface {
 				$resultData = $result->jsonSerialize();
 			}
 
-			if (($resultData['@self']['organisation'] ?? null) !== $currentOrg) {
-				$resultData['_aanbod_type'] = $type;
+			if (($resultData['@self']['organisation'] ?? null) !== $filter['currentOrg']) {
+				$resultData['_aanbod_type'] = $filter['type'];
 				$found[] = $resultData;
 			}
 		}

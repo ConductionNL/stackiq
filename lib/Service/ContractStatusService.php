@@ -400,7 +400,7 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			return 0;
 		}
 
-		return $this->expireEligible(objectService: $objectService, contracts: $contracts, now: $now);
+		return $this->expireEligible(contracts: $contracts, run: ['objectService' => $objectService, 'now' => $now]);
 	}//end expirePastContracts()
 
 	/**
@@ -449,21 +449,20 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	/**
 	 * Expire the contracts that are due; returns how many were transitioned.
 	 *
-	 * @param ObjectServiceInterface $objectService The OpenRegister ObjectService.
-	 * @param iterable<object>       $contracts     The active contracts.
-	 * @param DateTimeImmutable      $now           Logical "now".
+	 * @param iterable<object>                                                  $contracts The active contracts.
+	 * @param array{objectService: ObjectServiceInterface, now: DateTimeImmutable} $run       The OpenRegister ObjectService and the logical "now".
 	 *
 	 * @return int
 	 */
-	private function expireEligible(ObjectServiceInterface $objectService, iterable $contracts, DateTimeImmutable $now): int {
+	private function expireEligible(iterable $contracts, array $run): int {
 		$transitioned = 0;
 		foreach ($contracts as $contract) {
 			$data = $contract->getObject();
-			if ($this->shouldExpire(contractData: $data, now: $now) === false) {
+			if ($this->shouldExpire(contractData: $data, now: $run['now']) === false) {
 				continue;
 			}
 
-			if ($this->expireContract(objectService: $objectService, contract: $contract, data: $data) === true) {
+			if ($this->expireContract(objectService: $run['objectService'], contract: $contract, data: $data) === true) {
 				$transitioned++;
 			}
 		}//end foreach
