@@ -189,6 +189,7 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 The development environment MUST have test data demonstrating the deelnames flow.
 
 #### Scenario: Test data exists for deelnames verification
+<!-- @e2e exclude covered in part by tests/vitest/deelnamesSeedData.spec.js 'has a usage owned by one organisation and shared with a different one' (vitest): the shipped seed register has a usage whose participants are all other organisations than its owner, and the test goes red when the seed loses it. The last clause, that the usage's module is linked to reference components on a view, is not asserted by any test; the seed data is a file, so there is no page to drive -->
 - GIVEN the development environment
 - WHEN a developer wants to test the deelnames feature
 - THEN there MUST be at least one gebruiksobject owned by organization X with `deelnemers` containing organization Y
@@ -196,11 +197,13 @@ The development environment MUST have test data demonstrating the deelnames flow
 - AND the gebruiksobject MUST reference a module linked to referentiecomponenten on at least one view
 
 #### Scenario: Test data covers multiple deelnemers per gebruiksobject
+<!-- @e2e exclude covered by tests/vitest/deelnamesSeedData.spec.js 'has a usage with two or more participants, each an organisation that exists' (vitest): the seed register has a usage with two participants and each resolves to an organisation object in the same file; seen failing with one participant pointed at an organisation that does not exist. The seed is a file, so there is no page to drive -->
 - GIVEN the development environment
 - THEN there MUST be at least one gebruiksobject with 2 or more organizations in the `deelnemers` array
 - AND each listed organization MUST be a valid, existing organization in the system
 
 #### Scenario: Test data includes organizations with only deelnames
+<!-- @e2e exclude covered by tests/vitest/deelnamesSeedData.spec.js 'has an organisation that owns no usage and takes part in one' (vitest): the seed register has an organisation that is a participant of a usage and the owner of none, and it exists as an organisation object. The seed is a file, so there is no page to drive -->
 - GIVEN the development environment
 - THEN there MUST be at least one organization that has zero owned gebruiksobjecten but appears as deelnemer in at least one gebruiksobject
 - AND this organization MUST be usable for testing the "deelnames only" scenario
