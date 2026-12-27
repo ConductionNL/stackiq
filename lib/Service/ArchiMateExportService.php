@@ -1876,47 +1876,44 @@ XML;
 	 */
 	private function cleanObjectDataForXml(array $object, array $propDefMap = []): array {
 		// Remove our metadata fields.
-		$cleanData = $object;
-		$metadataFields = ['section', 'identifier', 'model_identifier', '@self', 'extracted_at'];
-		foreach ($metadataFields as $field) {
-			unset($cleanData[$field]);
-		}
+		$cleanData = array_diff_key($object, array_flip(['section', 'identifier', 'model_identifier', '@self', 'extracted_at']));
 
-		// Remove duplicate underscore fields that were created during parsing.
-		// Keep only the clean attribute names.
-		$fieldsToRemove = [];
-		foreach ($cleanData as $key => $value) {
-			// Remove fields that start with multiple underscores (___identifier, etc).
-			if (is_string($key) === true && preg_match('/^_{2,}/', $key) === 1) {
-				$fieldsToRemove[] = $key;
-			} elseif (is_string($key) === true
-				&& str_starts_with($key, '_') === true
-				&& $key !== '_attributes'
-				&& $key !== '_value'
-				&& $key !== '_text'
-				&& $key !== '_xsi__type'
-			) {
-				// Remove single underscore fields that have clean equivalents.
-				$cleanKey = substr($key, 1);
-				if (isset($cleanData[$cleanKey]) === true) {
-					$fieldsToRemove[] = $key;
-				}
-			}
-		}
-
-		foreach ($fieldsToRemove as $field) {
-			unset($cleanData[$field]);
-		}
+		// Remove duplicate underscore fields that were created during parsing; keep the clean attribute names.
+		$shadowed  = array_filter(array_keys($cleanData), fn (mixed $key): bool => $this->isParsingDuplicateKey(key: $key, data: $cleanData));
+		$cleanData = array_diff_key($cleanData, array_flip($shadowed));
 
 		// Remove flattened properties that will be reconstructed separately.
-		if (empty($propDefMap) === false) {
-			foreach ($propDefMap as $propRef => $propName) {
-				unset($cleanData[$propName]);
-			}
+		foreach ($propDefMap as $propName) {
+			unset($cleanData[$propName]);
 		}
 
 		return $cleanData;
 	}//end cleanObjectDataForXml()
+
+	/**
+	 * Whether a key is a duplicate the XML parsing created: one starting with two or more
+	 * underscores, or a single-underscore copy of a clean key that is also present.
+	 *
+	 * @param mixed $key  The key.
+	 * @param array $data The object data the key is in.
+	 *
+	 * @return bool True when the key should be left out of the export.
+	 */
+	private function isParsingDuplicateKey(mixed $key, array $data): bool {
+		if (is_string($key) === false || str_starts_with($key, '_') === false) {
+			return false;
+		}
+
+		if (preg_match('/^_{2,}/', $key) === 1) {
+			return true;
+		}
+
+		if (in_array($key, ['_attributes', '_value', '_text', '_xsi__type'], true) === true) {
+			return false;
+		}
+
+		return isset($data[substr($key, 1)]);
+	}//end isParsingDuplicateKey()
 
 	/**
 	 * Add clean data to XML node with proper ArchiMate structure.
@@ -2307,49 +2304,62 @@ XML;
 	 * @return void
 	 */
 	private function addModelMetadataToXml(\SimpleXMLElement $xml, array $modelMetadata): void {
-		// Prefer xml field data (preserves full array structure with xml:lang from import).
+		// Prefer xml field data (preserves full array structure with xml:lang from import), fall back to the flat field.
 		$xmlField = $modelMetadata['xml'] ?? [];
-
-		// Resolve name: prefer xml field (array with _value/_xml__lang), fall back to flat field.
-		$nameData = $xmlField['name'] ?? $modelMetadata['name'] ?? null;
-		if ($nameData !== null) {
-			$nameNode = $xml->addChild('name');
-			if (is_array($nameData) === true && isset($nameData['_value']) === true) {
-				$nameNode[0] = (string)$nameData['_value'];
-				foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-					if (isset($nameData[$longKey]) === true) {
-						$nameNode->addAttribute('xml:lang', $nameData[$longKey], 'http://www.w3.org/XML/1998/namespace');
-						break;
-					}
-				}
-			} elseif (is_string($nameData) === true) {
-				$nameNode[0] = $nameData;
+		foreach (['name', 'documentation'] as $element) {
+			$text = $xmlField[$element] ?? $modelMetadata[$element] ?? null;
+			if ($text !== null) {
+				$this->fillLanguageText(node: $xml->addChild($element), text: $text);
 			}
 		}
 
-		// Resolve documentation: prefer xml field, fall back to flat field.
-		$docData = $xmlField['documentation'] ?? $modelMetadata['documentation'] ?? null;
-		if ($docData !== null) {
-			$docNode = $xml->addChild('documentation');
-			if (is_array($docData) === true && isset($docData['_value']) === true) {
-				$docNode[0] = (string)$docData['_value'];
-				foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $longKey) {
-					if (isset($docData[$longKey]) === true) {
-						$docNode->addAttribute('xml:lang', $docData[$longKey], 'http://www.w3.org/XML/1998/namespace');
-						break;
-					}
-				}
-			} elseif (is_string($docData) === true) {
-				$docNode[0] = $docData;
-			}
-		}
-
-		// Resolve properties: prefer xml field, fall back to flat field.
 		$propsData = $xmlField['properties'] ?? $modelMetadata['properties'] ?? null;
-		if ($propsData !== null && is_array($propsData) === true) {
+		if (is_array($propsData) === true) {
 			$this->addPropertiesToXml(node: $xml, properties: $propsData);
 		}
 	}//end addModelMetadataToXml()
+
+	/**
+	 * Fill a name or documentation node: a plain string, or an array with its _value and an
+	 * optional xml:lang under one of the keys the import writes.
+	 *
+	 * @param \SimpleXMLElement $node The node to fill.
+	 * @param mixed             $text The text: a string, or an array with _value.
+	 *
+	 * @return void
+	 */
+	private function fillLanguageText(\SimpleXMLElement $node, mixed $text): void {
+		if (is_string($text) === true) {
+			$text = ['_value' => $text];
+		}
+
+		if (is_array($text) === false || isset($text['_value']) === false) {
+			return;
+		}
+
+		$node[0] = (string)$text['_value'];
+		$language = $this->languageOf(text: $text);
+		if ($language !== null) {
+			$node->addAttribute('xml:lang', $language, 'http://www.w3.org/XML/1998/namespace');
+		}
+	}//end fillLanguageText()
+
+	/**
+	 * The xml:lang of an imported text, under the first of the keys the import writes it as.
+	 *
+	 * @param array $text The text array.
+	 *
+	 * @return mixed The language, or null when it has none.
+	 */
+	private function languageOf(array $text): mixed {
+		foreach (['xml:lang', '_xml:lang', '_xml__lang', 'xml_lang'] as $langKey) {
+			if (isset($text[$langKey]) === true) {
+				return $text[$langKey];
+			}
+		}
+
+		return null;
+	}//end languageOf()
 
 	/**
 	 * Convert OpenRegister objects back to ArchiMate format
