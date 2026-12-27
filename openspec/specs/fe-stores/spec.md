@@ -17,12 +17,12 @@ The settings store SHALL load, hold and persist the app's configuration (general
 `settings.js` exposes load*/save*/test*/validate*/poll actions and clears/holds error and status state for the settings UI.
 
 #### Scenario: Load configuration
-<!-- @e2e exclude covered by tests/vitest/settingsStoreBasic.spec.js::'reads only /api/settings and writes the admin flag and registers' and the recorded answers in tests/vitest/settingsStoreFetch.spec.js (vitest) — the settings store is state, not a page; the first test asserts the load action fills the admin flag and the registers, the second pins what every load action stores for a full, a refused and an empty answer against tests/vitest/golden/, and both go red when a load stops populating its state --> -->
+<!-- @e2e exclude covered by tests/vitest/settingsStoreBasic.spec.js::'reads only /api/settings and writes the admin flag and registers' and the recorded answers in tests/vitest/settingsStoreFetch.spec.js (vitest) — the settings store is state, not a page; the first test asserts the load action fills the admin flag and the registers, the second pins what every load action stores for a full, a refused and an empty answer against tests/vitest/golden/, and both go red when a load stops populating its state -->
 - WHEN a load action runs
 - THEN the store MUST populate the corresponding configuration state
 
 #### Scenario: Save configuration
-<!-- @e2e exclude covered by tests/vitest/settingsStoreSaveExport.spec.js (`saveConfiguration / <state> / <answer>`, vitest) — the save action posts the schema and general configuration and answers success or error state; the recorded answers cover a clean save, nothing to save and a refused request, and go red when the store stops checking the answers (10 of 53 failed with the saved check removed) --> -->
+<!-- @e2e exclude covered by tests/vitest/settingsStoreSaveExport.spec.js (`saveConfiguration / <state> / <answer>`, vitest) — the save action posts the schema and general configuration and answers success or error state; the recorded answers cover a clean save, nothing to save and a refused request, and go red when the store stops checking the answers (10 of 53 failed with the saved check removed) -->
 - WHEN a save action runs with valid input
 - THEN the store MUST persist it and reflect success or error state
 
@@ -33,12 +33,12 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 `organisatie.js` fetches contact persons and bulk/single user info and dispatches user-management mutations, holding error state.
 
 #### Scenario: Fetch contact persons with user details
-<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`fetchContactPersonsWithUserDetails / <answer>`, vitest) — the organisation store calls the with-user-details route and fills the contact persons from the answer, or records the error; the recorded answers go red when the call or the state changes (8 of 120 failed with the route renamed) --> -->
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`fetchContactPersonsWithUserDetails / <answer>`, vitest) — the organisation store calls the with-user-details route and fills the contact persons from the answer, or records the error; the recorded answers go red when the call or the state changes (8 of 120 failed with the route renamed) -->
 - WHEN the fetch action runs for an organisation
 - THEN the store MUST populate the contact persons with their linked-user details
 
 #### Scenario: Run a user-management action
-<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`enableUser`, `disableUser`, `getBulkUserInfo`, `fetchAvailableGroups` and the other actions, each against a successful, a refused and a failing request, vitest) and tests/vitest/contactConvertToUser.spec.js — the store performs the action and updates or reports its state, recorded against tests/vitest/golden/ --> -->
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`enableUser`, `disableUser`, `getBulkUserInfo`, `fetchAvailableGroups` and the other actions, each against a successful, a refused and a failing request, vitest) and tests/vitest/contactConvertToUser.spec.js — the store performs the action and updates or reports its state, recorded against tests/vitest/golden/ -->
 - WHEN a user-management action runs
 - THEN the store MUST perform it and reflect the updated state
 
@@ -71,12 +71,12 @@ The object-operations store plugin SHALL provide the shared CRUD and lifecycle a
 `stackiqPlugin.js` augments stores with these object actions (e.g. `saveObject`, `deleteObject`, `publishObject`, `lockObject`, `mergeObjects`, `massPublishObjects`, `refreshObjectList`, `setActiveObject`, `toggleSelectAllObjects`, `updateColumnFilter`). The plugin installer and the generic `$patch` passthrough are framework plumbing and are excluded from coverage.
 
 #### Scenario: Save an object
-<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'creates a typed object with the organisation header and caches it, and updates by id' and ::'saves an object item through its own register and schema, stamping the update' (vitest) — the plugin POSTs a new object and PUTs an existing one, caches the answer in the store and throws on a refused save --> -->
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'creates a typed object with the organisation header and caches it, and updates by id' and ::'saves an object item through its own register and schema, stamping the update' (vitest) — the plugin POSTs a new object and PUTs an existing one, caches the answer in the store and throws on a refused save -->
 - WHEN `saveObject` is dispatched
 - THEN the plugin MUST create or update the object and refresh the relevant state
 
 #### Scenario: Run a bulk operation
-<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'runs an operation on every object, keeps the errors per object and deselects the successes' and ::'routes each mass action to its single action' (vitest) — `massPublishObjects` runs the single action for every selected object, reports each result through the progress callback and keeps the failed ones selected --> -->
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'runs an operation on every object, keeps the errors per object and deselects the successes' and ::'routes each mass action to its single action' (vitest) — `massPublishObjects` runs the single action for every selected object, reports each result through the progress callback and keeps the failed ones selected -->
 - WHEN a mass-operation action (e.g. `massPublishObjects`) is dispatched over the selection
 - THEN the plugin MUST apply the operation to each selected object and report progress
 
