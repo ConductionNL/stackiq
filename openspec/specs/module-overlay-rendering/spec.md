@@ -98,6 +98,7 @@ An application node MUST open the usage it stands for.
 - THEN the app MUST navigate to that usage's detail page (route `GebruikDetail` with the usage id)
 
 #### Scenario: Click on deelnames module node shows source organization
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'names the partner on a shared application before the click, and the click opens its usage' (vitest): the shared node's accessible name and title read the application and its partner, and selecting it opens GebruikDetail for that usage; a click handler that skips shared nodes fails it -->
 - GIVEN a rendered shared application node for "Topdesk" from "Gemeente Utrecht"
 - WHEN the user clicks it
 - THEN the app MUST navigate to that usage's detail page

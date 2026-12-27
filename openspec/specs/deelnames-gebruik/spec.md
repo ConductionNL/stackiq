@@ -155,6 +155,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 - AND the tooltip MUST indicate this is a shared/deelnames application
 
 #### Scenario: Deelnames nodes are distinguishable in node lists
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'lists the shared applications apart from the own ones, each naming its partner' (vitest) and tests/vitest/architectureViewEditorUsageOverlay.spec.js 'shows both kinds with both switches on, and the legend lists both' (vitest): the overlay lists own applications first and the shared ones after them, each shared entry carries its partner, and the legend names both kinds; dropping the partner from a shared node fails the first -->
 - GIVEN a view with both owned and deelnames module nodes
 - WHEN the node list or legend is displayed
 - THEN deelnames nodes MUST be listed separately from owned nodes

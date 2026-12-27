@@ -316,6 +316,8 @@ class SettingsControllerMaintenanceEndpointsTest extends TestCase {
 	/**
 	 * performSync runs the optimised batch sync for a full sync.
 	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-full-sync-invokes-optimized-path
+	 *
 	 * @return void
 	 */
 	public function testPerformSyncRunsOptimisedFullSync(): void {
@@ -371,6 +373,8 @@ class SettingsControllerMaintenanceEndpointsTest extends TestCase {
 
 	/**
 	 * performSync answers 500 and logs the window when the service throws.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-sync-exception-maps-to-500-with-success-false
 	 *
 	 * @return void
 	 */

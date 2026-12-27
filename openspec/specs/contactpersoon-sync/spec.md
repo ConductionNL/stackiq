@@ -43,16 +43,19 @@ The contact sync turns a contact person into an account in the contact's organis
 @e2e exclude Enforced in an OpenRegister pre-save listener; tests/Unit/EventListener/ContactPersonOrganisationListenerTest.php drives it with the real guard.
 
 #### Scenario: REQ-003 another organisation
+<!-- @e2e exclude covered by tests/Unit/EventListener/ContactPersonOrganisationListenerTest.php::testASignedInUserOutsideTheOrganisationCannotAddAnAccountToIt (phpunit) — the pre-save listener stops the create with an error, so the save and the account sync never run -->
 - GIVEN a signed-in user who is not a member of organisation X
 - WHEN they create a contact person for organisation X
 - THEN the create MUST be refused and no account is made
 
 #### Scenario: REQ-003 an existing account
+<!-- @e2e exclude covered by tests/Unit/EventListener/ContactPersonOrganisationListenerTest.php::testAContactCannotNameAnExistingAccountOfAnotherOrganisation (phpunit) — a member manager of X naming an account of organisation A is stopped before the save, so the account's groups are never reset -->
 - GIVEN an existing account that belongs to organisation A
 - WHEN a member manager of organisation X creates a contact person for X with that account's e-mail address
 - THEN the create MUST be refused and the account's groups are left alone
 
 #### Scenario: REQ-003 own organisation
+<!-- @e2e exclude covered by tests/Unit/EventListener/ContactPersonOrganisationListenerTest.php::testAMemberManagerAddsAContactToTheOwnOrganisation (phpunit) — the listener lets the create through with no errors -->
 - GIVEN a member of organisation X in `gebruik-beheerder`
 - WHEN they create a contact person for X with a new e-mail address
 - THEN the create MUST be accepted

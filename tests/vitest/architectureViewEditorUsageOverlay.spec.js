@@ -286,6 +286,8 @@ describe('the Show applications control', () => {
 		expect(switches(wrapper)).toHaveLength(0)
 	})
 
+	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-toggle-triggers-re-fetch-with-correct-parameters
+	// @spec openspec/specs/deelnames-gebruik/spec.md#tooltip-shows-source-organization-for-deelnames-nodes
 	it('loads shared usage only and nests it, dashed and badged, inside its component', async () => {
 		const { wrapper } = await open('g1')
 
@@ -310,6 +312,10 @@ describe('the Show applications control', () => {
 		expect(body.attributes('aria-label')).toBe(
 			'Documentbeheer, shared by Gemeente Oost',
 		)
+		// The hover tooltip names the partner and says the application is shared.
+		expect(body.attributes('title')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
 		expect(
 			wrapper.find('[data-testid="usage-overlay-legend"]').text(),
 		).toContain('Shared with a partner')
@@ -318,6 +324,7 @@ describe('the Show applications control', () => {
 		).not.toContain('Our application')
 	})
 
+	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
 	it('shows both kinds with both switches on, and the legend lists both', async () => {
 		const { wrapper } = await open('g1')
 
@@ -373,6 +380,33 @@ describe('the Show applications control', () => {
 		expect(router.push).toHaveBeenCalledWith({
 			name: 'GebruikDetail',
 			params: { id: 'u-own' },
+		})
+	})
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-click-on-deelnames-module-node-shows-source-organization
+	it('names the partner on a shared application before the click, and the click opens its usage', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 1, true)
+
+		const body = wrapper.find(
+			'[data-id="n1::usage::u-shared"] .view-editor__usage-node',
+		)
+		expect(body.attributes('aria-label')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(body.attributes('title')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(router.push).not.toHaveBeenCalled()
+
+		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
+		const sharedNode = canvas
+			.props('nodes')
+			.find((node) => node.id === 'n1::usage::u-shared')
+		await canvas.vm.$emit('node-select', { node: sharedNode })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-shared' },
 		})
 	})
 
