@@ -314,9 +314,12 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * @return array|null The register and schema, or null when not configured.
 	 */
 	private function amefSearchTarget(array &$stats): ?array {
+		// The AMEF register is not the voorzieningen register, which the resolver
+		// returns for an element, so it stays on the config.
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
 		$target = [
-			'register' => ($this->settingsService->getRegisterIdForObjectType('element') ?? ''),
-			'schema' => ($this->settingsService->getSchemaIdForObjectType('element') ?? ''),
+			'register' => $voorzieningenConfig['amef_register'] ?? '',
+			'schema' => $voorzieningenConfig['element_schema'] ?? '',
 		];
 
 		if (empty($target['register']) === true || empty($target['schema']) === true) {

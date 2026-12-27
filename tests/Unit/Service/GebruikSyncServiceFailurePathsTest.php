@@ -122,8 +122,7 @@ final class GebruikSyncServiceFailurePathsTest extends TestCase {
 	 */
 	public function testAFailingElementSearchIsLoggedAndTheOtherIdsStillSearched(): void {
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getRegisterIdForObjectType')->with('element')->willReturn(7);
-		$settings->method('getSchemaIdForObjectType')->with('element')->willReturn(8);
+		$settings->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7', 'element_schema' => '8']);
 
 		$searched = [];
 		$objectService = $this->createMock(ObjectServiceInterface::class);

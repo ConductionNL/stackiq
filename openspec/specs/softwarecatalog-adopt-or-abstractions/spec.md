@@ -101,7 +101,7 @@ feature flags) MUST remain on `IAppConfig`.
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
 
-@e2e exclude partly covered by tests/Unit/Service/GebruikSyncServiceAmefElementsTest.php, GebruikSyncServiceStatusDatesTest.php and GebruikSyncServiceFailurePathsTest.php (phpunit): GebruikSyncService takes the AMEF register, the element schema and the usage register and schema from the settings resolver and never reads the voorzieningen config. OrganizationSyncService is not covered by this slice.
+@e2e exclude partly covered by tests/Unit/Service/GebruikSyncServiceAmefElementsTest.php, GebruikSyncServiceStatusDatesTest.php and GebruikSyncServiceFailurePathsTest.php (phpunit): GebruikSyncService takes the usage register and schema from the settings resolver; the AMEF register and element schema stay on the voorzieningen config, because the resolver returns the voorzieningen register for an element. OrganizationSyncService is not covered by this slice.
 
 #### Scenario: Resolver fallback during upgrade window
 
