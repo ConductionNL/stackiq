@@ -333,13 +333,13 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 			$orgName = $this->exportOrganisationName(organisation: $orgEntity->jsonSerialize());
 
-			$xml = $this->orgArchiMateXml(
-				objectService: $objectService,
-				voorzConfig: $voorzConfig,
-				orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-				orgName: $orgName,
-				options: $options
-			);
+			$xml = $this->orgArchiMateXml(export: [
+				'objectService' => $objectService,
+				'voorzConfig'   => $voorzConfig,
+				'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				'orgName'       => $orgName,
+				'options'       => $options,
+			]);
 
 			return $this->orgExportResult(xml: $xml, orgName: $orgName);
 		} catch (\Exception $e) {
@@ -351,44 +351,26 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * The enriched AMEFF xml of one organisation: the base model plus the organisation's
 	 * gebruik, modules, deelnames and connections, made by the export service.
 	 *
-	 * @param mixed                $objectService OpenRegister's object service.
-	 * @param array<string, mixed> $voorzConfig   The Voorzieningen register configuration.
-	 * @param array<string, mixed> $orgScope      The organisation's register and UUID.
-	 * @param string               $orgName       The organisation's name.
-	 * @param array<string, mixed> $options       The export options.
+	 * @param array<string, mixed> $export OpenRegister's `objectService`, the Voorzieningen register configuration
+	 *                                     (`voorzConfig`), the organisation's register and UUID (`orgScope`), its
+	 *                                     name (`orgName`) and the export `options`.
 	 *
 	 * @return string The AMEFF xml.
 	 *
 	 * @spec openspec/specs/archimate-import/spec.md
 	 */
-	private function orgArchiMateXml(mixed $objectService, array $voorzConfig, array $orgScope, string $orgName, array $options): string {
+	private function orgArchiMateXml(array $export): string {
 		// The AMEF register first: without it nothing is collected.
 		$registerId  = $this->requireAmefRegisterId();
 		$schemaIdMap = $this->createSchemaIdMap();
-		[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
-			'objectService' => $objectService,
-			'voorzConfig'   => $voorzConfig,
-			'orgScope'      => $orgScope,
-			'options'       => $options,
-		]);
-		$connections = $this->orgConnections(
-			objectService: $objectService,
-			orgScope: $orgScope,
-			schemaId: $voorzConfig['koppeling_schema'] ?? null,
-			options: $options
-		);
+		[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: $export);
+		[$objectService, $options] = [$export['objectService'], $export['options']];
+		$schemaId    = $export['voorzConfig']['koppeling_schema'] ?? null;
+		$connections = $this->orgConnections(objectService: $objectService, orgScope: $export['orgScope'], schemaId: $schemaId, options: $options);
 
 		return $this->exportService->exportOrganizationArchiMateXml(
-			$objectService,
-			$registerId,
-			$schemaIdMap,
-			$orgName,
-			$orgScope['organisation'],
-			$gebruikData,
-			$modulesData,
-			$deelnamesData,
-			$options,
-			$connections
+			$objectService, $registerId, $schemaIdMap, $export['orgName'], $export['orgScope']['organisation'],
+			$gebruikData, $modulesData, $deelnamesData, $options, $connections
 		);
 	}//end orgArchiMateXml()
 
