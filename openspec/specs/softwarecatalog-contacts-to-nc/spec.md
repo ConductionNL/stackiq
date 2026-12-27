@@ -16,6 +16,7 @@ party/identity schema for raw identity, per cross-app interface contract #2 and
 ADR-012.
 
 #### Scenario: Identity lives in Nextcloud Contacts
+@e2e exclude covered in part by tests/Unit/Service/StackiqContactSyncLookupGoldenTest.php and tests/Unit/Service/StackiqContactSyncServiceTest.php (phpunit): contacts are found and created in the Nextcloud addressbook through `OCP\Contacts\IManager`; the second half does not hold yet, because the `organization` schema in lib/Settings/softwarecatalogus_register.json still defines name, description, summary and image, so organisation identity is still stored in the register
 
 - **GIVEN** a person or organisation known to stackiq
 - **WHEN** its identity fields (name, e-mail, phone, website, logo, code) are read
@@ -38,6 +39,7 @@ catalog fields and dropping all embedded identity properties.
 - **AND** it no longer defines `voornaam`, `tussenvoegsel`, `achternaam`, `e-mailadres`, `telefoonnummer`, or `username`
 
 #### Scenario: Organisatie reduced to a relationship record
+@e2e exclude spec drift: the schema is now called `organization`, `contactsUid` is not required on it any more (register changelog 2.5.6) and it still defines name, description, summary and image, so the 'no longer defines' clause is false today; tests/vitest/contactRoleRecord.spec.js asserts the contactPerson half only. The scenario holds once the identity fields are removed or the spec says they stay
 
 - **GIVEN** the `organisatie` schema
 - **WHEN** the change is applied
@@ -56,6 +58,7 @@ There SHALL be no separate `importContact` entry point: resolving a UID to a
 Contact is `findContactByUid`, and resolve-or-create is `syncToContacts`.
 
 #### Scenario: A relationship record is linked to a Contact via the sync service
+@e2e exclude covered in part by tests/Unit/Service/StackiqContactSyncLookupGoldenTest.php (phpunit, the syncToContacts test): the service returns no uid when Contacts is off, keeps an already linked uid, matches a contact by e-mail and creates one when none matches; that the uid is then written onto the record is the caller's step and no test asserts it
 
 - **GIVEN** a catalog relationship record without a `contactsUid`
 - **WHEN** `syncToContacts(objectType, objectId)` is invoked
@@ -63,6 +66,7 @@ Contact is `findContactByUid`, and resolve-or-create is `syncToContacts`.
 - **AND** returns its `contactsUid`, which is written onto the relationship record
 
 #### Scenario: No redundant identity CRUD controller is introduced
+@e2e exclude no test: I read appinfo/routes.php and found no create or update route for contact or organisation identity (ContactNamesController and ContactpersonenController list, look up and convert to users), but nothing fails when one is added; the hydra redundant-controller gate is the nearest check and is not run here
 
 - **GIVEN** the contacts-to-NC abstraction
 - **WHEN** identity is created or edited
