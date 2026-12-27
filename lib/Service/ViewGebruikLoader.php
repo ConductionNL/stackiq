@@ -160,8 +160,7 @@ class ViewGebruikLoader {
 	private function searchOwnedGebruik(ObjectServiceInterface $objectService, array $query): array {
 		return $this->guardedRead(
 			read: fn (): array => $this->readOwnedGebruik(objectService: $objectService, query: $query),
-			schemaId: $query['@self']['schema'],
-			failure: 'Failed to get regular gebruik'
+			log: ['message' => 'Failed to get regular gebruik', 'schemaId' => $query['@self']['schema']]
 		);
 	}//end searchOwnedGebruik()
 
@@ -169,17 +168,16 @@ class ViewGebruikLoader {
 	 * Run a gebruik read; a failed read is logged and yields none.
 	 *
 	 * @param Closure $read     The read: fn (): array.
-	 * @param mixed   $schemaId The schema id the read searches, for the log.
-	 * @param string  $failure  The log message of a failed read.
+	 * @param array   $log      The `message` logged for a failed read and the `schemaId` it searched.
 	 * @param Closure|null $onFailure Called when the read failed.
 	 *
 	 * @return array The read's result, or an empty array when it failed.
 	 */
-	private function guardedRead(Closure $read, mixed $schemaId, string $failure, ?Closure $onFailure=null): array {
+	private function guardedRead(Closure $read, array $log, ?Closure $onFailure=null): array {
 		try {
 			return $read();
 		} catch (\Exception $e) {
-			$this->logger->warning(message: $failure, context: ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
+			$this->logger->warning(message: $log['message'], context: ['schema_id' => $log['schemaId'], 'error' => $e->getMessage()]);
 			if ($onFailure !== null) {
 				$onFailure();
 			}
@@ -390,8 +388,7 @@ class ViewGebruikLoader {
 	private function searchDeelnamesGebruik(ObjectServiceInterface $objectService, array $query): array {
 		return $this->guardedRead(
 			read: fn (): array => $this->readDeelnamesGebruik(objectService: $objectService, query: $query),
-			schemaId: $query['@self']['schema'],
-			failure: 'Failed to get deelnames gebruik data; view will render without deelnames',
+			log: ['message' => 'Failed to get deelnames gebruik data; view will render without deelnames', 'schemaId' => $query['@self']['schema']],
 			onFailure: function (): void {
 				$this->deelnamesFailed = true;
 			}
