@@ -208,7 +208,8 @@ class CatalogueSchemaIds {
 	public function legacyConfiguredId(): LegacyConfiguredId {
 		return $this->legacyConfiguredId ??= new LegacyConfiguredId(
 			config: $this->config,
-			resolver: fn (): mixed => $this->locator->getRegisterResolverService()
+			resolver: fn (): mixed => $this->locator->getRegisterResolverService(),
+			logger: $this->logger
 		);
 	}//end legacyConfiguredId()
 
