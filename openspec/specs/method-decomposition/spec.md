@@ -102,6 +102,7 @@ The SettingsController MUST expose two progress-related endpoints that consume t
 `streamProgress` MUST return an `OCP\AppFramework\Http\Response` subclass that streams `text/event-stream` events for the operation until the operation reaches phase `completed` or the client disconnects. The response MUST set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, and `Connection: keep-alive`.
 
 #### Scenario: getProgress returns 404 for unknown id
+@e2e exclude covered in part by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetProgressReturns404ForAnUnknownOperation (phpunit): a tracker with no snapshot answers 404 with the error OPERATION_NOT_FOUND. Not asserted: the `success: false` flag and the "Operation not found" message
 - GIVEN no operation with id `import_xyz` exists in the session
 - WHEN `GET /settings/progress/import_xyz` is invoked
 - THEN the response status MUST be `404`
