@@ -191,24 +191,28 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 - WHEN the same request is made again
 - THEN the response MUST be served from cache
 - AND the response time MUST be significantly faster than the first request
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 #### Scenario: Cache is invalidated when module mappings change
 - GIVEN a cached enriched view for organization A
 - WHEN a module mapping is added or removed for organization A
 - THEN the cache for all views of organization A MUST be invalidated
 - AND the next request MUST recompute the enrichment
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 #### Scenario: Cache key includes all relevant parameters
 - GIVEN enrichment requests with different parameter combinations
 - WHEN caching responses
 - THEN the cache key MUST include: viewId, organization UUID, include_modules, include_gebruik, include_deelnames_gebruik, include_products
 - AND different parameter combinations MUST NOT share cache entries
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 #### Scenario: Cache respects TTL
 - GIVEN a cached enriched view
 - WHEN the cache TTL (default 5 minutes) expires
 - THEN the next request MUST recompute the enrichment
 - AND the stale cache entry MUST be replaced
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 ### Requirement: Enrichment API MUST return view relationships
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
@@ -239,6 +243,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 - WHEN all requests are processed
 - THEN all 5 responses MUST be identical
 - AND the backend MUST NOT execute 5 separate enrichment computations (cache should serve 4 of 5)
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 #### Scenario: Different organizations request the same view
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
@@ -256,12 +261,14 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - THEN the response MUST include `_meta.totalNodes` with value 700
 - AND `_meta.baseNodes` with value 500
 - AND `_meta.overlayNodes` with value 200
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 #### Scenario: View response includes timing metadata
 - GIVEN an enrichment request
 - WHEN the response is generated
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
 - AND this value MUST help frontend developers identify slow enrichments
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
 
 ### Requirement: Enrichment API MUST validate input parameters
 The API MUST validate all input parameters and return clear error messages for invalid input.
