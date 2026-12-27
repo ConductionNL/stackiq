@@ -122,7 +122,7 @@ class ClientEnvironmentFragmentTest extends TestCase {
 		$this->assertGreaterThan(2147483647, $props['storageUsedBytes']['maximum']);
 
 		$this->assertSame(
-			['appId', 'name', 'installedVersion', 'enabled', 'module', 'firstSeenAt', 'updatedAt', 'usage', 'state', 'plannedFor'],
+			['appId', 'name', 'installedVersion', 'enabled', 'module', 'icon', 'color', 'firstSeenAt', 'updatedAt', 'usage', 'state', 'plannedFor'],
 			array_keys($props['apps']['items']['properties'])
 		);
 	}//end testInUseNumbersOnlyNoContractedOnes()
