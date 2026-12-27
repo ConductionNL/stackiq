@@ -961,8 +961,11 @@ class CmdbWorkbookReader {
 		}
 
 		$header = $this->cellValue(cell: $worksheet->getCell($coordinate));
+		if (is_scalar($header) === false) {
+			return null;
+		}
 
-		return is_scalar($header) === true ? (string)$header : null;
+		return (string)$header;
 	}//end headerAt()
 
 	/**
