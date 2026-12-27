@@ -189,17 +189,10 @@ class AanbodService implements AanbodServiceInterface {
 		$schemaOptions = array_diff_key($search['options'], ['_offset' => true, 'offset' => true, '_page' => true, 'limit' => true]);
 		$schemaOptions['_limit'] = ((int)$window['offset'] + (int)$window['limit']);
 
+		$perSchema  = ['registerId' => $search['registerId'], 'currentOrg' => $search['currentOrg'], 'options' => $schemaOptions];
 		$allResults = [];
 		foreach ($this->aanbodSchemas(voorzieningenConfig: $search['config']) as $schemaConfig) {
-			$found = $this->searchAanbodSchema(
-				objectService: $objectService,
-				search: [
-					'schemaConfig' => $schemaConfig,
-					'registerId' => $search['registerId'],
-					'currentOrg' => $search['currentOrg'],
-					'options' => $schemaOptions,
-				]
-			);
+			$found      = $this->searchAanbodSchema(objectService: $objectService, search: ['schemaConfig' => $schemaConfig] + $perSchema);
 			$allResults = array_merge($allResults, $found);
 		}
 
