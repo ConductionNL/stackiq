@@ -36,7 +36,7 @@ use Throwable;
  * environment window without a ticket gets one, and a client's approval of a
  * request in pipelinq is written back onto its window. Nothing is written here.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  *
  * @template-implements IEventListener<Event>
  */
@@ -65,7 +65,7 @@ class MaintenanceAgreementListener implements IEventListener {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	#[Override]
 	public function handle(Event $event): void {

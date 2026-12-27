@@ -21,7 +21,7 @@ use RuntimeException;
 /**
  * The job hands each step to the service and retries a failure, three times at most.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 final class MaintenanceAgreementJobTest extends TestCase {
 

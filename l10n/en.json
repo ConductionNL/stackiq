@@ -387,6 +387,7 @@
         "Select a register": "Select a register",
         "Select a schema": "Select a schema",
         "Select an organisation": "Select an organisation",
+        "Select an organisation type": "Select an organisation type",
         "Select groups for user: {username}": "Select groups for user: {username}",
         "Select one or more standards": "Select one or more standards",
         "Select one or more {type} to use mass actions": "Select one or more {type} to use mass actions",
