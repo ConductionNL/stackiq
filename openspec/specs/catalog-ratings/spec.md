@@ -144,14 +144,12 @@ explicit admin approval decision MAY transition it to `status: "approved"`.
 - **AND** it is not returned to unauthenticated readers
 
 #### Scenario: Admin approval makes the review public
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testAnApprovedReviewIsNotGivenAnOrganisationStatus (phpunit) — the save writes status approved, and the gated read of approved reviews is asserted by ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved; no page is involved -->
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin approves it through the moderation queue
 - **THEN** the review's `status` becomes `"approved"`
 - **AND** it is now returned to unauthenticated readers
 
 #### Scenario: Admin rejection keeps the review hidden
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testARejectedReviewIsSavedAsRejected (phpunit) — the save writes status rejected, and the public read stays gated on approved per ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved -->
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin rejects it through the moderation queue
 - **THEN** the review's `status` becomes `"rejected"`
@@ -173,13 +171,11 @@ duplicated, for the review moderation UI.
 - **THEN** the pending review appears in a `ModerationQueue.vue` instance with Approve/Reject actions
 
 #### Scenario: A non-admin cannot reach the review moderation endpoints
-<!-- @e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testEveryModerationEndpointIsAdminGated (phpunit) — the refusal is Nextcloud's middleware reading the attribute; the test asserts every endpoint carries AuthorizedAdminSetting and goes red when one loses it -->
 - **GIVEN** a user who is not a Nextcloud admin
 - **WHEN** they call `GET /api/moderation/pending?type=beoordeeling`
 - **THEN** the request is rejected before the controller body runs (Nextcloud's `AuthorizedAdminSetting` middleware)
 
 #### Scenario: The default (unparameterised) organisatie moderation path is unchanged
-<!-- @e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testPendingDefaultsToOrganisations and ::testApprovePassesTheUuidAndType (phpunit) — a call without `type` reaches the service as `organization`; and tests/Unit/Service/ModerationServiceTest.php::testAnApprovedRegistrationAndItsStatusBothReadActiveInOneSave (phpunit), which asserts the registration status flow is unchanged -->
 - **GIVEN** an admin approves a pending `organisatie` registration via `POST /api/moderation/{uuid}/approve` with no `type` query parameter
 - **WHEN** the request is processed
 - **THEN** the behavior is identical to the pre-existing `organisatie`/`registratiestatus`/`active` flow (unaffected by the `beoordeeling` generalisation)
@@ -207,7 +203,6 @@ The `Reviews` index page's `columns` configuration MUST reference only
 properties actually declared on the `beoordeeling` schema (`src/manifest.json`).
 
 #### Scenario: Every configured column resolves to a real schema property
-<!-- @e2e exclude covered by tests/vitest/reviewsIndexColumns.spec.js (vitest) — the scenario reads the manifest and the register, not a page; the test reads `Reviews`' columns and the review schema's properties from the register and its fragments, and goes red when a column has no property (seen failing with `rating` renamed to `score`). The schema key is `software-review` and its columns are English since the vocabulary migration, which this scenario now says. -->
 - **GIVEN** the `Reviews` index page's `config.columns` array
 - **WHEN** each column name is checked against the review schema's declared properties
 - **THEN** every column name (`name`, `auteur`, `rating`, `status`) is a real property

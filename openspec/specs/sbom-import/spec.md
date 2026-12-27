@@ -138,7 +138,6 @@ counts: total component count, distinct license count, and matched-
 vulnerability count (per the matching requirement below).
 
 #### Scenario: The Components tab reflects an import
-<!-- @e2e exclude covered by tests/vitest/sbomComponentsPanelRender.spec.js 'shows the summary tiles, provenance and the table with license text and match badges' and tests/vitest/sbomComponentsSummary.spec.js 'lists this module version components by name' and 'counts distinct non-empty licence strings' (vitest) — the panel shows total, distinct licence and matched counts and one row per component with its licences; the tile test goes red when the distinct licence count is dropped -->
 
 - **WHEN** a user opens the Components tab of a `moduleVersie` that has an
   imported SBOM
@@ -148,7 +147,6 @@ vulnerability count (per the matching requirement below).
   distinct licenses across those components
 
 #### Scenario: A version with no imported SBOM shows an empty state
-<!-- @e2e exclude covered by tests/vitest/sbomComponentsPanelRender.spec.js 'shows the empty state and no warning without components or provenance' (vitest) — with no components the empty state, the file input and the import button show, there is no table, and all three counts read 0; the test goes red when the empty state is not drawn or the file input is removed -->
 
 - **WHEN** a user opens the Components tab of a `moduleVersie` with no
   imported component set
