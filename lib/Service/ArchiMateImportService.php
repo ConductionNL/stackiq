@@ -174,6 +174,17 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	];
 
 	/**
+	 * The import totals before any section is counted.
+	 */
+	private const EMPTY_TOTALS = [
+		'total_objects_created' => 0,
+		'total_objects_updated' => 0,
+		'total_objects_deleted' => 0,
+		'total_objects_unchanged' => 0,
+		'total_errors' => 0,
+	];
+
+	/**
 	 * The progress operation of the running import, or null when it is not tracked.
 	 *
 	 * @var string|null
@@ -681,14 +692,8 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$modelExists         = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
 		$validationTime      = (microtime(true) - $validationStartTime);
 
-		return [
-			'filePath'        => $filePath,
-			'xmlData'         => $xmlData,
-			'modelIdentifier' => $modelIdentifier,
-			'modelExists'     => $modelExists,
-			'parseTime'       => $parseTime,
-			'validationTime'  => $validationTime,
-		];
+		$parsed = ['filePath' => $filePath, 'xmlData' => $xmlData, 'modelIdentifier' => $modelIdentifier];
+		return $parsed + ['modelExists' => $modelExists, 'parseTime' => $parseTime, 'validationTime' => $validationTime];
 	}//end parseAndIdentifyModel()
 
 	/**
@@ -721,22 +726,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The failure result: `success` false, a `message` and the `error`.
 	 */
 	private function importFailure(\Exception $exception, array $options): array {
-		$this->logger->error(
-			'ArchiMate XML import failed',
-			[
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-				'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
-			]
-		);
+		$message = $exception->getMessage();
+		$context = ['error' => $message, 'trace' => $exception->getTraceAsString()];
+		$this->logger->error('ArchiMate XML import failed', $context + ['file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown']);
 
-		return [
-			'success' => false,
-			'message' => 'Import failed: ' . $exception->getMessage(),
-			'error' => $exception->getMessage(),
-			'step_failed' => 'unknown',
-			// Will be refined with better error tracking.
-		];
+		// The failed step will be refined with better error tracking.
+		return ['success' => false, 'message' => 'Import failed: ' . $message, 'error' => $message, 'step_failed' => 'unknown'];
 	}//end importFailure()
 
 	/**
@@ -2223,20 +2218,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function emptyStatistics(): array {
 		$section = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => []];
 
-		return [
-			'elements' => $section,
-			'relationships' => $section,
-			'organizations' => $section,
-			'views' => $section,
-			'property_definitions' => $section,
-			'omschrijving' => [
-				'total_objects_created' => 0,
-				'total_objects_updated' => 0,
-				'total_objects_deleted' => 0,
-				'total_objects_unchanged' => 0,
-				'total_errors' => 0,
-			],
-		];
+		$sections = array_fill_keys(['elements', 'relationships', 'organizations', 'views', 'property_definitions'], $section);
+
+		return $sections + ['omschrijving' => self::EMPTY_TOTALS];
 	}//end emptyStatistics()
 
 	/**
@@ -2248,33 +2232,38 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The statistics with the counts added.
 	 */
 	private function addCountsBySchema(array $statistics, array $countsBySchema): array {
-		$sectionMap = [
-			'model' => 'elements',
-			'element' => 'elements',
-			'relationship' => 'relationships',
-			'organization' => 'organizations',
-			'view' => 'views',
-			'property_definition' => 'property_definitions',
-		];
-
 		// Build reverse map: schema ID → plural section name.
 		$schemaToSection = [];
 		foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
-			$schemaToSection[(int)$schemaId] = $sectionMap[$type] ?? 'elements';
+			$schemaToSection[(int)$schemaId] = self::SECTION_OF_TYPE[$type] ?? 'elements';
 		}
 
 		foreach ($countsBySchema as $schemaId => $counts) {
 			$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
-			$statistics[$sectionKey]['created'] += $counts['saved'] ?? 0;
-			$statistics[$sectionKey]['updated'] += $counts['updated'] ?? 0;
-			$statistics[$sectionKey]['unchanged'] += $counts['unchanged'] ?? 0;
-			if (($counts['invalid'] ?? 0) > 0) {
-				$statistics[$sectionKey]['errors'][] = "{$counts['invalid']} validation error(s)";
-			}
+			$statistics[$sectionKey] = self::withCounts(section: $statistics[$sectionKey], counts: $counts);
 		}
 
 		return $statistics;
 	}//end addCountsBySchema()
+
+	/**
+	 * One statistics section with a schema's saved, updated, unchanged and invalid counts added.
+	 *
+	 * @param array{created: int, updated: int, unchanged: int, errors: array<int, string>} $section The section so far.
+	 * @param array<string, int>                                                         $counts  The schema's counts.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, errors: array<int, string>} The section with the counts added.
+	 */
+	private static function withCounts(array $section, array $counts): array {
+		$section['created']   += $counts['saved'] ?? 0;
+		$section['updated']   += $counts['updated'] ?? 0;
+		$section['unchanged'] += $counts['unchanged'] ?? 0;
+		if (($counts['invalid'] ?? 0) > 0) {
+			$section['errors'][] = "{$counts['invalid']} validation error(s)";
+		}
+
+		return $section;
+	}//end withCounts()
 
 	/**
 	 * Add the summary totals of every section to `omschrijving`.
@@ -4372,14 +4361,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The created, updated, deleted, unchanged and error totals.
 	 */
 	private function summariseStatistics(array $statistics): array {
-		$summary = [
-			'total_objects_created' => 0,
-			'total_objects_updated' => 0,
-			'total_objects_deleted' => 0,
-			'total_objects_unchanged' => 0,
-			'total_errors' => 0,
-		];
-
+		$summary = self::EMPTY_TOTALS;
 		foreach ($statistics as $sectionStats) {
 			$summary['total_objects_created'] += $sectionStats['created'];
 			$summary['total_objects_updated'] += $sectionStats['updated'];
