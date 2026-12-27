@@ -247,7 +247,7 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		];
 		$flows   = [];
 		foreach (self::FLOWS as $key => $flow) {
-			$values = $this->flowValues(profile: $profile, flow: $flow, context: $context);
+			$values = $this->flowValues(profile: $profile, context: $context + ['flow' => $flow]);
 			if ($key === 'file') {
 				// The file import is the same for every desk.
 				$values['DESK']   = 'file';
@@ -270,41 +270,71 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	 * The placeholder values of one flow template for one desk.
 	 *
 	 * @param array<string, mixed> $profile The desk's profile.
-	 * @param array<string, mixed> $flow    The flow's entry in FLOWS.
-	 * @param array{desk: string, organisation: string, runAs: string, appUrl: string, base: string, templateId: string} $context The set-up.
+	 * @param array<string, mixed> $context The set-up (desk, organisation, runAs, appUrl, base, templateId) and the flow's entry in FLOWS under flow.
 	 *
 	 * @return array<string, mixed> The values by placeholder.
 	 *
 	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 	 */
-	private function flowValues(array $profile, array $flow, array $context): array {
-		$desk = $context['desk'];
+	private function flowValues(array $profile, array $context): array {
+		$desk   = $context['desk'];
+		$flow   = $context['flow'];
+		$values = [
+			'DESK'          => $desk,
+			'SYNC'          => 'itsm-' . $desk . '-' . $flow['feed'],
+			'PRESET'        => 'itsm-' . $desk . '-' . $flow['preset'],
+			'CONTRACT_TYPE' => ($flow['contractType'] ?? 'Licence'),
+			'FEED_LABEL'    => ($flow['feedLabel'] ?? $flow['feed']),
+		];
 
+		return $values + self::profileValues(profile: $profile, base: $context['base']) + $this->setupValues(context: $context);
+	}//end flowValues()
+
+	/**
+	 * The placeholder values a desk's profile decides.
+	 *
+	 * @param array<string, mixed> $profile The desk's profile.
+	 * @param string               $base    The desk's base URL.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private static function profileValues(array $profile, string $base): array {
 		return [
-			'REGISTER'        => self::REGISTER,
-			'CONSUMER'        => $context['organisation'],
-			'RUN_AS'          => $context['runAs'],
-			'CRON'            => self::CRON,
-			'DESK'            => $desk,
 			'DESK_LABEL'      => $profile['label'],
 			'SOURCE'          => $profile['source'],
-			'SYNC'            => 'itsm-' . $desk . '-' . $flow['feed'],
-			'PRESET'          => 'itsm-' . $desk . '-' . $flow['preset'],
-			'CONTRACT_TYPE'   => ($flow['contractType'] ?? 'Licence'),
-			'FEED_LABEL'      => ($flow['feedLabel'] ?? $flow['feed']),
-			'APP_URL'         => $context['appUrl'],
 			'CREATE_ENDPOINT' => $profile['createEndpoint'],
 			'CREATE_METHOD'   => $profile['createMethod'],
 			'UPDATE_ENDPOINT' => $profile['updateEndpoint'],
 			'UPDATE_METHOD'   => $profile['updateMethod'],
 			'RESPONSE_ID'     => $profile['responseId'],
-			'RECORD_URL'      => str_replace('%BASE%', $context['base'], $profile['recordUrl']),
-			'DESK_BASE'       => $context['base'],
-			'TEMPLATE_ID'     => $context['templateId'],
+			'RECORD_URL'      => str_replace('%BASE%', $base, $profile['recordUrl']),
 			'CALL_QUERY'      => $profile['callQuery'],
-			'SEND_STATES'     => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
 		];
-	}//end flowValues()
+	}//end profileValues()
+
+	/**
+	 * The placeholder values the administrator's set-up decides, the same for every flow.
+	 *
+	 * @param array{organisation: string, runAs: string, appUrl: string, base: string, templateId: string} $context The set-up.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private function setupValues(array $context): array {
+		return [
+			'REGISTER'    => self::REGISTER,
+			'CONSUMER'    => $context['organisation'],
+			'RUN_AS'      => $context['runAs'],
+			'CRON'        => self::CRON,
+			'APP_URL'     => $context['appUrl'],
+			'DESK_BASE'   => $context['base'],
+			'TEMPLATE_ID' => $context['templateId'],
+			'SEND_STATES' => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
+		];
+	}//end setupValues()
 
 	/**
 	 * Choose the lifecycle state from which applications are sent; empty means
