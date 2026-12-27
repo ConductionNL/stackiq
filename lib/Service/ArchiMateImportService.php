@@ -4341,27 +4341,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 		}
 
-		// Calculate summary totals from actual statistics.
-		$summary = [
-			'total_objects_created' => 0,
-			'total_objects_updated' => 0,
-			'total_objects_deleted' => 0,
-			'total_objects_unchanged' => 0,
-			'total_errors' => 0,
-		];
-
-		// No "skip the summary section" guard: `omschrijving` is written into
-		// $statistics on the line AFTER this loop, so the loop can never see it.
-		foreach ($statistics as $sectionStats) {
-			$summary['total_objects_created'] += $sectionStats['created'];
-			$summary['total_objects_updated'] += $sectionStats['updated'];
-			$summary['total_objects_unchanged'] += $sectionStats['unchanged'];
-			$summary['total_errors'] += count($sectionStats['errors']);
-		}
+		$summary = $this->summariseStatistics(statistics: $statistics);
 
 		$statistics['omschrijving'] = $summary;
 
-		// DEBUG: Log the summary statistics to help diagnose the issue.
 		$this->logger->info(
 			'[ArchiMate] Statistics summary calculated',
 			[
@@ -4380,6 +4363,32 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		return $statistics;
 	}//end calculateObjectStatistics()
+
+	/**
+	 * Totals the per-section statistics into the `omschrijving` summary.
+	 *
+	 * @param array $statistics The statistics per section, without the summary.
+	 *
+	 * @return array The created, updated, deleted, unchanged and error totals.
+	 */
+	private function summariseStatistics(array $statistics): array {
+		$summary = [
+			'total_objects_created' => 0,
+			'total_objects_updated' => 0,
+			'total_objects_deleted' => 0,
+			'total_objects_unchanged' => 0,
+			'total_errors' => 0,
+		];
+
+		foreach ($statistics as $sectionStats) {
+			$summary['total_objects_created'] += $sectionStats['created'];
+			$summary['total_objects_updated'] += $sectionStats['updated'];
+			$summary['total_objects_unchanged'] += $sectionStats['unchanged'];
+			$summary['total_errors'] += count($sectionStats['errors']);
+		}
+
+		return $summary;
+	}//end summariseStatistics()
 
 	/**
 	 * Count every object of ObjectService's save result in its section's statistics
