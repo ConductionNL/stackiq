@@ -102,45 +102,55 @@ class ViewOpenRegisterAccess {
 	}//end currentOrganisation()
 
 	/**
-	 * The uuid and name of the organisation this request enriches for, null without one.
+	 * The uuid and name of the current organisation, null without one.
 	 *
-	 * The name is null when OpenRegister cannot give it, so a missing name never
-	 * drops the enrichment.
+	 * @return array{uuid: string, name: string}|null
 	 *
-	 * @return array{uuid: string, name: string|null}|null The organisation.
-	 *
-	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-must-support-organization-context
 	 */
 	public function currentOrganisationSummary(): ?array {
-		$uuid = $this->currentOrganisation();
-		if ($uuid === null) {
+		if ($this->userSession->getUser() === null) {
 			return null;
 		}
 
-		return ['uuid' => $uuid, 'name' => $this->organisationName(uuid: $uuid)];
+		$activeOrg = $this->activeOrganisationOrNull();
+		if ($activeOrg === null) {
+			return null;
+		}
+
+		return $this->organisationSummary(activeOrg: $activeOrg);
 	}//end currentOrganisationSummary()
 
 	/**
-	 * The name OpenRegister holds for an organisation, null when it has none or cannot give it.
+	 * The organisation OpenRegister reports as active, null when none is or the lookup fails.
 	 *
-	 * @param string $uuid The organisation uuid.
-	 *
-	 * @return string|null The name.
+	 * @return object|null The active organisation entity.
 	 */
-	private function organisationName(string $uuid): ?string {
+	private function activeOrganisationOrNull(): ?object {
 		try {
-			$name = $this->container->get('OCA\OpenRegister\Service\OrganisationService')->organisation($uuid)->getName();
-		} catch (\Throwable $e) {
-			$this->logger->warning(message: 'Failed to read the organisation name', context: ['organisation' => $uuid, 'error' => $e->getMessage()]);
+			return $this->container->get('OCA\OpenRegister\Service\OrganisationService')->getActiveOrganisation();
+		} catch (\Exception $e) {
+			$this->logger->warning(message: 'Failed to get current organisation from OpenRegister', context: ['error' => $e->getMessage()]);
 			return null;
 		}
+	}//end activeOrganisationOrNull()
 
-		if ($name === null || $name === '') {
-			return null;
+	/**
+	 * Uuid and name of the organisation this request is enriched for.
+	 *
+	 * @param object $activeOrg The active organisation entity.
+	 *
+	 * @return array{uuid: string, name: string}
+	 */
+	private function organisationSummary(object $activeOrg): array {
+		$activeUuid = (string) $activeOrg->getUuid();
+		if ($this->organisationOverride !== null && $this->organisationOverride !== $activeUuid) {
+			// The request enriches another organisation than the active one; its name is not known here.
+			return ['uuid' => $this->organisationOverride, 'name' => ''];
 		}
 
-		return (string) $name;
-	}//end organisationName()
+		return ['uuid' => $activeUuid, 'name' => (string) $activeOrg->getName()];
+	}//end organisationSummary()
 
 	/**
 	 * Enrich this request for the given organisation instead of the active one.

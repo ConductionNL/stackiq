@@ -1,5 +1,8 @@
 {
     "translations": {
+        "Cost per year": "Kosten per jaar",
+        "Total per year of the running contracts": "Totaal per jaar van de lopende contracten",
+        "{amount} one-off": "{amount} eenmalig",
         "Use": "Gebruik",
         "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.": "Wat de klant met de app doet, in eigen woorden, bijvoorbeeld 'Zaakgericht werken, 48 zaaktypen'. Staat in het portaal onder de naam van de app.",
         "A state the portal shows instead of the app store state: planned (an update is planned) or trial.": "Een stand die het portaal toont in plaats van de stand in de app store: gepland (er staat een update gepland) of proef.",
@@ -398,6 +401,7 @@
         "Select a register": "Selecteer een register",
         "Select a schema": "Selecteer een schema",
         "Select an organisation": "Selecteer een organisatie",
+        "Select an organisation type": "Selecteer een organisatietype",
         "Select groups for user: {username}": "Selecteer groepen voor gebruiker: {username}",
         "Select one or more standards": "Selecteer een of meer standaarden",
         "Select one or more {type} to use mass actions": "Selecteer een of meer {type} om bulkacties te gebruiken",

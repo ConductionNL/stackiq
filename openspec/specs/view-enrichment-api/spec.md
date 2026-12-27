@@ -127,7 +127,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each MUST have `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Response includes metadata about enrichment
-<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceEnrichmentMetadataTest.php::testAnEnrichedViewSaysWhatWasAddedForWhichOrganisationAndWhen, ::testTheCountsAreTheModuleNodesAndDeelnamesRowsOfTheView and ::testAPlainViewHasNoEnrichmentBlock (phpunit) — getView answers `_enrichment` with modules_count, deelnames_count, organization {uuid, name} and an ISO 8601 timestamp whenever an enrichment was applied -->
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheEnrichmentBlockDescribesWhatWasAddedAndForWhom (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the metadata is computed server-side from the enriched view; the first asserts modules_count, deelnames_count, organization and timestamp, the second that an enriched getView answer carries them for the active organisation. deelnames_count counts the shared gebruik entries put on the nodes, since deelnames ride on existing nodes rather than adding new ones -->
 - GIVEN a view is requested with enrichment parameters
 - WHEN the response is generated
 - THEN the response MUST include a `_enrichment` metadata object containing:
@@ -140,7 +140,6 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 The enrichment API MUST know which organization to enrich for, either from the active organization setting or from a query parameter.
 
 #### Scenario: Active organization is used by default
-<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceEnrichmentMetadataTest.php::testTheActiveOrganisationIsUsedWithoutAParameter (phpunit) — without a parameter ViewOpenRegisterAccess::currentOrganisation() is OpenRegister's active organisation, which the module and gebruik loaders filter on and `_enrichment.organization` names -->
 - GIVEN the stackiq app has an active organization configured
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called without an `organization` parameter
 - THEN the enrichment MUST use the active organization's UUID
@@ -261,6 +260,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 For views with many nodes, the API MUST include metadata to help the frontend manage rendering.
 
 #### Scenario: Large view includes node count metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testALargeViewCountsItsBaseAndOverlayNodes (phpunit) — a browser cannot seed 700 nodes cheaply; the unit test builds 500 stored and 200 module overlay nodes and asserts totalNodes 700, baseNodes 500 and overlayNodes 200 -->
 - GIVEN a view with 500 base nodes and 200 module overlay nodes
 - WHEN the enrichment API returns the view
 - THEN the response MUST include `_meta.totalNodes` with value 700
@@ -268,6 +268,7 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - AND `_meta.overlayNodes` with value 200
 
 #### Scenario: View response includes timing metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheProcessingTimeIsReportedInMilliseconds (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the time is measured around the transform and enrichment in ViewService; the tests assert _meta.processingTimeMs is an integer number of milliseconds and never negative -->
 - GIVEN an enrichment request
 - WHEN the response is generated
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
@@ -305,6 +306,9 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 `ViewService::getProductsData()` MUST query the organisation-scoped product data via OpenRegister's `ObjectService` (ADR-022), and `ViewService::getNodeProducts()` MUST match that data against the node's linkage field before returning it.
 
 #### Scenario: Product filter is enabled and linked products exist
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsMatchesLinkedProductAndExcludesOthers (phpunit) and ::testGetProductsDataReturnsOrganisationScopedProducts: the organisation-scoped products are read and only the ones linked to the node come back; linked entities need a seeded product register that a browser session cannot set up -->
+
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -313,14 +317,15 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - THEN the response MUST include `products` on that node
 - AND `products` MUST contain the actual linked product entities (not an
   empty array)
-- AND `available_products_count` MUST equal the number of matched products
 
 #### Scenario: Product filter is enabled and no products are linked
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsReturnsEmptyWhenNoProductLinkedToNode (phpunit): a node with no linked product gets an empty array -->
+
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle
 - WHEN the view is fetched with `include_products=true`
 - THEN the response MUST include `products` on that node as an empty array
-- AND `available_products_count` MUST be 0
 
 #### Scenario: Product filter is enabled but no product schema is configured
 

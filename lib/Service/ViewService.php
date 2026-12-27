@@ -199,27 +199,24 @@ class ViewService implements ViewServiceInterface {
 	}//end viewResponse()
 
 	/**
-	 * The answer for a view that exists: the view with its enrichments and, when any applied, what they added.
+	 * The success envelope for a found view: enriched, timed and described.
 	 *
 	 * @param array $view The stored view.
 	 * @param array $options Query options including enrichment flags.
 	 *
-	 * @return array The success response.
+	 * @return array The envelope with `_meta` and `_enrichment`.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-response-must-include-pagination-metadata-for-large-views
 	 */
 	private function foundViewResponse(array $view, array $options): array {
+		$started = hrtime(true);
 		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
-		$response = [
-			'success' => true,
-			'view' => $enriched,
-			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-		];
+		$meta = new ViewResponseMeta(organisation: $this->reader->access()->currentOrganisationSummary(), timestamp: gmdate('Y-m-d\TH:i:s\Z'));
 
-		// Only an enriched answer says what the enrichment added.
-		if ($response['enrichments_applied'] !== []) {
-			$response['_enrichment'] = $this->enricher()->enrichmentMetadata(view: $enriched);
-		}
-
-		return $response;
+		return array_merge(
+			['success' => true, 'view' => $enriched, 'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options)],
+			$meta->describe(view: $enriched, processingTimeMs: intdiv(hrtime(true) - $started, 1000000))
+		);
 	}//end foundViewResponse()
 
 	/**

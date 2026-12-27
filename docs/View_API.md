@@ -152,23 +152,7 @@ GET /api/views/view-lv01?include_products=true&include_gebruik=true&include_deel
 }
 ```
 
-With any enrichment applied, the answer also says what was added, for which organisation and when:
-
-```json
-{
-  "success": true,
-  "view": { "id": "view-lv01", "viewNodes": [] },
-  "enrichments_applied": ["modules", "deelnames_gebruik"],
-  "_enrichment": {
-    "modules_count": 3,
-    "deelnames_count": 2,
-    "organization": { "uuid": "00000000-0000-0000-0000-000000000000", "name": "Example municipality" },
-    "timestamp": "2026-12-27T04:00:00+00:00"
-  }
-}
-```
-
-`organization` is the active organisation, or the one named in the `organization` query parameter; its `name` is null when OpenRegister has none. With `include_modules=true` each module node is drawn inside its referentiecomponent: 10 px from its sides, below a 20 px label strip, with the modules of one component stacked top to bottom 4 px apart and at most 30 px high.
+With `include_modules=true` each module node is drawn inside its referentiecomponent: 10 px from its sides, below a 20 px label strip, with the modules of one component stacked top to bottom 4 px apart and at most 30 px high.
 
 #### Error Response (View Not Found)
 

@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTimeImmutable;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Log\LoggerInterface;
 
@@ -327,41 +326,6 @@ class ViewEnricher {
 
 		return array_keys(array_filter($included));
 	}//end getAppliedEnrichments()
-
-	/**
-	 * What the enrichment of one view added, for whom and when.
-	 *
-	 * @param array $view The enriched view.
-	 *
-	 * @return array{modules_count: int, deelnames_count: int, organization: array{uuid: string, name: string|null}|null, timestamp: string}
-	 *
-	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-response-includes-metadata-about-enrichment
-	 */
-	public function enrichmentMetadata(array $view): array {
-		$nodes = array_filter(($view['viewNodes'] ?? []), 'is_array');
-
-		return [
-			'modules_count' => count(array_filter($nodes, static fn (array $node): bool => ($node['_isModuleExpansion'] ?? false) === true)),
-			'deelnames_count' => array_sum(array_map(self::deelnamesCount(...), $nodes)),
-			'organization' => $this->access->currentOrganisationSummary(),
-			'timestamp' => (new DateTimeImmutable())->format(DATE_ATOM),
-		];
-	}//end enrichmentMetadata()
-
-	/**
-	 * The number of deelnames rows on one node.
-	 *
-	 * @param array $node The view node.
-	 *
-	 * @return int The rows, 0 for a node without deelnames.
-	 */
-	private static function deelnamesCount(array $node): int {
-		if (is_array(value: $node['deelnamesGebruik'] ?? null) === false) {
-			return 0;
-		}
-
-		return count($node['deelnamesGebruik']);
-	}//end deelnamesCount()
 
 	/**
 	 * Get products for a specific node based on elementRef linkage.

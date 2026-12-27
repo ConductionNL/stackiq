@@ -11,7 +11,7 @@
  * set-up is covered by tests/Unit/Service/ItsmExchangeServiceTest.php and the
  * live run recorded in the pull request.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md
+ * @spec openspec/specs/itsm-exchange/spec.md
  */
 import type { APIRequestContext } from '@playwright/test'
 import type { VoorzieningenConfig } from './_fixtures.ts'
