@@ -80,21 +80,10 @@ class ContactPersonUserDetailsAnswer {
 	 * @spec openspec/specs/contactpersonen-api/spec.md
 	 */
 	public function failure(\Exception $exception, string $organizationUuid): JSONResponse {
-		$this->logger->error(
-			'ContactpersonenController: Failed to get contact persons with user details for organization',
-			[
-				'organizationUuid' => $organizationUuid,
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
-		);
+		$context = ['organizationUuid' => $organizationUuid, 'error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()];
+		$this->logger->error('ContactpersonenController: Failed to get contact persons with user details for organization', $context);
 
-		return new JSONResponse(
-			[
-				'success' => false,
-				'message' => 'Failed to get contact persons with user details: ' . $exception->getMessage(),
-			],
-			500
-		);
+		$message = 'Failed to get contact persons with user details: ' . $exception->getMessage();
+		return new JSONResponse(['success' => false, 'message' => $message], 500);
 	}//end failure()
 }//end class

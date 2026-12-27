@@ -223,11 +223,7 @@ class CmdbPartReferences {
 		$owner = self::owner(relsPart: $name);
 		$self = mb_strtolower($name);
 		while ($xml->read() === true) {
-			if ($xml->nodeType !== XMLReader::ELEMENT) {
-				continue;
-			}
-
-			if ($xml->localName === 'Relationship') {
+			if ($xml->nodeType === XMLReader::ELEMENT && $xml->localName === 'Relationship') {
 				$relationships[] = self::relationship(xml: $xml, owner: $owner);
 				continue;
 			}
@@ -240,15 +236,15 @@ class CmdbPartReferences {
 	}//end collect()
 
 	/**
-	 * The id and name of the `sheet` element the reader is on, or null for any other element or a sheet without a name.
+	 * The id and name of the `sheet` element the reader is on, or null for any other node or a sheet without a name.
 	 *
-	 * @param XMLReader $xml The reader, on an element.
+	 * @param XMLReader $xml The reader, on any node.
 	 *
 	 * @return array{id: string, name: string}|null
 	 */
 	private static function sheetElement(XMLReader $xml): ?array {
 		$name = $xml->getAttribute('name');
-		if ($xml->localName !== 'sheet' || $name === null) {
+		if ($xml->nodeType !== XMLReader::ELEMENT || $xml->localName !== 'sheet' || $name === null) {
 			return null;
 		}
 
