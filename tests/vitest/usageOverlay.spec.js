@@ -31,6 +31,7 @@ const component = {
 const both = { own: true, shared: true }
 
 describe('usageOverlayNodes', () => {
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-module-node-with-parent-reference-renders-inside-referentiecomponent
 	it('nests one own and one shared node inside the component', () => {
 		const nodes = usageOverlayNodes(component, both, {
 			width: 200,
@@ -48,6 +49,7 @@ describe('usageOverlayNodes', () => {
 		])
 	})
 
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-deelnames-node-has-visual-indicator-of-shared-ownership
 	it('marks a shared node by class, badge and accessible name, not by colour', () => {
 		const [own, shared] = usageOverlayNodes(component, both, {
 			width: 200,
