@@ -346,19 +346,7 @@ class EnvironmentSummaryService {
 	 * @return list<array{release: string, planned: int, total: int}>
 	 */
 	private static function releasePlans(array $environments, array $windows): array {
-		$releases = [];
-		foreach ($windows as $window) {
-			$release = ($window['release'] ?? null);
-			if (is_string($release) === true && $release !== ''
-				&& is_string($window['environment'] ?? null) === true
-				&& in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true) === true
-			) {
-				$releases[$release] = true;
-			}
-		}
-
-		$releases = array_keys($releases);
-		sort($releases);
+		$releases = self::openReleases(windows: $windows);
 
 		$plans = [];
 		foreach ($releases as $release) {
@@ -368,6 +356,40 @@ class EnvironmentSummaryService {
 
 		return $plans;
 	}//end releasePlans()
+
+	/**
+	 * The sorted names of the releases that have a planned or running window on an environment.
+	 *
+	 * @param list<array<string, mixed>> $windows The windows.
+	 *
+	 * @return list<string> The release names.
+	 */
+	private static function openReleases(array $windows): array {
+		$releases = [];
+		foreach ($windows as $window) {
+			$release = ($window['release'] ?? null);
+			if (is_string($release) === true && $release !== '' && self::isOpenOnEnvironment(window: $window) === true) {
+				$releases[$release] = true;
+			}
+		}
+
+		$releases = array_map('strval', array_keys($releases));
+		sort($releases);
+
+		return $releases;
+	}//end openReleases()
+
+	/**
+	 * Whether a window is planned or running and names an environment.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return bool True when it is open on an environment.
+	 */
+	private static function isOpenOnEnvironment(array $window): bool {
+		return is_string($window['environment'] ?? null) === true
+			&& in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true) === true;
+	}//end isOpenOnEnvironment()
 
 	/**
 	 * App installations per day over the last 7 days (today included), with the top app.
@@ -449,10 +471,21 @@ class EnvironmentSummaryService {
 			return null;
 		}
 
-		$named = array_filter([($event['appId'] ?? null)], static fn (mixed $id): bool => (is_string($id) === true && $id !== ''));
-
-		return ['date' => $date, 'app' => (array_values($named)[0] ?? null)];
+		return ['date' => $date, 'app' => self::namedApp(event: $event)];
 	}//end installInWeek()
+
+	/**
+	 * The app id of an event when it is a non-empty string, else null.
+	 *
+	 * @param array<string, mixed> $event The event.
+	 *
+	 * @return string|null The app id, or null.
+	 */
+	private static function namedApp(array $event): ?string {
+		$appId = ($event['appId'] ?? null);
+
+		return (is_string($appId) === true && $appId !== '') ? $appId : null;
+	}//end namedApp()
 
 	/**
 	 * The key with the highest count, or null for none.
@@ -545,23 +578,62 @@ class EnvironmentSummaryService {
 	 * @return array<string, mixed>
 	 */
 	private static function withEnvironment(array $row, array $environment): array {
-		if (is_string($environment['clientName'] ?? null) === true && $environment['clientName'] !== '') {
-			$row['clientName'] = $environment['clientName'];
+		$clientName = self::stringOrEmpty(value: $environment['clientName'] ?? null);
+		if ($clientName !== '') {
+			$row['clientName'] = $clientName;
 		}
 
 		$row['environments'][] = (string) ($environment['host'] ?? ($environment['name'] ?? ''));
-		foreach ((array) ($environment['apps'] ?? []) as $app) {
-			if (is_array($app) === true && is_string($app['appId'] ?? null) === true && ($app['enabled'] ?? true) !== false) {
-				$row['apps'][$app['appId']] = true;
-			}
+		foreach (self::enabledAppIds(environment: $environment) as $appId) {
+			$row['apps'][$appId] = true;
 		}
 
-		if (is_int($environment['usersTotal'] ?? null) === true) {
-			$row['usersTotal'] += $environment['usersTotal'];
-		}
+		$row['usersTotal'] += self::userCount(environment: $environment);
 
 		return $row;
 	}//end withEnvironment()
+
+	/**
+	 * The value when it is a string, else an empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string The string, or an empty string.
+	 */
+	private static function stringOrEmpty(mixed $value): string {
+		return is_string($value) === true ? $value : '';
+	}//end stringOrEmpty()
+
+	/**
+	 * The ids of the apps an environment has enabled.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 *
+	 * @return list<string> The app ids.
+	 */
+	private static function enabledAppIds(array $environment): array {
+		$ids = [];
+		foreach ((array) ($environment['apps'] ?? []) as $app) {
+			if (is_array($app) === true && is_string($app['appId'] ?? null) === true && ($app['enabled'] ?? true) !== false) {
+				$ids[] = $app['appId'];
+			}
+		}
+
+		return $ids;
+	}//end enabledAppIds()
+
+	/**
+	 * The number of users an environment reports, or 0 when it reports none.
+	 *
+	 * @param array<string, mixed> $environment The environment.
+	 *
+	 * @return int The user count.
+	 */
+	private static function userCount(array $environment): int {
+		$count = $environment['usersTotal'] ?? null;
+
+		return is_int($count) === true ? $count : 0;
+	}//end userCount()
 
 	/**
 	 * The client rows as listed: apps sorted, environments once each, rows by client name.
@@ -619,8 +691,7 @@ class EnvironmentSummaryService {
 		$open = [];
 		foreach ($windows as $window) {
 			$start = self::openStart(window: $window);
-			// Without $until there is no upper bound: a start is always before the day after it.
-			if ($start === null || $start < $from || $start >= ($until ?? $start->modify('+1 day'))) {
+			if (self::startsWithin(start: $start, from: $from, until: $until) === false) {
 				continue;
 			}
 
@@ -640,15 +711,43 @@ class EnvironmentSummaryService {
 	 * @return DateTimeImmutable|null The start, or null.
 	 */
 	private static function openStart(array $window): ?DateTimeImmutable {
-		$start = self::time(value: $window['startsAt'] ?? null);
-		$named = (is_string($window['environment'] ?? null) === true && $window['environment'] !== '');
-		$open  = in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true);
-		if ($start === null || $named === false || $open === false) {
+		if (self::isOpenOnNamedEnvironment(window: $window) === false) {
 			return null;
 		}
 
-		return $start;
+		return self::time(value: $window['startsAt'] ?? null);
 	}//end openStart()
+
+	/**
+	 * Whether a window is planned or running and names its environment.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return bool True when it is open on a named environment.
+	 */
+	private static function isOpenOnNamedEnvironment(array $window): bool {
+		$named = (is_string($window['environment'] ?? null) === true && $window['environment'] !== '');
+
+		return $named === true && in_array(($window['status'] ?? 'planned'), self::OPEN_WINDOW, true) === true;
+	}//end isOpenOnNamedEnvironment()
+
+	/**
+	 * Whether a start lies at or after $from and before $until.
+	 *
+	 * @param DateTimeImmutable|null $start The start, or null when the window has none.
+	 * @param DateTimeImmutable      $from  The earliest start.
+	 * @param DateTimeImmutable|null $until The latest start, exclusive, or null for no upper bound.
+	 *
+	 * @return bool True when the start is within the range.
+	 */
+	private static function startsWithin(?DateTimeImmutable $start, DateTimeImmutable $from, ?DateTimeImmutable $until): bool {
+		if ($start === null || $start < $from) {
+			return false;
+		}
+
+		// Without $until there is no upper bound: a start is always before the day after it.
+		return $start < ($until ?? $start->modify('+1 day'));
+	}//end startsWithin()
 
 	/**
 	 * The fields of a window as the summary answers it.
