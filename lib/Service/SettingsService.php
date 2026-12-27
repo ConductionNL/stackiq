@@ -2256,25 +2256,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$emailSettings = $this->resolveConnectionTestSettings(emailSettings: $emailSettings);
 
-			// Check if email is enabled.
-			if (($emailSettings['enabled'] ?? false) === false) {
-				$this->logger->warning('Stackiq: Email notifications are disabled');
-				return [
-					'success' => false,
-					'message' => 'Email notifications are disabled',
-				];
+			$refusal = $this->emailTestRefusal(emailSettings: $emailSettings);
+			if ($refusal !== null) {
+				return $refusal;
 			}
 
-			// Validate basic settings.
 			$transportType = $emailSettings['transportType'] ?? 'smtp';
-			$senderEmail = $emailSettings['senderEmail'] ?? '';
-
-			if (empty($senderEmail) === true) {
-				return [
-					'success' => false,
-					'message' => 'Sender email address is required',
-				];
-			}
+			$senderEmail   = $emailSettings['senderEmail'];
 
 			// Create transport based on configuration (this tests the connection).
 			$this->logger->info('Stackiq: Creating email transport for connection test');
@@ -2311,6 +2299,32 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end testEmailConnection()
+
+	/**
+	 * Says why an email connection test cannot start, or null when it can.
+	 *
+	 * @param array $emailSettings The resolved email settings.
+	 *
+	 * @return array|null The failure answer, or null.
+	 */
+	private function emailTestRefusal(array $emailSettings): ?array {
+		if (($emailSettings['enabled'] ?? false) === false) {
+			$this->logger->warning('Stackiq: Email notifications are disabled');
+			return [
+				'success' => false,
+				'message' => 'Email notifications are disabled',
+			];
+		}
+
+		if (empty($emailSettings['senderEmail'] ?? '') === true) {
+			return [
+				'success' => false,
+				'message' => 'Sender email address is required',
+			];
+		}
+
+		return null;
+	}//end emailTestRefusal()
 
 	/**
 	 * Use the provided email settings or fall back to the stored ones, logging the choice and a secret-free summary.
@@ -2911,18 +2925,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$updatedVersionInfo = $this->getVersionInfo();
 			$this->logger->info('SettingsService: Post-import version info', $updatedVersionInfo);
 
-			$message = 'Configuration imported successfully';
-			if (empty($autoConfigResult) === false) {
-				$message .= ' and auto-configured';
-			}
-
-			if ($forceImport === true) {
-				$message .= ' (forced import)';
-			}
-
 			return [
 				'success' => true,
-				'message' => $message,
+				'message' => $this->manualImportMessage(forceImport: $forceImport, autoConfigured: empty($autoConfigResult) === false),
 				'importResult' => $importResult,
 				'autoConfigResult' => $autoConfigResult,
 				'versionInfo' => $updatedVersionInfo,
@@ -2938,6 +2943,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end manualImport()
+
+	/**
+	 * Words the success message of a manual import.
+	 *
+	 * @param bool $forceImport    Whether the import was forced.
+	 * @param bool $autoConfigured Whether auto-configuration ran after the import.
+	 *
+	 * @return string The message.
+	 */
+	private function manualImportMessage(bool $forceImport, bool $autoConfigured): string {
+		$message = 'Configuration imported successfully';
+		if ($autoConfigured === true) {
+			$message .= ' and auto-configured';
+		}
+
+		if ($forceImport === true) {
+			$message .= ' (forced import)';
+		}
+
+		return $message;
+	}//end manualImportMessage()
 
 	/**
 	 * Resets the auto-configuration flag when the import is forced or auto-configuration never completed.
