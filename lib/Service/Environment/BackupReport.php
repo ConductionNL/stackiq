@@ -347,12 +347,24 @@ class BackupReport {
 	private static function moment(mixed $value, ?DateTimeImmutable $after, DateTimeImmutable $now): ?DateTimeImmutable {
 		$moment = self::parsedMoment(value: $value);
 		// A moment in the future or before the earliest allowed one is out of range.
-		if ($moment === null || $moment > $now || ($after !== null && $moment < $after)) {
+		if ($moment === null || $moment > $now) {
 			return null;
 		}
 
-		return $moment;
+		return self::isBefore(moment: $moment, after: $after) === true ? null : $moment;
 	}//end moment()
+
+	/**
+	 * Whether a moment lies before the earliest allowed one; with no earliest it never does.
+	 *
+	 * @param DateTimeImmutable      $moment The moment.
+	 * @param DateTimeImmutable|null $after  The earliest allowed moment, or null.
+	 *
+	 * @return bool True when the moment is too early.
+	 */
+	private static function isBefore(DateTimeImmutable $moment, ?DateTimeImmutable $after): bool {
+		return $after !== null && $moment < $after;
+	}//end isBefore()
 
 	/**
 	 * A date-time with an offset parsed from a value, or null when it is not one.
