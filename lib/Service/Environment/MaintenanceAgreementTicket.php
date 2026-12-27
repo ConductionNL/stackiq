@@ -26,7 +26,7 @@ namespace OCA\Stackiq\Service\Environment;
  * `externalKey` fields, so pipelinq needs no stackiq field and the pair is
  * also the key that keeps one ticket per window.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 final class MaintenanceAgreementTicket {
 
@@ -83,7 +83,7 @@ final class MaintenanceAgreementTicket {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function needsTicket(array $window): bool {
 		foreach (['environment', 'client'] as $field) {
@@ -107,7 +107,7 @@ final class MaintenanceAgreementTicket {
 	 *
 	 * @return array<string, mixed> The ticket's data, created as `new` and moved to `awaiting_customer`.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function ticketData(array $window, string $windowUuid): array {
 		return self::REQUEST + [
@@ -146,7 +146,7 @@ final class MaintenanceAgreementTicket {
 	 *
 	 * @return string|null The window's uuid.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function windowOf(array $request): ?string {
 		if (($request['externalSystem'] ?? null) !== self::SYSTEM) {
@@ -168,7 +168,7 @@ final class MaintenanceAgreementTicket {
 	 *
 	 * @return string|null The request's uuid.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function approvedRequest(array $message): ?string {
 		foreach (self::APPROVAL as $field => $value) {
@@ -193,7 +193,7 @@ final class MaintenanceAgreementTicket {
 	 *
 	 * @return array<string, string> The patch.
 	 *
-	 * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
 	 */
 	public static function agreedPatch(array $message, string $now): array {
 		$agreedAt = self::text(value: ($message['occurredAt'] ?? null));

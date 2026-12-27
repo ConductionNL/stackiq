@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The listener only queues the agreement work, for a planned window or a portal approval.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 final class MaintenanceAgreementListenerTest extends TestCase {
 

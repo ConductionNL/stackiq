@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The rules between a planned environment window and its agreement ticket.
  *
- * @spec openspec/changes/maintenance-agreement-ticket/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
+ * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-009-a-planned-environment-window-has-a-ticket-the-client-agrees-on
  */
 final class MaintenanceAgreementTicketTest extends TestCase {
 
