@@ -19,6 +19,7 @@ field — it is computed at render/query time from the dates (single source of
 truth).
 
 #### Scenario: Phase follows the most recent past phase date
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'returns the most advanced phase whose date is in the past' and 'advances to Uit te faseren once that date passes (no write)'
 
 
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
@@ -26,6 +27,7 @@ truth).
 - **AND** once `startDatumUitTeFaseren` passes, the same gebruik derives as `Uit te faseren` without any object write
 
 #### Scenario: Undated gebruik shows as unknown, not hidden
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'returns Onbekend when no phase dates are set'; the roadmap keeps the empty Unknown group in tests/vitest/lifecycleRoadmapViewMounted.spec.js
 
 
 - **WHEN** a gebruik has none of the five phase dates set
@@ -43,6 +45,7 @@ application listings and the detail view. Application listings SHALL offer an
 on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: Past end-of-support shows an EOL indicator
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'flags a passed end-of-support date' and 'flags a withdrawn version'; the roadmap shows the badges in tests/vitest/lifecycleRoadmapViewMounted.spec.js
 
 
 - **WHEN** a user views an application list containing a gebruik whose moduleVersie's `datumEindeOndersteuning` is in the past
@@ -50,6 +53,7 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 - **AND** the detail view states the end-of-support date and, when set, the withdrawn date
 
 #### Scenario: EOL-approaching filter respects the window
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'is true within the window and false outside' and 'is false for a passed end-of-support (already past, not approaching)'
 
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
@@ -64,12 +68,14 @@ their own group rather than being omitted. When a planned replacement is set,
 the roadmap SHALL show the successor module and planned date on the entry.
 
 #### Scenario: Roadmap groups and orders the portfolio
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js (vitest) 'renders the phase groups with badges, dates and the successor': the groups come in phase order with their end-of-support and phase-out dates, and the passed entry sits above the approaching one within a group
 
 - **WHEN** a user opens the roadmap for an organisation with gebruiken in multiple phases
 - **THEN** the gebruiken appear grouped by derived phase with their EOL/phase-out dates
 - **AND** within a group, entries are ordered by nearest urgency date
 
 #### Scenario: Replacement is visible on the roadmap
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js (vitest): 'renders the phase groups with badges, dates and the successor' shows the successor and the planned replacement date, and 'opens the successor module from the successor link' pushes the module detail route
 
 
 - **WHEN** a gebruik in phase `Uit te faseren` has a planned replacement set
