@@ -61,12 +61,7 @@ final class ArchiMateBuilders {
 	 */
 	public function archiMateImportService(ContainerInterface $container): ArchiMateImportService {
 		return new ArchiMateImportService(
-			config: $container->get(IAppConfig::class),
-			userSession: $container->get('OCP\IUserSession'),
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			settingsService: $container->get(SettingsService::class),
+			...self::sharedArguments(container: $container),
 			organisationService: $container->get(OpenRegisterOrganisationService::class),
 			dbConnection: $container->get(IDBConnection::class),
 			progressTracker: $container->get(ProgressTracker::class)
@@ -97,17 +92,32 @@ final class ArchiMateBuilders {
 	 */
 	public function archiMateService(ContainerInterface $container): ArchiMateService {
 		return new ArchiMateService(
-			config: $container->get(IAppConfig::class),
-			userSession: $container->get('OCP\IUserSession'),
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			settingsService: $container->get(SettingsService::class),
+			...self::sharedArguments(container: $container),
 			importService: $container->get(ArchiMateImportService::class),
 			exportService: $container->get(ArchiMateExportService::class),
 			progressTracker: $container->get(ProgressTracker::class)
 		);
 	}//end archiMateService()
+
+	/**
+	 * The constructor arguments the ArchiMate import service and the import/export service share.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return array<string, mixed> The arguments by name.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function sharedArguments(ContainerInterface $container): array {
+		return [
+			'config'          => $container->get(IAppConfig::class),
+			'userSession'     => $container->get('OCP\IUserSession'),
+			'appManager'      => $container->get('OCP\App\IAppManager'),
+			'container'       => $container,
+			'logger'          => $container->get('Psr\Log\LoggerInterface'),
+			'settingsService' => $container->get(SettingsService::class),
+		];
+	}//end sharedArguments()
 
 	/**
 	 * Build the facet service on the registered ArchiMate service and view query builder.
