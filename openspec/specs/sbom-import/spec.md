@@ -71,6 +71,8 @@ be introduced (ADR-001).
 
 #### Scenario: A parsed component persists with its moduleVersie relation
 
+<!-- @e2e exclude covered in part by tests/Unit/SbomImportServiceTest.php::testImportCreatesOneComponentPerParsedEntry (phpunit): an import saves one sbomComponent per parsed entry, each with the target version's moduleVersion, its name and its licenses; tests/Unit/Service/SbomRegisterShapeTest.php::testSbomComponentIsRegisteredInVoorzieningen asserts the schema carries the relation. Not asserted: version and purl of the saved component -->
+
 - **WHEN** an SBOM import for a given `moduleVersie` completes
 - **THEN** each parsed component exists as an `sbomComponent` object whose
   `moduleVersie` relation resolves to that version
@@ -225,6 +227,8 @@ import. Existing `moduleVersie` objects SHALL remain valid with these fields
 unset.
 
 #### Scenario: A successful import records provenance on the version
+
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testImportRecordsProvenanceAndCarriesExistingFieldsForward (phpunit): a successful import saves sbomFormat, sbomFileName and a sbomLastImportedAt on the moduleVersie and keeps its other fields; SbomObjectStoreTest::testRecordProvenance asserts the stored timestamp is a string -->
 
 - **WHEN** an SBOM import for a `moduleVersie` completes successfully
 - **THEN** that version's `sbomLastImportedAt`, `sbomFormat`, and
