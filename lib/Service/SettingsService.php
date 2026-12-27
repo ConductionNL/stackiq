@@ -978,27 +978,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$this->logger->info('SettingsService: Starting initialization', ['minOpenRegisterVersion' => $minOrVersion]);
 
 		try {
-			// Check if OpenRegister is installed and enabled.
-			$checkStart = microtime(true);
-
-			if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOrVersion) === false) {
-				$error = 'OpenRegister is not installed or does not meet minimum version requirements';
-				$results['errors'][] = $error;
-				$this->logger->error('SettingsService: ' . $error);
+			if ($this->checkOpenRegister(results: $results, minOrVersion: $minOrVersion) === false) {
 				return $results;
 			}
-
-			if ($this->catalogue->isOpenRegisterEnabled() === false) {
-				$error = 'OpenRegister is not enabled';
-				$results['errors'][] = $error;
-				$this->logger->error('SettingsService: ' . $error);
-				return $results;
-			}
-
-			$results['openRegister'] = true;
-			$results['timing']['openregister_check'] = (string) round((microtime(true) - $checkStart) * 1000.0, 2) . 'ms';
-
-			$this->logger->info('SettingsService: OpenRegister is available');
 
 			$this->initializeLoadSettings(results: $results);
 			$this->initializeAutoConfigure(results: $results);
@@ -1017,6 +999,39 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return $results;
 	}//end initialize()
+
+	/**
+	 * Checks that OpenRegister is installed at the minimum version and enabled, and records the outcome.
+	 *
+	 * @param array       $results      The initialization results, updated in place.
+	 * @param string|null $minOrVersion Minimum required OpenRegister version
+	 *
+	 * @return bool True when OpenRegister is available
+	 */
+	private function checkOpenRegister(array &$results, ?string $minOrVersion): bool {
+		$checkStart = microtime(true);
+
+		if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOrVersion) === false) {
+			$error = 'OpenRegister is not installed or does not meet minimum version requirements';
+			$results['errors'][] = $error;
+			$this->logger->error('SettingsService: ' . $error);
+			return false;
+		}
+
+		if ($this->catalogue->isOpenRegisterEnabled() === false) {
+			$error = 'OpenRegister is not enabled';
+			$results['errors'][] = $error;
+			$this->logger->error('SettingsService: ' . $error);
+			return false;
+		}
+
+		$results['openRegister'] = true;
+		$results['timing']['openregister_check'] = (string) round((microtime(true) - $checkStart) * 1000.0, 2) . 'ms';
+
+		$this->logger->info('SettingsService: OpenRegister is available');
+
+		return true;
+	}//end checkOpenRegister()
 
 	/**
 	 * Loads the settings from file when they are out of date and records the outcome.
