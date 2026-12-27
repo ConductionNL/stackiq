@@ -101,6 +101,8 @@ feature flags) MUST remain on `IAppConfig`.
 
 #### Scenario: Resolver fallback during upgrade window
 
+@e2e exclude A constructor and lookup fallback with no page of its own. `CatalogueLocatorResolverWiringTest::testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty` and `::testGetSchemaIdSkipsResolverWhenOpenRegisterAbsent` (phpunit) show `CatalogueLocator` reading the legacy setting when the resolver gives nothing or OpenRegister is absent. Only `CatalogueLocator` is tested this way; the other four migrated classes the scenario names are not.
+
 - GIVEN OR is installed but the
   `RegisterResolverService` class is not yet present
 - WHEN any of the five migrated classes is instantiated
