@@ -163,6 +163,18 @@ class BackupReportTest extends TestCase {
 	}
 
 	/**
+	 * A self-hosted environment is refused, with nothing stored and no last-report stamp.
+	 *
+	 * @return void
+	 */
+	public function testASelfHostedEnvironmentIsRefusedAndNothingIsStored(): void {
+		$report = $this->report(find: fn () => $this->row(kind: 'self-hosted'), saves: 0, stamps: 0);
+
+		$this->expectException(RuntimeException::class);
+		$report->accept(environment: self::ENV, backup: self::BACKUP, now: self::now());
+	}//end testASelfHostedEnvironmentIsRefusedAndNothingIsStored()
+
+	/**
 	 * An instance takes the report: one backupRun, one check, one last-report stamp.
 	 *
 	 * @return void
