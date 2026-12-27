@@ -345,15 +345,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				options: $options
 			);
 
-			// Generate file name: DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
-			$fileName = date('d-m-Y') . '_Stackiq_AMEFF_export_' . str_replace(' ', '_', $orgName) . '.xml';
-
-			return [
-				'success' => true,
-				'xml' => $xml,
-				'file_name' => $fileName,
-				'connections_skipped' => $this->exportService->lastSkippedConnections(),
-			];
+			return $this->orgExportResult(xml: $xml, orgName: $orgName);
 		} catch (\Exception $e) {
 			return $this->exportFailure(message: 'Organization ArchiMate export failed', exception: $e);
 		}//end try
@@ -403,6 +395,25 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			$connections
 		);
 	}//end orgArchiMateXml()
+
+	/**
+	 * The successful export result, with the file name DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
+	 *
+	 * @param string $xml     The AMEFF xml.
+	 * @param string $orgName The organisation's name.
+	 *
+	 * @return array<string, mixed> 'success', 'xml', 'file_name' and 'connections_skipped'.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function orgExportResult(string $xml, string $orgName): array {
+		return [
+			'success' => true,
+			'xml' => $xml,
+			'file_name' => date('d-m-Y') . '_Stackiq_AMEFF_export_' . str_replace(' ', '_', $orgName) . '.xml',
+			'connections_skipped' => $this->exportService->lastSkippedConnections(),
+		];
+	}//end orgExportResult()
 
 	/**
 	 * Log a failed export and answer it
