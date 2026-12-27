@@ -234,6 +234,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
 
 #### Scenario: Base relationships are included unchanged
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceTransformCoverageTest.php (phpunit): the view's relationships keep their fields and gain `identifier`, `properties` and `bendpoints`; so 'identical to the raw OpenRegister response' does not hold as written, and no test builds a view with 50 relationships and counts them
 - GIVEN a view with 50 base GEMMA relationships
 - WHEN the enrichment API returns the view
 - THEN all 50 relationships MUST be present in the `viewRelationships` array
@@ -247,6 +248,7 @@ The enrichment API MUST include both base GEMMA relationships and any enrichment
 @e2e exclude not built yet: ViewModuleExpander adds module nodes only and no relationship; ConductionNL/stackiq#3365 builds it with its test, which replaces this marker
 
 #### Scenario: No enrichment returns only base relationships
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit): with no enrichment option `enrichView` returns the view exactly as given, so nothing is added to it, relationships included
 - GIVEN a view requested without enrichment parameters
 - WHEN the enrichment API returns the view
 - THEN the `viewRelationships` array MUST contain only base GEMMA relationships
@@ -264,6 +266,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 @e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Different organizations request the same view
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceEnrichmentDataGoldenTest.php::testModulesQueryEachConfiguredSchemaAndFilterRows (phpunit): the module data of one active organisation holds its own rows and the unowned ones, and drops another organisation's; the two users requesting concurrently and the responses not mixing are not tested, and the `organization` parameter is not built yet (ConductionNL/stackiq#3215)
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
 - WHEN both requests are processed concurrently
 - THEN user A's response MUST contain Zeist's module mappings
