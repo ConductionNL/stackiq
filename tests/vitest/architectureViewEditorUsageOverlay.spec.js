@@ -383,6 +383,33 @@ describe('the Show applications control', () => {
 		})
 	})
 
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-click-on-deelnames-module-node-shows-source-organization
+	it('names the partner on a shared application before the click, and the click opens its usage', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 1, true)
+
+		const body = wrapper.find(
+			'[data-id="n1::usage::u-shared"] .view-editor__usage-node',
+		)
+		expect(body.attributes('aria-label')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(body.attributes('title')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(router.push).not.toHaveBeenCalled()
+
+		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
+		const sharedNode = canvas
+			.props('nodes')
+			.find((node) => node.id === 'n1::usage::u-shared')
+		await canvas.vm.$emit('node-select', { node: sharedNode })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-shared' },
+		})
+	})
+
 	it('opens the usage detail page on Enter or Space on a focused application while read-only', async () => {
 		const { wrapper, router } = await open('g1')
 		await flip(wrapper, 0, true)

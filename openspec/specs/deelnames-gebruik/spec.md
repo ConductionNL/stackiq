@@ -149,7 +149,6 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 - AND the node MUST include `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Tooltip shows source organization for deelnames nodes
-<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'loads shared usage only and nests it, dashed and badged, inside its component' (vitest): the shared application node on the GEMMA view carries the hover title 'Documentbeheer, shared by Gemeente Oost', which names the partner and says it is shared; titling it with the bare name fails the test -->
 - GIVEN a rendered deelnames module node on a GEMMA view
 - WHEN the user hovers over the node
 - THEN the tooltip MUST display the source organization name
@@ -174,7 +173,6 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 - AND enabling/disabling one MUST NOT affect the other
 
 #### Scenario: Deelnames toggle triggers re-fetch with correct parameters
-<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'loads shared usage only and nests it, dashed and badged, inside its component' (vitest): switching on Shared with partners on a GEMMA view sends one GET with include_deelnames_gebruik=true and the view redraws with the shared application node inside its component -->
 - GIVEN the deelnames toggle is currently disabled
 - WHEN the user enables the deelnames toggle
 - THEN a new API request MUST be made with `include_deelnames_gebruik=true`
