@@ -145,11 +145,13 @@ While applications are shown, the view MUST show a legend for the kinds that are
 - THEN it MUST show a swatch in the own application style with the label "Our application"
 
 #### Scenario: Legend shows deelnames module style
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js::'loads shared usage only and nests it, dashed and badged, inside its component' (vitest) — with only the shared switch on, the legend lists "Shared with a partner" and not "Our application", and the node carries the "Shared" badge; the swatch colour itself is CSS and is not asserted; mutation-checked (hiding the shared legend entry fails it) -->
 - GIVEN an imported view with "Shared with partners" on
 - WHEN the legend is displayed
 - THEN it MUST show a swatch in the shared application style with the label "Shared with a partner" and the badge "Shared"
 
 #### Scenario: Legend updates when toggles change
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js::'shows both kinds with both switches on, and the legend lists both' and 'drops the overlay again when both switches are off' (vitest) — switching the second kind on adds its legend entry, and with both switches off the legend is not rendered -->
 - GIVEN only "Our applications" is on
 - WHEN the user switches "Shared with partners" on
 - THEN the legend MUST add the shared entry
