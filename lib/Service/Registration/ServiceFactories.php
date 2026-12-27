@@ -628,52 +628,70 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerArchiMateServices(IRegistrationContext $context): void {
-		// Register ArchiMate import service.
-		$context->registerService(
-			ArchiMateImportService::class,
-			function ($container) {
-				return new ArchiMateImportService(
-					config: $container->get(IAppConfig::class),
-					userSession: $container->get('OCP\IUserSession'),
-					appManager: $container->get('OCP\App\IAppManager'),
-					container: $container,
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					organisationService: $container->get(OpenRegisterOrganisationService::class),
-					dbConnection: $container->get(IDBConnection::class),
-					progressTracker: $container->get(ProgressTracker::class)
-				);
-			}
-		);
-
-		// Register ArchiMate export service.
-		$context->registerService(
-			ArchiMateExportService::class,
-			function ($container) {
-				return new ArchiMateExportService(
-					logger: $container->get('Psr\Log\LoggerInterface')
-				);
-			}
-		);
-
-		// Register ArchiMate import/export service.
-		$context->registerService(
-			ArchiMateService::class,
-			function ($container) {
-				return new ArchiMateService(
-					config: $container->get(IAppConfig::class),
-					userSession: $container->get('OCP\IUserSession'),
-					appManager: $container->get('OCP\App\IAppManager'),
-					container: $container,
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					importService: $container->get(ArchiMateImportService::class),
-					exportService: $container->get(ArchiMateExportService::class),
-					progressTracker: $container->get(ProgressTracker::class)
-				);
-			}
-		);
+		$context->registerService(ArchiMateImportService::class, static fn ($container) => self::makeArchiMateImportService(container: $container));
+		$context->registerService(ArchiMateExportService::class, static fn ($container) => self::makeArchiMateExportService(container: $container));
+		// The import/export facade, on the import and export services registered above.
+		$context->registerService(ArchiMateService::class, static fn ($container) => self::makeArchiMateService(container: $container));
 	}//end registerArchiMateServices()
+
+	/**
+	 * Build the ArchiMate import service.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ArchiMateImportService The import service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeArchiMateImportService(ContainerInterface $container): ArchiMateImportService {
+		return new ArchiMateImportService(
+			config: $container->get(IAppConfig::class),
+			userSession: $container->get('OCP\IUserSession'),
+			appManager: $container->get('OCP\App\IAppManager'),
+			container: $container,
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			settingsService: $container->get(SettingsService::class),
+			organisationService: $container->get(OpenRegisterOrganisationService::class),
+			dbConnection: $container->get(IDBConnection::class),
+			progressTracker: $container->get(ProgressTracker::class)
+		);
+	}//end makeArchiMateImportService()
+
+	/**
+	 * Build the ArchiMate export service.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ArchiMateExportService The export service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeArchiMateExportService(ContainerInterface $container): ArchiMateExportService {
+		return new ArchiMateExportService(logger: $container->get('Psr\Log\LoggerInterface'));
+	}//end makeArchiMateExportService()
+
+	/**
+	 * Build the ArchiMate import/export service on the registered import and export services.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return ArchiMateService The import/export service.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeArchiMateService(ContainerInterface $container): ArchiMateService {
+		return new ArchiMateService(
+			config: $container->get(IAppConfig::class),
+			userSession: $container->get('OCP\IUserSession'),
+			appManager: $container->get('OCP\App\IAppManager'),
+			container: $container,
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			settingsService: $container->get(SettingsService::class),
+			importService: $container->get(ArchiMateImportService::class),
+			exportService: $container->get(ArchiMateExportService::class),
+			progressTracker: $container->get(ProgressTracker::class)
+		);
+	}//end makeArchiMateService()
 
 	/**
 	 * Register the view, facet and progress tracking services.

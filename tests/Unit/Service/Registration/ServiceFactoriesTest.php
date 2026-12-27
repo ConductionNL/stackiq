@@ -565,4 +565,35 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($this->stub(id: 'OCA\Stackiq\Service\Settings\CatalogueLocator'), $this->property($service, 'catalogue'));
 
 	}//end testFacetServiceIsWiredToArchiMateAndTheQueryBuilder()
+
+	/**
+	 * The ArchiMate facade is built on the registered import and export services and progress tracker.
+	 *
+	 * @return void
+	 */
+	public function testArchiMateServiceIsWiredToTheRegisteredImportAndExport(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ArchiMateService::class);
+
+		$this->assertContains(ArchiMateImportService::class, $this->requested);
+		$this->assertContains(ArchiMateExportService::class, $this->requested);
+		$this->assertSame($this->stub(id: ArchiMateImportService::class), $this->property($service, 'importService'));
+		$this->assertSame($this->stub(id: ArchiMateExportService::class), $this->property($service, 'exportService'));
+		$this->assertSame($this->stub(id: ProgressTracker::class), $this->property($service, 'progressTracker'));
+
+	}//end testArchiMateServiceIsWiredToTheRegisteredImportAndExport()
+
+	/**
+	 * The ArchiMate import is built on the registered progress tracker and asks only for its own dependencies.
+	 *
+	 * @return void
+	 */
+	public function testArchiMateImportServiceIsWiredToTheProgressTracker(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ArchiMateImportService::class);
+
+		$this->assertNotContains(ArchiMateExportService::class, $this->requested);
+		$this->assertSame($this->stub(id: ProgressTracker::class), $this->property($service, 'progressTracker'));
+
+	}//end testArchiMateImportServiceIsWiredToTheProgressTracker()
 }//end class
