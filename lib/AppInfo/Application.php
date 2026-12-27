@@ -410,20 +410,35 @@ class Application extends App implements IBootstrap {
 	 * @return string The numeric register id, or '' when none is configured.
 	 */
 	private function resolveAmefRegisterId(IAppConfig $appConfig): string {
-		$configJson = $appConfig->getValueString(self::APP_ID, 'amef_config', '');
-		if ($configJson !== '') {
-			$decoded = json_decode($configJson, true);
-			if (is_array($decoded) === true) {
-				foreach (['register', 'register_id'] as $key) {
-					if (isset($decoded[$key]) === true && $decoded[$key] !== '') {
-						return (string)$decoded[$key];
-					}
-				}
-			}
+		$configured = $this->registerIdFromConfig(configJson: $appConfig->getValueString(self::APP_ID, 'amef_config', ''));
+		if ($configured !== '') {
+			return $configured;
 		}
 
 		return $appConfig->getValueString(self::APP_ID, 'amef_register_id', '');
 	}//end resolveAmefRegisterId()
+
+	/**
+	 * The register id named in the AMEF configuration JSON, or an empty string when it names none.
+	 *
+	 * @param string $configJson The stored AMEF configuration.
+	 *
+	 * @return string The register id, or an empty string.
+	 */
+	private function registerIdFromConfig(string $configJson): string {
+		$decoded = json_decode($configJson, true);
+		if (is_array($decoded) === false) {
+			return '';
+		}
+
+		foreach (['register', 'register_id'] as $key) {
+			if (isset($decoded[$key]) === true && $decoded[$key] !== '') {
+				return (string)$decoded[$key];
+			}
+		}
+
+		return '';
+	}//end registerIdFromConfig()
 
 	/**
 	 * Resolve the numeric voorzieningen register id from the canonical config.
