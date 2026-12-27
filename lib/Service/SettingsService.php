@@ -3218,9 +3218,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$registers = $this->catalogue->getRegisterService()->findAll();
 		} catch (\TypeError|\Exception $e) {
-			$where = ['exception' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()];
-			$this->logger->warning('OpenRegister RegisterService->findAll() failed in configureVoorzieningen', $where);
-			return ['register' => null, 'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $e->getMessage()]];
+			return $this->registersUnavailable(error: $e);
 		}
 
 		if (empty($registers) === true) {
@@ -3234,6 +3232,19 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return ['register' => $targetRegister, 'failure' => null];
 	}//end findVoorzieningenTarget()
+
+	/**
+	 * Log that the registers could not be listed and answer the failure.
+	 *
+	 * @param \Throwable $error Why listing the registers failed.
+	 *
+	 * @return array{register: null, failure: array{success: false, message: string}} The failure answer.
+	 */
+	private function registersUnavailable(\Throwable $error): array {
+		$where = ['exception' => $error->getMessage(), 'file' => $error->getFile(), 'line' => $error->getLine()];
+		$this->logger->warning('OpenRegister RegisterService->findAll() failed in configureVoorzieningen', $where);
+		return ['register' => null, 'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $error->getMessage()]];
+	}//end registersUnavailable()
 
 	/**
 	 * The OpenRegister schema mapper, or null when it is not available.
