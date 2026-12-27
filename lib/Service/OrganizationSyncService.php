@@ -2949,36 +2949,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				]
 			);
 
-			// Get configuration for contact person creation.
-			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$register = ($voorzieningenConfig['register'] ?? '');
-			$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
-
-			if (empty($register) === true || empty($contactSchema) === true) {
-				$this->logger->warning(
-					'[FLOW] Contact person processing skipped - configuration missing',
-					[
-						'organizationId' => $organizationUuid,
-						'register' => $register,
-						'contactSchema' => $contactSchema,
-					]
-				);
+			$target = $this->contactPersonTarget(organizationUuid: $organizationUuid);
+			if ($target === null) {
 				return;
 			}
 
-			foreach ($contactPersons as $index => $contactData) {
-				$this->processNestedEntry(
-					contactData: $contactData,
-					run: [
-						'index' => $index,
-						'organizationUuid' => $organizationUuid,
-						'register' => $register,
-						'contactSchema' => $contactSchema,
-						'entity' => $parts['entity'],
-						'stats' => &$stats,
-					]
-				);
-			}//end foreach
+			$this->processNestedEntries(
+				contactPersons: $contactPersons,
+				run: ['organizationUuid' => $organizationUuid, 'target' => $target, 'entity' => $parts['entity']],
+				stats: $stats
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'[FLOW] Failed to process nested contact persons',
@@ -2991,6 +2971,58 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end processNestedContactPersons()
+
+	/**
+	 * Reads the register and schema contact persons are created in.
+	 *
+	 * @param string $organizationUuid The organisation being processed, for the log.
+	 *
+	 * @return array|null The `register` and `contactSchema`, or null when either is not configured.
+	 */
+	private function contactPersonTarget(string $organizationUuid): ?array {
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+		$register            = ($voorzieningenConfig['register'] ?? '');
+		$contactSchema       = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+
+		if (empty($register) === true || empty($contactSchema) === true) {
+			$this->logger->warning(
+				'[FLOW] Contact person processing skipped - configuration missing',
+				[
+					'organizationId' => $organizationUuid,
+					'register' => $register,
+					'contactSchema' => $contactSchema,
+				]
+			);
+			return null;
+		}
+
+		return ['register' => $register, 'contactSchema' => $contactSchema];
+	}//end contactPersonTarget()
+
+	/**
+	 * Processes each nested contact person of an organisation.
+	 *
+	 * @param array $contactPersons The nested contact persons.
+	 * @param array $run            The `organizationUuid`, `target` (register and schema) and `entity`.
+	 * @param array $stats          The sync stats, updated in place.
+	 *
+	 * @return void
+	 */
+	private function processNestedEntries(array $contactPersons, array $run, array &$stats): void {
+		foreach ($contactPersons as $index => $contactData) {
+			$this->processNestedEntry(
+				contactData: $contactData,
+				run: [
+					'index' => $index,
+					'organizationUuid' => $run['organizationUuid'],
+					'register' => $run['target']['register'],
+					'contactSchema' => $run['target']['contactSchema'],
+					'entity' => $run['entity'],
+					'stats' => &$stats,
+				]
+			);
+		}
+	}//end processNestedEntries()
 
 	/**
 	 * Processes one nested contact person entry; a failure is logged and counted, not thrown.
