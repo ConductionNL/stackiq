@@ -144,6 +144,7 @@ language (e.g. GitHub README content in English), they MUST also
 stamp the header.
 
 #### Scenario: User edits English description on Dutch-default register
+@e2e exclude covered by tests/vitest/composables-orClient.spec.js::'stamps X-Translation-Target-Language when targetLang is set' and ::'does NOT stamp the translation header when targetLang is null' (vitest) — the write headers are built by a composable before the request leaves the page; the tests assert the header carries the target language, and goes absent without one
 
 - GIVEN an application object with translatable property
   `description` and `sourceLanguage: "nl"`
