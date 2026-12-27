@@ -131,7 +131,7 @@ class EnvironmentReportSender {
 	}//end send()
 
 	/**
-	 * The operator's report URL and token, or null while either is empty.
+	 * The operator's report URL and token, or null while either is empty or the URL is not https.
 	 *
 	 * @return array{url: string, token: string}|null
 	 */
@@ -139,6 +139,11 @@ class EnvironmentReportSender {
 		$url = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_URL, ''));
 		$token = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_TOKEN, ''));
 		if ($url === '' || $token === '') {
+			return null;
+		}
+
+		if (stripos($url, 'https://') !== 0) {
+			$this->logger->warning('Stackiq did not send the environment report: the {setting} setting must start with https://', ['app' => self::APP_ID, 'setting' => self::KEY_URL]);
 			return null;
 		}
 
