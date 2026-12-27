@@ -20,12 +20,16 @@ truth).
 
 #### Scenario: Phase follows the most recent past phase date
 
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns the most advanced phase whose date is in the past' and 'advances to Uit te faseren once that date passes (no write)', vitest): derivePhase reads the dates only, so no write happens
+
 
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
 - **THEN** its derived phase shows as `In productie` in list and detail views
 - **AND** once `startDatumUitTeFaseren` passes, the same gebruik derives as `Uit te faseren` without any object write
 
 #### Scenario: Undated gebruik shows as unknown, not hidden
+
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns Onbekend when no phase dates are set', vitest) and the unknown group of tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor', vitest)
 
 
 - **WHEN** a gebruik has none of the five phase dates set
@@ -51,6 +55,8 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: EOL-approaching filter respects the window
 
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('is true within the window and false outside' and 'is false for a passed end-of-support', vitest); dropping the lower bound of the window fails the second
+
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
 
@@ -65,11 +71,15 @@ the roadmap SHALL show the successor module and planned date on the entry.
 
 #### Scenario: Roadmap groups and orders the portfolio
 
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor', vitest): the groups, their dates and the urgency order inside a group; reversing the sort fails it
+
 - **WHEN** a user opens the roadmap for an organisation with gebruiken in multiple phases
 - **THEN** the gebruiken appear grouped by derived phase with their EOL/phase-out dates
 - **AND** within a group, entries are ordered by nearest urgency date
 
 #### Scenario: Replacement is visible on the roadmap
+
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor' and 'opens the successor module from the successor link', vitest)
 
 
 - **WHEN** a gebruik in phase `Uit te faseren` has a planned replacement set
