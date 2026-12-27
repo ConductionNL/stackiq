@@ -26,14 +26,10 @@ Imports ArchiMate AMEF XML files into the catalog, parsing elements, relationshi
 
 ### Requirement: The system SHALL expose ArchiMate import/export, round-trip and operation status via a facade (REQ-002)
 
-`ArchiMateService` is the facade: `exportToArchiMate(organization)` and `exportOrgArchiMate(orgUuid,options)` produce exports; `testRoundTrip()` exports-then-imports to validate fidelity; `getArchiMateStatus()` reports the current operation status; `isImportInProgress()`/`isExportInProgress()`/`isOperationInProgress()` report liveness. The typed query helpers (`getElementObjects`, `getOrganizationObjects`, `getViewObjects`, `getRelationshipObjects`, `getModelObjects`, `getPropertyObjects`, `getPropertyDefinitionObjects`) MUST return the matching catalog objects for the supplied query.
+`ArchiMateService` is the facade: `exportToArchiMate(organization)` and `exportOrgArchiMate(orgUuid,options)` produce exports; `checkRoundTrip(filePath, mode)` checks whether a model survives an export and import without writing anything, in the mode `before-import` (the uploaded file alone) or `against-imported` (the file against the stored model); an unknown mode is refused; `getArchiMateStatus()` reports the current operation status. Import and export progress tracking was never built: `isImportInProgress()` and `isExportInProgress()` always return false. The typed query helpers (`getElementObjects`, `getOrganizationObjects`, `getViewObjects`, `getRelationshipObjects`, `getModelObjects`, `getPropertyObjects`, `getPropertyDefinitionObjects`) MUST return the matching catalog objects for the supplied query.
 
 #### Scenario: REQ-002 case 1
-@e2e exclude covered by tests/Unit/Service/ArchiMateServiceRoundTripTest.php (phpunit) - the check is now `checkRoundTrip(filePath, mode)`, which replaced `testRoundTrip()` (archived change architecture-round-trip-check); the tests assert that before an import nothing stored is read, that against an imported model the AMEF register is read, that an empty register means not imported, and that an unknown mode is refused. The scenario text still names the old method.
-- WHEN `testRoundTrip()` is called
-- THEN it MUST export then re-import and report whether the model survived intact
-
-#### Scenario: REQ-002 case 2
-- WHEN `isOperationInProgress()` is called during an import
-- THEN it MUST return true
-
+@e2e exclude covered by tests/Unit/Service/ArchiMateServiceRoundTripTest.php (phpunit): `testBeforeImportReadsNothingStored` and `testAgainstImportedReadsTheAmefRegister` cover the two modes, `testAnEmptyRegisterMeansNotImported` the empty register and `testAnUnknownModeIsRefused` the refused mode.
+- WHEN `checkRoundTrip(filePath, mode)` is called with the mode `before-import` or `against-imported`
+- THEN it MUST report whether the model survived intact, reading nothing stored in the first mode and the AMEF register in the second
+- AND an unknown mode MUST be refused
