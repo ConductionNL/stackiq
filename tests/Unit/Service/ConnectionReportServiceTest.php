@@ -48,6 +48,7 @@ use RuntimeException;
  * @covers \OCA\Stackiq\Service\ConnectionReportService
  * @covers \OCA\Stackiq\Service\FederationPullDescription
  * @covers \OCA\Stackiq\Service\ReportText
+ * @covers \OCA\Stackiq\Service\ConnectionOutcome
  */
 class ConnectionReportServiceTest extends TestCase {
 
