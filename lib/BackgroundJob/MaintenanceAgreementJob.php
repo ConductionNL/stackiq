@@ -61,6 +61,30 @@ class MaintenanceAgreementJob extends QueuedJob {
 	}//end __construct()
 
 	/**
+	 * Hand the argument to the service.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 *
+	 * @return void
+	 */
+	private function step(array $argument): void {
+		$kind = ($argument['kind'] ?? null);
+		if ($kind === self::OPEN && is_string($argument['window'] ?? null) === true) {
+			$this->service->openTicket(windowUuid: $argument['window']);
+			return;
+		}
+
+		if ($kind === self::AGREED && is_string($argument['request'] ?? null) === true) {
+			$message = $argument['message'] ?? [];
+			if (is_array($message) === false) {
+				$message = [];
+			}
+
+			$this->service->recordAgreement(requestUuid: $argument['request'], message: $message);
+		}
+	}//end step()
+
+	/**
 	 * Run the step named in the argument.
 	 *
 	 * @param mixed $argument {kind: open, window: uuid} or {kind: agreed, request: uuid, message: array}, plus attempt.
@@ -90,28 +114,4 @@ class MaintenanceAgreementJob extends QueuedJob {
 			$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
 		}
 	}//end run()
-
-	/**
-	 * Hand the argument to the service.
-	 *
-	 * @param array<string, mixed> $argument The job argument.
-	 *
-	 * @return void
-	 */
-	private function step(array $argument): void {
-		$kind = ($argument['kind'] ?? null);
-		if ($kind === self::OPEN && is_string($argument['window'] ?? null) === true) {
-			$this->service->openTicket(windowUuid: $argument['window']);
-			return;
-		}
-
-		if ($kind === self::AGREED && is_string($argument['request'] ?? null) === true) {
-			$message = $argument['message'] ?? [];
-			if (is_array($message) === false) {
-				$message = [];
-			}
-
-			$this->service->recordAgreement(requestUuid: $argument['request'], message: $message);
-		}
-	}//end step()
 }//end class

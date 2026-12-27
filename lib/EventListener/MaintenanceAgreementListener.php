@@ -68,15 +68,11 @@ class MaintenanceAgreementListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		$object = null;
-		if ($event instanceof ObjectCreatedEvent) {
-			$object = $event->getObject();
-		}
-
-		if ($event instanceof ObjectUpdatedEvent) {
-			$object = $event->getNewObject();
-		}
-
+		$object = match (true) {
+			$event instanceof ObjectCreatedEvent => $event->getObject(),
+			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
+			default => null,
+		};
 		if ($object === null) {
 			return;
 		}
