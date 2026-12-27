@@ -114,12 +114,14 @@ Facet aggregation SHALL count only objects the requesting user is authorized to 
 The selected facet values and active free-text query on the module/dienst index pages SHALL be reflected in the browser URL as query parameters, so a filtered view can be shared, bookmarked, or reloaded without losing the selection.
 
 #### Scenario: Applying a facet updates the URL
+@e2e exclude covered by tests/vitest/facetStore.spec.js 'filtersToQuery emits _gf_-prefixed keys only for active dimensions' (vitest: the selection becomes a _gf_ query parameter, the key this feature owns); seen failing with the selection dropped from the query
 
 - GIVEN a user on the module index page selects "Zaakregistratiecomponent" under the `referentiecomponent` facet
 - WHEN the selection is applied
 - THEN the browser URL MUST include a query parameter encoding that selection (e.g. `?referentiecomponent=Zaakregistratiecomponent`)
 
 #### Scenario: Loading a filtered URL restores the facet selection
+@e2e exclude covered by tests/vitest/facetStore.spec.js 'setFiltersFromQuery restores state from a _gf_-prefixed route query' and 'round-trips filtersToQuery -> setFiltersFromQuery' (vitest: the named facets come back as the active selection); seen failing with the restore emptied
 
 - GIVEN a URL `.../modules?referentiecomponent=Zaakregistratiecomponent&standaard=StUF-ZKN`
 - WHEN the module index page loads
@@ -127,6 +129,7 @@ The selected facet values and active free-text query on the module/dienst index 
 - AND the object list and facet counts MUST reflect that filter state on first render, without requiring an additional user action
 
 #### Scenario: Clearing all facets removes filter parameters from the URL
+@e2e exclude covered by tests/vitest/facetStore.spec.js 'clearing every facet leaves no facet parameter in the URL query' (vitest: two active facets give two _gf_ keys, after clearing the query is empty and no filter is active); seen failing with the clear changed
 
 - GIVEN a filtered URL is active
 - WHEN the user clears all facet selections
@@ -164,6 +167,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 A user SHALL be able to save the currently active facet selection (and free-text query, if any) as a saved view via the existing dashboard-views-api `ViewService`, so it can be recalled later without re-selecting each facet.
 
 #### Scenario: Saving the current filter state as a view
+@e2e exclude covered by tests/vitest/facetStore.spec.js 'saveCurrentAsView posts the marked payload and appends the created view' (vitest: the saved view carries the named filters and search); seen failing with the filters left out of the payload
 
 - GIVEN a user has selected `referentiecomponent=Zaakregistratiecomponent` and `standaard=StUF-ZKN` on the module index page
 - WHEN they choose "Save as view" and provide a name
@@ -171,6 +175,7 @@ A user SHALL be able to save the currently active facet selection (and free-text
 - AND the saved view's stored filter state MUST reproduce the same facet selection when loaded
 
 #### Scenario: Loading a saved view restores its facet selection
+@e2e exclude covered by tests/vitest/facetStore.spec.js 'applyView restores filters/search from a saved view' (vitest: the stored filters and search become the active selection); seen failing with the filters not restored
 
 - GIVEN a saved view exists with a stored facet selection
 - WHEN a user opens that saved view from the module index page
