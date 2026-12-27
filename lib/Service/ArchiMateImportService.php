@@ -80,6 +80,24 @@ use SimpleXMLElement;
 class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 	/**
+	 * The element fields a view node copies, by the name it stores them under: the object id,
+	 * the GEMMA-specific properties, the element section and the model identifier.
+	 *
+	 * @var array<string, string>
+	 */
+	private const VIEW_NODE_ELEMENT_FIELDS = [
+		'objectId' => 'objectId',
+		'gemmaType' => 'gemmaType',
+		'bivScoreBbn' => 'bivScoreBbn',
+		'belangrijksteReden' => 'belangrijksteReden',
+		'availability' => 'availability',
+		'integrity' => 'integrity',
+		'confidentiality' => 'confidentiality',
+		'section' => 'elementSection',
+		'model_identifier' => 'modelIdentifier',
+	];
+
+	/**
 	 * NOTE: Default schema IDs removed - all schema IDs must be configured via AMEF settings.
 	 * The system will fail gracefully with clear error messages if configuration is missing.
 	 */
@@ -2770,17 +2788,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return void
 	 */
 	private function enrichViewNodeFromElement(array &$viewNode, array $element): void {
-		// Use element name if node doesn't have its own label.
-		if ($viewNode['name'] === null && isset($element['name']) === true) {
-			$viewNode['name'] = $element['name'];
-		}
-
-		// Set description from element documentation.
-		if (isset($element['omschrijving']) === true) {
-			$viewNode['description'] = $element['omschrijving'];
-		} elseif (isset($element['documentation']) === true) {
-			$viewNode['description'] = $element['documentation'];
-		}
+		$this->applyElementText(viewNode: $viewNode, element: $element);
 
 		// Enhance type with element data if node type wasn't fully extracted.
 		if ($viewNode['type'] === null || $viewNode['type'] === 'element') {
@@ -2789,26 +2797,45 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		// Add all element properties to view node for full data access.
 		$viewNode['elementProperties'] = $this->extractElementProperties(element: $element);
+		$this->copyElementFields(viewNode: $viewNode, element: $element);
+	}//end enrichViewNodeFromElement()
 
-		// Copy the object id, the GEMMA-specific properties, the element
-		// section and the model identifier when the element has them.
-		$copied = [
-			'objectId' => 'objectId',
-			'gemmaType' => 'gemmaType',
-			'bivScoreBbn' => 'bivScoreBbn',
-			'belangrijksteReden' => 'belangrijksteReden',
-			'availability' => 'availability',
-			'integrity' => 'integrity',
-			'confidentiality' => 'confidentiality',
-			'section' => 'elementSection',
-			'model_identifier' => 'modelIdentifier',
-		];
-		foreach ($copied as $from => $to) {
+	/**
+	 * Give a view node its element's name when the node has no label of its own, and the
+	 * element's omschrijving, else its documentation, as description.
+	 *
+	 * @param array $viewNode The view node, updated in place
+	 * @param array $element  The element the node shows
+	 *
+	 * @return void
+	 */
+	private function applyElementText(array &$viewNode, array $element): void {
+		if ($viewNode['name'] === null && isset($element['name']) === true) {
+			$viewNode['name'] = $element['name'];
+		}
+
+		$description = ($element['omschrijving'] ?? $element['documentation'] ?? null);
+		if ($description !== null) {
+			$viewNode['description'] = $description;
+		}
+	}//end applyElementText()
+
+	/**
+	 * Copy the object id, the GEMMA-specific properties, the element section and the model
+	 * identifier to a view node, when the element has them.
+	 *
+	 * @param array $viewNode The view node, updated in place
+	 * @param array $element  The element the node shows
+	 *
+	 * @return void
+	 */
+	private function copyElementFields(array &$viewNode, array $element): void {
+		foreach (self::VIEW_NODE_ELEMENT_FIELDS as $from => $to) {
 			if (isset($element[$from]) === true) {
 				$viewNode[$to] = $element[$from];
 			}
 		}
-	}//end enrichViewNodeFromElement()
+	}//end copyElementFields()
 
 	/**
 	 * The simplified view node type an element declares
@@ -3005,59 +3032,87 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Array of viewRelationships with standardized structure
 	 */
 	private function extractViewRelationshipsRecursively($connectionData): array {
-		$viewRelationships = [];
-
 		// Handle both single connection and array of connections.
 		if (isset($connectionData[0]) === false) {
-			// Single connection.
 			$connectionData = [$connectionData];
 		}
 
+		$viewRelationships = [];
 		foreach ($connectionData as $connection) {
-			if (isset($connection['_attributes']) === false) {
-				continue;
+			$viewRelationship = $this->viewRelationship(connection: $connection);
+			if ($viewRelationship !== null) {
+				$viewRelationships[] = $viewRelationship;
 			}
-
-			$connectionId = $connection['_attributes']['identifier'] ?? null;
-			$relationshipRef = $connection['_attributes']['relationshipRef'] ?? null;
-			$source = $connection['_attributes']['source'] ?? null;
-			$target = $connection['_attributes']['target'] ?? null;
-
-			if ($connectionId === null || $source === null || $target === false) {
-				continue;
-			}
-
-			// Create viewRelationship with standardized structure.
-			$viewRelationship = [
-				'modelRelationshipId' => $relationshipRef,
-				// Reference to the ArchiMate relationship.
-				'sourceId' => $source,
-				// Source node viewNodeId.
-				'targetId' => $target,
-				// Target node viewNodeId.
-				'viewRelationshipId' => $connectionId,
-				// Unique identifier within this view.
-				'type' => $this->extractConnectionType(connection: $connection),
-				// Extract type directly from connection XML.
-				'bendpoints' => [],
-				// Array of bend points.
-				'label' => [],
-				// Label information.
-			];
-
-			if (isset($connection['bendpoint']) === true) {
-				$viewRelationship['bendpoints'] = $this->connectionBendpoints(bendpoint: $connection['bendpoint']);
-			}
-
-			if (isset($connection['label']) === true) {
-				$viewRelationship['label'] = $this->connectionLabel(connection: $connection);
-			}
-
-			$viewRelationships[] = $viewRelationship;
-		}//end foreach
+		}
 
 		return $viewRelationships;
 	}//end extractViewRelationshipsRecursively()
+
+	/**
+	 * One connection as a viewRelationship, or null when it has no attributes, identifier or source.
+	 *
+	 * @param mixed $connection The connection from the view XML.
+	 *
+	 * @return array|null The viewRelationship.
+	 */
+	private function viewRelationship(mixed $connection): array|null {
+		$attributes = ($connection['_attributes'] ?? null);
+		if ($this->isDrawableConnection(attributes: $attributes) === false) {
+			return null;
+		}
+
+		return [
+			'modelRelationshipId' => ($attributes['relationshipRef'] ?? null),
+			'sourceId' => $attributes['source'],
+			'targetId' => ($attributes['target'] ?? null),
+			'viewRelationshipId' => $attributes['identifier'],
+			'type' => $this->extractConnectionType(connection: $connection),
+			'bendpoints' => $this->optionalBendpoints(connection: $connection),
+			'label' => $this->optionalLabel(connection: $connection),
+		];
+	}//end viewRelationship()
+
+	/**
+	 * Whether a connection's attributes name its identifier and source, and its target is not false.
+	 *
+	 * @param mixed $attributes The connection's `_attributes`.
+	 *
+	 * @return bool True when the connection becomes a viewRelationship.
+	 */
+	private function isDrawableConnection(mixed $attributes): bool {
+		return $attributes !== null && ($attributes['identifier'] ?? null) !== null && ($attributes['source'] ?? null) !== null
+			&& ($attributes['target'] ?? null) !== false;
+	}//end isDrawableConnection()
+
+	/**
+	 * A connection's bend points, or none when it has no bendpoint element.
+	 *
+	 * @param array $connection The connection.
+	 *
+	 * @return array The bend points.
+	 */
+	private function optionalBendpoints(array $connection): array {
+		if (isset($connection['bendpoint']) === false) {
+			return [];
+		}
+
+		return $this->connectionBendpoints(bendpoint: $connection['bendpoint']);
+	}//end optionalBendpoints()
+
+	/**
+	 * A connection's label, or none when it has no label element.
+	 *
+	 * @param array $connection The connection.
+	 *
+	 * @return array The label.
+	 */
+	private function optionalLabel(array $connection): array {
+		if (isset($connection['label']) === false) {
+			return [];
+		}
+
+		return $this->connectionLabel(connection: $connection);
+	}//end optionalLabel()
 
 	/**
 	 * The bend points of a connection
