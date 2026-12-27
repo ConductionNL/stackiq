@@ -264,6 +264,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 @e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Different organizations request the same view
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceEnrichmentDataGoldenTest.php::testModulesQueryEachConfiguredSchemaAndFilterRows (phpunit): the module data of one active organisation holds its own rows and the unowned ones, and drops another organisation's; the two users requesting concurrently and the responses not mixing are not tested, and the `organization` parameter is not built yet (ConductionNL/stackiq#3215)
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
 - WHEN both requests are processed concurrently
 - THEN user A's response MUST contain Zeist's module mappings
