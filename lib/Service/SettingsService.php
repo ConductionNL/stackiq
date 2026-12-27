@@ -4344,58 +4344,17 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$this->logger->info('Starting optimized organisation sync', ['batch_size' => $batchSize, 'dry_run' => $isDryRun]);
 
-			// 1. Validate prerequisites.
-			$objectService = $this->catalogue->getObjectService();
-			if ($objectService === null) {
-				return ['success' => false, 'message' => 'OpenRegister service not available'];
+			$prerequisites = $this->organisationSyncPrerequisites();
+			if (isset($prerequisites['failure']) === true) {
+				return $prerequisites['failure'];
 			}
 
-			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
-			if (empty($voorzieningenConfig['register']) === true
-				|| empty($voorzieningenConfig['organisatie_schema']) === true
-			) {
-				return ['success' => false, 'message' => 'Voorzieningen register or organisatie schema not configured'];
-			}
+			$objectService       = $prerequisites['objectService'];
+			$voorzieningenConfig = $prerequisites['config'];
 
-			$this->logger->debug(
-				'Prerequisites validated',
-				[
-					'register_id' => $voorzieningenConfig['register'],
-					'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema'],
-				]
-			);
-
-			// 2. BULK FETCH: Get all organisations in one query.
-			$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
-			$allOrganisations = $organisationMapper->findAllWithUserCount();
-
-			$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
-
-			$existingUuids = $this->existingOrganisationUuids(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
-			$this->logger->debug(
-				'Deduplication analysis',
-				[
-					'existing_uuids_count' => count($existingUuids),
-					'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-					'total_openregister_orgs' => count($allOrganisations),
-				]
-			);
-
-			$prepared = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
-			$organisationsToCreate = $prepared['create'];
-			$skippedCount = $prepared['skipped'];
-
-			$results = [
-				'total_organisations' => count($allOrganisations),
-				'existing_count' => count($existingUuids),
-				'to_create_count' => count($organisationsToCreate),
-				'created_count' => 0,
-				'failed_count' => 0,
-				'batches_processed' => 0,
-				'performance' => [],
-			];
-
-			$this->logOrganisationAnalysis(results: $results, skippedCount: $skippedCount);
+			$plan                  = $this->planOrganisationSync(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
+			$organisationsToCreate = $plan['create'];
+			$results               = $plan['results'];
 
 			if (empty($isDryRun) === false) {
 				$results['message'] = "DRY RUN: Would create {$results['to_create_count']} organisations";
@@ -4423,6 +4382,78 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			];
 		}//end try
 	}//end syncOrganisationsToVoorzieningenOptimized()
+
+	/**
+	 * Check that OpenRegister and the voorzieningen register are available for an organisation sync.
+	 *
+	 * @return array{failure?: array, objectService?: object, config?: array} The failure response, or the object service and configuration.
+	 */
+	private function organisationSyncPrerequisites(): array {
+		$objectService = $this->catalogue->getObjectService();
+		if ($objectService === null) {
+			return ['failure' => ['success' => false, 'message' => 'OpenRegister service not available']];
+		}
+
+		$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
+		if (empty($voorzieningenConfig['register']) === true
+			|| empty($voorzieningenConfig['organisatie_schema']) === true
+		) {
+			return ['failure' => ['success' => false, 'message' => 'Voorzieningen register or organisatie schema not configured']];
+		}
+
+		$this->logger->debug(
+			'Prerequisites validated',
+			[
+				'register_id' => $voorzieningenConfig['register'],
+				'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema'],
+			]
+		);
+
+		return ['objectService' => $objectService, 'config' => $voorzieningenConfig];
+	}//end organisationSyncPrerequisites()
+
+	/**
+	 * Fetch every organisation in one query and work out which are missing from the voorzieningen register.
+	 *
+	 * @param object              $objectService       The OpenRegister object service.
+	 * @param array<string,mixed> $voorzieningenConfig The voorzieningen configuration.
+	 *
+	 * @return array{create: array, results: array<string,mixed>} The organisations to create and the sync results so far.
+	 */
+	private function planOrganisationSync(object $objectService, array $voorzieningenConfig): array {
+		// BULK FETCH: Get all organisations in one query.
+		$organisationMapper = $this->container->get(\OCA\OpenRegister\Db\OrganisationMapper::class);
+		$allOrganisations   = $organisationMapper->findAllWithUserCount();
+
+		$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
+
+		$existingUuids = $this->existingOrganisationUuids(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
+		$this->logger->debug(
+			'Deduplication analysis',
+			[
+				'existing_uuids_count' => count($existingUuids),
+				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
+				'total_openregister_orgs' => count($allOrganisations),
+			]
+		);
+
+		$prepared              = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
+		$organisationsToCreate = $prepared['create'];
+
+		$results = [
+			'total_organisations' => count($allOrganisations),
+			'existing_count' => count($existingUuids),
+			'to_create_count' => count($organisationsToCreate),
+			'created_count' => 0,
+			'failed_count' => 0,
+			'batches_processed' => 0,
+			'performance' => [],
+		];
+
+		$this->logOrganisationAnalysis(results: $results, skippedCount: $prepared['skipped']);
+
+		return ['create' => $organisationsToCreate, 'results' => $results];
+	}//end planOrganisationSync()
 
 	/**
 	 * Log the outcome of the organisation analysis of an optimized sync.

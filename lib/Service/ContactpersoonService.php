@@ -171,33 +171,13 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 			$emailValue = $this->contactPersonEmailOf(contactData: $contactData);
 			$this->logContactProcessingStart(contactPersonObject: $contactPersonObject, isUpdate: $isUpdate);
 
-			// Check if contactpersoon has required data.
 			// The linked Nextcloud contact holds the address; older records carry
 			// it themselves as 'email' or 'e-mailadres'.
-			$email = $emailValue;
-			if ($this->isContactPersonEmailUsable(email: $email, contactId: (string)$contactId) === false) {
+			if ($this->isContactPersonEmailUsable(email: $emailValue, contactId: (string)$contactId) === false) {
 				return false;
 			}
 
-			// Use email as username.
-			$username = $email;
-
-			// Check if user already exists.
-			$userManager = $this->container->get('OCP\IUserManager');
-			$user = $userManager->get($username);
-
-			if ($user === null) {
-				// Check if organization is active before creating user account.
-				$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
-
-				if (empty($organizationUuid) === false) {
-					return $this->createUserForOrganisation(contactPersonObject: $contactPersonObject, username: $username);
-				}
-
-				$this->logger->info('ContactpersoonService: User account already exists', ['contactId' => $contactId, 'username' => $username]);
-			}//end if
-
-			return $this->syncContactPersonUser(contactPersonObject: $contactPersonObject, username: $username);
+			return $this->processForUsername(contactPersonObject: $contactPersonObject, contactData: $contactData, username: $emailValue);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'ContactpersoonService: Failed to process contactpersoon object',
@@ -216,6 +196,35 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		}//end try
 
 	}//end processContactpersoon()
+
+	/**
+	 * Create the user account for the contactpersoon's organisation, or sync the account that exists.
+	 *
+	 * @param object $contactPersonObject The contactpersoon object.
+	 * @param array  $contactData         The contactpersoon data.
+	 * @param string $username            The username, which is the email address.
+	 *
+	 * @return bool Whether the account was created or synced.
+	 */
+	private function processForUsername(object $contactPersonObject, array $contactData, string $username): bool {
+		$userManager = $this->container->get('OCP\IUserManager');
+
+		if ($userManager->get($username) === null) {
+			// Check if organization is active before creating user account.
+			$organizationUuid = ($contactData['organisation'] ?? $contactData['organization'] ?? '');
+
+			if (empty($organizationUuid) === false) {
+				return $this->createUserForOrganisation(contactPersonObject: $contactPersonObject, username: $username);
+			}
+
+			$this->logger->info(
+				'ContactpersoonService: User account already exists',
+				['contactId' => $contactPersonObject->getId(), 'username' => $username]
+			);
+		}
+
+		return $this->syncContactPersonUser(contactPersonObject: $contactPersonObject, username: $username);
+	}//end processForUsername()
 
 	/**
 	 * Log that the processing of a contactpersoon starts.

@@ -362,6 +362,55 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end appendXmlChild()
 
 	/**
+	 * The result of an optimized import: file info, performance metrics, statistics and errors.
+	 *
+	 * @param array<string,mixed> $run            The options, file path, object count, timings in seconds and start memory.
+	 * @param array               $statistics     The statistics of the save.
+	 * @param array               $detailedErrors The detailed errors of the save.
+	 *
+	 * @return array The import result.
+	 */
+	private function optimizedImportResult(array $run, array $statistics, array $detailedErrors): array {
+		$timings = $run['timings'];
+		$count   = (float) $run['objectCount'];
+		$rate    = static fn (float $seconds): float => round(($count / max($seconds, 0.001)), 1);
+
+		return [
+			'success' => true,
+			'file_info' => [
+				'name' => ($run['options']['fileName'] ?? basename($run['filePath'])),
+				'size' => filesize($run['filePath']),
+			],
+			'performance_metrics' => [
+				'total_time_seconds' => round($timings['total'], 3),
+				'items_per_second' => $rate($timings['total']),
+				'objects_processed' => $run['objectCount'],
+				'timing_breakdown' => [
+					'cache_initialization_seconds' => round($timings['cache'], 3),
+					'xml_parsing_seconds' => round($timings['parse'], 3),
+					'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
+					'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
+					'data_transformation_seconds' => round($timings['transform'], 3),
+					'database_save_seconds' => round($timings['save'], 3),
+				],
+				'save_operation_breakdown' => $this->lastSaveTiming,
+				'memory_usage' => [
+					'start_memory_mb' => round(((float) $run['startMemory'] / 1024.0 / 1024.0), 2),
+					'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
+					'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
+				],
+				'processing_rates' => [
+					'xml_parse_objects_per_second' => $rate($timings['parse']),
+					'transform_objects_per_second' => $rate($timings['transform']),
+					'save_objects_per_second' => $rate($timings['save']),
+				],
+			],
+			'statistics' => $statistics,
+			'detailed_errors' => $detailedErrors,
+		];
+	}//end optimizedImportResult()
+
+	/**
 	 * OPTIMIZED: Import ArchiMate XML file using OpenRegister-style performance optimization
 	 *
 	 * This method follows the same pattern as OpenRegister ImportService:
@@ -405,17 +454,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			$allObjects = $converted['objects'];
-			$timings = $converted['timings'];
-			$parseTime = $timings['parse'];
-			$memoryCleanupTime = $timings['memoryCleanup'];
-			$modelIdentifierTime = $timings['modelIdentifier'];
-			$transformTime = $timings['transform'];
 
 			// Parsed and transformed all objects.
 			// STEP 4: Single saveObjects() call (like CSV import).
 			$saveStartTime = microtime(true);
 			$this->logger->info('GEMMA IMPORT DEBUG: About to save objects to database', ['object_count' => count($allObjects)]);
-			$savedObjects = $this->saveObjectsToDatabase(objects: $allObjects);
+			$this->saveObjectsToDatabase(objects: $allObjects);
 			$saveTime = microtime(true) - $saveStartTime;
 
 			if ($this->cancelled === true) {
@@ -423,12 +467,6 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			$this->trackPhase(phase: 'finalizing');
-
-			// Capture detailed save timing from internal tracking.
-			$saveBreakdown = $this->lastSaveTiming;
-
-			$totalTime = microtime(true) - $startTime;
-			$itemsPerSecond = (float) count($allObjects) / max($totalTime, 0.001);
 
 			// Use statistics directly from saveObjects result (stored in lastSaveResult).
 			// No need for custom calculation since ObjectService already provides accurate stats.
@@ -440,39 +478,17 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			// OPTIMIZED import completed successfully.
-			return [
-				'success' => true,
-				'file_info' => [
-					'name' => $options['fileName'] ?? basename($filePath),
-					'size' => filesize($filePath),
+			return $this->optimizedImportResult(
+				run: [
+					'options' => $options,
+					'filePath' => $filePath,
+					'objectCount' => count($allObjects),
+					'timings' => ($converted['timings'] + ['cache' => $cacheTime, 'save' => $saveTime, 'total' => (microtime(true) - $startTime)]),
+					'startMemory' => $startMemory,
 				],
-				'performance_metrics' => [
-					'total_time_seconds' => round($totalTime, 3),
-					'items_per_second' => round($itemsPerSecond, 1),
-					'objects_processed' => count($allObjects),
-					'timing_breakdown' => [
-						'cache_initialization_seconds' => round($cacheTime, 3),
-						'xml_parsing_seconds' => round($parseTime, 3),
-						'memory_cleanup_seconds' => round($memoryCleanupTime, 3),
-						'model_identifier_extraction_seconds' => round($modelIdentifierTime, 3),
-						'data_transformation_seconds' => round($transformTime, 3),
-						'database_save_seconds' => round($saveTime, 3),
-					],
-					'save_operation_breakdown' => $saveBreakdown,
-					'memory_usage' => [
-						'start_memory_mb' => round((float) $startMemory / 1024.0 / 1024.0, 2),
-						'current_memory_mb' => round((float) memory_get_usage(true) / 1024.0 / 1024.0, 2),
-						'peak_memory_mb' => round((float) memory_get_peak_usage(true) / 1024.0 / 1024.0, 2),
-					],
-					'processing_rates' => [
-						'xml_parse_objects_per_second' => round((float) count($allObjects) / max($parseTime, 0.001), 1),
-						'transform_objects_per_second' => round((float) count($allObjects) / max($transformTime, 0.001), 1),
-						'save_objects_per_second' => round((float) count($allObjects) / max($saveTime, 0.001), 1),
-					],
-				],
-				'statistics' => $statistics,
-				'detailed_errors' => $detailedErrors,
-			];
+				statistics: $statistics,
+				detailedErrors: $detailedErrors
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'OPTIMIZED ArchiMate import failed',
@@ -964,6 +980,59 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end checkIfModelExists()
 
 	/**
+	 * Log the property definitions extracted from an import, when there are any.
+	 *
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return void
+	 */
+	private function logPropertyDefinitions(array $propDefMap): void {
+		if (empty($propDefMap) === true) {
+			return;
+		}
+
+		$this->logger->info(
+			'Property definitions extracted and mapped',
+			[
+				'total_properties' => count($propDefMap),
+				'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
+			]
+		);
+	}//end logPropertyDefinitions()
+
+	/**
+	 * Normalise one section of an import.
+	 *
+	 * Organizations are hierarchical folder trees, not flat objects with identifiers: the entire tree
+	 * is stored as one raw entry so a round-trip export can reconstruct it.
+	 *
+	 * @param string                $section     The section name.
+	 * @param mixed                 $sectionData The raw section data.
+	 * @param ArchiMateImportScope  $scope       The import scope.
+	 * @param string                $modelIdentifier The model identifier.
+	 *
+	 * @return array The normalised section.
+	 */
+	private function normalizedSection(string $section, mixed $sectionData, ArchiMateImportScope $scope, string $modelIdentifier): array {
+		if ($section !== 'organizations') {
+			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope->withSection(section: $section));
+		}
+
+		$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
+
+		return [
+			$syntheticId => [
+				'identifier' => $syntheticId,
+				'section' => 'organization',
+				'model_identifier' => $modelIdentifier,
+				'name' => 'Organizations',
+				// Complete hierarchy preserved.
+				'xml' => $sectionData,
+			],
+		];
+	}//end normalizedSection()
+
+	/**
 	 * Normalize ArchiMate data structure for storage as JSON blob
 	 *
 	 * This method processes the parsed XML data and prepares it for storage:
@@ -983,31 +1052,18 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 0: Extract propertyDefinition map and store in model metadata.
 		$propDefMap = $this->extractPropertyDefinitionMap(data: $data);
 
-		// Log property mapping for debugging.
-		if (empty($propDefMap) === false) {
-			$this->logger->info(
-				'Property definitions extracted and mapped',
-				[
-					'total_properties' => count($propDefMap),
-					'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
-				]
-			);
-		}
+		$this->logPropertyDefinitions(propDefMap: $propDefMap);
 
 		// Initialize normalized structure with model metadata.
 		$normalized = [
-			'model_metadata' => [],
+			'model_metadata' => $this->modelMetadataOf(data: $data, propDefMap: $propDefMap),
 			'model_identifier' => $modelIdentifier,
-			// Add model identifier for linking.
 			'elements' => [],
 			'relationships' => [],
 			'organizations' => [],
 			'views' => [],
 			'property_definitions' => [],
 		];
-
-		// STEP 1: Extract and store model metadata.
-		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -1023,28 +1079,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
 		foreach ($sections as $section) {
 			$sectionData = $this->sectionDataOf(data: $data, section: $section);
+			if ($sectionData === null) {
+				continue;
+			}
 
-			if ($sectionData !== null) {
-				// Organizations are hierarchical folder trees, not flat objects with identifiers.
-				// Store the entire tree as one raw entry so round-trip export can reconstruct it.
-				if ($section === 'organizations') {
-					$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
-					$normalized[$section][$syntheticId] = [
-						'identifier' => $syntheticId,
-						'section' => 'organization',
-						'model_identifier' => $modelIdentifier,
-						'name' => 'Organizations',
-						// Complete hierarchy preserved.
-						'xml' => $sectionData,
-					];
-				} else {
-					$normalized[$section] = $this->extractSectionDataWithProperties(
-						sectionData: $sectionData,
-						scope: $scope->withSection(section: $section)
-					);
-				}
-			}//end if
-		}//end foreach
+			$normalized[$section] = $this->normalizedSection(section: $section, sectionData: $sectionData, scope: $scope, modelIdentifier: $modelIdentifier);
+		}
 
 		$this->logger->info(
 			'Data normalization completed',
