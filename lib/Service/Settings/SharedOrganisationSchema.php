@@ -194,7 +194,11 @@ class SharedOrganisationSchema {
 	 * @return int|null The schema id, or null.
 	 */
 	private function retiredSchemaId(): ?int {
-		return $this->isRetired() === true ? $this->schemaId() : null;
+		if ($this->isRetired() === true) {
+			return $this->schemaId();
+		}
+
+		return null;
 	}//end retiredSchemaId()
 
 	/**

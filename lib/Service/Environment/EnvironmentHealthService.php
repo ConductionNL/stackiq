@@ -356,7 +356,11 @@ class EnvironmentHealthService {
 
 		$time = self::time(value: $run['startedAt'] ?? null);
 
-		return self::isLater(time: $time, than: $than) === true ? $time : null;
+		if (self::isLater(time: $time, than: $than) === true) {
+			return $time;
+		}
+
+		return null;
 	}//end startOfNewer()
 
 	/**

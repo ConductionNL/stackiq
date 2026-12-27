@@ -151,7 +151,11 @@ final class LegacyCatalogueCandidates {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
 	private static function data(mixed $entity): ?array {
-		$data = (is_object($entity) === true) ? self::call(entity: $entity, method: 'getObject') : $entity;
+		$data = $entity;
+		if (is_object($entity) === true) {
+			$data = self::call(entity: $entity, method: 'getObject');
+		}
+
 		if (is_array($data) === false) {
 			return null;
 		}
