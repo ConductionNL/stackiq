@@ -25,6 +25,7 @@ The OpenRegister integration section SHALL let the admin select registers/schema
 
 
 #### Scenario: Save OpenRegister mapping
+<!-- @e2e exclude covered by tests/vitest/settingsViewRendered.spec.js::'offers a schema picker per object type and saves the picked schemas' (vitest) — the save posts the chosen register and schema per object type to /api/settings -->
 - WHEN the admin selects registers/schemas and saves
 - THEN the section MUST persist the configuration and report the result
 
@@ -36,6 +37,7 @@ The user-groups section SHALL let the admin configure which Nextcloud groups map
 
 
 #### Scenario: Save group mapping
+<!-- @e2e exclude covered by tests/vitest/roleMappingSettings.spec.js::'loads the mapping with the user groups and sends it back on save' and 'posts the source groups per role without blanks, the type defaults and the interval' (vitest) — the save posts the role mapping to /api/user-groups/config; mutation-checked (dropping sourceGroups from the payload fails both) -->
 - WHEN the admin changes the group mapping and saves
 - THEN the section MUST persist the mapping and report the result
 
@@ -47,6 +49,7 @@ The email section SHALL let the admin configure email delivery settings, test th
 
 
 #### Scenario: Test and save email settings
+<!-- @e2e exclude covered by tests/vitest/emailConfigurationMounted.spec.js::'reports the connection test and the test email, also when they fail' and 'saves through the store and survives a failing save' (vitest) -->
 - WHEN the admin tests the email connection and saves
 - THEN the section MUST report the test result and persist the settings
 
@@ -58,6 +61,7 @@ The cronjob section SHALL let the admin view and configure the app's scheduled j
 
 
 #### Scenario: Save cronjob configuration
+<!-- @e2e exclude covered by tests/vitest/syncAndCronjobSettings.spec.js::'saves a job with its organisation, or says why not' (vitest) -->
 - WHEN the admin changes the cronjob settings and saves
 - THEN the section MUST persist the configuration and report the result
 
@@ -85,6 +89,7 @@ The ArchiMate section SHALL let the admin export the catalog to ArchiMate and im
 - THEN the section MUST produce the ArchiMate export and report status
 
 #### Scenario: Import an ArchiMate file
+<!-- @e2e exclude covered by tests/vitest/settingsStoreArchiMateImport.spec.js::'posts the file with the import options and starts polling' and 'marks the import failed on a server error and stops polling' (vitest) -->
 - WHEN the admin uploads and confirms an ArchiMate file
 - THEN the section MUST dispatch the import and report the result
 
