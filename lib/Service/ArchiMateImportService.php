@@ -375,51 +375,92 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	/**
 	 * The result of an optimized import: file info, performance metrics, statistics and errors.
 	 *
-	 * @param array<string,mixed> $run            The options, file path, object count, timings in seconds and start memory.
-	 * @param array               $statistics     The statistics of the save.
-	 * @param array               $detailedErrors The detailed errors of the save.
+	 * @param array<string,mixed>                          $run     The options, file path, object count, timings in seconds and start memory.
+	 * @param array{statistics: array, detailedErrors: array} $outcome The statistics and the detailed errors of the save.
 	 *
 	 * @return array The import result.
 	 */
-	private function optimizedImportResult(array $run, array $statistics, array $detailedErrors): array {
-		$timings = $run['timings'];
-		$count   = (float) $run['objectCount'];
-		$rate    = static fn (float $seconds): float => round(($count / max($seconds, 0.001)), 1);
-
+	private function optimizedImportResult(array $run, array $outcome): array {
 		return [
 			'success' => true,
 			'file_info' => [
 				'name' => ($run['options']['fileName'] ?? basename($run['filePath'])),
 				'size' => filesize($run['filePath']),
 			],
-			'performance_metrics' => [
-				'total_time_seconds' => round($timings['total'], 3),
-				'items_per_second' => $rate($timings['total']),
-				'objects_processed' => $run['objectCount'],
-				'timing_breakdown' => [
-					'cache_initialization_seconds' => round($timings['cache'], 3),
-					'xml_parsing_seconds' => round($timings['parse'], 3),
-					'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
-					'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
-					'data_transformation_seconds' => round($timings['transform'], 3),
-					'database_save_seconds' => round($timings['save'], 3),
-				],
-				'save_operation_breakdown' => $this->lastSaveTiming,
-				'memory_usage' => [
-					'start_memory_mb' => round(((float) $run['startMemory'] / 1024.0 / 1024.0), 2),
-					'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
-					'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
-				],
-				'processing_rates' => [
-					'xml_parse_objects_per_second' => $rate($timings['parse']),
-					'transform_objects_per_second' => $rate($timings['transform']),
-					'save_objects_per_second' => $rate($timings['save']),
-				],
-			],
-			'statistics' => $statistics,
-			'detailed_errors' => $detailedErrors,
+			'performance_metrics' => $this->performanceMetrics(run: $run),
+			'statistics' => $outcome['statistics'],
+			'detailed_errors' => $outcome['detailedErrors'],
 		];
 	}//end optimizedImportResult()
+
+	/**
+	 * The performance metrics of an optimized import: times, rates and memory.
+	 *
+	 * @param array<string,mixed> $run The object count, timings in seconds and start memory.
+	 *
+	 * @return array<string,mixed> The metrics.
+	 */
+	private function performanceMetrics(array $run): array {
+		$timings = $run['timings'];
+		return [
+			'total_time_seconds' => round($timings['total'], 3),
+			'items_per_second' => self::rate(run: $run, seconds: $timings['total']),
+			'objects_processed' => $run['objectCount'],
+			'timing_breakdown' => self::timingBreakdown(timings: $timings),
+			'save_operation_breakdown' => $this->lastSaveTiming,
+			'memory_usage' => self::memoryUsage(startMemory: $run['startMemory']),
+			'processing_rates' => [
+				'xml_parse_objects_per_second' => self::rate(run: $run, seconds: $timings['parse']),
+				'transform_objects_per_second' => self::rate(run: $run, seconds: $timings['transform']),
+				'save_objects_per_second' => self::rate(run: $run, seconds: $timings['save']),
+			],
+		];
+	}//end performanceMetrics()
+
+	/**
+	 * Objects per second over a duration, at least a millisecond.
+	 *
+	 * @param array<string,mixed> $run     The run, with its object count.
+	 * @param float               $seconds The duration.
+	 *
+	 * @return float The rate, to one decimal.
+	 */
+	private static function rate(array $run, float $seconds): float {
+		return round(((float) $run['objectCount'] / max($seconds, 0.001)), 1);
+	}//end rate()
+
+	/**
+	 * The duration of each import phase, in seconds to three decimals.
+	 *
+	 * @param array<string,float> $timings The phase timings.
+	 *
+	 * @return array<string,float> The breakdown.
+	 */
+	private static function timingBreakdown(array $timings): array {
+		return [
+			'cache_initialization_seconds' => round($timings['cache'], 3),
+			'xml_parsing_seconds' => round($timings['parse'], 3),
+			'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
+			'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
+			'data_transformation_seconds' => round($timings['transform'], 3),
+			'database_save_seconds' => round($timings['save'], 3),
+		];
+	}//end timingBreakdown()
+
+	/**
+	 * The memory use at the start, now and at its peak, in MB to two decimals.
+	 *
+	 * @param int|float $startMemory The memory in use when the import started, in bytes.
+	 *
+	 * @return array<string,float> The memory usage.
+	 */
+	private static function memoryUsage(int|float $startMemory): array {
+		return [
+			'start_memory_mb' => round(((float) $startMemory / 1024.0 / 1024.0), 2),
+			'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
+			'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
+		];
+	}//end memoryUsage()
 
 	/**
 	 * OPTIMIZED: Import ArchiMate XML file using OpenRegister-style performance optimization
@@ -497,8 +538,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 					'timings' => ($converted['timings'] + ['cache' => $cacheTime, 'save' => $saveTime, 'total' => (microtime(true) - $startTime)]),
 					'startMemory' => $startMemory,
 				],
-				statistics: $statistics,
-				detailedErrors: $detailedErrors
+				outcome: ['statistics' => $statistics, 'detailedErrors' => $detailedErrors]
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
