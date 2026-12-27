@@ -1467,8 +1467,8 @@ XML;
 			$this->addPropertiesToXml(node: $viewNode, properties: $viewData['properties']);
 		}
 
-		$this->addViewChildren(viewNode: $viewNode, items: $viewData['node'] ?? null, tagName: 'node');
-		$this->addViewChildren(viewNode: $viewNode, items: $viewData['connection'] ?? null, tagName: 'connection');
+		$this->addDiagramNodes(viewNode: $viewNode, items: $viewData['node'] ?? null);
+		$this->addDiagramConnections(viewNode: $viewNode, items: $viewData['connection'] ?? null);
 	}//end addViewDataToXmlNode()
 
 	/**
@@ -1482,34 +1482,10 @@ XML;
 	private function addViewAttributes(\SimpleXMLElement $viewNode, array $attributes): void {
 		foreach ($attributes as $attrKey => $attrValue) {
 			if (str_starts_with($attrKey, ':') === false) {
-				$this->addViewAttribute(viewNode: $viewNode, attrKey: $attrKey, attrValue: $attrValue);
+				$this->addPossiblyNamespacedAttribute(element: $viewNode, attribute: new XmlAttribute(name: $attrKey, value: $attrValue));
 			}
 		}
 	}//end addViewAttributes()
-
-	/**
-	 * Add one view attribute, namespaced (e.g. xsi:type) when its prefix resolves.
-	 *
-	 * @param \SimpleXMLElement $viewNode  The view XML node.
-	 * @param string            $attrKey   The attribute key.
-	 * @param mixed             $attrValue The attribute value.
-	 *
-	 * @return void
-	 */
-	private function addViewAttribute(\SimpleXMLElement $viewNode, string $attrKey, mixed $attrValue): void {
-		[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attrKey);
-		$nsUri = null;
-		if ($nsPrefix !== null) {
-			$nsUri = $this->getNamespaceUri(xml: $viewNode, prefix: $nsPrefix);
-		}
-
-		if (empty($nsUri) === false) {
-			$viewNode->addAttribute($nsPrefix . ':' . $local, (string) $attrValue, $nsUri);
-			return;
-		}
-
-		$viewNode->addAttribute($attrKey, (string) $attrValue);
-	}//end addViewAttribute()
 
 	/**
 	 * Add the identifier attribute unless the attributes already set it.
@@ -1545,48 +1521,51 @@ XML;
 	}//end addViewXsiType()
 
 	/**
-	 * Add node or connection children; a single associative entry counts as a list of one.
+	 * Add the node children of a view, each filled with positioning data.
 	 *
 	 * @param \SimpleXMLElement $viewNode The view XML node.
 	 * @param mixed             $items    The list (or single entry) from the view data.
-	 * @param string            $tagName  'node' or 'connection'.
 	 *
 	 * @return void
 	 */
-	private function addViewChildren(\SimpleXMLElement $viewNode, mixed $items, string $tagName): void {
+	private function addDiagramNodes(\SimpleXMLElement $viewNode, mixed $items): void {
+		foreach ($this->viewItems(items: $items) as $itemData) {
+			$this->addNodeDataToXmlElement(nodeElement: $viewNode->addChild('node'), nodeData: $itemData);
+		}
+	}//end addDiagramNodes()
+
+	/**
+	 * Add the connection children of a view, each filled generically.
+	 *
+	 * @param \SimpleXMLElement $viewNode The view XML node.
+	 * @param mixed             $items    The list (or single entry) from the view data.
+	 *
+	 * @return void
+	 */
+	private function addDiagramConnections(\SimpleXMLElement $viewNode, mixed $items): void {
+		foreach ($this->viewItems(items: $items) as $itemData) {
+			$this->arrayToXml(data: $itemData, xml: $viewNode->addChild('connection'));
+		}
+	}//end addDiagramConnections()
+
+	/**
+	 * The array entries of a view's node or connection data; a single associative entry counts as a list of one.
+	 *
+	 * @param mixed $items The list (or single entry) from the view data.
+	 *
+	 * @return array<int, array> The entries that are arrays.
+	 */
+	private function viewItems(mixed $items): array {
 		if (is_array($items) === false) {
-			return;
+			return [];
 		}
 
 		if ($this->isList(arr: $items) === false) {
 			$items = [$items];
 		}
 
-		foreach ($items as $itemData) {
-			if (is_array($itemData) === true) {
-				$element = $viewNode->addChild($tagName);
-				$this->fillViewChild(element: $element, itemData: $itemData, tagName: $tagName);
-			}
-		}
-	}//end addViewChildren()
-
-	/**
-	 * Fill a node element with positioning data, or a connection element generically.
-	 *
-	 * @param \SimpleXMLElement $element  The new child element.
-	 * @param array             $itemData The child data.
-	 * @param string            $tagName  'node' or 'connection'.
-	 *
-	 * @return void
-	 */
-	private function fillViewChild(\SimpleXMLElement $element, array $itemData, string $tagName): void {
-		if ($tagName === 'node') {
-			$this->addNodeDataToXmlElement(nodeElement: $element, nodeData: $itemData);
-			return;
-		}
-
-		$this->arrayToXml(data: $itemData, xml: $element);
-	}//end fillViewChild()
+		return array_values(array_filter($items, 'is_array'));
+	}//end viewItems()
 
 	/**
 	 * Add node data to XML element with specialized handling.
@@ -1619,22 +1598,21 @@ XML;
 	 * Add one attribute, namespaced when its prefix resolves to a known namespace URI.
 	 *
 	 * @param \SimpleXMLElement $element The element receiving the attribute.
-	 * @param string $name The attribute name, possibly prefixed (xsi:type).
-	 * @param mixed $value The attribute value.
+	 * @param XmlAttribute $attribute The attribute: name, possibly prefixed (xsi:type), and value.
 	 *
 	 * @return void
 	 */
-	private function addPossiblyNamespacedAttribute(\SimpleXMLElement $element, string $name, mixed $value): void {
-		[$nsPrefix, $local] = $this->splitNamespacedKey(key: $name);
+	private function addPossiblyNamespacedAttribute(\SimpleXMLElement $element, XmlAttribute $attribute): void {
+		[$nsPrefix, $local] = $this->splitNamespacedKey(key: $attribute->name);
 		if ($nsPrefix !== null) {
 			$nsUri = $this->getNamespaceUri(xml: $element, prefix: $nsPrefix);
 			if (empty($nsUri) === false) {
-				$element->addAttribute($nsPrefix . ':' . $local, (string)$value, $nsUri);
+				$element->addAttribute($nsPrefix . ':' . $local, (string) $attribute->value, $nsUri);
 				return;
 			}
 		}
 
-		$element->addAttribute($name, (string)$value);
+		$element->addAttribute($attribute->name, (string) $attribute->value);
 	}//end addPossiblyNamespacedAttribute()
 
 	/**
@@ -1659,7 +1637,7 @@ XML;
 		$added = [];
 		foreach ($nodeAttributes as $dataKey => $xmlAttr) {
 			if (isset($nodeData[$dataKey]) === true) {
-				$this->addPossiblyNamespacedAttribute(element: $nodeElement, name: $xmlAttr, value: $nodeData[$dataKey]);
+				$this->addPossiblyNamespacedAttribute(element: $nodeElement, attribute: new XmlAttribute(name: $xmlAttr, value: $nodeData[$dataKey]));
 				$added[] = $xmlAttr;
 			}
 		}
@@ -1687,7 +1665,7 @@ XML;
 				continue;
 			}
 
-			$this->addPossiblyNamespacedAttribute(element: $nodeElement, name: $attrKey, value: $attrValue);
+			$this->addPossiblyNamespacedAttribute(element: $nodeElement, attribute: new XmlAttribute(name: $attrKey, value: $attrValue));
 		}
 	}//end addNodeExtraAttributes()
 
