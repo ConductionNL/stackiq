@@ -602,22 +602,14 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		// Starting ArchiMate XML import with model detection.
 		try {
-			// STEP 1: Parse XML to array using the specialized import service.
-			// This captures ALL possible XML values including attributes, text content, and nested elements.
-			$filePath = $this->validateArchiMateFile(options: $options);
-
-			$this->logger->info('Step 1: Parsing XML to array for complete data capture', ['filePath' => $filePath]);
-			$parseStartTime = microtime(true);
-			$xmlData = $this->parseArchiMateXml(filePath: $filePath);
-			$parseTime = microtime(true) - $parseStartTime;
-
-			// STEP 2: Extract model identifier and detect if model already exists.
-			// This is critical for determining whether to create new or update existing model.
-			$this->logger->info('Step 2: Extracting model identifier and checking for existing model');
-			$validationStartTime = microtime(true);
-			$modelIdentifier = $this->extractModelIdentifier(xmlData: $xmlData);
-			$modelExists = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
-			$validationTime = microtime(true) - $validationStartTime;
+			// STEPS 1 and 2: parse the XML and detect whether the model already exists.
+			$parsed          = $this->parseAndIdentifyModel(options: $options);
+			$filePath        = $parsed['filePath'];
+			$modelIdentifier = $parsed['modelIdentifier'];
+			$modelExists     = $parsed['modelExists'];
+			$parseTime       = $parsed['parseTime'];
+			$validationTime  = $parsed['validationTime'];
+			$xmlData         = $parsed['xmlData'];
 
 			// STEP 3: Normalize data structure for storage as JSON blob.
 			// Store complete raw XML data for exact round-trip fidelity during export.
@@ -636,29 +628,18 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$this->logger->info('Step 5: Saving objects to database using ObjectService::saveObjects');
 			$savedObjects = $this->saveObjectsToDatabase(objects: $objects);
 
-			// Calculate total time and memory usage.
-			$totalTime = microtime(true) - $startTime;
-			$endMemory = memory_get_usage(true);
-			$peakMemory = memory_get_peak_usage(true);
+			$run = $this->pathImportRun(
+				options: array_merge($options, ['filePath' => $filePath]),
+				timing: ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
+				start: ['time' => $startTime, 'memory' => $startMemory]
+			);
 
 			// Count objects by type for detailed statistics.
 			$statistics = $this->calculateObjectStatistics(normalizedData: $normalizedData);
 
 			$totalObjects = ($statistics['omschrijving']['total_objects_created'] + $statistics['omschrijving']['total_objects_updated']);
 
-			$result = $this->importResult(
-				statistics: $statistics,
-				run: [
-					'options' => array_merge($options, ['filePath' => $filePath]),
-					'timing' => [
-						'total' => $totalTime,
-						'validation' => $validationTime,
-						'parse' => $parseTime,
-						'convert' => $convertTime,
-					],
-					'memory' => ['start' => $startMemory, 'end' => $endMemory, 'peak' => $peakMemory],
-				]
-			);
+			$result = $this->importResult(statistics: $statistics, run: $run);
 
 			$this->logger->info(
 				'ArchiMate XML import completed successfully',
@@ -675,6 +656,61 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			return $this->importFailure(exception: $e, options: $options);
 		}//end try
 	}//end importArchiMateFileFromPath()
+
+	/**
+	 * Parses the ArchiMate file and detects whether its model already exists.
+	 *
+	 * Captures all XML values (attributes, text and nested elements), then
+	 * decides between creating a new model and updating the existing one.
+	 *
+	 * @param array $options The import options, naming the file.
+	 *
+	 * @return array The file path, parsed data, model identifier, existence flag and the two durations.
+	 */
+	private function parseAndIdentifyModel(array $options): array {
+		$filePath = $this->validateArchiMateFile(options: $options);
+
+		$this->logger->info('Step 1: Parsing XML to array for complete data capture', ['filePath' => $filePath]);
+		$parseStartTime = microtime(true);
+		$xmlData        = $this->parseArchiMateXml(filePath: $filePath);
+		$parseTime      = (microtime(true) - $parseStartTime);
+
+		$this->logger->info('Step 2: Extracting model identifier and checking for existing model');
+		$validationStartTime = microtime(true);
+		$modelIdentifier     = $this->extractModelIdentifier(xmlData: $xmlData);
+		$modelExists         = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
+		$validationTime      = (microtime(true) - $validationStartTime);
+
+		return [
+			'filePath'        => $filePath,
+			'xmlData'         => $xmlData,
+			'modelIdentifier' => $modelIdentifier,
+			'modelExists'     => $modelExists,
+			'parseTime'       => $parseTime,
+			'validationTime'  => $validationTime,
+		];
+	}//end parseAndIdentifyModel()
+
+	/**
+	 * Describes one finished path import for the result: options, timings and memory.
+	 *
+	 * @param array $options The import options, with the file path.
+	 * @param array $timing  The validation, parse and convert durations.
+	 * @param array $start   The start `time` and `memory` of the run.
+	 *
+	 * @return array The run description importResult() reads.
+	 */
+	private function pathImportRun(array $options, array $timing, array $start): array {
+		return [
+			'options' => $options,
+			'timing'  => ($timing + ['total' => (microtime(true) - $start['time'])]),
+			'memory'  => [
+				'start' => $start['memory'],
+				'end'   => memory_get_usage(true),
+				'peak'  => memory_get_peak_usage(true),
+			],
+		];
+	}//end pathImportRun()
 
 	/**
 	 * Log a failed ArchiMate import and build the failure result.
