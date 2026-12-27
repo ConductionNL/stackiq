@@ -256,6 +256,7 @@ When an organization both owns a gebruiksobject AND appears in another organizat
 If the deelnames query fails (e.g., network timeout, schema not found), the view MUST still render with available data.
 
 #### Scenario: Deelnames query fails with timeout
+<!-- @e2e exclude covered in part by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingDeelnamesQueryIsLoggedAndAnswersNoDeelnames and ::testAFailingOwnedQueryDoesNotTakeTheDeelnamesWithIt (phpunit) — a failing deelnames query is logged as a warning and the view gets no deelnames, and the owned and shared queries fail independently; not covered: the non-blocking notification, no search in src/ names deelnames data that could not be loaded -->
 - GIVEN the deelnames query takes longer than the configured timeout
 - WHEN the view is being loaded
 - THEN the view MUST render with owned gebruik data (if available) and base GEMMA nodes
