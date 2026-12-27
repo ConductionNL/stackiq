@@ -143,7 +143,10 @@ class EnvironmentReportSender {
 		}
 
 		if (stripos($url, 'https://') !== 0) {
-			$this->logger->warning('Stackiq did not send the environment report: the {setting} setting must start with https://', ['app' => self::APP_ID, 'setting' => self::KEY_URL]);
+			$this->logger->warning(
+				'Stackiq did not send the environment report: the {setting} setting must start with https://',
+				['app' => self::APP_ID, 'setting' => self::KEY_URL]
+			);
 			return null;
 		}
 
