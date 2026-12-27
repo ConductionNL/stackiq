@@ -109,11 +109,15 @@ derived figures SHALL never be persisted on the objects.
 
 #### Scenario: Contract list shows annualised cost
 
+<!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js::'annualises a monthly contract ×12', 'passes a yearly contract through ×1' and 'excludes a one-off from the annual figure' (vitest) — the derivation gives 12000, 6000 and a separate one-off figure; changing the monthly factor fails them. The index column that displays it is not asserted -->
+
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
 
 #### Scenario: Application detail totals its contract cost
+
+<!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js::'sums annual and one-off separately across contracts' (vitest) — the sum over several contracts is asserted; the Contracts tab that shows it is not -->
 
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts
