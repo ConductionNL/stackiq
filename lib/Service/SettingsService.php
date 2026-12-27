@@ -2449,6 +2449,21 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end hasValidCredentials()
 
 	/**
+	 * Whether a credential is set, as a word that never reveals it.
+	 *
+	 * @param mixed $value The credential.
+	 *
+	 * @return string `configured` when it is set, else `none`
+	 */
+	private function credentialState(mixed $value): string {
+		if (empty($value) === false) {
+			return 'configured';
+		}
+
+		return 'none';
+	}//end credentialState()
+
+	/**
 	 * Get connection details for the email transport
 	 *
 	 * @param array $emailSettings Email settings.
@@ -2458,52 +2473,40 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function getConnectionDetails(array $emailSettings): array {
 		$transportType = $emailSettings['transportType'] ?? 'smtp';
 
-		switch ($transportType) {
-			case 'smtp':
-				if (empty($emailSettings['smtpUsername']) === false) {
-					$usernameValue = 'configured';
-				} else {
-					$usernameValue = 'none';
-				}
-				return [
-					'type' => 'SMTP',
-					'host' => $emailSettings['smtpHost'] ?? '',
-					'port' => $emailSettings['smtpPort'] ?? '',
-					'encryption' => $emailSettings['smtpEncryption'] ?? 'none',
-					'username' => $usernameValue,
-				];
-			case 'mailjet':
-				return [
-					'type' => 'Mailjet API',
-					'has_api_key' => empty($emailSettings['mailjetApiKey']) === false,
-					'has_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
-				];
-			case 'sendgrid':
-				return [
-					'type' => 'SendGrid API',
-					'has_api_key' => empty($emailSettings['sendgridApiKey']) === false,
-				];
-			case 'mailgun':
-				return [
-					'type' => 'Mailgun API',
-					'has_api_key' => empty($emailSettings['mailgunApiKey']) === false,
-					'domein' => $emailSettings['mailgunDomain'] ?? '',
-				];
-			case 'postmark':
-				return [
-					'type' => 'Postmark API',
-					'has_api_key' => empty($emailSettings['postmarkApiKey']) === false,
-				];
-			case 'ses':
-				return [
-					'type' => 'Amazon SES',
-					'has_access_key' => empty($emailSettings['sesAccessKey']) === false,
-					'has_secret_key' => empty($emailSettings['sesSecretKey']) === false,
-					'region' => $emailSettings['sesRegion'] ?? 'us-east-1',
-				];
-			default:
-				return ['type' => $transportType];
-		}//end switch
+		return match ($transportType) {
+			'smtp' => [
+				'type' => 'SMTP',
+				'host' => $emailSettings['smtpHost'] ?? '',
+				'port' => $emailSettings['smtpPort'] ?? '',
+				'encryption' => $emailSettings['smtpEncryption'] ?? 'none',
+				'username' => $this->credentialState(value: ($emailSettings['smtpUsername'] ?? '')),
+			],
+			'mailjet' => [
+				'type' => 'Mailjet API',
+				'has_api_key' => empty($emailSettings['mailjetApiKey']) === false,
+				'has_secret_key' => empty($emailSettings['mailjetSecretKey']) === false,
+			],
+			'sendgrid' => [
+				'type' => 'SendGrid API',
+				'has_api_key' => empty($emailSettings['sendgridApiKey']) === false,
+			],
+			'mailgun' => [
+				'type' => 'Mailgun API',
+				'has_api_key' => empty($emailSettings['mailgunApiKey']) === false,
+				'domein' => $emailSettings['mailgunDomain'] ?? '',
+			],
+			'postmark' => [
+				'type' => 'Postmark API',
+				'has_api_key' => empty($emailSettings['postmarkApiKey']) === false,
+			],
+			'ses' => [
+				'type' => 'Amazon SES',
+				'has_access_key' => empty($emailSettings['sesAccessKey']) === false,
+				'has_secret_key' => empty($emailSettings['sesSecretKey']) === false,
+				'region' => $emailSettings['sesRegion'] ?? 'us-east-1',
+			],
+			default => ['type' => $transportType],
+		};
 	}//end getConnectionDetails()
 
 	/**
