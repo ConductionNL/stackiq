@@ -126,6 +126,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each MUST have `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Response includes metadata about enrichment
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheEnrichmentBlockDescribesWhatWasAddedAndForWhom (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the metadata is computed server-side from the enriched view; the first asserts modules_count, deelnames_count, organization and timestamp, the second that an enriched getView answer carries them for the active organisation. deelnames_count counts the shared gebruik entries put on the nodes, since deelnames ride on existing nodes rather than adding new ones -->
 - GIVEN a view is requested with enrichment parameters
 - WHEN the response is generated
 - THEN the response MUST include a `_enrichment` metadata object containing:
@@ -258,6 +259,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 For views with many nodes, the API MUST include metadata to help the frontend manage rendering.
 
 #### Scenario: Large view includes node count metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testALargeViewCountsItsBaseAndOverlayNodes (phpunit) — a browser cannot seed 700 nodes cheaply; the unit test builds 500 stored and 200 module overlay nodes and asserts totalNodes 700, baseNodes 500 and overlayNodes 200 -->
 - GIVEN a view with 500 base nodes and 200 module overlay nodes
 - WHEN the enrichment API returns the view
 - THEN the response MUST include `_meta.totalNodes` with value 700
@@ -265,6 +267,7 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - AND `_meta.overlayNodes` with value 200
 
 #### Scenario: View response includes timing metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheProcessingTimeIsReportedInMilliseconds (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the time is measured around the transform and enrichment in ViewService; the tests assert _meta.processingTimeMs is an integer number of milliseconds and never negative -->
 - GIVEN an enrichment request
 - WHEN the response is generated
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
