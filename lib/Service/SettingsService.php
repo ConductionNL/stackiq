@@ -651,22 +651,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function configureOptionalSteps(): array {
 		$this->logger->info('Running AMEF auto-configuration');
 		$amefResult = $this->configureAmef();
-		$this->logOptionalStepOutcome(
-			result: $amefResult,
-			step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']
-		);
+		$this->logOptionalStepOutcome(result: $amefResult, step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']);
 
 		$this->logger->info('Running OpenCatalogi auto-configuration');
 		$openCatalogiResult = $this->configureOpenCatalogi();
-		$this->logOptionalStepOutcome(
-			result: $openCatalogiResult,
-			step: ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed']
-		);
+		$step = ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed'];
+		$this->logOptionalStepOutcome(result: $openCatalogiResult, step: $step);
 
-		return [
-			'amef' => $amefResult,
-			'opencatalogi' => $openCatalogiResult,
-		];
+		return ['amef' => $amefResult, 'opencatalogi' => $openCatalogiResult];
 	}//end configureOptionalSteps()
 
 	/**
@@ -2322,17 +2314,11 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function emailTestRefusal(array $emailSettings): ?array {
 		if (($emailSettings['enabled'] ?? false) === false) {
 			$this->logger->warning('Stackiq: Email notifications are disabled');
-			return [
-				'success' => false,
-				'message' => 'Email notifications are disabled',
-			];
+			return ['success' => false, 'message' => 'Email notifications are disabled'];
 		}
 
 		if (empty($emailSettings['senderEmail'] ?? '') === true) {
-			return [
-				'success' => false,
-				'message' => 'Sender email address is required',
-			];
+			return ['success' => false, 'message' => 'Sender email address is required'];
 		}
 
 		return null;
@@ -4464,19 +4450,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		}
 
 		$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
-		if (empty($voorzieningenConfig['register']) === true
-			|| empty($voorzieningenConfig['organisatie_schema']) === true
-		) {
+		if (empty($voorzieningenConfig['register']) === true || empty($voorzieningenConfig['organisatie_schema']) === true) {
 			return ['failure' => ['success' => false, 'message' => 'Voorzieningen register or organisatie schema not configured']];
 		}
 
-		$this->logger->debug(
-			'Prerequisites validated',
-			[
-				'register_id' => $voorzieningenConfig['register'],
-				'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema'],
-			]
-		);
+		$ids = ['register_id' => $voorzieningenConfig['register'], 'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema']];
+		$this->logger->debug('Prerequisites validated', $ids);
 
 		return ['objectService' => $objectService, 'config' => $voorzieningenConfig];
 	}//end organisationSyncPrerequisites()
@@ -4497,27 +4476,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
 
 		$existingUuids = $this->existingOrganisationUuids(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
-		$this->logger->debug(
-			'Deduplication analysis',
-			[
-				'existing_uuids_count' => count($existingUuids),
-				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-				'total_openregister_orgs' => count($allOrganisations),
-			]
-		);
+		$analysis      = ['existing_uuids_count' => count($existingUuids), 'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3)];
+		$this->logger->debug('Deduplication analysis', $analysis + ['total_openregister_orgs' => count($allOrganisations)]);
 
 		$prepared              = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
 		$organisationsToCreate = $prepared['create'];
 
-		$results = [
-			'total_organisations' => count($allOrganisations),
-			'existing_count' => count($existingUuids),
-			'to_create_count' => count($organisationsToCreate),
-			'created_count' => 0,
-			'failed_count' => 0,
-			'batches_processed' => 0,
-			'performance' => [],
-		];
+		$results  = ['total_organisations' => count($allOrganisations), 'existing_count' => count($existingUuids)];
+		$results += ['to_create_count' => count($organisationsToCreate), 'created_count' => 0, 'failed_count' => 0];
+		$results += ['batches_processed' => 0, 'performance' => []];
 
 		$this->logOrganisationAnalysis(results: $results, skippedCount: $prepared['skipped']);
 
