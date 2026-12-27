@@ -31,6 +31,7 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use OCA\Stackiq\Service\SaveTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -45,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(MigrateContactsToNc::class)]
 #[UsesClass(SystemContactWrites::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 class MigrateContactsToNcTest extends TestCase {
 
 	/**

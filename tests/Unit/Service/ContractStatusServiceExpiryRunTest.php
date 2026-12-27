@@ -40,6 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * The cron run that moves active contracts past their end date to Expired.
  *
  * @covers \OCA\Stackiq\Service\ContractStatusService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  *
  * @spec openspec/specs/contract-administration/spec.md
  */
