@@ -554,22 +554,10 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerFederationServices(IRegistrationContext $context): void {
-		$context->registerService(
-			FederationConfig::class,
-			static fn ($container): FederationConfig => new FederationConfig(appConfig: $container->get(IAppConfig::class))
-		);
-		$context->registerService(
-			PeerCatalogClient::class,
-			static fn ($container): PeerCatalogClient => self::makePeerCatalogClient(container: $container)
-		);
-		$context->registerService(
-			FederationMerger::class,
-			static fn (): FederationMerger => new FederationMerger()
-		);
-		$context->registerService(
-			FederationService::class,
-			static fn ($container): FederationService => self::makeFederationService(container: $container)
-		);
+		$context->registerService(FederationConfig::class, static fn ($c) => new FederationConfig(appConfig: $c->get(IAppConfig::class)));
+		$context->registerService(PeerCatalogClient::class, static fn ($c) => self::makePeerCatalogClient(container: $c));
+		$context->registerService(FederationMerger::class, static fn () => new FederationMerger());
+		$context->registerService(FederationService::class, static fn ($c) => self::makeFederationService(container: $c));
 	}//end registerFederationServices()
 
 	/**
