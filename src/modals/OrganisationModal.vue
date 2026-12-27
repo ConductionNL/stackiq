@@ -31,7 +31,11 @@
 							label="label"
 							trackBy="value"
 							:clearable="false"
+							required
 							@update:modelValue="handleTypeChange" />
+						<p v-if="typeMissing" class="form-row__error" role="alert">
+							{{ t('stackiq', 'Select an organisation type') }}
+						</p>
 					</div>
 
 					<div class="form-row">
@@ -165,6 +169,7 @@ export default {
 			countdown: 3,
 			countdownInterval: null,
 			organisationTypes: organisationTypeOptions(),
+			typeChecked: false,
 		}
 	},
 
@@ -190,7 +195,12 @@ export default {
 		},
 
 		isFormValid() {
-			return this.formData.name.trim().length > 0
+			return this.formData.name.trim().length > 0 && Boolean(this.formData.type)
+		},
+
+		typeMissing() {
+			// Shown once a save was tried, or once the name is filled in and the type is still empty
+			return (this.typeChecked || this.formData.name.trim().length > 0) && !this.formData.type
 		},
 	},
 
@@ -237,6 +247,7 @@ export default {
 		 * @spec openspec/specs/fe-organizations/spec.md
 		 */
 		resetForm() {
+			this.typeChecked = false
 			this.formData = emptyOrganisationForm()
 			this.selectedType = null
 			this.loading = false
@@ -324,6 +335,7 @@ export default {
 		 * @spec openspec/specs/fe-organizations/spec.md
 		 */
 		async saveOrganisation() {
+			this.typeChecked = true
 			if (!this.isFormValid) {
 				showError(this.t('stackiq', 'Please fill in all required fields'))
 				return
@@ -521,6 +533,11 @@ export default {
 
 .form-row :deep(.select__main-wrapper) {
 	width: 100%;
+}
+
+.form-row__error {
+	margin-top: 4px;
+	color: var(--color-error);
 }
 
 /* Success Message Styles */
