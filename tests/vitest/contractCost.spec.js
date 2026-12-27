@@ -103,14 +103,14 @@ describe('contractCost.costLabel', () => {
 	const oneOff = (amount) => `${amount} one-off`
 
 	it('shows a monthly and a yearly contract per year, and marks a one-off', () => {
-		expect(costLabel({ cost: 1000, costPeriod: PERIOD.MONTHLY }, format, oneOff)).toBe('EUR 12000')
-		expect(costLabel({ cost: 6000, costPeriod: PERIOD.YEARLY }, format, oneOff)).toBe('EUR 6000')
-		expect(costLabel({ cost: 500, costPeriod: PERIOD.ONEOFF }, format, oneOff)).toBe('EUR 500 one-off')
+		expect(costLabel({ cost: 1000, costPeriod: PERIOD.MONTHLY }, { format, oneOffLabel: oneOff })).toBe('EUR 12000')
+		expect(costLabel({ cost: 6000, costPeriod: PERIOD.YEARLY }, { format, oneOffLabel: oneOff })).toBe('EUR 6000')
+		expect(costLabel({ cost: 500, costPeriod: PERIOD.ONEOFF }, { format, oneOffLabel: oneOff })).toBe('EUR 500 one-off')
 	})
 
 	it('shows nothing without an amount or a period', () => {
-		expect(costLabel({ costPeriod: PERIOD.MONTHLY }, format, oneOff)).toBe('')
-		expect(costLabel({ cost: 10 }, format, oneOff)).toBe('')
+		expect(costLabel({ costPeriod: PERIOD.MONTHLY }, { format, oneOffLabel: oneOff })).toBe('')
+		expect(costLabel({ cost: 10 }, { format, oneOffLabel: oneOff })).toBe('')
 	})
 })
 

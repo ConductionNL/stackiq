@@ -149,7 +149,7 @@ export default {
 		 * @spec openspec/specs/contract-administration/spec.md
 		 */
 		costOf(contract) {
-			return costLabel(contract, formatCurrency, (amount) => t('stackiq', '{amount} one-off', { amount }))
+			return costLabel(contract, { format: formatCurrency, oneOffLabel: (amount) => t('stackiq', '{amount} one-off', { amount }) })
 		},
 
 		/**

@@ -148,13 +148,13 @@ export function isRunning(contract) {
  * contract, and '' when there is no amount.
  *
  * @param {object} contract A contract record.
- * @param {function(number): string} format Formats an amount.
- * @param {function(string): string} oneOffLabel Marks an amount as one-off ("{amount} one-off").
+ * @param {{format: function(number): string, oneOffLabel: function(string): string}} labels
+ *   How an amount is formatted, and how a formatted amount is marked as one-off ("{amount} one-off").
  * @return {string} The label.
  *
  * @spec openspec/specs/contract-administration/spec.md
  */
-export function costLabel(contract, format, oneOffLabel) {
+export function costLabel(contract, { format, oneOffLabel }) {
 	const { annual, oneOff } = annualisedCost(contract)
 	if (oneOff > 0) {
 		return oneOffLabel(format(oneOff))
@@ -185,7 +185,7 @@ export function runningAnnualisedCost(contracts) {
  * @spec openspec/specs/contract-administration/spec.md
  */
 export function annualisedCostCell(_value, row) {
-	return costLabel(row, formatEuro, (amount) => translate('stackiq', '{amount} one-off', { amount }))
+	return costLabel(row, { format: formatEuro, oneOffLabel: (amount) => translate('stackiq', '{amount} one-off', { amount }) })
 }
 
 /**
