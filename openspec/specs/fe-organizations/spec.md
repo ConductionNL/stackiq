@@ -93,6 +93,8 @@ The Organisations page SHALL list organisations and SHALL let a user search them
 
 #### Scenario: A buyer finds the suppliers
 
+@e2e exclude covered by tests/vitest/organisationTypeRegistration.spec.js::'shows the type on the Organisations page and offers it as a facet' (vitest): the page lists the type column and the schema makes type facetable, so the library's facet filter narrows to Supplier; the narrowing itself is the library's facet filter, tested in nextcloud-vue.
+
 - **GIVEN** the catalogue holds municipalities and suppliers
 - **WHEN** a municipal buyer opens Organisations and picks the type Supplier
 - **THEN** only suppliers remain in the list
@@ -108,6 +110,8 @@ The Organisations page SHALL list organisations and SHALL let a user search them
 The organisation form SHALL require a type: municipality, supplier, collaboration or community. The type SHALL show on the organisation's card and page.
 
 #### Scenario: A functional administrator registers a cooperation
+
+@e2e exclude covered by tests/vitest/organisationTypeRegistration.spec.js::'requires a type of one of four values' and 'offers the same four values in the form' (vitest): Collaboration is one of the four values the schema accepts and the form offers; the type then shows in the page's type column.
 
 - **GIVEN** a functional administrator on the Organisations page
 - **WHEN** they add an organisation with type Collaboration and save
