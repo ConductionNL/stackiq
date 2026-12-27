@@ -57,6 +57,8 @@ class EnvironmentReportSendJob extends TimedJob {
 	 * @param mixed $argument Unused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/environment-report-sender/specs/environment-report-sender/spec.md#requirement-a-self-hosted-instance-sends-its-versions-to-the-operator-req-ers-001
 	 */
 	#[Override]
 	protected function run($argument): void {

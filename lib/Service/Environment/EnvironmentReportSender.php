@@ -71,23 +71,29 @@ class EnvironmentReportSender {
 	 * @spec openspec/changes/environment-report-sender/specs/environment-report-sender/spec.md#requirement-a-self-hosted-instance-sends-its-versions-to-the-operator-req-ers-001
 	 */
 	public function body(): array {
-		$apps = [];
-		foreach ($this->appManager->getInstalledApps() as $appId) {
-			$appId = (string)$appId;
-			$apps[] = [
-				'id' => $appId,
-				'version' => $this->appManager->getAppVersion(appId: $appId),
-				'enabled' => $this->appManager->isEnabledForAnyone(appId: $appId),
-			];
-		}
-
+		$apps = array_map(
+			fn ($appId): array => $this->appRow(appId: (string)$appId),
+			$this->appManager->getInstalledApps()
+		);
 		usort($apps, static fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
 
-		return [
-			'nextcloudVersion' => $this->nextcloudVersion(),
-			'apps' => $apps,
-		];
+		return ['nextcloudVersion' => $this->nextcloudVersion(), 'apps' => $apps];
 	}//end body()
+
+	/**
+	 * One installed app as the report lists it.
+	 *
+	 * @param string $appId The app id.
+	 *
+	 * @return array{id: string, version: string, enabled: bool}
+	 */
+	private function appRow(string $appId): array {
+		return [
+			'id' => $appId,
+			'version' => $this->appManager->getAppVersion(appId: $appId),
+			'enabled' => $this->appManager->isEnabledForAnyone(appId: $appId),
+		];
+	}//end appRow()
 
 	/**
 	 * This instance's Nextcloud version as major.minor.patch, as status.php shows it.
@@ -107,43 +113,58 @@ class EnvironmentReportSender {
 	 * @spec openspec/changes/environment-report-sender/specs/environment-report-sender/spec.md#requirement-a-failed-report-does-not-break-the-cron-pass-req-ers-002
 	 */
 	public function send(): bool {
+		$target = $this->target();
+		if ($target === null) {
+			return false;
+		}
+
+		$status = $this->post(url: $target['url'], token: $target['token']);
+		if ($status >= 200 && $status < 300) {
+			return true;
+		}
+
+		if ($status !== 0) {
+			$this->logger->warning('Stackiq environment report refused with status {status}', ['app' => self::APP_ID, 'status' => $status]);
+		}
+
+		return false;
+	}//end send()
+
+	/**
+	 * The operator's report URL and token, or null while either is empty.
+	 *
+	 * @return array{url: string, token: string}|null
+	 */
+	private function target(): ?array {
 		$url = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_URL, ''));
 		$token = trim($this->appConfig->getValueString(self::APP_ID, self::KEY_TOKEN, ''));
 		if ($url === '' || $token === '') {
-			return false;
+			return null;
 		}
 
+		return ['url' => $url, 'token' => $token];
+	}//end target()
+
+	/**
+	 * Post the report; the HTTP status, or 0 after logging a failure to reach the operator.
+	 *
+	 * @param string $url The operator's report URL.
+	 * @param string $token The report token.
+	 *
+	 * @return integer
+	 */
+	private function post(string $url, string $token): int {
+		$options = [
+			'headers' => ['Authorization' => 'Bearer ' . $token, 'Content-Type' => 'application/json', 'Accept' => 'application/json'],
+			'body' => json_encode($this->body(), JSON_THROW_ON_ERROR),
+			'timeout' => 30,
+			'http_errors' => false,
+		];
 		try {
-			$response = $this->clientService->newClient()->post(
-				$url,
-				[
-					'headers' => [
-						'Authorization' => 'Bearer ' . $token,
-						'Content-Type' => 'application/json',
-						'Accept' => 'application/json',
-					],
-					'body' => json_encode($this->body(), JSON_THROW_ON_ERROR),
-					'timeout' => 30,
-					'http_errors' => false,
-				]
-			);
-			$status = $response->getStatusCode();
+			return $this->clientService->newClient()->post($url, $options)->getStatusCode();
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'Stackiq could not send the environment report: {message}',
-				['app' => self::APP_ID, 'message' => $e->getMessage()]
-			);
-			return false;
+			$this->logger->warning('Stackiq could not send the environment report: {message}', ['app' => self::APP_ID, 'message' => $e->getMessage()]);
+			return 0;
 		}
-
-		if ($status < 200 || $status >= 300) {
-			$this->logger->warning(
-				'Stackiq environment report refused with status {status}',
-				['app' => self::APP_ID, 'status' => $status]
-			);
-			return false;
-		}
-
-		return true;
-	}//end send()
+	}//end post()
 }//end class
