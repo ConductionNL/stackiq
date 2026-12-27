@@ -246,6 +246,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { showWarning } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
@@ -856,6 +857,14 @@ export default {
 					return
 				}
 				this.usageByNode = this.usageIndex(store.activeView)
+				if (store.activeView?.deelnamesFailed === true) {
+					showWarning(
+						t(
+							'stackiq',
+							'The shared applications could not be loaded. The view shows only your own.',
+						),
+					)
+				}
 			} finally {
 				this.usageLoading = false
 			}

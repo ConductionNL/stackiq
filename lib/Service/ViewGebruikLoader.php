@@ -36,6 +36,9 @@ use Psr\Log\LoggerInterface;
  */
 class ViewGebruikLoader {
 
+	/** @var boolean Whether the last deelnames read failed, so the view can tell the user. */
+	private bool $deelnamesFailed = false;
+
 	/**
 	 * Constructor.
 	 *
@@ -168,14 +171,19 @@ class ViewGebruikLoader {
 	 * @param Closure $read     The read: fn (): array.
 	 * @param mixed   $schemaId The schema id the read searches, for the log.
 	 * @param string  $failure  The log message of a failed read.
+	 * @param Closure|null $onFailure Called when the read failed.
 	 *
 	 * @return array The read's result, or an empty array when it failed.
 	 */
-	private function guardedRead(Closure $read, mixed $schemaId, string $failure): array {
+	private function guardedRead(Closure $read, mixed $schemaId, string $failure, ?Closure $onFailure=null): array {
 		try {
 			return $read();
 		} catch (\Exception $e) {
 			$this->logger->warning(message: $failure, context: ['schema_id' => $schemaId, 'error' => $e->getMessage()]);
+			if ($onFailure !== null) {
+				$onFailure();
+			}
+
 			return [];
 		}
 	}//end guardedRead()
@@ -294,6 +302,17 @@ class ViewGebruikLoader {
 
 
 	/**
+	 * Whether the last deelnamesData() call could not read the deelnames.
+	 *
+	 * @return bool True when the deelnames query failed and the data is missing.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md
+	 */
+	public function deelnamesFailed(): bool {
+		return $this->deelnamesFailed;
+	}//end deelnamesFailed()
+
+	/**
 	 * Get deelnames gebruik data for enrichment.
 	 *
 	 * Queries gebruiksobjecten where the current organisation appears in the deelnemers field.
@@ -306,11 +325,13 @@ class ViewGebruikLoader {
 	 */
 	public function deelnamesData(): array {
 		$this->logger->debug(message: 'Getting deelnames gebruik data for view enrichment');
+		$this->deelnamesFailed = false;
 
 		try {
 			return $this->loadDeelnamesGebruik();
 		} catch (\Exception $e) {
 			$this->logger->error(message: 'Failed to get deelnames gebruik data', context: ['error' => $e->getMessage()]);
+			$this->deelnamesFailed = true;
 			return [];
 		}//end try
 	}//end deelnamesData()
@@ -370,7 +391,10 @@ class ViewGebruikLoader {
 		return $this->guardedRead(
 			read: fn (): array => $this->readDeelnamesGebruik(objectService: $objectService, query: $query),
 			schemaId: $query['@self']['schema'],
-			failure: 'Failed to get deelnames gebruik data; view will render without deelnames'
+			failure: 'Failed to get deelnames gebruik data; view will render without deelnames',
+			onFailure: function (): void {
+				$this->deelnamesFailed = true;
+			}
 		);
 	}//end searchDeelnamesGebruik()
 
