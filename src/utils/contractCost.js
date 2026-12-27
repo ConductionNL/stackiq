@@ -120,3 +120,55 @@ export function totalAnnualisedCost(contracts) {
 export function isOneOff(contract) {
 	return dataOf(contract).costPeriod === PERIOD.ONEOFF
 }
+
+/**
+ * The statuses of a contract that still runs, and so counts toward what an
+ * application costs per year.
+ *
+ * @type {Array<string>}
+ */
+export const RUNNING_STATUSES = Object.freeze(['Active', 'Expiring'])
+
+/**
+ * Whether a contract still runs (status Active or Expiring).
+ *
+ * @param {object} contract A contract record.
+ * @return {boolean} True when it counts toward the yearly total.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function isRunning(contract) {
+	return RUNNING_STATUSES.includes(dataOf(contract).status)
+}
+
+/**
+ * The cost of one contract as a list shows it: the annualised amount for a
+ * monthly or yearly contract, the amount marked as one-off for a one-off
+ * contract, and '' when there is no amount.
+ *
+ * @param {object} contract A contract record.
+ * @param {function(number): string} format Formats an amount.
+ * @param {function(string): string} oneOffLabel Marks an amount as one-off ("{amount} one-off").
+ * @return {string} The label.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function costLabel(contract, format, oneOffLabel) {
+	const { annual, oneOff } = annualisedCost(contract)
+	if (oneOff > 0) {
+		return oneOffLabel(format(oneOff))
+	}
+	return annual > 0 ? format(annual) : ''
+}
+
+/**
+ * What an application's running contracts cost per year together.
+ *
+ * @param {Array<object>} contracts The application's contracts.
+ * @return {{annual: number, oneOff: number}} The summed split cost of the running ones.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function runningAnnualisedCost(contracts) {
+	return totalAnnualisedCost((contracts || []).filter(isRunning))
+}
