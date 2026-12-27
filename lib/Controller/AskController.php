@@ -86,29 +86,77 @@ class AskController extends Controller {
 			return new JSONResponse(data: ['error' => 'Not authenticated'], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
-		$question = trim($question);
-		if ($question === '' || mb_strlen($question) > self::MAX_QUESTION_LENGTH) {
+		if ($this->isAskable(question: $question) === false) {
 			return new JSONResponse(data: ['error' => 'Ask a question of at most 2000 characters.'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
+		try {
+			$answer = $this->ask->ask(question: trim($question), sessionId: $this->optionalSessionId(sessionId: $sessionId), userId: $user->getUID());
+			return new JSONResponse(data: $answer);
+		} catch (Throwable $e) {
+			return $this->failureResponse(exception: $e);
+		}
+	}//end ask()
+
+	/**
+	 * Whether a question, trimmed, is neither empty nor longer than MAX_QUESTION_LENGTH.
+	 *
+	 * @param string $question The question as sent.
+	 *
+	 * @return bool True when it can be asked.
+	 */
+	private function isAskable(string $question): bool {
+		$question = trim($question);
+		return $question !== '' && mb_strlen($question) <= self::MAX_QUESTION_LENGTH;
+	}//end isAskable()
+
+	/**
+	 * The session to continue, or null for a new conversation when none or only blanks were given.
+	 *
+	 * @param string|null $sessionId The session id the client sent.
+	 *
+	 * @return string|null The trimmed session id.
+	 */
+	private function optionalSessionId(?string $sessionId): string|null {
 		$sessionId = trim((string)$sessionId);
 		if ($sessionId === '') {
-			$sessionId = null;
+			return null;
 		}
 
-		try {
-			return new JSONResponse(data: $this->ask->ask(question: $question, sessionId: $sessionId, userId: $user->getUID()));
-		} catch (AskUnavailableException $e) {
-			return new JSONResponse(data: ['error' => 'The assistant is not available.'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
-		} catch (Throwable $e) {
-			// Hermiq answers a refused or unknown conversation with its own code.
-			$status = (int)$e->getCode();
-			if (in_array($status, [Http::STATUS_BAD_REQUEST, Http::STATUS_FORBIDDEN, Http::STATUS_NOT_FOUND], true) === false) {
-				$status = Http::STATUS_BAD_GATEWAY;
-				$this->logger->error('AskController: the assistant could not answer', ['exception' => $e]);
-			}
+		return $sessionId;
+	}//end optionalSessionId()
 
-			return new JSONResponse(data: ['error' => 'The assistant could not answer this question.'], statusCode: $status);
-		}//end try
-	}//end ask()
+	/**
+	 * The answer to a failure: 503 when hermiq is not available, else the failure status.
+	 *
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function failureResponse(Throwable $exception): JSONResponse {
+		if ($exception instanceof AskUnavailableException) {
+			return new JSONResponse(data: ['error' => 'The assistant is not available.'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		$status = $this->failureStatus(exception: $exception);
+		return new JSONResponse(data: ['error' => 'The assistant could not answer this question.'], statusCode: $status);
+	}//end failureResponse()
+
+	/**
+	 * The status for a failed answer: hermiq's own 400, 403 or 404 for a refused or unknown
+	 * conversation, else 502, which is logged.
+	 *
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return int The HTTP status.
+	 */
+	private function failureStatus(Throwable $exception): int {
+		$status = (int)$exception->getCode();
+		if (in_array($status, [Http::STATUS_BAD_REQUEST, Http::STATUS_FORBIDDEN, Http::STATUS_NOT_FOUND], true) === true) {
+			return $status;
+		}
+
+		$this->logger->error('AskController: the assistant could not answer', ['exception' => $exception]);
+		return Http::STATUS_BAD_GATEWAY;
+	}//end failureStatus()
 }//end class
