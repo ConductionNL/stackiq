@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use DateTimeImmutable;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Psr\Log\LoggerInterface;
 
@@ -357,7 +358,7 @@ class ViewEnricher {
 			'modules_count' => $modules,
 			'deelnames_count' => $deelnames,
 			'organization' => $this->access->currentOrganisationSummary(),
-			'timestamp' => (new \DateTimeImmutable())->format(DATE_ATOM),
+			'timestamp' => (new DateTimeImmutable())->format(DATE_ATOM),
 		];
 	}//end enrichmentMetadata()
 
