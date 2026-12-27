@@ -395,53 +395,77 @@ final class ServiceFactories {
 	 */
 	private function registerSyncServices(IRegistrationContext $context): void {
 		// Register organization sync service.
-		$context->registerService(
-			OrganizationSyncService::class,
-			function ($container) {
-				return new OrganizationSyncService(
-					organisationService: $container->get(OrganisatieService::class),
-					contactPersonService: $container->get(ContactpersoonService::class),
-					emailService: $container->get(SymfonyEmailService::class),
-					config: $container->get(IAppConfig::class),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					db: $container->get(IDBConnection::class),
-					contactpersonHandler: $container->get(ContactPersonHandler::class),
-					container: $container,
-					// ADR-084: the published contract, resolved through the alias
-					// registered above, not the concrete OpenRegister class.
-					objectService: $container->get(ObjectServiceInterface::class),
-					organisationMapper: $container->get(OrganisationMapper::class),
-				);
-			}
-		);
+		$context->registerService(OrganizationSyncService::class, static fn ($container) => self::makeOrganizationSyncService(container: $container));
 
 		// Register the Nextcloud-Contacts bridge (identity → NC addressbook,
 		// relationship records keyed by contactsUid; ADR-019/ADR-022).
-		$context->registerService(
-			StackiqContactSyncService::class,
-			function ($container) {
-				return new StackiqContactSyncService(
-					contactsManager: $container->get('OCP\Contacts\IManager'),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					container: $container,
-					userSession: $container->get('OCP\IUserSession')
-				);
-			}
-		);
+		$context->registerService(StackiqContactSyncService::class, static fn ($container) => self::makeContactSyncService(container: $container));
 
 		// Register gebruik sync service.
-		$context->registerService(
-			GebruikSyncService::class,
-			function ($container) {
-				return new GebruikSyncService(
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					settingsService: $container->get(SettingsService::class),
-					objectService: $container->get(ObjectServiceInterface::class),
-				);
-			}
-		);
+		$context->registerService(GebruikSyncService::class, static fn ($container) => self::makeGebruikSyncService(container: $container));
 	}//end registerSyncServices()
+
+	/**
+	 * Build the organization sync service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return OrganizationSyncService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeOrganizationSyncService(object $container): OrganizationSyncService {
+		return new OrganizationSyncService(
+			organisationService: $container->get(OrganisatieService::class),
+			contactPersonService: $container->get(ContactpersoonService::class),
+			emailService: $container->get(SymfonyEmailService::class),
+			config: $container->get(IAppConfig::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			settingsService: $container->get(SettingsService::class),
+			db: $container->get(IDBConnection::class),
+			contactpersonHandler: $container->get(ContactPersonHandler::class),
+			container: $container,
+			// ADR-084: the published contract, resolved through the alias
+			// registered above, not the concrete OpenRegister class.
+			objectService: $container->get(ObjectServiceInterface::class),
+			organisationMapper: $container->get(OrganisationMapper::class),
+		);
+	}//end makeOrganizationSyncService()
+
+	/**
+	 * Build the Nextcloud-Contacts bridge.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return StackiqContactSyncService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContactSyncService(object $container): StackiqContactSyncService {
+		return new StackiqContactSyncService(
+			contactsManager: $container->get('OCP\Contacts\IManager'),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			userSession: $container->get('OCP\IUserSession')
+		);
+	}//end makeContactSyncService()
+
+	/**
+	 * Build the gebruik sync service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return GebruikSyncService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeGebruikSyncService(object $container): GebruikSyncService {
+		return new GebruikSyncService(
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			settingsService: $container->get(SettingsService::class),
+			objectService: $container->get(ObjectServiceInterface::class),
+		);
+	}//end makeGebruikSyncService()
 
 	/**
 	 * Register the module compliance, registration, publication, intake and moderation services.
