@@ -222,6 +222,26 @@ class PortfolioReportRowsTest extends TestCase {
 	}//end testRowsArePinnedKeyForKey()
 
 	/**
+	 * Gebruiken without a recognised TIME classification stay in the report, in the Unclassified quadrant.
+	 *
+	 * @return void
+	 */
+	public function testGebruikenWithoutAClassificationAreReportedAsUnclassified(): void {
+		$report = $this->service(contractsFail: false, logger: $this->createMock(LoggerInterface::class))->buildReport('org-a');
+
+		$quadrants = [];
+		foreach ($report['rows'] as $row) {
+			$quadrants[$row['uuid']] = [$row['timeClassification'], $row['quadrant']];
+		}
+
+		$this->assertCount(3, $report['rows'], 'no gebruik is left out of the report');
+		$this->assertSame(
+			[['Invest', 'Invest'], [null, 'Unclassified'], [null, 'Unclassified']],
+			array_values($quadrants)
+		);
+	}//end testGebruikenWithoutAClassificationAreReportedAsUnclassified()
+
+	/**
 	 * A failing contract search is logged and leaves every cost at zero.
 	 *
 	 * @return void
