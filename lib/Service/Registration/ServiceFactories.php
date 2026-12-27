@@ -23,7 +23,6 @@ namespace OCA\Stackiq\Service\Registration;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
-use OCA\OpenRegister\Service\OrganisationService as OpenRegisterOrganisationService;
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
@@ -48,19 +47,15 @@ use OCA\Stackiq\Service\OrganisatieService;
 use OCA\Stackiq\Service\OrganisationMemberAdder;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\ProgressTracker;
-use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\PublicationService;
 use OCA\Stackiq\Service\ReviewAggregateService;
 use OCA\Stackiq\Service\ReviewService;
-use OCA\Stackiq\Service\RoleGrantSync;
-use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
-use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\Stackiq\GroupHandler;
@@ -68,7 +63,6 @@ use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
 use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
@@ -79,11 +73,9 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
-use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
-use OCP\Security\ISecureRandom;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use OCA\Stackiq\Service\Environment\ProbeRunner;
@@ -115,99 +107,13 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function registerHandlerServices(IRegistrationContext $context): void {
-		$context->registerService('OCA\Stackiq\Service\Stackiq\OrganizationHandler', static fn ($c) => self::makeOrganizationHandler(c: $c));
-		$context->registerService('OCA\Stackiq\Service\Stackiq\ContactPersonHandler', static fn ($c) => self::makeContactPersonHandler(c: $c));
-		$context->registerService('OCA\Stackiq\Service\Stackiq\GroupHandler', static fn ($c) => self::makeGroupHandler(c: $c));
+		$handlers = new HandlerBuilders();
+		$context->registerService('OCA\Stackiq\Service\Stackiq\OrganizationHandler', static fn ($c) => $handlers->organizationHandler(c: $c));
+		$context->registerService('OCA\Stackiq\Service\Stackiq\ContactPersonHandler', static fn ($c) => $handlers->contactPersonHandler(c: $c));
+		$context->registerService('OCA\Stackiq\Service\Stackiq\GroupHandler', static fn ($c) => $handlers->groupHandler(c: $c));
 		// On the organisation and contact person handlers registered above.
-		$context->registerService('OCA\Stackiq\Service\Stackiq\HierarchyHandler', static fn ($c) => self::makeHierarchyHandler(c: $c));
+		$context->registerService('OCA\Stackiq\Service\Stackiq\HierarchyHandler', static fn ($c) => $handlers->hierarchyHandler(c: $c));
 	}//end registerHandlerServices()
-
-	/**
-	 * Build the organisation handler.
-	 *
-	 * @param ContainerInterface $c The app container.
-	 *
-	 * @return OrganizationHandler The handler.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeOrganizationHandler(ContainerInterface $c): OrganizationHandler {
-		return new OrganizationHandler(
-			_groupManager: $c->get(IGroupManager::class),
-			_userManager: $c->get(IUserManager::class),
-			_container: $c,
-			_appManager: $c->get(IAppManager::class),
-			_logger: $c->get(LoggerInterface::class)
-		);
-	}//end makeOrganizationHandler()
-
-	/**
-	 * Build the contact person handler with its collaborators.
-	 *
-	 * @param ContainerInterface $c The app container.
-	 *
-	 * @return ContactPersonHandler The handler.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeContactPersonHandler(ContainerInterface $c): ContactPersonHandler {
-		return new ContactPersonHandler(
-			_userManager: $c->get(IUserManager::class),
-			_secureRandom: $c->get(ISecureRandom::class),
-			_groupManager: $c->get(IGroupManager::class),
-			_config: $c->get(IAppConfig::class),
-			_container: $c,
-			_appManager: $c->get(IAppManager::class),
-			_logger: $c->get(LoggerInterface::class),
-			_emailService: $c->get(SymfonyEmailService::class),
-			config: $c->get(IConfig::class),
-			collaborators: new ContactPersonCollaborators(
-				roleGroupMap: $c->get(RoleGroupMap::class),
-				contactPersonEmail: $c->get(ContactPersonEmail::class),
-				portalSignIn: $c->get(PortalSignIn::class)
-			)
-		);
-	}//end makeContactPersonHandler()
-
-	/**
-	 * Build the group handler.
-	 *
-	 * @param ContainerInterface $c The app container.
-	 *
-	 * @return GroupHandler The handler.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeGroupHandler(ContainerInterface $c): GroupHandler {
-		return new GroupHandler(
-			_groupManager: $c->get(IGroupManager::class),
-			_userManager: $c->get(IUserManager::class),
-			_appConfig: $c->get(IAppConfig::class),
-			_container: $c,
-			_appManager: $c->get(IAppManager::class),
-			_logger: $c->get(LoggerInterface::class),
-			_roleGrantSync: $c->get(RoleGrantSync::class)
-		);
-	}//end makeGroupHandler()
-
-	/**
-	 * Build the hierarchy handler on the registered organisation and contact person handlers.
-	 *
-	 * @param ContainerInterface $c The app container.
-	 *
-	 * @return HierarchyHandler The handler.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeHierarchyHandler(ContainerInterface $c): HierarchyHandler {
-		return new HierarchyHandler(
-			_organizationHandler: $c->get('OCA\Stackiq\Service\Stackiq\OrganizationHandler'),
-			_contactPersonHandler: $c->get('OCA\Stackiq\Service\Stackiq\ContactPersonHandler'),
-			_logger: $c->get(LoggerInterface::class),
-			_userManager: $c->get(IUserManager::class),
-			_groupManager: $c->get(IGroupManager::class)
-		);
-	}//end makeHierarchyHandler()
 
 	/**
 	 * Register the domain services, one domain after the other.
@@ -472,67 +378,33 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerModuleServices(IRegistrationContext $context): void {
+		$catalogue = new CatalogueServiceBuilders();
 		// Event listener uses direct service access like OpenCatalogi - no service registration needed.
-		$context->registerService(
-			ModuleComplianceService::class,
-			static fn ($c) => self::storeService(class: ModuleComplianceService::class, container: $c)
-		);
+		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModuleComplianceService::class);
 		// Auto-sets registeredBy.
-		$context->registerService(
-			ModuleRegistrationService::class,
-			static fn ($c) => self::storeService(class: ModuleRegistrationService::class, container: $c)
-		);
+		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModuleRegistrationService::class);
 		// Sets or clears publicatiedatum, the live OR RBAC publish gate (no @self.published, no app-local flag).
-		$context->registerService(PublicationService::class, static fn ($container) => self::makePublicationService(container: $container));
+		$context->registerService(PublicationService::class, static fn ($container) => $catalogue->publicationService(container: $container));
 		// Anonymous registration intake: queued as registratiestatus=pending, no publicatiedatum, invisible until approved.
-		$context->registerService(
-			IntakeService::class,
-			static fn ($c) => self::storeService(class: IntakeService::class, container: $c)
-		);
+		self::registerStoreService(context: $context, catalogue: $catalogue, class: IntakeService::class);
 		// The registration and review moderation queue (also moderates beoordeeling, stackiq#375).
-		$context->registerService(
-			ModerationService::class,
-			static fn ($c) => self::storeService(class: ModerationService::class, container: $c)
-		);
+		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModerationService::class);
 	}//end registerModuleServices()
 
 	/**
-	 * Build a service whose constructor takes only the container, the settings service and the logger.
+	 * Register a service whose constructor takes only the container, the settings service and the logger.
 	 *
-	 * @param class-string<T>    $class     The service class.
-	 * @param ContainerInterface $container The app container.
+	 * @param IRegistrationContext     $context   Registration context
+	 * @param CatalogueServiceBuilders $catalogue Builds the service.
+	 * @param class-string             $class     The service class, also its registration name.
 	 *
-	 * @return T The service.
-	 *
-	 * @template T of object
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function storeService(string $class, ContainerInterface $container): object {
-		return new $class(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			logger: $container->get('Psr\Log\LoggerInterface')
-		);
-	}//end storeService()
-
-	/**
-	 * Build the open-data publication service with the organisation profile writer.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return PublicationService The service.
+	 * @return void
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private static function makePublicationService(ContainerInterface $container): PublicationService {
-		return new PublicationService(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			profiles: $container->get(OrganisationProfileWriter::class)
-		);
-	}//end makePublicationService()
+	private static function registerStoreService(IRegistrationContext $context, CatalogueServiceBuilders $catalogue, string $class): void {
+		$context->registerService($class, static fn ($c) => $catalogue->storeService(class: $class, container: $c));
+	}//end registerStoreService()
 
 	/**
 	 * Register the review, module version and SBOM services.
@@ -544,88 +416,18 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerReviewAndSbomServices(IRegistrationContext $context): void {
+		$catalogue = new CatalogueServiceBuilders();
 		// Authenticated review submission (catalog-ratings, stackiq#375); the author comes from IUserSession, never from client input.
-		$context->registerService(ReviewService::class, static fn ($container) => self::makeReviewService(container: $container));
+		$context->registerService(ReviewService::class, static fn ($container) => $catalogue->reviewService(container: $container));
 		// The public approved-only review aggregate, split from ReviewService to keep each class under the complexity budget.
-		$context->registerService(ReviewAggregateService::class, static fn ($container) => self::makeReviewAggregateService(container: $container));
+		$context->registerService(ReviewAggregateService::class, static fn ($container) => $catalogue->reviewAggregateService(container: $container));
 		// Creates the default 1.0.0 version for a new module.
-		$context->registerService(ModuleVersionService::class, static fn ($container) => self::makeModuleVersionService(container: $container));
+		$context->registerService(ModuleVersionService::class, static fn ($container) => $catalogue->moduleVersionService(container: $container));
 		// The pure SBOM parser (no OR/HTTP dependency, ADR-008).
 		$context->registerService(SbomParserService::class, static fn () => new SbomParserService());
 		// The SBOM import: parse, replace the previous component set, bulk-save the new set, record provenance.
-		$context->registerService(SbomImportService::class, static fn ($container) => self::makeSbomImportService(container: $container));
+		$context->registerService(SbomImportService::class, static fn ($container) => $catalogue->sbomImportService(container: $container));
 	}//end registerReviewAndSbomServices()
-
-	/**
-	 * Build the authenticated review-submission service.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ReviewService The service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeReviewService(ContainerInterface $container): ReviewService {
-		return new ReviewService(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			userSession: $container->get(\OCP\IUserSession::class),
-			logger: $container->get('Psr\Log\LoggerInterface')
-		);
-	}//end makeReviewService()
-
-	/**
-	 * Build the public approved-only review aggregate service.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ReviewAggregateService The service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeReviewAggregateService(ContainerInterface $container): ReviewAggregateService {
-		return new ReviewAggregateService(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			logger: $container->get('Psr\Log\LoggerInterface')
-		);
-	}//end makeReviewAggregateService()
-
-	/**
-	 * Build the module version service.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ModuleVersionService The service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeModuleVersionService(ContainerInterface $container): ModuleVersionService {
-		return new ModuleVersionService(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			logger: $container->get('Psr\Log\LoggerInterface')
-		);
-	}//end makeModuleVersionService()
-
-	/**
-	 * Build the SBOM import on the registered parser and progress tracker.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return SbomImportService The service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeSbomImportService(ContainerInterface $container): SbomImportService {
-		return new SbomImportService(
-			container: $container,
-			settingsService: $container->get(SettingsService::class),
-			parser: $container->get(SbomParserService::class),
-			progressTracker: $container->get(ProgressTracker::class),
-			logger: $container->get('Psr\Log\LoggerInterface')
-		);
-	}//end makeSbomImportService()
 
 	/**
 	 * Register the ArchiMate import and export services.
@@ -637,70 +439,12 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerArchiMateServices(IRegistrationContext $context): void {
-		$context->registerService(ArchiMateImportService::class, static fn ($container) => self::makeArchiMateImportService(container: $container));
-		$context->registerService(ArchiMateExportService::class, static fn ($container) => self::makeArchiMateExportService(container: $container));
+		$archiMate = new ArchiMateBuilders();
+		$context->registerService(ArchiMateImportService::class, static fn ($container) => $archiMate->archiMateImportService(container: $container));
+		$context->registerService(ArchiMateExportService::class, static fn ($container) => $archiMate->archiMateExportService(container: $container));
 		// The import/export facade, on the import and export services registered above.
-		$context->registerService(ArchiMateService::class, static fn ($container) => self::makeArchiMateService(container: $container));
+		$context->registerService(ArchiMateService::class, static fn ($container) => $archiMate->archiMateService(container: $container));
 	}//end registerArchiMateServices()
-
-	/**
-	 * Build the ArchiMate import service.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ArchiMateImportService The import service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeArchiMateImportService(ContainerInterface $container): ArchiMateImportService {
-		return new ArchiMateImportService(
-			config: $container->get(IAppConfig::class),
-			userSession: $container->get('OCP\IUserSession'),
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			settingsService: $container->get(SettingsService::class),
-			organisationService: $container->get(OpenRegisterOrganisationService::class),
-			dbConnection: $container->get(IDBConnection::class),
-			progressTracker: $container->get(ProgressTracker::class)
-		);
-	}//end makeArchiMateImportService()
-
-	/**
-	 * Build the ArchiMate export service.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ArchiMateExportService The export service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeArchiMateExportService(ContainerInterface $container): ArchiMateExportService {
-		return new ArchiMateExportService(logger: $container->get('Psr\Log\LoggerInterface'));
-	}//end makeArchiMateExportService()
-
-	/**
-	 * Build the ArchiMate import/export service on the registered import and export services.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ArchiMateService The import/export service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeArchiMateService(ContainerInterface $container): ArchiMateService {
-		return new ArchiMateService(
-			config: $container->get(IAppConfig::class),
-			userSession: $container->get('OCP\IUserSession'),
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			settingsService: $container->get(SettingsService::class),
-			importService: $container->get(ArchiMateImportService::class),
-			exportService: $container->get(ArchiMateExportService::class),
-			progressTracker: $container->get(ProgressTracker::class)
-		);
-	}//end makeArchiMateService()
 
 	/**
 	 * Register the view, facet and progress tracking services.
@@ -712,52 +456,13 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerViewServices(IRegistrationContext $context): void {
+		$archiMate = new ArchiMateBuilders();
 		// View service for ArchiMate views with enrichment capabilities.
 		$context->registerService(ViewService::class, static fn ($container) => self::viewService(container: $container));
 		// Facet aggregation over the GEMMA dimensions (gemma-faceted-search).
-		$context->registerService(FacetService::class, static fn ($container) => self::makeFacetService(container: $container));
-		$context->registerService(ProgressTracker::class, static fn ($container) => self::makeProgressTracker(container: $container));
+		$context->registerService(FacetService::class, static fn ($container) => $archiMate->facetService(container: $container));
+		$context->registerService(ProgressTracker::class, static fn ($container) => $archiMate->progressTracker(container: $container));
 	}//end registerViewServices()
-
-	/**
-	 * Build the facet service on the registered ArchiMate service and view query builder.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return FacetService The facet service.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeFacetService(ContainerInterface $container): FacetService {
-		return new FacetService(
-			container: $container,
-			catalogue: $container->get(CatalogueLocator::class),
-			archiMateService: $container->get(ArchiMateService::class),
-			queryBuilder: $container->get(ViewQueryBuilder::class),
-			userSession: $container->get('OCP\IUserSession'),
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			cacheFactory: $container->get(ICacheFactory::class)
-		);
-	}//end makeFacetService()
-
-	/**
-	 * Build the progress tracker, whose progress lives in the distributed cache.
-	 *
-	 * @param ContainerInterface $container The app container.
-	 *
-	 * @return ProgressTracker The progress tracker.
-	 *
-	 * @spec openspec/specs/method-decomposition/spec.md
-	 */
-	private static function makeProgressTracker(ContainerInterface $container): ProgressTracker {
-		return new ProgressTracker(
-			cacheFactory: $container->get(ICacheFactory::class),
-			userSession: $container->get('OCP\IUserSession'),
-			logger: $container->get('Psr\Log\LoggerInterface'),
-			config: $container->get(IConfig::class),
-			appConfig: $container->get(IAppConfig::class)
-		);
-	}//end makeProgressTracker()
 
 	/**
 	 * Build the view service with its OpenRegister reader.

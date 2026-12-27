@@ -22,6 +22,9 @@ namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
 use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
+use OCA\Stackiq\Service\Registration\ArchiMateBuilders;
+use OCA\Stackiq\Service\Registration\CatalogueServiceBuilders;
+use OCA\Stackiq\Service\Registration\HandlerBuilders;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
@@ -87,6 +90,9 @@ use OCA\Stackiq\Service\ViewRegisterReader;
  */
 #[CoversClass(ServiceFactories::class)]
 #[CoversClass(EolServiceFactories::class)]
+#[CoversClass(HandlerBuilders::class)]
+#[CoversClass(ArchiMateBuilders::class)]
+#[CoversClass(CatalogueServiceBuilders::class)]
 #[UsesClass(ArchiMateExportService::class)]
 #[UsesClass(ArchiMateImportService::class)]
 #[UsesClass(ArchiMateService::class)]
@@ -678,4 +684,22 @@ class ServiceFactoriesTest extends TestCase {
 		);
 
 	}//end testGroupHandlerIsWiredToTheRegisteredRoleGrantSync()
+
+	/**
+	 * Each builder makes its own class straight from the container, without going through a registration.
+	 *
+	 * @return void
+	 */
+	public function testTheBuildersMakeTheirServicesDirectly(): void {
+		$container = $this->container();
+
+		$this->assertInstanceOf(GroupHandler::class, (new HandlerBuilders())->groupHandler(c: $container));
+		$this->assertInstanceOf(ArchiMateExportService::class, (new ArchiMateBuilders())->archiMateExportService(container: $container));
+		$this->assertSame(['Psr\Log\LoggerInterface'], array_slice($this->requested, -1));
+
+		$moderation = (new CatalogueServiceBuilders())->storeService(class: ModerationService::class, container: $container);
+		$this->assertInstanceOf(ModerationService::class, $moderation);
+		$this->assertSame($container, $this->property($moderation, 'container'));
+
+	}//end testTheBuildersMakeTheirServicesDirectly()
 }//end class
