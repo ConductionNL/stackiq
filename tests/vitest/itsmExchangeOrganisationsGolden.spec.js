@@ -8,7 +8,7 @@
  * requests, the organisations (suppliers left out) and the messages when the
  * register is not configured or a request fails. Recorded with RECORD_GOLDEN=1.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
 
 import { readFileSync, writeFileSync } from 'fs'

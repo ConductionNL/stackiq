@@ -12,6 +12,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { formatCurrency } from '../../src/utils/portfolioReport.js'
 
 const mockFetch = vi.hoisted(() => vi.fn())
 const mockEnsure = vi.hoisted(() => vi.fn())
@@ -128,6 +129,7 @@ describe('ApplicationContractsPanel', () => {
 			'SaaS',
 			'2027-01-01',
 			'active',
+			'',
 		])
 		expect(rows[1].find('td').text()).toBe('Contract')
 		expect(
@@ -136,6 +138,32 @@ describe('ApplicationContractsPanel', () => {
 			{ name: 'ContractDetail', params: { id: 'c-1' } },
 			{ name: 'ContractDetail', params: { id: 'c-2' } },
 		])
+	})
+
+	it('shows the cost per year of each contract and totals the running ones', async () => {
+		mockFetch.mockImplementation(async (type) => {
+			if (type === 'usage') return [{ id: 'u-1' }]
+			if (type === 'catalogService') return []
+			return [
+				{ id: 'c-1', contractNumber: 'M', status: 'Active', cost: 1000, costPeriod: 'Monthly' },
+				{ id: 'c-2', contractNumber: 'Y', status: 'Expiring', cost: '6000', costPeriod: 'Annually' },
+				{ id: 'c-3', contractNumber: 'O', status: 'Active', cost: 500, costPeriod: 'One-off' },
+				{ id: 'c-4', contractNumber: 'X', status: 'Expired', cost: 100, costPeriod: 'Monthly' },
+			]
+		})
+
+		const wrapper = mountPanel()
+		await flushPromises()
+
+		const costs = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[4].text())
+		expect(costs).toEqual([
+			formatCurrency(12000),
+			formatCurrency(6000),
+			`${formatCurrency(500)} one-off`,
+			formatCurrency(1200),
+		])
+		// The expired contract and the one-off amount stay out of the yearly total.
+		expect(wrapper.find('.application-contracts-panel__total td').text()).toBe(formatCurrency(18000))
 	})
 
 	it('says so when there are no contracts, and reloads for another application', async () => {
