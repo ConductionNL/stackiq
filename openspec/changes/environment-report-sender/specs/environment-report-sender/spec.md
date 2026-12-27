@@ -26,3 +26,20 @@ When the report URL does not answer or answers an error, the system MUST log a w
 - **GIVEN** a configured instance whose report URL answers 401
 - **WHEN** the report job runs
 - **THEN** a warning is logged and the job ends normally
+
+### Requirement: The report is only sent over https (REQ-ERS-003)
+
+The report carries the token as a bearer header, so the system MUST send it only when `report_target_url` is an `https://` URL. For any other URL it MUST make no request and MUST log a warning naming the setting `report_target_url`.
+
+#### Scenario: A plain-http report URL is refused
+@e2e exclude a background job with no UI; covered in EnvironmentReportSenderTest::testAPlainHttpReportUrlIsRefusedAndNamed
+- **GIVEN** stackiq configured with `report_target_url` `http://stackiq.example.org/apps/stackiq/api/environments/report` and a token
+- **WHEN** the report job runs
+- **THEN** no request is made
+- **AND** a warning names the setting `report_target_url`
+
+#### Scenario: An https report URL is sent as before
+@e2e exclude a background job with no UI; covered in EnvironmentReportSenderTest::testAnHttpsReportUrlIsSentWithTheBearerToken
+- **GIVEN** an `https://` report URL and a token
+- **WHEN** the report job runs
+- **THEN** the report is posted with the token as bearer

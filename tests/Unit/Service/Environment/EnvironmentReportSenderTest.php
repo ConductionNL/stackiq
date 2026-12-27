@@ -129,6 +129,39 @@ class EnvironmentReportSenderTest extends TestCase {
 		$this->assertFalse($this->sender->send());
 	}//end testAnInstanceWithoutATokenSendsNothing()
 
+	public function testAPlainHttpReportUrlIsRefusedAndNamed(): void {
+		$this->configure();
+		$this->settings[EnvironmentReportSender::KEY_URL] = 'http://stackiq.example.org/apps/stackiq/api/environments/report';
+		$this->client->expects($this->never())->method('post');
+		$this->logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('must start with https://'),
+			$this->callback(static fn (array $context): bool => $context['setting'] === EnvironmentReportSender::KEY_URL)
+		);
+
+		$this->assertFalse($this->sender->send());
+	}//end testAPlainHttpReportUrlIsRefusedAndNamed()
+
+	public function testAnHttpsReportUrlIsSentWithTheBearerToken(): void {
+		$this->configure();
+		$this->settings[EnvironmentReportSender::KEY_URL] = 'HTTPS://stackiq.example.org/report';
+		$this->logger->expects($this->never())->method('warning');
+		$this->client->expects($this->once())->method('post')->with(
+			'HTTPS://stackiq.example.org/report',
+			$this->callback(static fn (array $options): bool => $options['headers']['Authorization'] === 'Bearer secret-token')
+		)->willReturn($this->answer(200));
+
+		$this->assertTrue($this->sender->send());
+	}//end testAnHttpsReportUrlIsSentWithTheBearerToken()
+
+	public function testAUrlWithoutASchemeIsRefused(): void {
+		$this->configure();
+		$this->settings[EnvironmentReportSender::KEY_URL] = 'stackiq.example.org/report';
+		$this->client->expects($this->never())->method('post');
+		$this->logger->expects($this->once())->method('warning');
+
+		$this->assertFalse($this->sender->send());
+	}//end testAUrlWithoutASchemeIsRefused()
+
 	public function testARefusedReportIsLoggedAndDoesNotThrow(): void {
 		$this->configure();
 		$this->client->method('post')->willReturn($this->answer(401));
