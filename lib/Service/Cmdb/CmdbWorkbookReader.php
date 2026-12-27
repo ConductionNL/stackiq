@@ -504,14 +504,7 @@ class CmdbWorkbookReader {
 	private function readLoadedValues(object $spreadsheet, array $parts): array {
 		$profile = $parts['profile'];
 		$uncachedKeyRows = [];
-		$rows = $this->readSourceRows(
-			spreadsheet: $spreadsheet,
-			sheetNames: $parts['present'],
-			columnsPerSheet: $parts['resolved']['columns'],
-			limit: $profile->maxRowsPerSheet(),
-			keyColumn: $profile->keyColumn(),
-			uncachedKeyRows: $uncachedKeyRows
-		);
+		$rows = $this->readSourceRows(spreadsheet: $spreadsheet, parts: $parts, uncachedKeyRows: $uncachedKeyRows);
 		$sheet = (string)$profile->archiveSheetName();
 		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $sheet, archiveColumns: $parts['archiveColumns'], profile: $profile);
 
@@ -549,8 +542,7 @@ class CmdbWorkbookReader {
 		$archiveRows = $this->readRows(
 			worksheet: $spreadsheet->getSheetByName($archiveSheet),
 			columns: $archiveColumns,
-			sheetName: $archiveSheet,
-			limit: $profile->maxRowsPerSheet(),
+			plan: new SheetReadPlan(sheetName: $archiveSheet, limit: $profile->maxRowsPerSheet()),
 			unseen: $unseen
 		);
 		$archive['present'] = true;
@@ -600,10 +592,7 @@ class CmdbWorkbookReader {
 	 * The data rows of the source sheets, in sheet order.
 	 *
 	 * @param object $spreadsheet The spreadsheet, loaded through the data-pass read filter.
-	 * @param array<int, string> $sheetNames The source sheets the workbook has.
-	 * @param array<string, array<string, string>> $columnsPerSheet Sheet name => column letter => column name.
-	 * @param int $limit The row limit per sheet.
-	 * @param string $keyColumn The key column's name.
+	 * @param array<string, mixed> $parts See readValues(): the profile, the present sheets and their resolved columns.
 	 * @param array<string, array<int, int>> $uncachedKeyRows Filled, per sheet, with the number of each row that was
 	 *                                                        dropped as empty only because its key is a formula
 	 *                                                        without a cached value.
@@ -612,24 +601,16 @@ class CmdbWorkbookReader {
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
-	private function readSourceRows(
-		object $spreadsheet,
-		array $sheetNames,
-		array $columnsPerSheet,
-		int $limit,
-		string $keyColumn,
-		array &$uncachedKeyRows,
-	): array {
-		$rows = [];
-		foreach ($sheetNames as $sheetName) {
-			$unseen = [];
+	private function readSourceRows(object $spreadsheet, array $parts, array &$uncachedKeyRows): array {
+		$profile = $parts['profile'];
+		$rows    = [];
+		foreach ($parts['present'] as $sheetName) {
+			$unseen    = [];
 			$sheetRows = $this->readRows(
 				worksheet: $spreadsheet->getSheetByName($sheetName),
-				columns: $columnsPerSheet[$sheetName],
-				sheetName: $sheetName,
-				limit: $limit,
-				unseen: $unseen,
-				keyColumn: $keyColumn
+				columns: $parts['resolved']['columns'][$sheetName],
+				plan: new SheetReadPlan(sheetName: $sheetName, limit: $profile->maxRowsPerSheet(), keyColumn: $profile->keyColumn()),
+				unseen: $unseen
 			);
 			if ($unseen !== []) {
 				$uncachedKeyRows[$sheetName] = array_values((array)$unseen);
@@ -973,11 +954,9 @@ class CmdbWorkbookReader {
 	 *
 	 * @param object $worksheet The worksheet.
 	 * @param array<string, string> $columns Column letter => column name.
-	 * @param string $sheetName The sheet name.
-	 * @param int $limit The maximum number of non-empty rows.
+	 * @param SheetReadPlan $plan The sheet name, the row limit and, for a source sheet, the key column.
 	 * @param array<int, int>|null $unseen Filled with the number of each row that read as empty only because
 	 *                                     a formula in it has no cached value; null to not collect them.
-	 * @param string|null $keyColumn When set, only a row whose uncached columns include this one is collected.
 	 *
 	 * @return array<int, array{sheet: string, row: int, cells: array<string, mixed>, uncached: array<int, string>}>
 	 *
@@ -986,10 +965,8 @@ class CmdbWorkbookReader {
 	private function readRows(
 		object $worksheet,
 		array $columns,
-		string $sheetName,
-		int $limit,
+		SheetReadPlan $plan,
 		?array &$unseen = null,
-		?string $keyColumn = null,
 	): array {
 		$rows = [];
 		$lastRow = (int)$worksheet->getHighestDataRow();
@@ -1000,14 +977,14 @@ class CmdbWorkbookReader {
 				rowNumber: $rowNumber
 			);
 			if ($empty === true) {
-				self::noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $keyColumn);
+				self::noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $plan->keyColumn);
 
 				continue;
 			}
 
-			self::assertRowRoom(count: count($rows), limit: $limit, sheetName: $sheetName);
+			self::assertRowRoom(count: count($rows), limit: $plan->limit, sheetName: $plan->sheetName);
 
-			$rows[] = ['sheet' => $sheetName, 'row' => $rowNumber, 'cells' => $cells, 'uncached' => $uncached];
+			$rows[] = ['sheet' => $plan->sheetName, 'row' => $rowNumber, 'cells' => $cells, 'uncached' => $uncached];
 		}//end for
 
 		return $rows;
