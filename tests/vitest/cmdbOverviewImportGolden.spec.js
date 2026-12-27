@@ -9,7 +9,7 @@
  * or unreadable reply and for a network failure. Recorded with
  * RECORD_GOLDEN=1.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
  */
 
 import { readFileSync, writeFileSync } from 'fs'

@@ -3936,7 +3936,7 @@
             "get": {
                 "operationId": "itsm-exchange-status",
                 "summary": "Whether the service desk exchange runs, and with which desk",
-                "description": "Any signed-in user, CSRF-protected (requesttoken header or OCS-APIRequest: true). The CMDB page reads it. See openspec/changes/sharing-itsm-exchange.",
+                "description": "Any signed-in user, CSRF-protected (requesttoken header or OCS-APIRequest: true). The CMDB page reads it. See openspec/changes/archive/2026-12-27-sharing-itsm-exchange.",
                 "tags": [
                     "itsm-exchange"
                 ],
