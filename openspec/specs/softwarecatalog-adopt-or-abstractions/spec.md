@@ -28,6 +28,7 @@ The manifest MUST set:
   (concept-organisations, settings)
 
 #### Scenario: Manifest loads on app boot
+<!-- @e2e exclude covered in part by tests/vitest/entryPoints.spec.js 'mounts the app root with the resolved manifest, the app props and the t/n mixin' (vitest): the merged manifest, with its sentinels resolved, reaches the app root before it mounts. Spec drift for the rest: the app has no `/api/manifest` endpoint (src/main.js says so), so there is no async fetch to fall back from; the scenario needs rewriting to the in-memory load -->
 
 - GIVEN Stackiq is installed and OR is enabled
 - WHEN a user navigates to
@@ -58,6 +59,7 @@ The manifest MUST set:
   `CnDependencyMissing` if OR is disabled
 
 #### Scenario: Sidebar slot wiring
+<!-- @e2e exclude spec drift, no test can hold: the manifest declares no `slots.sidebar = "AppSidebar"` and `src/sidebars/` has no `AppSidebar.vue`; each page's sidebar is its own `sidebar` config and the SearchSideBar, DirectorySideBar and DashboardSideBar components. The scenario needs rewriting to that, or removing (story ConductionNL/stackiq#3027) -->
 
 - GIVEN the manifest declares
   `pages[id="apps-detail"].slots.sidebar = "AppSidebar"`
@@ -258,6 +260,7 @@ new warnings, and SHOULD fix any pre-existing warnings in the
 five files it touches.
 
 #### Scenario: Strict check passes
+<!-- @e2e exclude a build gate, not behaviour: `composer check:strict` is the quality gate the CI workflow runs on every push, and it fails the build itself; no scenario test can add to that -->
 
 - GIVEN the change is applied
 - WHEN `composer check:strict` runs in the Stackiq
@@ -275,6 +278,7 @@ docker exec -w /var/www/html/custom_apps/stackiq nextcloud \
 ```
 
 #### Scenario: Container test invocation
+<!-- @e2e exclude a developer procedure, not behaviour: running the unit tests in the container is what `composer test:unit` does in CI; the resolver-injection and fallback tests it runs are linked from the resolver scenarios -->
 
 - GIVEN the developer wants to run unit tests
 - WHEN they invoke the container command above
