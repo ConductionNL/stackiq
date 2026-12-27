@@ -97,6 +97,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 - THEN the webhook is stored in OpenRegister for the module schema and appears in the list
 
 #### Scenario: A change is delivered
+<!-- @e2e exclude covered in part by tests/vitest/catalogueWebhooks.spec.js 'takes the later of the last success and the last failure as the last delivery' and 'colours the last delivery: none yet, delivered or failed' (vitest): the Webhooks list shows when the last delivery happened and whether it succeeded. Sending the message when an application changes is OpenRegister's webhook engine, not this app's code, so no test here sends one; and the list shows no HTTP status code (src/utils/catalogueWebhooks.js `lastDelivery` returns only the time and ok), so the scenario's 'status code' needs rewriting or the column adding (story ConductionNL/stackiq#3027) -->
 - GIVEN that webhook
 - WHEN a user changes an application
 - THEN the address receives a message, and the list shows the status code and time of the last delivery
@@ -135,6 +136,7 @@ The Marketplace page SHALL list the configuration sets and flows for stackiq tha
 - THEN the built-in items are listed and no outside request is made
 
 #### Scenario: An administrator installs a flow
+<!-- @e2e exclude covered in part by tests/vitest/featuresRoadmapTabs.spec.js 'hands the store list the app, title and description the Store page had' and 'shows Install to an administrator' (vitest): the Extensions tab renders the store list for this app and offers Install to an administrator only. The install itself and the appearance of the flow on the Flows page belong to OpenRegister's store plane (CnStorePage; the manifest note names ADR-114 Decision 4), which this app does not implement, so no test here installs a flow -->
 - GIVEN a registry that offers a stackiq flow
 - WHEN the administrator installs it
 - THEN the flow appears on the Flows page
