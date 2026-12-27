@@ -19,9 +19,6 @@ field — it is computed at render/query time from the dates (single source of
 truth).
 
 #### Scenario: Phase follows the most recent past phase date
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'returns the most advanced phase whose date is in the past' and 'advances to Uit te faseren once that date passes (no write)'
-
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns the most advanced phase whose date is in the past' and 'advances to Uit te faseren once that date passes (no write)', vitest): derivePhase reads the dates only, so no write happens
 
 
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
@@ -29,9 +26,6 @@ truth).
 - **AND** once `startDatumUitTeFaseren` passes, the same gebruik derives as `Uit te faseren` without any object write
 
 #### Scenario: Undated gebruik shows as unknown, not hidden
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'returns Onbekend when no phase dates are set'; the roadmap keeps the empty Unknown group in tests/vitest/lifecycleRoadmapViewMounted.spec.js
-
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns Onbekend when no phase dates are set', vitest) and the unknown group of tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor', vitest)
 
 
 - **WHEN** a gebruik has none of the five phase dates set
@@ -49,7 +43,6 @@ application listings and the detail view. Application listings SHALL offer an
 on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: Past end-of-support shows an EOL indicator
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'flags a passed end-of-support date' and 'flags a withdrawn version'; the roadmap shows the badges in tests/vitest/lifecycleRoadmapViewMounted.spec.js
 
 
 - **WHEN** a user views an application list containing a gebruik whose moduleVersie's `datumEindeOndersteuning` is in the past
@@ -83,9 +76,6 @@ the roadmap SHALL show the successor module and planned date on the entry.
 - **AND** within a group, entries are ordered by nearest urgency date
 
 #### Scenario: Replacement is visible on the roadmap
-@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js (vitest): 'renders the phase groups with badges, dates and the successor' shows the successor and the planned replacement date, and 'opens the successor module from the successor link' pushes the module detail route
-
-@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor' and 'opens the successor module from the successor link', vitest)
 
 
 - **WHEN** a gebruik in phase `Uit te faseren` has a planned replacement set

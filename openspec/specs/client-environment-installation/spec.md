@@ -60,7 +60,6 @@ The environment SHALL hold storage in use, users in total, users active in the l
 An environment of kind `self-hosted` SHALL hold its address, its Nextcloud version and its apps, and SHALL leave hosting party, back-up, health and maintenance empty. Board: conduction/PtHomeMkb ("eigen beheer", "cloud.veldhuis.nl · Nextcloud 31.0.4").
 
 #### Scenario: Veldhuis reports its own versions
-@e2e exclude covered by tests/Unit/Controller/EnvironmentReportControllerTest.php testVeldhuisReports (the reported Nextcloud and app versions are stored) and testAReportFromASelfHostedClientLeavesTheHostingPartyEmpty (no hosting party or location is stored from a self-hosted report); seen failing with a hosting party written on the report path
 - **GIVEN** Veldhuis Engineering hosts `cloud.veldhuis.nl` itself
 - **WHEN** its report names Nextcloud 31.0.4 and Pipelinq 1.5.2
 - **THEN** the environment holds those versions and no hosting party

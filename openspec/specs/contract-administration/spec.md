@@ -39,7 +39,6 @@ and status — so the portfolio question "what backs this application and when
 does it expire" is answerable in place.
 
 #### Scenario: Application detail lists its contracts
-<!-- @e2e exclude covered by tests/vitest/contractPanelsRender.spec.js 'lists the contracts the application is used and offered under, once each' (vitest) — the Contracts panel on the application page renders one row per linked contract with number, type, end date and status, and each number links to that contract's ContractDetail route; the test goes red when a column shows the wrong field or a link leaves ContractDetail. The annualised cost this requirement also names is story ConductionNL/stackiq#3151 -->
 
 
 - **WHEN** a user opens the detail view of an application that has linked contracts

@@ -28,20 +28,16 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's objects API (`/apps/openregister/api/objects/{register}/{schema}`) reads and writes it under the schema's authorization rules. stackiq's own routes under `/api/*` SHALL apply the same rules, and the stackiq pages SHALL use the same API as an outside client. Provider: OpenRegister.
 
 #### Scenario: An outside client reads applications
-<!-- @e2e exclude covered by tests/Unit/Settings/ModuleReadAuthorizationTest.php (phpunit) — OpenRegister applies the module schema's read rules for both the objects API and the Applications page; the test reads the shipped schema and asserts an outside client reads only published applications, a supplier only its own organisation, and a manager all -->
 
 - GIVEN a signed-in user with read access to the module schema
 - WHEN the client calls GET on the objects API for the catalogue register and the module schema
 - THEN it receives the same applications the Applications page lists for that user
 
 #### Scenario: A write without rights is refused
-<!-- @e2e exclude covered by tests/Unit/Settings/UsageWriteAuthorizationTest.php::testAUserWithoutAWriteGroupIsRefused (phpunit) — the refusal is OpenRegister's, applying the usage schema's authorization lists; the test reads the shipped schema and asserts a user in no listed group may not create, update or delete a usage, and that no write list names an open group -->
 
 - GIVEN a user without write access to the usage schema
 - WHEN the client posts a usage to the objects API
 - THEN the call is refused and no usage is stored
-
-<!-- @e2e exclude partly covered by tests/Unit/Service/UsageWriteAuthorizationShapeTest.php (phpunit): the usage schema restricts create, update and delete to named groups, so a user in none of them is refused by OpenRegister. The refusal itself is OpenRegister's and is not exercised here -->
 
 ### Requirement: The look comes from the theme, not the code (REQ-PLAT-003)
 
@@ -51,7 +47,6 @@ stackiq's styles SHALL use the Nextcloud theme variables (and through them the N
 - GIVEN an administrator sets a primary colour in Nextcloud theming
 - WHEN a user opens the stackiq dashboard and the Applications page
 - THEN buttons, links and active menu items use that colour
-- @e2e exclude covered by tests/vitest/stylelintThemeColours.spec.js::'finds no hard-coded colour in the components under src/' (vitest); the primary colour is Nextcloud theming's and reaches stackiq through its CSS variables, so stackiq's part is that no component under src/ hard-codes a colour, which that test asserts through the repository's stylelint config
 
 #### Scenario: A hard-coded colour is added
 

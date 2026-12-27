@@ -87,7 +87,6 @@ linked contracts. Figures SHALL be computed at query time, never persisted.
 - **AND** each quadrant shows its summed annualised contract cost
 
 #### Scenario: Unclassified gebruiken are visible, not hidden
-@e2e exclude covered by tests/Unit/Service/PortfolioReportRowsTest.php testGebruikenWithoutAClassificationAreReportedAsUnclassified (gebruiken without a recognised classification stay in the rows with quadrant Unclassified) and tests/vitest/portfolioReport.spec.js 'keeps the Unclassified group present and populated — never hidden' (the report groups them under Unclassified); seen failing with the Unclassified fallback replaced
 
 - **GIVEN** an organisation with gebruiken that have no `timeClassification`
   set

@@ -442,7 +442,6 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 The ArchiMate settings section MUST include checkboxes for selecting which data layers to include, and trigger the export via the GET endpoint.
 
 #### Scenario: User triggers organization export with toggles
-<!-- @e2e exclude covered in part by tests/vitest/archiMateImportExportMounted.spec.js::'starts with Modules on and Deelnames and Usage off, and sends them with the export' (vitest) — the export request carries the three toggles as query parameters; the file download itself is not asserted -->
 - GIVEN the user is on the ArchiMate settings page
 - AND an organization is selected in the organization dropdown
 - AND the "Modules" checkbox is checked
@@ -452,21 +451,18 @@ The ArchiMate settings section MUST include checkboxes for selecting which data 
 - AND the browser MUST download the resulting XML file
 
 #### Scenario: No organization selected
-<!-- @e2e exclude covered by tests/vitest/archiMateImportExportMounted.spec.js::'reveals the include switches only when an organisation is chosen and gates the org export' (vitest) — the Organization Export button is disabled until an organisation is chosen -->
 - GIVEN the user is on the ArchiMate settings page
 - AND no organization is selected in the dropdown
 - WHEN the user attempts to click the export button
 - THEN the button MUST be disabled or show a message requiring organization selection
 
 #### Scenario: Default checkbox state
-<!-- @e2e exclude covered by tests/vitest/archiMateImportExportMounted.spec.js::'starts with Modules on and Deelnames and Usage off, and sends them with the export' (vitest); mutation-checked (a changed default fails it) -->
 - GIVEN the user navigates to the ArchiMate settings page
 - THEN the "Modules" checkbox MUST be checked by default
 - AND the "Deelnames" checkbox MUST be unchecked by default
 - AND the "Gebruik" checkbox MUST be unchecked by default
 
 #### Scenario: Export button shows loading state during download
-<!-- @e2e exclude covered by tests/vitest/archiMateImportExportMounted.spec.js::'disables the organisation export while it downloads and enables it again afterwards' (vitest); mutation-checked (not disabling the button while exporting fails it) -->
 - GIVEN the user clicks the export button
 - WHEN the download request is in progress
 - THEN the export button MUST show a loading indicator (spinner or disabled state)

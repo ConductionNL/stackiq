@@ -25,10 +25,8 @@ The OpenRegister integration section SHALL let the admin select registers/schema
 
 
 #### Scenario: Save OpenRegister mapping
-<!-- @e2e exclude covered by tests/vitest/settingsViewRendered.spec.js::'offers a schema picker per object type and saves the picked schemas' (vitest) — the save posts the chosen register and schema per object type to /api/settings -->
 - WHEN the admin selects registers/schemas and saves
 - THEN the section MUST persist the configuration and report the result
-<!-- @e2e exclude needs an OpenRegister with several registers; covered by tests/vitest/openRegisterIntegrationMounted.spec.js::'saves and refreshes through the store with the right toasts' (vitest): a save goes through the store and reports success, a refused save reports its error, and a refresh reloads the essentials -->
 
 ### Requirement: User groups configuration (REQ-FE-303)
 
@@ -51,10 +49,8 @@ The email section SHALL let the admin configure email delivery settings, test th
 
 
 #### Scenario: Test and save email settings
-<!-- @e2e exclude covered by tests/vitest/emailConfigurationMounted.spec.js::'reports the connection test and the test email, also when they fail' and 'saves through the store and survives a failing save' (vitest) -->
 - WHEN the admin tests the email connection and saves
 - THEN the section MUST report the test result and persist the settings
-<!-- @e2e exclude the connection test needs a mail server; covered by tests/vitest/emailConfigurationMounted.spec.js::'reports the connection test and the test email, also when they fail' and ::'saves through the store and survives a failing save' (vitest) -->
 
 ### Requirement: Cronjob configuration (REQ-FE-305)
 
@@ -64,10 +60,8 @@ The cronjob section SHALL let the admin view and configure the app's scheduled j
 
 
 #### Scenario: Save cronjob configuration
-<!-- @e2e exclude covered by tests/vitest/syncAndCronjobSettings.spec.js::'saves a job with its organisation, or says why not' (vitest) -->
 - WHEN the admin changes the cronjob settings and saves
 - THEN the section MUST persist the configuration and report the result
-<!-- @e2e exclude covered by tests/vitest/cronjobConfigurationActions.spec.js::'saves the organisation and enabled flag' and ::'reports a refused save with and without a message' and tests/vitest/cronjobConfigurationMounted.spec.js::'saves the job with its switch flipped, and saves a newly chosen organisation' (vitest) -->
 
 ### Requirement: Organization synchronization configuration (REQ-FE-306)
 
@@ -93,7 +87,6 @@ The ArchiMate section SHALL let the admin export the catalog to ArchiMate and im
 - THEN the section MUST produce the ArchiMate export and report status
 
 #### Scenario: Import an ArchiMate file
-<!-- @e2e exclude covered by tests/vitest/settingsStoreArchiMateImport.spec.js::'posts the file with the import options and starts polling' and 'marks the import failed on a server error and stops polling' (vitest) -->
 - WHEN the admin uploads and confirms an ArchiMate file
 - THEN the section MUST dispatch the import and report the result
 
@@ -106,7 +99,6 @@ The statistics overview SHALL load and display aggregate object counts and stati
 #### Scenario: View statistics
 - WHEN the statistics section loads
 - THEN it MUST display the current object counts and statistics
-<!-- @e2e exclude covered by tests/vitest/statisticsOverviewRender.spec.js::'loads on mount and renders one row per statistic' and ::'shows the last update moment when the statistics carry one' (vitest) -->
 
 ### Requirement: Version information (REQ-FE-309)
 
@@ -117,7 +109,6 @@ The version section SHALL load and display the app's version information.
 #### Scenario: View version information
 - WHEN the version section loads
 - THEN it MUST display the current version information
-<!-- @e2e exclude covered by tests/vitest/versionInformationRender.spec.js::'shows an up-to-date, auto-configured instance with OpenRegister active' and ::'shows a version mismatch and a missing OpenRegister' (vitest) -->
 
 ### Requirement: Navigation configuration panel (REQ-FE-310)
 
@@ -142,7 +133,6 @@ The admin page SHALL be one `CnAdminSettingsShell` with the board look and an un
 - AND the sections of the other tabs MUST NOT be mounted
 
 #### Scenario: Picking a tab puts it in the address
-<!-- @e2e exclude covered by the library's shell, which the admin page configures with `tabInFragment` (tests/vitest/adminSettingsTabs.spec.js::'uses the board look, the underline strip, the fragment and lazy tabs'): ConductionNL/nextcloud-vue tests/components/CnAdminSettingsShellTabInFragment.spec.js::'writes the picked tab to the fragment and leaves the query alone' and ::'adds a history entry per picked tab, so Back returns to the previous tab' (vitest) -->
 - GIVEN the admin page is open on General
 - WHEN the admin picks Access
 - THEN the address MUST end in `#access`
