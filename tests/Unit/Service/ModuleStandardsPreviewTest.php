@@ -131,7 +131,8 @@ final class ModuleStandardsPreviewTest extends TestCase {
 		$container->method('get')->willReturn($objects);
 		$settings = $this->createMock(originalClassName: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnMap([['compliancy', 7], ['module', 9]]);
-		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '3']);
+		$settings->method('getRegisterIdForObjectType')->with('compliancy')->willReturn(3);
+		$settings->expects($this->never())->method('getVoorzieningenConfig');
 
 		return [$container, $settings];
 	}//end doubles()
