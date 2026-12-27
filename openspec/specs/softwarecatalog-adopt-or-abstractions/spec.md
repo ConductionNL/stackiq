@@ -89,6 +89,7 @@ feature flags) MUST remain on `IAppConfig`.
 - THEN it MUST call `$this->resolver->resolveForObjectType('modules')`
 - AND MUST NOT call `$this->config->getValueString(...)` for
   the `_register` / `_schema` suffixes
+<!-- partly covered: register ids are not on a page. The schema ids the service asks through the settings service (`getSchemaIdForObjectType('compliancy')`, `('module')`) take the resolver route covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdRoutesThroughResolverWhenAvailable and ::testGetRegisterIdRoutesThroughResolverWhenAvailable (phpunit). Not yet: the register id comes from `getVoorzieningenConfig()['register']`, which reads `voorzieningen_config` (or the legacy `voorzieningen_register` key) with IAppConfig::getValueString; ConductionNL/stackiq#3257 moves it to the resolver with its test. The service does not hold the resolver itself, so the wording above names the old design -->
 
 #### Scenario: Sync services use resolver
 
@@ -98,6 +99,7 @@ feature flags) MUST remain on `IAppConfig`.
 - THEN both MUST use `RegisterResolverService`
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
+<!-- not covered yet: GebruikSyncService takes `amef_register`, `element_schema` and `gebruik_schema` from `getVoorzieningenConfig()`, which reads IAppConfig, not the resolver; ConductionNL/stackiq#3257 moves it to the resolver with its test. The wording above names the old design, where each sync service held the resolver -->
 
 #### Scenario: Resolver fallback during upgrade window
 
@@ -110,6 +112,7 @@ feature flags) MUST remain on `IAppConfig`.
   null-check
 - AND MUST fall back to legacy `getValueString` path
 - AND MUST log a deprecation warning
+<!-- partly covered: the fallback is tested in tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty and ::testGetSchemaIdSkipsResolverWhenOpenRegisterAbsent (phpunit); the deprecation warning is not logged yet, ConductionNL/stackiq#3227 builds it with its test -->
 
 ### Requirement: Stackiq OR fetches MUST pass `?_lang={user locale}`
 
