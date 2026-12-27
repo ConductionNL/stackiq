@@ -120,6 +120,36 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 	}//end testModelNameAndDocumentationAsTextOrWithLanguage()
 
 	/**
+	 * The xml field wins over the flat field, the first language key the import writes wins,
+	 * and a text array without a value leaves its node empty.
+	 *
+	 * @return void
+	 */
+	public function testModelNamePrefersTheXmlFieldAndItsFirstLanguageKey(): void {
+		$xml = new \SimpleXMLElement(data: '<model/>');
+		self::call(
+			method: 'addModelMetadataToXml',
+			args: [
+				$xml,
+				[
+					'name' => 'Flat',
+					'documentation' => 'Flat doc',
+					'xml' => [
+						'name' => ['_value' => 'GEMMA', 'xml_lang' => 'en', '_xml__lang' => 'nl'],
+						'documentation' => ['lang' => 'nl'],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(expected: 'GEMMA', actual: (string) $xml->name);
+		$this->assertSame(expected: 'nl', actual: (string) $xml->name->attributes(self::XML_NS)['lang']);
+		$this->assertSame(expected: 1, actual: $xml->documentation->count());
+		$this->assertSame(expected: '', actual: (string) $xml->documentation);
+		$this->assertSame(expected: 0, actual: $xml->documentation->attributes(self::XML_NS)->count());
+	}//end testModelNamePrefersTheXmlFieldAndItsFirstLanguageKey()
+
+	/**
 	 * An existing "Bron" property definition is reused by its identifier; otherwise the fixed id is answered.
 	 *
 	 * @return void
