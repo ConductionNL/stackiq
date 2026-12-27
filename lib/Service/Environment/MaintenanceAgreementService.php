@@ -87,7 +87,7 @@ class MaintenanceAgreementService {
 			return null;
 		}
 
-		$ticketUuid = ($this->existingTicket(windowUuid: $windowUuid) ?? $this->newTicket(window: $data, windowUuid: $windowUuid));
+		$ticketUuid = $this->agreementTicket(window: $data, windowUuid: $windowUuid);
 		$this->saveWindow(windowUuid: $windowUuid, data: array_merge($data, ['ticket' => $ticketUuid, 'agreement' => 'awaiting']));
 
 		return $ticketUuid;
@@ -140,19 +140,52 @@ class MaintenanceAgreementService {
 			_multitenancy: false
 		);
 		$uuid   = (string) $ticket?->getUuid();
-		$this->container->get(TransitionEngine::class)->transitionAsSystem(objectId: $uuid, action: 'await', app: 'stackiq');
+		$this->awaitCustomer(ticketUuid: $uuid);
 
 		return $uuid;
 	}//end newTicket()
+
+	/**
+	 * The window's ticket, waiting on the client: a retried job finishes the move of a ticket that stayed new.
+	 *
+	 * @param array<string, mixed> $window     The window's data.
+	 * @param string               $windowUuid The window.
+	 *
+	 * @return string The ticket's uuid.
+	 */
+	private function agreementTicket(array $window, string $windowUuid): string {
+		$found = $this->existingTicket(windowUuid: $windowUuid);
+		if ($found === null) {
+			return $this->newTicket(window: $window, windowUuid: $windowUuid);
+		}
+
+		$uuid = (string) $found->getUuid();
+		if ((((array) $found->getObject())['status'] ?? null) === 'new') {
+			$this->awaitCustomer(ticketUuid: $uuid);
+		}
+
+		return $uuid;
+	}//end agreementTicket()
+
+	/**
+	 * Move a ticket to waiting on the client.
+	 *
+	 * @param string $ticketUuid The ticket.
+	 *
+	 * @return void
+	 */
+	private function awaitCustomer(string $ticketUuid): void {
+		$this->container->get(TransitionEngine::class)->transitionAsSystem(objectId: $ticketUuid, action: 'await', app: 'stackiq');
+	}//end awaitCustomer()
 
 	/**
 	 * The ticket already opened for this window, so a retried job opens no second one.
 	 *
 	 * @param string $windowUuid The window.
 	 *
-	 * @return string|null The ticket's uuid.
+	 * @return ObjectEntityInterface|null The ticket.
 	 */
-	private function existingTicket(string $windowUuid): ?string {
+	private function existingTicket(string $windowUuid): ?ObjectEntityInterface {
 		$query = [
 			'@self'          => ['register' => self::TICKET[0], 'schema' => self::TICKET[1]],
 			'externalSystem' => MaintenanceAgreementTicket::SYSTEM,
@@ -160,25 +193,25 @@ class MaintenanceAgreementService {
 			'_limit'         => 1,
 		];
 
-		return self::firstUuid(found: $this->service()?->searchObjects(query: $query, _rbac: false, _multitenancy: false));
+		return self::firstObject(found: $this->service()?->searchObjects(query: $query, _rbac: false, _multitenancy: false));
 	}//end existingTicket()
 
 	/**
-	 * The uuid of the first object in a search result, or null.
+	 * The first object in a search result, or null.
 	 *
 	 * @param mixed $found The search result.
 	 *
-	 * @return string|null
+	 * @return ObjectEntityInterface|null
 	 */
-	private static function firstUuid(mixed $found): ?string {
+	private static function firstObject(mixed $found): ?ObjectEntityInterface {
 		foreach ((array) $found as $object) {
 			if ($object instanceof ObjectEntityInterface) {
-				return (string) $object->getUuid();
+				return $object;
 			}
 		}
 
 		return null;
-	}//end firstUuid()
+	}//end firstObject()
 
 	/**
 	 * One object as the system, or null when there is no service, no id or no such object.
