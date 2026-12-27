@@ -173,8 +173,8 @@ final class SharedUsageScope {
 	 * @return array{0: array<int, mixed>, 1: int} The merged results and the number added.
 	 */
 	private static function appendUnseen(array $results, array $shared): array {
-		$seen  = self::idsOf(usages: $results);
-		$added = 0;
+		$seen   = self::idsOf(usages: $results);
+		$before = count($results);
 		foreach ($shared as $usage) {
 			$id = self::idOf(usage: $usage);
 			if ($id !== null && isset($seen[$id]) === true) {
@@ -186,10 +186,9 @@ final class SharedUsageScope {
 			}
 
 			$results[] = $usage;
-			$added++;
 		}
 
-		return [$results, $added];
+		return [$results, count($results) - $before];
 	}//end appendUnseen()
 
 	/**
