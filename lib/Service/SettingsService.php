@@ -3515,10 +3515,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function configureAmef(): array {
 		try {
 			if ($this->catalogue->getObjectService() === null) {
-				return [
-					'success' => false,
-					'message' => 'OpenRegister service not available',
-				];
+				return $this->amefFailure(message: 'OpenRegister service not available');
 			}
 
 			try {
@@ -3532,25 +3529,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 						'line' => $e->getLine(),
 					]
 				);
-				return [
-					'success' => false,
-					'message' => 'Failed to retrieve registers: ' . $e->getMessage(),
-				];
+				return $this->amefFailure(message: 'Failed to retrieve registers: ' . $e->getMessage());
 			}
 
 			if (empty($registers) === true) {
-				return [
-					'success' => false,
-					'message' => 'No registers available',
-				];
+				return $this->amefFailure(message: 'No registers available');
 			}
 
 			$targetRegister = $this->detectAmefRegister(registers: $registers);
 			if ($targetRegister === null) {
-				return [
-					'success' => false,
-					'message' => 'AMEF register not found',
-				];
+				return $this->amefFailure(message: 'AMEF register not found');
 			}
 
 			$config = $this->amefConfigFromRegister(register: $targetRegister);
@@ -3565,13 +3553,23 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				'errors' => [],
 			];
 		} catch (\Exception $e) {
-			return [
-				'success' => false,
-				'message' => 'AMEF configuration failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-			];
+			return $this->amefFailure(message: 'AMEF configuration failed: ' . $e->getMessage()) + ['error' => $e->getMessage()];
 		}//end try
 	}//end configureAmef()
+
+	/**
+	 * The result of an AMEF configuration that did not complete.
+	 *
+	 * @param string $message Why it did not complete
+	 *
+	 * @return array{success: false, message: string} The failed result
+	 */
+	private function amefFailure(string $message): array {
+		return [
+			'success' => false,
+			'message' => $message,
+		];
+	}//end amefFailure()
 
 	/**
 	 * Detect the AMEF register by the presence of core AMEF schemas (not by slug).
