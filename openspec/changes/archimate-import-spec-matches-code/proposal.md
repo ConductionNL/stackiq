@@ -1,5 +1,5 @@
-# archimate-import spec matches the code
+# The archimate-import spec describes what ships
 
-REQ-002 case 1 named `testRoundTrip()`, which `checkRoundTrip(filePath, mode)` replaced (archived change architecture-round-trip-check). The spec now names the real method and its two modes.
+REQ-002 named `testRoundTrip()` and `isOperationInProgress()`, and neither exists. The round trip is `checkRoundTrip(filePath, mode)` (archived in architecture-round-trip-check). Import status tracking was never built, because no caller or board asks for it, so the case is removed. `isImportInProgress()` stays as it is.
 
-REQ-002 case 2 asked `isOperationInProgress()` to return true during an import. Import and export status tracking was never built: `isImportInProgress()` and `isExportInProgress()` always return false, and no method `isOperationInProgress()` exists. No caller or board asks for such a status, so the scenario is removed instead of building it. The always-false methods are left alone; removing them is not part of this change. A later story can add status tracking when a screen needs it.
+Spec only, no behaviour change.

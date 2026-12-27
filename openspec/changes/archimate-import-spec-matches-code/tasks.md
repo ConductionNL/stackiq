@@ -1,0 +1,3 @@
+- [x] Correct REQ-002 case 1
+- [x] Remove REQ-002 case 2 with its note
+- [x] Link REQ-002 case 1 to the test that covers `checkRoundTrip` in both modes (`tests/Unit/Service/ArchiMateServiceRoundTripTest.php`)
