@@ -26,11 +26,12 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 
 ### Requirement: The system SHALL react to organisation create/update/delete events and sync to OpenRegister (REQ-002)
 
-`processOrganization`, `handleNewOrganization`, `handleOrganizationUpdate`, `handleOrganizationDeletion`, `syncOrganizationWithOpenRegister`, `createOrganisationInOpenRegister`, and `sendOrganizationWelcomeEmail` MUST provision the organisation's group, mirror the organisation into OpenRegister, and send the welcome email on creation.
+`processOrganization`, `handleNewOrganization`, `handleOrganizationUpdate`, `handleOrganizationDeletion` and `createOrganisationInOpenRegister` MUST provision the organisation's group, process an active organisation's contact persons, and mirror the organisation into OpenRegister. The organisation welcome email and a separate `syncOrganizationWithOpenRegister` method are not built; the sync runs in `OrganizationSyncService`.
 
 #### Scenario: REQ-002 case 1
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerGroupAndContactsTest.php testHandleNewOrganisationProcessesContactsOnlyWhenActive and testHandleNewOrganisationSwallowsFailures (the group is provisioned, contact persons are processed only for an active organisation, and a failure never throws); no welcome email is sent
 - WHEN `handleNewOrganization(obj)` fires
-- THEN the organisation MUST be created in OpenRegister and a welcome email sent
+- THEN the organisation's group MUST be provisioned and, only when its assessment is active, its contact persons MUST be processed
 
 #### Scenario: REQ-002 case 2
 - WHEN `handleOrganizationDeletion(obj)` fires
@@ -38,15 +39,17 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 
 ### Requirement: The system SHALL react to gebruiker lifecycle events and manage account access (REQ-003)
 
-`handleNewGebruiker`, `handleGebruikerUpdate`, `sendGebruikerWelcomeEmail`, `blockUserForGebruiker`, `temporarilyBlockUserForGebruiker`, `restoreUserAccessForGebruiker`, `syncUserWithRevertedContact`, and `updateUserFromRevertedGebruiker` MUST manage the gebruiker's account access (block/restore/revert) and welcome notification in response to gebruiker events.
+A gebruiker has no account of its own in Stackiq: the Nextcloud account belongs to the contact person. `ContactpersoonService::enableUserForContactpersoon` and `disableUserForContactpersoon` MUST switch that account on and off, and `handleContactDeletion` MUST disable it instead of deleting it. The account is created, with its welcome email, by `ContactPersonHandler::createUserAccount`. `handleNewGebruiker`, `handleGebruikerUpdate`, `sendGebruikerWelcomeEmail`, `blockUserForGebruiker`, `temporarilyBlockUserForGebruiker`, `restoreUserAccessForGebruiker`, `syncUserWithRevertedContact` and `updateUserFromRevertedGebruiker` do not exist and are not promised.
 
 #### Scenario: REQ-003 case 1
-- WHEN `handleNewGebruiker(obj)` fires
-- THEN the gebruiker's account access MUST be provisioned and a welcome email sent
+@e2e exclude covered by tests/Unit/Service/Stackiq/ContactPersonHandlerAccountsTest.php testAccountsAreEnabledAndDisabledWhenTheyExist and ContactpersoonServiceUserAccountTest.php testEnableAndDisableSwitchTheUser (the account of a contact person is enabled and disabled, and refused when it cannot be resolved)
+- WHEN `enableUserForContactpersoon(id)` or `disableUserForContactpersoon(id)` is called
+- THEN the linked Nextcloud account MUST be enabled or disabled, and a contact person without a username or account MUST be refused with an error
 
 #### Scenario: REQ-003 case 2
-- WHEN `blockUserForGebruiker(obj)` is called
-- THEN the linked account MUST be blocked
+@e2e exclude covered by tests/Unit/Service/ContactpersoonServiceUserAccountTest.php testContactDeletionDisablesTheUser and testContactDeletionWithoutAUserOnlyWarns (a deleted contact person's account is disabled, never deleted, and a missing account only warns)
+- WHEN a contact person is deleted and `handleContactDeletion(obj)` fires
+- THEN the linked account MUST be disabled and MUST NOT be deleted
 
 ### Requirement: The system SHALL expose user-group, hierarchy and structure helpers (REQ-004)
 
