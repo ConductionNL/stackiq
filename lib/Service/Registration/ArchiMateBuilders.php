@@ -91,8 +91,11 @@ final class ArchiMateBuilders {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function archiMateService(ContainerInterface $container): ArchiMateService {
+		// The import/export service does not read the user session the import service does.
+		$shared = self::sharedArguments(container: $container);
+		unset($shared['userSession']);
 		return new ArchiMateService(
-			...self::sharedArguments(container: $container),
+			...$shared,
 			importService: $container->get(ArchiMateImportService::class),
 			exportService: $container->get(ArchiMateExportService::class),
 			progressTracker: $container->get(ProgressTracker::class)

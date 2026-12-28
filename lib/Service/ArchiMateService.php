@@ -31,7 +31,6 @@ use OCA\Stackiq\Kernel\Contracts\ArchiMateServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -91,7 +90,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * Constructor for ArchiMateService
 	 *
 	 * @param IAppConfig $config Nextcloud app configuration service
-	 * @param IUserSession $userSession User session service
 	 * @param IAppManager $appManager App manager service
 	 * @param ContainerInterface $container PSR-11 container interface
 	 * @param LoggerInterface $logger Logger service
@@ -102,7 +100,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
-		private readonly IUserSession $userSession,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
