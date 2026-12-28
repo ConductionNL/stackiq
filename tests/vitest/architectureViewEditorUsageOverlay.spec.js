@@ -52,6 +52,12 @@ const http = {
 
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
+const warnings = []
+vi.mock('@nextcloud/dialogs', () => ({
+	showWarning: (text) => warnings.push(text),
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+}))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'ines' }) }))
 vi.mock('@nextcloud/l10n', () => {
 	const fill = (text, vars) =>
@@ -253,6 +259,34 @@ beforeEach(() => {
 		viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [shared] }],
 	}
 	calls.length = 0
+	warnings.length = 0
+})
+
+describe('the shared usage that could not be loaded', () => {
+	it('warns without blocking when the response says the deelnames failed', async () => {
+		enriched.g1 = {
+			deelnamesFailed: true,
+			viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [] }],
+		}
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 1, true)
+
+		expect(warnings).toEqual([
+			'The shared applications could not be loaded. The view shows only your own.',
+		])
+		expect(
+			wrapper.findAll('.stub-node').map((n) => n.attributes('data-id')),
+		).toContain('n1')
+	})
+
+	it('stays quiet when the deelnames loaded', async () => {
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 1, true)
+
+		expect(warnings).toEqual([])
+	})
 })
 
 describe('the Show applications control', () => {

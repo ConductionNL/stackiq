@@ -74,7 +74,7 @@ class ProvisioningStatusRunTest extends TestCase {
 	 *
 	 * @return ProvisioningStatusRun
 	 */
-	private function statusRun(ProvisioningRequestService $requests, ?array $answer=[200, '{"installed":true}'], ?LoggerInterface $logger=null, array|int $stored=[]): ProvisioningStatusRun {
+	private function statusRun(ProvisioningRequestService $requests, ?array $answer=[200, '{"installed":true}'], ?LoggerInterface $logger=null, array|int|\Closure $stored=[]): ProvisioningStatusRun {
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url) use ($answer): IResponse {
@@ -97,6 +97,10 @@ class ProvisioningStatusRunTest extends TestCase {
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($stored): array|int {
 				$this->queries[] = $query;
+				if ($stored instanceof \Closure) {
+					return $stored($query);
+				}
+
 				if (is_int($stored) === true) {
 					return $stored;
 				}
@@ -229,6 +233,29 @@ class ProvisioningStatusRunTest extends TestCase {
 		$this->assertSame('provisioningRequest', $this->queries[0]['@self']['schema']);
 		$this->assertSame([], $this->statusRun(requests: $this->createMock(ProvisioningRequestService::class), stored: 0)->waiting());
 	}
+
+	/**
+	 * Scenario "Many open requests all move": the run asks for open requests only and reads page after page until one is short.
+	 *
+	 * @return void
+	 */
+	public function testWaitingReadsEveryPageOfOpenRequests(): void {
+		$reading = ['pr' => ['state' => 'open', 'number' => 812]];
+		$entity  = function (string $uuid) use ($reading): ObjectEntityInterface {
+			$entity = $this->createStub(ObjectEntityInterface::class);
+			$entity->method('getObject')->willReturn(['host' => $uuid.'.example.nl', 'status' => 'pr-open', 'signals' => $reading]);
+			$entity->method('getUuid')->willReturn($uuid);
+			return $entity;
+		};
+		$pages   = static fn (array $query): array => ($query['_page'] === 1 ? array_map($entity, array_map(static fn (int $n): string => 'req-'.$n, range(1, 500))) : [$entity('req-last')]);
+
+		$waiting = $this->statusRun(requests: $this->createMock(ProvisioningRequestService::class), stored: $pages)->waiting();
+
+		$this->assertCount(501, $waiting);
+		$this->assertArrayHasKey('req-last', $waiting);
+		$this->assertSame([1, 2], array_column($this->queries, '_page'));
+		$this->assertSame(['requested', 'pr-open', 'approved', 'syncing'], $this->queries[0]['status']);
+	}//end testWaitingReadsEveryPageOfOpenRequests()
 
 	/**
 	 * A stored reading becomes the pull request, Argo and probe signals, and a numeric text becomes a number.

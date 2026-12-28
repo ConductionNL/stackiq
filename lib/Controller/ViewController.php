@@ -56,6 +56,13 @@ use Psr\Log\LoggerInterface;
  */
 class ViewController extends Controller {
 	/**
+	 * What a view id may look like: a UUID, a slug or an ArchiMate id such as `view-lv01`.
+	 *
+	 * @var string
+	 */
+	private const VIEW_ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D';
+
+	/**
 	 * A UUID, any case.
 	 *
 	 * @var string
@@ -347,7 +354,7 @@ class ViewController extends Controller {
 	 *
 	 * @param string $viewId The view ID.
 	 *
-	 * @return JSONResponse 200 with the view, 404 when it is missing, 500 for a failed envelope, 400 without an id.
+	 * @return JSONResponse 200 with the view, 404 when it is missing, 500 for a failed envelope, 400 without an id or with a malformed one.
 	 *
 	 * @throws \Exception When the service fails.
 	 */
@@ -355,6 +362,11 @@ class ViewController extends Controller {
 		// Validate view ID.
 		if (empty($viewId) === true) {
 			return $this->missingViewIdResponse();
+		}
+
+		// A view is addressed by a UUID, a slug or an ArchiMate id; anything else never reaches the service.
+		if (preg_match(self::VIEW_ID_PATTERN, $viewId) !== 1) {
+			return new JSONResponse(['success' => false, 'error' => 'Invalid view ID format', 'view' => null], Http::STATUS_BAD_REQUEST);
 		}
 
 		return $this->applyOrganisationParam() ?? $this->answerView(viewId: $viewId);

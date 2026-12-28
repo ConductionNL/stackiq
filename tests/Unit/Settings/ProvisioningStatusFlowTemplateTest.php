@@ -78,6 +78,7 @@ class ProvisioningStatusFlowTemplateTest extends TestCase {
 		$this->assertSame('openregister.object-read', $read['type']);
 		$this->assertSame('provisioningRequest', $read['config']['schema']);
 		$this->assertTrue($read['config']['fanOut']);
+		$this->assertSame(['status' => ['requested', 'pr-open', 'approved', 'syncing']], $read['config']['filters'], 'the read asks for open requests only, so a long list of finished ones never fills its page');
 
 		$open = $this->node(flow: $flow, id: 'open');
 		$this->assertSame(
@@ -114,6 +115,19 @@ class ProvisioningStatusFlowTemplateTest extends TestCase {
 		$this->assertSame(['signals' => '{{ signals }}'], $store['config']['fields'], 'the flow stores the reading and never sets a status itself');
 
 	}//end testThePortalReadingIsStoredAsSignals()
+
+	/**
+	 * The flow renders the pull request number as text, empty before the pull request exists, and the schema accepts that.
+	 *
+	 * @return void
+	 */
+	public function testThePullRequestNumberTheFlowWritesFitsTheSchema(): void {
+		$register = json_decode((string) file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/environment-provisioning.json'), true);
+		$number   = $register['components']['schemas']['provisioningRequest']['properties']['signals']['properties']['pr']['properties']['number'];
+
+		$this->assertSame('string', $number['type']);
+		$this->assertSame('{{ prStatus.body.number }}', $this->node(flow: $this->load(), id: 'signals')['config']['set']['signals.pr.number']);
+	}//end testThePullRequestNumberTheFlowWritesFitsTheSchema()
 
 	/**
 	 * The template holds only known placeholders, no credential and nothing that writes to GitHub.
