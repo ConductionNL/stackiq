@@ -319,31 +319,6 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end usernameLengthProblem()
 
 	/**
-	 * Ensures username is unique by adding counter if needed.
-	 *
-	 * @param string $username The username to check.
-	 *
-	 * @return string The unique username.
-	 */
-	private function ensureUniqueUsername(string $username): string {
-		$originalUsername = $username;
-		$counter = 1;
-
-		while ($this->_userManager->userExists($username) === true) {
-			$username = $originalUsername . $counter;
-			$counter++;
-
-			// Safety check to prevent infinite loop.
-			if ($counter > 9999) {
-				$username = $originalUsername . uniqid();
-				break;
-			}
-		}
-
-		return $username;
-	}//end ensureUniqueUsername()
-
-	/**
 	 * Creates a user account for a contact person.
 	 *
 	 * @param object $contactPersonObject The contact person object.
@@ -838,60 +813,6 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	}//end mapGroupNameToRollenEnum()
 
 	/**
-	 * Gets the mapping of allowed roles to group names
-	 *
-	 * @return array Array mapping role names to group names
-	 */
-	private function getAllowedRoleGroups(): array {
-		return [
-			'Aanbod-beheerder' => 'Aanbod-beheerder',
-			'Gebruik-beheerder' => 'Gebruik-beheerder',
-			'Gebruik-raadpleger' => 'Gebruik-raadpleger',
-			'Functioneel-beheerder' => 'Functioneel-beheerder',
-			'VNG-raadpleger' => 'VNG-raadpleger',
-			'Organisatie-beheerder' => 'Organisatie-beheerder',
-			'Ambtenaar' => 'Ambtenaar',
-		];
-	}//end getAllowedRoleGroups()
-
-	/**
-	 * Adds a user to a group, creating the group if it doesn't exist
-	 *
-	 * @param \OCP\IUser $user The user to add
-	 * @param string $groupName The group name
-	 * @param string $type The type of group assignment (for logging)
-	 *
-	 * @return void
-	 */
-	private function addUserToGroup(\OCP\IUser $user, string $groupName, string $type): void {
-		try {
-			$group = $this->_groupManager->get($groupName);
-			if ($group === null) {
-				$group = $this->_groupManager->createGroup($groupName);
-				if (empty($group) === false) {
-					$this->_logger->info(
-						'Created group for user assignment',
-						['groupName' => $groupName, 'type' => $type]
-					);
-				}
-			}
-
-			if ($group !== null && $group->inGroup($user) === false) {
-				$group->addUser($user);
-				$this->_logger->info(
-					'Added user to group',
-					$this->groupLogContext(user: $user, groupName: $groupName, type: $type)
-				);
-			}
-		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to add user to group: ' . $e->getMessage(),
-				$this->groupLogContext(user: $user, groupName: $groupName, type: $type) + ['exception' => $e]
-			);
-		}//end try
-	}//end addUserToGroup()
-
-	/**
 	 * Adds a user to a group only if the group exists, does not create new groups
 	 *
 	 * @param \OCP\IUser $user The user to add to the group
@@ -1041,64 +962,6 @@ class ContactPersonHandler implements ContactPersonHandlerInterface {
 	 * `ContactpersoonService` already owns username→contactpersoon resolution
 	 * through the published contract.
 	 */
-
-	/**
-	 * Gets the organization group for a given organization ID
-	 *
-	 * @param string $organizationId The organization ID
-	 *
-	 * @return \OCP\IGroup|null The organization group or null if not found
-	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
-	 */
-	private function getOrganizationGroup(string $organizationId): ?\OCP\IGroup {
-		try {
-			return $this->groupOfOrganization(organizationObject: $this->findOrganizationObject(organizationId: $organizationId));
-		} catch (\Exception $e) {
-			$this->_logger->error('Failed to get organization group: ' . $e->getMessage(), ['organizationId' => $organizationId, 'exception' => $e]);
-			return null;
-		}//end try
-	}//end getOrganizationGroup()
-
-	/**
-	 * Finds the organisatie object with the register and schema context.
-	 *
-	 * @param string $organizationId The organisation id
-	 *
-	 * @return object|null The object, or null when OpenRegister or the register configuration is not available
-	 */
-	private function findOrganizationObject(string $organizationId): ?object {
-		$objectService = $this->getObjectService();
-		$options = null;
-		if ($objectService !== null) {
-			$options = $this->organizationFindOptions();
-		}
-
-		if ($options === null) {
-			return null;
-		}
-
-		return $objectService->find(id: $organizationId, options: $options);
-	}//end findOrganizationObject()
-
-	/**
-	 * Returns the Nextcloud group named on an organisation object.
-	 *
-	 * @param object|null $organizationObject The organisation object
-	 *
-	 * @return \OCP\IGroup|null The group, or null when the object has none
-	 */
-	private function groupOfOrganization(?object $organizationObject): ?\OCP\IGroup {
-		if (empty($organizationObject) === true) {
-			return null;
-		}
-
-		$groupId = ($organizationObject->getObject()['group'] ?? '');
-		if (empty($groupId) === true) {
-			return null;
-		}
-
-		return $this->_groupManager->get($groupId);
-	}//end groupOfOrganization()
 
 	/**
 	 * Determines if this contact object is the first contact for the organization

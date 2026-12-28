@@ -76,13 +76,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 
 	/**
-	 * Store last save operation timing breakdown for performance metrics
-	 *
-	 * @var array
-	 */
-	private array $lastSaveTimingBreakdown = [];
-
-	/**
 	 * CamelCase property names, with their conversion cache; created on first use.
 	 *
 	 * @var ArchiMate\CamelCaseNames|null
