@@ -26,6 +26,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ModuleVersionPublicationListener;
 use OCA\Stackiq\Service\ModuleVersionPublicationService;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 
 /**
  * Tests for ModuleVersionPublicationListener.
- *
- * @covers \OCA\Stackiq\EventListener\ModuleVersionPublicationListener
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ModuleVersionPublicationListener::class)]
 final class ModuleVersionPublicationListenerTest extends TestCase {
 
 	/**

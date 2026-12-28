@@ -25,16 +25,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Itsm;
 
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Cases for saving and publishing a flow.
  *
- * @covers \OCA\Stackiq\Service\Itsm\ItsmFlowGateway
  *
  * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
+#[CoversClass(\OCA\Stackiq\Service\Itsm\ItsmFlowGateway::class)]
 class ItsmFlowGatewaySaveTest extends TestCase {
 
 	/**

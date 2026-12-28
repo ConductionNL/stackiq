@@ -26,6 +26,8 @@ use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\OwnershipTransferService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -34,12 +36,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Moving keeps the uuid and re-points only ownership; the dry run names what stays.
  *
- * @covers \OCA\Stackiq\Service\OwnershipTransferService
- * @uses   \OCA\Stackiq\Service\Organisation\OwnershipMove
- * @covers \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
  */
+#[CoversClass(\OCA\Stackiq\Service\OwnershipTransferService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OwnershipMap::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OwnershipMove::class)]
 class OwnershipTransferServiceTest extends TestCase {
 
 	/**

@@ -37,13 +37,12 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Repair\MigrateUserPreferences
- */
+#[CoversClass(\OCA\Stackiq\Repair\MigrateUserPreferences::class)]
 class MigrateUserPreferencesTest extends TestCase {
 	/**
 	 * The legacy app id every stored preference was written under.

@@ -52,6 +52,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -195,9 +196,8 @@ class SettingsControllerEmailArchiMateContractTest extends TestCase {
 	 * @param array<int,mixed> $args Positional arguments for the call.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider anonymousEndpointProvider
 	 */
+	#[DataProvider('anonymousEndpointProvider')]
 	public function testAnonymousCallerIsRejectedWith401(string $method, array $args): void {
 		$controller = $this->makeController();
 		$this->userSession->method('getUser')->willReturn(null);
@@ -472,9 +472,8 @@ class SettingsControllerEmailArchiMateContractTest extends TestCase {
 	 * @param string $fileName A filename a caller might supply.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider traversalFileNameProvider
 	 */
+	#[DataProvider('traversalFileNameProvider')]
 	public function testDownloadArchiMateRefusesTraversalBeforeTouchingTheFilesystem(string $fileName): void {
 		$controller = $this->makeController();
 		$this->withUser();
