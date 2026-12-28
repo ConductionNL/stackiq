@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Exception\CmdbImportException;
+use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
+use OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -36,6 +38,8 @@ use ZipArchive;
  */
 #[CoversClass(CmdbWorkbookReader::class)]
 #[UsesClass(CmdbImportException::class)]
+#[UsesClass(CmdbWorkbookArchive::class)]
+#[UsesClass(CmdbCellReader::class)]
 class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 
 	/**
@@ -78,7 +82,7 @@ class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * Run one of the reader's private static helpers.
+	 * Run one of the archive's private helpers.
 	 *
 	 * @param string $method The helper.
 	 * @param array<string, mixed> $args Its named arguments.
@@ -86,7 +90,7 @@ class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 	 * @return mixed
 	 */
 	private static function helper(string $method, array $args): mixed {
-		return (new ReflectionMethod(CmdbWorkbookReader::class, $method))->invoke(null, ...$args);
+		return (new ReflectionMethod(CmdbWorkbookArchive::class, $method))->invoke(new CmdbWorkbookArchive(), ...$args);
 	}//end helper()
 
 	/**

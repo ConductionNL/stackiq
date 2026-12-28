@@ -715,7 +715,7 @@ class ServiceFactoriesTest extends TestCase {
 
 		$this->assertInstanceOf(SymfonyEmailService::class, $service);
 		$this->assertSame(
-			['OCP\IAppConfig', 'Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Settings\EmailSettings', 'OCA\Stackiq\Portal\PortalSignIn'],
+			['Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Settings\EmailSettings', 'OCA\Stackiq\Portal\PortalSignIn'],
 			$this->requested
 		);
 

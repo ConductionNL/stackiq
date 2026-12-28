@@ -32,7 +32,6 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -115,7 +114,6 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 
 		return new ArchiMateService(
 			config: $this->createMock(originalClassName: IAppConfig::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
 			appManager: $appManager,
 			container: $container,
 			logger: new NullLogger(),
