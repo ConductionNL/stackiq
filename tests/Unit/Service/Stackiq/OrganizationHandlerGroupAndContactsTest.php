@@ -46,7 +46,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Creating an active organisation's group and turning its contact persons into contactgegevens.
  */
 #[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
-#[UsesClass(\ObjectSaver::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.
