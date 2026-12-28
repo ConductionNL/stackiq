@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -47,4 +48,36 @@ final class SheetReadPlanTest extends TestCase {
 		$source = new SheetReadPlan(sheetName: 'Applicaties', limit: 10, keyColumn: 'App ID');
 		$this->assertSame('App ID', $source->keyColumn);
 	}//end testKeepsNameLimitAndKeyColumn()
+
+	/**
+	 * The plan keeps the columns it was given, none by default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testKeepsTheColumnsToRead(): void {
+		$this->assertSame([], (new SheetReadPlan(sheetName: 'Archief', limit: 5))->columns);
+		$this->assertSame(['A' => 'App ID'], (new SheetReadPlan(sheetName: 'Applicaties', limit: 5, columns: ['A' => 'App ID']))->columns);
+	}//end testKeepsTheColumnsToRead()
+
+	/**
+	 * A sheet may fill up to its limit; the row after that is refused with the sheet and the limit named.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testRefusesARowOnlyOnceTheLimitIsReached(): void {
+		$plan = new SheetReadPlan(sheetName: 'Applicaties', limit: 3);
+		$plan->assertRoomFor(count: 2);
+
+		try {
+			$plan->assertRoomFor(count: 3);
+			$this->fail('The row after the limit must be refused');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::TOO_MANY_ROWS, $e->getErrorCode());
+			$this->assertSame(['sheet' => 'Applicaties', 'limit' => 3], $e->getDetails());
+		}
+	}//end testRefusesARowOnlyOnceTheLimitIsReached()
 }//end class
