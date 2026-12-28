@@ -26,6 +26,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ObjectEventPayload;
 use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -33,7 +34,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Which object a created or updated event hands its subscribers.
  */
-#[CoversClass(\OCA\Stackiq\EventListener\ObjectEventPayload::class)]
+#[CoversTrait(\OCA\Stackiq\EventListener\ObjectEventPayload::class)]
 class ObjectEventPayloadTest extends TestCase {
 
 	/**

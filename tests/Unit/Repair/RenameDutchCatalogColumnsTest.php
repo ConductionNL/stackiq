@@ -40,7 +40,6 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 use ReflectionMethod;
 
-#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogColumns::class)]
 #[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogDecisions::class)]
 #[CoversClass(\OCA\Stackiq\Repair\RenameDutchShardTables::class)]
 class RenameDutchCatalogColumnsTest extends TestCase {

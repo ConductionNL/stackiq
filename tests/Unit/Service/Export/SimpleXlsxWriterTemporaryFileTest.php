@@ -29,7 +29,6 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 #[CoversClass(SimpleXlsxWriter::class)]
-#[CoversClass(\OCA\Stackiq\Service\Export\SimpleXlsxWriter::class)]
 class SimpleXlsxWriterTemporaryFileTest extends TestCase {
 
 	/**

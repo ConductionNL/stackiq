@@ -38,7 +38,6 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass(CatalogueListenerRegistrar::class)]
 #[UsesClass(EnvironmentListenerRegistrar::class)]
 #[UsesClass(ObjectGuardRegistrar::class)]
-#[CoversClass(\OCA\Stackiq\EventListener\ListenerRegistrar::class)]
 final class ListenerRegistrarDecisionEventsTest extends TestCase {
 
 	/**

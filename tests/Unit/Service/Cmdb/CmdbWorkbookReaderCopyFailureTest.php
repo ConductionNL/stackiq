@@ -33,7 +33,6 @@ use ZipArchive;
 
 #[CoversClass(CmdbWorkbookReader::class)]
 #[UsesClass(CmdbImportException::class)]
-#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader::class)]
 class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 
 	/**
