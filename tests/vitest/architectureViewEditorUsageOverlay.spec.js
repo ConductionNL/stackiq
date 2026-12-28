@@ -358,6 +358,21 @@ describe('the Show applications control', () => {
 		).not.toContain('Our application')
 	})
 
+	it('draws an own application as a compact row with its name and the full name as title', async () => {
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 0, true)
+
+		const node = wrapper.find('[data-id="n1::usage::u-own"]')
+		const row = node.find('.view-editor__usage-node')
+		expect(row.exists()).toBe(true)
+		expect(node.find('.view-editor__node').exists()).toBe(false)
+		expect(row.classes()).not.toContain('view-editor__usage-node--shared')
+		const name = row.find('.view-editor__usage-name').text()
+		expect(name).not.toBe('')
+		expect(row.attributes('title')).toBe(name)
+	})
+
 	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
 	it('shows both kinds with both switches on, and the legend lists both', async () => {
 		const { wrapper } = await open('g1')

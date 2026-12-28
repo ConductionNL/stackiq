@@ -52,6 +52,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 Application nodes MUST look different from GEMMA elements, and a shared application MUST be told apart from an own one by more than colour: a dashed border, the badge "Shared" and an accessible name that names the partner.
 
 #### Scenario: Module node receives distinct fill color
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'marks a shared node by class, badge and accessible name, not by colour' and tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the own node carries `usage-node--own` and renders as `view-editor__usage-node`, never as an element card; the fill and border values themselves are CSS and are not asserted -->
 - GIVEN an own application node and the GEMMA reference component it sits in
 - WHEN the view renders
 - THEN the application node MUST carry the class `usage-node usage-node--own` and be drawn as a compact row (`view-editor__usage-node`), not as a GEMMA element card
@@ -64,6 +65,7 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 - AND an own application on the same view MUST NOT
 
 #### Scenario: Module node displays application name
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the name is shown and the node's title holds it; the ellipsis is CSS and is not asserted -->
 - GIVEN an application node for "Topdesk"
 - WHEN it renders
 - THEN the text "Topdesk" MUST be visible inside the node
