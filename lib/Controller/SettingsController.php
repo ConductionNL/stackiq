@@ -1609,7 +1609,7 @@ class SettingsController extends Controller {
 						'debug' => [
 							'contentType' => $contentType,
 							'isMultipart' => $isMultipart,
-							'filesKeys' => array_keys($_FILES ?? []),
+							'filesKeys' => array_keys($_FILES),
 						],
 					],
 					400
@@ -1781,31 +1781,52 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$organization = $this->requestedExportOrganization();
-
-			if ($organization !== null && is_string($organization) === false) {
-				return new JSONResponse(
-					['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
-					Http::STATUS_BAD_REQUEST
-				);
-			}
-
-			$result = $this->archiMateService->exportToArchiMate($organization);
-
-			if ($result['success'] === false) {
-				return $this->exportFailureResponse(result: $result);
-			}
-
-			return $this->completedExportResponse(result: $result);
+			return $this->wholeRegisterExport();
 		} catch (\Exception $e) {
-			$this->logger->error('ArchiMate export failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-			$statusCode = $this->getHttpStatusForException(e: $e);
-			return new JSONResponse(
-				['success' => false, 'message' => 'Export failed: ' . $e->getMessage(), 'error' => $e->getMessage()],
-				$statusCode
-			);
-		}//end try
+			return $this->exportExceptionResponse(e: $e);
+		}
 	}//end exportArchiMate()
+
+	/**
+	 * Export the whole register for the requested organisation value, once the caller is allowed to.
+	 *
+	 * @return Response The export, or why it was refused or failed.
+	 *
+	 * @throws \Exception When the export service fails.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function wholeRegisterExport(): Response {
+		$organization = $this->requestedExportOrganization();
+		if ($organization !== null && is_string($organization) === false) {
+			return new JSONResponse(
+				['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+				Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		$result = $this->archiMateService->exportToArchiMate($organization);
+		if ($result['success'] === false) {
+			return $this->exportFailureResponse(result: $result);
+		}
+
+		return $this->completedExportResponse(result: $result);
+	}//end wholeRegisterExport()
+
+	/**
+	 * Log a failed ArchiMate export and answer it with the status the exception maps to.
+	 *
+	 * @param \Exception $e The failure.
+	 *
+	 * @return JSONResponse The failure answer.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function exportExceptionResponse(\Exception $e): JSONResponse {
+		$this->logger->error('ArchiMate export failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+		$body = ['success' => false, 'message' => 'Export failed: ' . $e->getMessage(), 'error' => $e->getMessage()];
+		return new JSONResponse($body, $this->getHttpStatusForException(e: $e));
+	}//end exportExceptionResponse()
 
 	/**
 	 * The organisation an export names: the JSON body value when the body parses, else the request parameter.

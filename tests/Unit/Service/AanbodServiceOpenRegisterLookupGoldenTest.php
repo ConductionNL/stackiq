@@ -32,7 +32,6 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -155,7 +154,6 @@ class AanbodServiceOpenRegisterLookupGoldenTest extends TestCase {
 		$userSession->method('getUser')->willReturn(isset($this->plan['noUser']) === true ? null : $user);
 
 		return new AanbodService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger(),

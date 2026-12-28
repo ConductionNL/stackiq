@@ -248,6 +248,16 @@ class PortalContributionProvider {
 							'valueLabels' => ['current' => 'Actueel', 'update' => 'Update klaar', 'unknown' => 'Onbekend', 'unreadable' => 'Niet bekend'],
 							'tones' => ['current' => 'success', 'update' => 'info', 'unknown' => 'neutral', 'unreadable' => 'neutral'],
 						],
+						// Whether the app is on in the environment, read-only (board
+						// commonground/PtEnvironment 'Aan in je omgeving'). A client asks
+						// for a change through a ticket; the switch is stackiq#3348.
+						[
+							'field' => 'enabled',
+							'label' => 'In je omgeving',
+							'render' => 'chip',
+							'valueLabels' => ['true' => 'Aan', 'false' => 'Uit'],
+							'tones' => ['true' => 'success', 'false' => 'neutral'],
+						],
 						['field' => 'usage', 'label' => 'Gebruik'],
 					],
 				],

@@ -32,7 +32,6 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -40,6 +39,7 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Stackiq\Service\ArchiMateService
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @uses \OCA\Stackiq\Service\ArchiMateImportService
  * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
  * @covers \OCA\Stackiq\Service\ArchiMateModelReader
@@ -114,7 +114,6 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 
 		return new ArchiMateService(
 			config: $this->createMock(originalClassName: IAppConfig::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
 			appManager: $appManager,
 			container: $container,
 			logger: new NullLogger(),

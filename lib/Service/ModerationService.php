@@ -426,17 +426,10 @@ class ModerationService implements ModerationServiceInterface {
 	 * @spec openspec/specs/open-data-publishing/spec.md
 	 */
 	private function findEntry(array $context, string $uuid): ?object {
-		$target = $context['target'];
+		$target  = $context['target'];
+		$options = new ObjectFindOptions(register: (string)$target['register'], schema: (string)$target['schema']);
 		try {
-			return $context['objectService']->find(
-				id: $uuid,
-				options: new ObjectFindOptions(
-					register: (string)$target['register'],
-					schema: (string)$target['schema']
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			return $context['objectService']->find(id: $uuid, options: $options, _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			return null;
 		}

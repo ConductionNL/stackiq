@@ -33,6 +33,8 @@ final class EnvironmentRowFacts {
 	 * @param mixed $value The value.
 	 *
 	 * @return string The string, or an empty string.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function stringOrEmpty(mixed $value): string {
 		if (is_string($value) === true) {
@@ -48,6 +50,8 @@ final class EnvironmentRowFacts {
 	 * @param array<string, mixed> $environment The environment.
 	 *
 	 * @return list<string> The app ids.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function enabledAppIds(array $environment): array {
 		$ids = [];
@@ -66,6 +70,8 @@ final class EnvironmentRowFacts {
 	 * @param array<string, mixed> $environment The environment.
 	 *
 	 * @return int The user count.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function userCount(array $environment): int {
 		$count = $environment['usersTotal'] ?? null;
@@ -83,6 +89,8 @@ final class EnvironmentRowFacts {
 	 * @param array<string, mixed> $event The event.
 	 *
 	 * @return string|null The app id, or null.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function namedApp(array $event): ?string {
 		$appId = ($event['appId'] ?? null);
@@ -100,6 +108,8 @@ final class EnvironmentRowFacts {
 	 * @param array<string, mixed> $window The window.
 	 *
 	 * @return bool True when it is open on an environment.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function isOpenOnEnvironment(array $window): bool {
 		return is_string($window['environment'] ?? null) === true
@@ -112,6 +122,8 @@ final class EnvironmentRowFacts {
 	 * @param array<string, mixed> $window The window.
 	 *
 	 * @return bool True when it is open on a named environment.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function isOpenOnNamedEnvironment(array $window): bool {
 		$named = (is_string($window['environment'] ?? null) === true && $window['environment'] !== '');
@@ -120,21 +132,23 @@ final class EnvironmentRowFacts {
 	}//end isOpenOnNamedEnvironment()
 
 	/**
-	 * Whether a start lies at or after $from and before $until.
+	 * Whether a start lies at or after the range's from and before its until.
 	 *
-	 * @param DateTimeImmutable|null $start The start, or null when the window has none.
-	 * @param DateTimeImmutable      $from  The earliest start.
-	 * @param DateTimeImmutable|null $until The latest start, exclusive, or null for no upper bound.
+	 * @param DateTimeImmutable|null                                    $start The start, or null when the window has none.
+	 * @param array{from: DateTimeImmutable, until: ?DateTimeImmutable} $range The earliest start, and the latest start
+	 *                                                                         (exclusive) or null for no upper bound.
 	 *
 	 * @return bool True when the start is within the range.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
-	public static function startsWithin(?DateTimeImmutable $start, DateTimeImmutable $from, ?DateTimeImmutable $until): bool {
-		if ($start === null || $start < $from) {
+	public static function startsWithin(?DateTimeImmutable $start, array $range): bool {
+		if ($start === null || $start < $range['from']) {
 			return false;
 		}
 
-		// Without $until there is no upper bound: a start is always before the day after it.
-		return $start < ($until ?? $start->modify('+1 day'));
+		// Without an until there is no upper bound: a start is always before the day after it.
+		return $start < ($range['until'] ?? $start->modify('+1 day'));
 	}//end startsWithin()
 
 	/**
@@ -143,6 +157,8 @@ final class EnvironmentRowFacts {
 	 * @param list<array<string, mixed>> $windows The windows.
 	 *
 	 * @return list<string> The release names.
+	 *
+	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-007-staff-read-a-summary-of-all-client-environments
 	 */
 	public static function openReleases(array $windows): array {
 		$releases = [];

@@ -9,24 +9,24 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
-use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\Stackiq\Service\Stackiq\ContactgegevensWriter;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
 /**
- * Unit tests for the W30 OrganizationHandler decomposition helper
+ * Unit tests for the W30 ContactgegevensWriter decomposition helper
  * (buildContactpersoonTitle).
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-8
  */
-class OrganizationHandlerDecompositionTest extends TestCase {
-	private function makeHandler(): OrganizationHandler {
-		$reflection = new ReflectionClass(OrganizationHandler::class);
+class ContactgegevensWriterTitleTest extends TestCase {
+	private function makeHandler(): ContactgegevensWriter {
+		$reflection = new ReflectionClass(ContactgegevensWriter::class);
 		return $reflection->newInstanceWithoutConstructor();
 	}
 
-	private function call(OrganizationHandler $h, array $row): string {
+	private function call(ContactgegevensWriter $h, array $row): string {
 		$ref = new ReflectionMethod($h, 'buildContactPersonTitle');
 		$ref->setAccessible(true);
 		return $ref->invokeArgs($h, [$row]);

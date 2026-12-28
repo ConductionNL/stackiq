@@ -372,30 +372,29 @@ final class ServiceFactories {
 	private function registerModuleServices(IRegistrationContext $context): void {
 		$catalogue = new CatalogueServiceBuilders();
 		// Event listener uses direct service access like OpenCatalogi - no service registration needed.
-		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModuleComplianceService::class);
+		self::registerStoreService(context: $context, class: ModuleComplianceService::class);
 		// Auto-sets registeredBy.
-		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModuleRegistrationService::class);
+		self::registerStoreService(context: $context, class: ModuleRegistrationService::class);
 		// Sets or clears publicatiedatum, the live OR RBAC publish gate (no @self.published, no app-local flag).
 		$context->registerService(PublicationService::class, static fn ($container) => $catalogue->publicationService(container: $container));
 		// Anonymous registration intake: queued as registratiestatus=pending, no publicatiedatum, invisible until approved.
-		self::registerStoreService(context: $context, catalogue: $catalogue, class: IntakeService::class);
+		self::registerStoreService(context: $context, class: IntakeService::class);
 		// The registration and review moderation queue (also moderates beoordeeling, stackiq#375).
-		self::registerStoreService(context: $context, catalogue: $catalogue, class: ModerationService::class);
+		self::registerStoreService(context: $context, class: ModerationService::class);
 	}//end registerModuleServices()
 
 	/**
 	 * Register a service whose constructor takes only the container, the settings service and the logger.
 	 *
-	 * @param IRegistrationContext     $context   Registration context
-	 * @param CatalogueServiceBuilders $catalogue Builds the service.
-	 * @param class-string             $class     The service class, also its registration name.
+	 * @param IRegistrationContext $context Registration context
+	 * @param class-string         $class   The service class, also its registration name.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private static function registerStoreService(IRegistrationContext $context, CatalogueServiceBuilders $catalogue, string $class): void {
-		$context->registerService($class, static fn ($c) => $catalogue->storeService(class: $class, container: $c));
+	private static function registerStoreService(IRegistrationContext $context, string $class): void {
+		$context->registerService($class, static fn ($c) => (new CatalogueServiceBuilders())->storeService(class: $class, container: $c));
 	}//end registerStoreService()
 
 	/**

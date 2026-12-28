@@ -32,7 +32,6 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -191,7 +190,6 @@ class AangebodenGebruikKoppelingenGoldenTest extends TestCase {
 		$userSession->method('getUser')->willReturn(isset($this->plan['noUser']) === true ? null : $user);
 
 		return new AangebodenGebruikService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger(),

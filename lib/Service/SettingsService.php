@@ -651,22 +651,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function configureOptionalSteps(): array {
 		$this->logger->info('Running AMEF auto-configuration');
 		$amefResult = $this->configureAmef();
-		$this->logOptionalStepOutcome(
-			result: $amefResult,
-			step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']
-		);
+		$this->logOptionalStepOutcome(result: $amefResult, step: ['label' => 'AMEF', 'fallback' => 'No AMEF register found']);
 
 		$this->logger->info('Running OpenCatalogi auto-configuration');
 		$openCatalogiResult = $this->configureOpenCatalogi();
-		$this->logOptionalStepOutcome(
-			result: $openCatalogiResult,
-			step: ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed']
-		);
+		$step = ['label' => 'OpenCatalogi', 'fallback' => 'OpenCatalogi not installed or not needed'];
+		$this->logOptionalStepOutcome(result: $openCatalogiResult, step: $step);
 
-		return [
-			'amef' => $amefResult,
-			'opencatalogi' => $openCatalogiResult,
-		];
+		return ['amef' => $amefResult, 'opencatalogi' => $openCatalogiResult];
 	}//end configureOptionalSteps()
 
 	/**
@@ -2369,17 +2361,11 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function emailTestRefusal(array $emailSettings): ?array {
 		if (($emailSettings['enabled'] ?? false) === false) {
 			$this->logger->warning('Stackiq: Email notifications are disabled');
-			return [
-				'success' => false,
-				'message' => 'Email notifications are disabled',
-			];
+			return ['success' => false, 'message' => 'Email notifications are disabled'];
 		}
 
 		if (empty($emailSettings['senderEmail'] ?? '') === true) {
-			return [
-				'success' => false,
-				'message' => 'Sender email address is required',
-			];
+			return ['success' => false, 'message' => 'Sender email address is required'];
 		}
 
 		return null;
@@ -2808,9 +2794,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			// For force update, if import succeeded, consider it successful.
 			// Version matching is less critical since we forced the update.
-			$success = $importResult['success']
-				&& ($finalVersionInfo['isFullyConfigured'] !== false
-				|| $finalVersionInfo['versionsMatch'] === true);
+			$success = self::forceUpdateSucceeded(importResult: $importResult, versionInfo: $finalVersionInfo);
 
 			$this->logger->info(
 				'SettingsService: Force update completed',
@@ -2822,11 +2806,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				]
 			);
 
-			return $this->forceUpdateSummary(
-				success: $success,
+			return self::forceUpdateSummary(
 				importResult: $importResult,
-				finalVersionInfo: $finalVersionInfo,
-				finalConfigStatus: $finalConfigStatus
+				final: ['versionInfo' => $finalVersionInfo, 'configStatus' => $finalConfigStatus]
 			);
 		} catch (\Exception $e) {
 			$this->logger->error('SettingsService: Force update failed', ['exception_message' => $e->getMessage(), 'exception' => $e]);
@@ -2839,17 +2821,31 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	}//end forceUpdate()
 
 	/**
+	 * Whether a force update counts as successful: the import succeeded and
+	 * the app is fully configured or its versions match. Version matching is
+	 * less critical since the update was forced.
+	 *
+	 * @param array $importResult The forced import's result.
+	 * @param array $versionInfo  The version information after the update.
+	 *
+	 * @return bool Whether the force update succeeded.
+	 */
+	private static function forceUpdateSucceeded(array $importResult, array $versionInfo): bool {
+		return ($importResult['success'] ?? false) === true
+			&& (($versionInfo['isFullyConfigured'] ?? null) !== false || ($versionInfo['versionsMatch'] ?? false) === true);
+	}//end forceUpdateSucceeded()
+
+	/**
 	 * Builds the concise force-update answer; the full version and status
 	 * structures are cut down to avoid serialization issues.
 	 *
-	 * @param bool  $success           Whether the force update counts as successful.
-	 * @param array $importResult      The forced import's result.
-	 * @param array $finalVersionInfo  The version information after the update.
-	 * @param array $finalConfigStatus The configuration status after the update.
+	 * @param array                                       $importResult The forced import's result.
+	 * @param array{versionInfo: array, configStatus: array} $final     The version information and configuration status after the update.
 	 *
 	 * @return array The force update results.
 	 */
-	private function forceUpdateSummary(bool $success, array $importResult, array $finalVersionInfo, array $finalConfigStatus): array {
+	private static function forceUpdateSummary(array $importResult, array $final): array {
+		$success = self::forceUpdateSucceeded(importResult: $importResult, versionInfo: $final['versionInfo']);
 		$message = 'Force update completed but configuration needs attention';
 		if ($success === true) {
 			$message = 'Force update completed successfully';
@@ -2860,16 +2856,27 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			'message'           => $message,
 			'importSuccess'     => $importResult['success'] ?? false,
 			'importMessage'     => $importResult['message'] ?? '',
-			'finalVersionInfo'  => [
-				'appVersion'        => $finalVersionInfo['appVersion'] ?? null,
-				'configuredVersion' => $finalVersionInfo['configuredVersion'] ?? null,
-				'versionsMatch'     => $finalVersionInfo['versionsMatch'] ?? false,
-				'needsUpdate'       => $finalVersionInfo['needsUpdate'] ?? false,
-				'isFullyConfigured' => $finalVersionInfo['isFullyConfigured'] ?? false,
-			],
-			'finalConfigStatus' => $finalConfigStatus,
+			'finalVersionInfo'  => self::conciseVersionInfo(versionInfo: $final['versionInfo']),
+			'finalConfigStatus' => $final['configStatus'],
 		];
 	}//end forceUpdateSummary()
+
+	/**
+	 * The version information fields the force-update answer keeps.
+	 *
+	 * @param array $versionInfo The version information after the update.
+	 *
+	 * @return array{appVersion: mixed, configuredVersion: mixed, versionsMatch: mixed, needsUpdate: mixed, isFullyConfigured: mixed}
+	 */
+	private static function conciseVersionInfo(array $versionInfo): array {
+		return [
+			'appVersion'        => $versionInfo['appVersion'] ?? null,
+			'configuredVersion' => $versionInfo['configuredVersion'] ?? null,
+			'versionsMatch'     => $versionInfo['versionsMatch'] ?? false,
+			'needsUpdate'       => $versionInfo['needsUpdate'] ?? false,
+			'isFullyConfigured' => $versionInfo['isFullyConfigured'] ?? false,
+		];
+	}//end conciseVersionInfo()
 
 	/**
 	 * Resets the auto-configuration to allow it to run again
@@ -2959,7 +2966,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info('SettingsService: Pre-import version info', $versionInfo);
 
 			// Check if import is needed (unless forced).
-			if ($forceImport === null
+			if ($forceImport === false
 				&& $versionInfo['versionsMatch'] === true
 				&& $versionInfo['isFullyConfigured'] === true
 			) {
@@ -3262,18 +3269,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$registers = $this->catalogue->getRegisterService()->findAll();
 		} catch (\TypeError|\Exception $e) {
-			$this->logger->warning(
-				'OpenRegister RegisterService->findAll() failed in configureVoorzieningen',
-				[
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-				]
-			);
-			return [
-				'register' => null,
-				'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $e->getMessage()],
-			];
+			return $this->registersUnavailable(error: $e);
 		}
 
 		if (empty($registers) === true) {
@@ -3287,6 +3283,19 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return ['register' => $targetRegister, 'failure' => null];
 	}//end findVoorzieningenTarget()
+
+	/**
+	 * Log that the registers could not be listed and answer the failure.
+	 *
+	 * @param \Throwable $error Why listing the registers failed.
+	 *
+	 * @return array{register: null, failure: array{success: false, message: string}} The failure answer.
+	 */
+	private function registersUnavailable(\Throwable $error): array {
+		$where = ['exception' => $error->getMessage(), 'file' => $error->getFile(), 'line' => $error->getLine()];
+		$this->logger->warning('OpenRegister RegisterService->findAll() failed in configureVoorzieningen', $where);
+		return ['register' => null, 'failure' => ['success' => false, 'message' => 'Failed to retrieve registers: ' . $error->getMessage()]];
+	}//end registersUnavailable()
 
 	/**
 	 * The OpenRegister schema mapper, or null when it is not available.
@@ -4540,19 +4549,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		}
 
 		$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
-		if (empty($voorzieningenConfig['register']) === true
-			|| empty($voorzieningenConfig['organisatie_schema']) === true
-		) {
+		if (empty($voorzieningenConfig['register']) === true || empty($voorzieningenConfig['organisatie_schema']) === true) {
 			return ['failure' => ['success' => false, 'message' => 'Voorzieningen register or organisatie schema not configured']];
 		}
 
-		$this->logger->debug(
-			'Prerequisites validated',
-			[
-				'register_id' => $voorzieningenConfig['register'],
-				'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema'],
-			]
-		);
+		$ids = ['register_id' => $voorzieningenConfig['register'], 'organisatie_schema_id' => $voorzieningenConfig['organisatie_schema']];
+		$this->logger->debug('Prerequisites validated', $ids);
 
 		return ['objectService' => $objectService, 'config' => $voorzieningenConfig];
 	}//end organisationSyncPrerequisites()
@@ -4573,27 +4575,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		$this->logger->info('Retrieved organisations from OpenRegister', ['total_organisations' => count($allOrganisations)]);
 
 		$existingUuids = $this->existingOrganisationUuids(objectService: $objectService, voorzieningenConfig: $voorzieningenConfig);
-		$this->logger->debug(
-			'Deduplication analysis',
-			[
-				'existing_uuids_count' => count($existingUuids),
-				'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3),
-				'total_openregister_orgs' => count($allOrganisations),
-			]
-		);
+		$analysis      = ['existing_uuids_count' => count($existingUuids), 'existing_uuids_sample' => array_slice(array_keys($existingUuids), 0, 3)];
+		$this->logger->debug('Deduplication analysis', $analysis + ['total_openregister_orgs' => count($allOrganisations)]);
 
 		$prepared              = $this->organisationsToCreate(allOrganisations: $allOrganisations, existingUuids: $existingUuids);
 		$organisationsToCreate = $prepared['create'];
 
-		$results = [
-			'total_organisations' => count($allOrganisations),
-			'existing_count' => count($existingUuids),
-			'to_create_count' => count($organisationsToCreate),
-			'created_count' => 0,
-			'failed_count' => 0,
-			'batches_processed' => 0,
-			'performance' => [],
-		];
+		$results  = ['total_organisations' => count($allOrganisations), 'existing_count' => count($existingUuids)];
+		$results += ['to_create_count' => count($organisationsToCreate), 'created_count' => 0, 'failed_count' => 0];
+		$results += ['batches_processed' => 0, 'performance' => []];
 
 		$this->logOrganisationAnalysis(results: $results, skippedCount: $prepared['skipped']);
 

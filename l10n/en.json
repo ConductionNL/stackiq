@@ -1798,6 +1798,7 @@
         "Our application": "Our application",
         "Shared with a partner": "Shared with a partner",
         "Legend": "Legend",
+        "The shared applications could not be loaded. The view shows only your own.": "The shared applications could not be loaded. The view shows only your own.",
         "The applications on this view could not be loaded.": "The applications on this view could not be loaded.",
         "(Do not map)": "(Do not map)",
         "{count} error": "{count} error",

@@ -113,11 +113,11 @@ final class EnvironmentRowFactsTest extends TestCase {
 		$from  = new DateTimeImmutable('2026-12-01');
 		$until = new DateTimeImmutable('2026-12-10');
 
-		$this->assertTrue(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-12-01'), from: $from, until: $until));
-		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-12-10'), from: $from, until: $until));
-		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-11-30'), from: $from, until: $until));
-		$this->assertTrue(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2030-01-01'), from: $from, until: null));
-		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: null, from: $from, until: null));
+		$this->assertTrue(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-12-01'), range: ['from' => $from, 'until' => $until]));
+		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-12-10'), range: ['from' => $from, 'until' => $until]));
+		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2026-11-30'), range: ['from' => $from, 'until' => $until]));
+		$this->assertTrue(EnvironmentRowFacts::startsWithin(start: new DateTimeImmutable('2030-01-01'), range: ['from' => $from, 'until' => null]));
+		$this->assertFalse(EnvironmentRowFacts::startsWithin(start: null, range: ['from' => $from, 'until' => null]));
 	}//end testAStartIsWithinFromUpToButNotUntil()
 
 	/**

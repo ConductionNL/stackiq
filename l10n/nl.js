@@ -5963,6 +5963,7 @@ OC.L10N.register(
         "Our application": "Onze applicatie",
         "Shared with a partner": "Gedeeld met een partner",
         "Legend": "Legenda",
+        "The shared applications could not be loaded. The view shows only your own.": "De gedeelde applicaties konden niet worden geladen. De view toont alleen je eigen applicaties.",
         "The applications on this view could not be loaded.": "De applicaties op deze view konden niet worden geladen.",
         "(Do not map)": "(Niet koppelen)",
         "{count} error": "{count} fout",

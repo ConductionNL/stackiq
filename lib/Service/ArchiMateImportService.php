@@ -174,6 +174,17 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	];
 
 	/**
+	 * The import totals before any section is counted.
+	 */
+	private const EMPTY_TOTALS = [
+		'total_objects_created' => 0,
+		'total_objects_updated' => 0,
+		'total_objects_deleted' => 0,
+		'total_objects_unchanged' => 0,
+		'total_errors' => 0,
+	];
+
+	/**
 	 * The progress operation of the running import, or null when it is not tracked.
 	 *
 	 * @var string|null
@@ -364,51 +375,103 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	/**
 	 * The result of an optimized import: file info, performance metrics, statistics and errors.
 	 *
-	 * @param array<string,mixed> $run            The options, file path, object count, timings in seconds and start memory.
-	 * @param array               $statistics     The statistics of the save.
-	 * @param array               $detailedErrors The detailed errors of the save.
+	 * @param array<string,mixed>                          $run     The options, file path, object count, timings in seconds and start memory.
+	 * @param array{statistics: array, detailedErrors: array} $outcome The statistics and the detailed errors of the save.
 	 *
 	 * @return array The import result.
 	 */
-	private function optimizedImportResult(array $run, array $statistics, array $detailedErrors): array {
-		$timings = $run['timings'];
-		$count   = (float) $run['objectCount'];
-		$rate    = static fn (float $seconds): float => round(($count / max($seconds, 0.001)), 1);
-
+	private function optimizedImportResult(array $run, array $outcome): array {
 		return [
 			'success' => true,
 			'file_info' => [
 				'name' => ($run['options']['fileName'] ?? basename($run['filePath'])),
 				'size' => filesize($run['filePath']),
 			],
-			'performance_metrics' => [
-				'total_time_seconds' => round($timings['total'], 3),
-				'items_per_second' => $rate($timings['total']),
-				'objects_processed' => $run['objectCount'],
-				'timing_breakdown' => [
-					'cache_initialization_seconds' => round($timings['cache'], 3),
-					'xml_parsing_seconds' => round($timings['parse'], 3),
-					'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
-					'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
-					'data_transformation_seconds' => round($timings['transform'], 3),
-					'database_save_seconds' => round($timings['save'], 3),
-				],
-				'save_operation_breakdown' => $this->lastSaveTiming,
-				'memory_usage' => [
-					'start_memory_mb' => round(((float) $run['startMemory'] / 1024.0 / 1024.0), 2),
-					'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
-					'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
-				],
-				'processing_rates' => [
-					'xml_parse_objects_per_second' => $rate($timings['parse']),
-					'transform_objects_per_second' => $rate($timings['transform']),
-					'save_objects_per_second' => $rate($timings['save']),
-				],
-			],
-			'statistics' => $statistics,
-			'detailed_errors' => $detailedErrors,
+			'performance_metrics' => $this->performanceMetrics(run: $run),
+			'statistics' => $outcome['statistics'],
+			'detailed_errors' => $outcome['detailedErrors'],
 		];
 	}//end optimizedImportResult()
+
+	/**
+	 * The performance metrics of an optimized import: times, rates and memory.
+	 *
+	 * @param array<string,mixed> $run The object count, timings in seconds and start memory.
+	 *
+	 * @return array<string,mixed> The metrics.
+	 */
+	private function performanceMetrics(array $run): array {
+		$timings = $run['timings'];
+		return [
+			'total_time_seconds' => round($timings['total'], 3),
+			'items_per_second' => self::rate(run: $run, seconds: $timings['total']),
+			'objects_processed' => $run['objectCount'],
+			'timing_breakdown' => self::timingBreakdown(timings: $timings),
+			'save_operation_breakdown' => $this->lastSaveTiming,
+			'memory_usage' => self::memoryUsage(startMemory: $run['startMemory']),
+			'processing_rates' => self::processingRates(run: $run),
+		];
+	}//end performanceMetrics()
+
+	/**
+	 * The objects per second of the parse, transform and save phases.
+	 *
+	 * @param array<string,mixed> $run The object count and the timings in seconds.
+	 *
+	 * @return array<string,float> The rates.
+	 */
+	private static function processingRates(array $run): array {
+		return [
+			'xml_parse_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['parse']),
+			'transform_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['transform']),
+			'save_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['save']),
+		];
+	}//end processingRates()
+
+	/**
+	 * Objects per second over a duration, at least a millisecond.
+	 *
+	 * @param array<string,mixed> $run     The run, with its object count.
+	 * @param float               $seconds The duration.
+	 *
+	 * @return float The rate, to one decimal.
+	 */
+	private static function rate(array $run, float $seconds): float {
+		return round(((float) $run['objectCount'] / max($seconds, 0.001)), 1);
+	}//end rate()
+
+	/**
+	 * The duration of each import phase, in seconds to three decimals.
+	 *
+	 * @param array<string,float> $timings The phase timings.
+	 *
+	 * @return array<string,float> The breakdown.
+	 */
+	private static function timingBreakdown(array $timings): array {
+		return [
+			'cache_initialization_seconds' => round($timings['cache'], 3),
+			'xml_parsing_seconds' => round($timings['parse'], 3),
+			'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
+			'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
+			'data_transformation_seconds' => round($timings['transform'], 3),
+			'database_save_seconds' => round($timings['save'], 3),
+		];
+	}//end timingBreakdown()
+
+	/**
+	 * The memory use at the start, now and at its peak, in MB to two decimals.
+	 *
+	 * @param int|float $startMemory The memory in use when the import started, in bytes.
+	 *
+	 * @return array<string,float> The memory usage.
+	 */
+	private static function memoryUsage(int|float $startMemory): array {
+		return [
+			'start_memory_mb' => round(((float) $startMemory / 1024.0 / 1024.0), 2),
+			'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
+			'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
+		];
+	}//end memoryUsage()
 
 	/**
 	 * OPTIMIZED: Import ArchiMate XML file using OpenRegister-style performance optimization
@@ -486,8 +549,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 					'timings' => ($converted['timings'] + ['cache' => $cacheTime, 'save' => $saveTime, 'total' => (microtime(true) - $startTime)]),
 					'startMemory' => $startMemory,
 				],
-				statistics: $statistics,
-				detailedErrors: $detailedErrors
+				outcome: ['statistics' => $statistics, 'detailedErrors' => $detailedErrors]
 			);
 		} catch (\Exception $e) {
 			$this->logger->error(
@@ -630,8 +692,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			$run = $this->pathImportRun(
 				options: array_merge($options, ['filePath' => $filePath]),
-				timing: ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
-				start: ['time' => $startTime, 'memory' => $startMemory]
+				measure: [
+					'timing' => ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
+					'start'  => ['time' => $startTime, 'memory' => $startMemory],
+				]
 			);
 
 			// Count objects by type for detailed statistics.
@@ -681,31 +745,24 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$modelExists         = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
 		$validationTime      = (microtime(true) - $validationStartTime);
 
-		return [
-			'filePath'        => $filePath,
-			'xmlData'         => $xmlData,
-			'modelIdentifier' => $modelIdentifier,
-			'modelExists'     => $modelExists,
-			'parseTime'       => $parseTime,
-			'validationTime'  => $validationTime,
-		];
+		$parsed = ['filePath' => $filePath, 'xmlData' => $xmlData, 'modelIdentifier' => $modelIdentifier];
+		return $parsed + ['modelExists' => $modelExists, 'parseTime' => $parseTime, 'validationTime' => $validationTime];
 	}//end parseAndIdentifyModel()
 
 	/**
 	 * Describes one finished path import for the result: options, timings and memory.
 	 *
 	 * @param array $options The import options, with the file path.
-	 * @param array $timing  The validation, parse and convert durations.
-	 * @param array $start   The start `time` and `memory` of the run.
+	 * @param array $measure The validation, parse and convert durations under `timing`, and the start `time` and `memory` of the run under `start`.
 	 *
 	 * @return array The run description importResult() reads.
 	 */
-	private function pathImportRun(array $options, array $timing, array $start): array {
+	private function pathImportRun(array $options, array $measure): array {
 		return [
 			'options' => $options,
-			'timing'  => ($timing + ['total' => (microtime(true) - $start['time'])]),
+			'timing'  => ($measure['timing'] + ['total' => (microtime(true) - $measure['start']['time'])]),
 			'memory'  => [
-				'start' => $start['memory'],
+				'start' => $measure['start']['memory'],
 				'end'   => memory_get_usage(true),
 				'peak'  => memory_get_peak_usage(true),
 			],
@@ -721,22 +778,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The failure result: `success` false, a `message` and the `error`.
 	 */
 	private function importFailure(\Exception $exception, array $options): array {
-		$this->logger->error(
-			'ArchiMate XML import failed',
-			[
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-				'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
-			]
-		);
+		$message = $exception->getMessage();
+		$context = ['error' => $message, 'trace' => $exception->getTraceAsString()];
+		$this->logger->error('ArchiMate XML import failed', $context + ['file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown']);
 
-		return [
-			'success' => false,
-			'message' => 'Import failed: ' . $exception->getMessage(),
-			'error' => $exception->getMessage(),
-			'step_failed' => 'unknown',
-			// Will be refined with better error tracking.
-		];
+		// The failed step will be refined with better error tracking.
+		return ['success' => false, 'message' => 'Import failed: ' . $message, 'error' => $message, 'step_failed' => 'unknown'];
 	}//end importFailure()
 
 	/**
@@ -1042,30 +1089,23 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * Organizations are hierarchical folder trees, not flat objects with identifiers: the entire tree
 	 * is stored as one raw entry so a round-trip export can reconstruct it.
 	 *
-	 * @param string                $section     The section name.
-	 * @param mixed                 $sectionData The raw section data.
-	 * @param ArchiMateImportScope  $scope       The import scope.
-	 * @param string                $modelIdentifier The model identifier.
+	 * @param mixed                $sectionData The raw section data.
+	 * @param ArchiMateImportScope $scope       The import scope, set to the section and carrying the model identifier.
 	 *
 	 * @return array The normalised section.
 	 */
-	private function normalizedSection(string $section, mixed $sectionData, ArchiMateImportScope $scope, string $modelIdentifier): array {
-		if ($section !== 'organizations') {
-			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope->withSection(section: $section));
+	private function normalizedSection(mixed $sectionData, ArchiMateImportScope $scope): array {
+		if ($scope->section() !== 'organizations') {
+			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope);
 		}
 
-		$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
+		$modelIdentifier = $scope->modelIdentifier();
+		$syntheticId     = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
 
-		return [
-			$syntheticId => [
-				'identifier' => $syntheticId,
-				'section' => 'organization',
-				'model_identifier' => $modelIdentifier,
-				'name' => 'Organizations',
-				// Complete hierarchy preserved.
-				'xml' => $sectionData,
-			],
-		];
+		$entry = ['identifier' => $syntheticId, 'section' => 'organization', 'model_identifier' => $modelIdentifier, 'name' => 'Organizations'];
+
+		// Complete hierarchy preserved.
+		return [$syntheticId => $entry + ['xml' => $sectionData]];
 	}//end normalizedSection()
 
 	/**
@@ -1119,7 +1159,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				continue;
 			}
 
-			$normalized[$section] = $this->normalizedSection(section: $section, sectionData: $sectionData, scope: $scope, modelIdentifier: $modelIdentifier);
+			$normalized[$section] = $this->normalizedSection(sectionData: $sectionData, scope: $scope->withSection(section: $section));
 		}
 
 		$this->logger->info(
@@ -2223,20 +2263,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function emptyStatistics(): array {
 		$section = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => []];
 
-		return [
-			'elements' => $section,
-			'relationships' => $section,
-			'organizations' => $section,
-			'views' => $section,
-			'property_definitions' => $section,
-			'omschrijving' => [
-				'total_objects_created' => 0,
-				'total_objects_updated' => 0,
-				'total_objects_deleted' => 0,
-				'total_objects_unchanged' => 0,
-				'total_errors' => 0,
-			],
-		];
+		$sections = array_fill_keys(['elements', 'relationships', 'organizations', 'views', 'property_definitions'], $section);
+
+		return $sections + ['omschrijving' => self::EMPTY_TOTALS];
 	}//end emptyStatistics()
 
 	/**
@@ -2248,33 +2277,38 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The statistics with the counts added.
 	 */
 	private function addCountsBySchema(array $statistics, array $countsBySchema): array {
-		$sectionMap = [
-			'model' => 'elements',
-			'element' => 'elements',
-			'relationship' => 'relationships',
-			'organization' => 'organizations',
-			'view' => 'views',
-			'property_definition' => 'property_definitions',
-		];
-
 		// Build reverse map: schema ID → plural section name.
 		$schemaToSection = [];
 		foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
-			$schemaToSection[(int)$schemaId] = $sectionMap[$type] ?? 'elements';
+			$schemaToSection[(int)$schemaId] = self::SECTION_OF_TYPE[$type] ?? 'elements';
 		}
 
 		foreach ($countsBySchema as $schemaId => $counts) {
 			$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
-			$statistics[$sectionKey]['created'] += $counts['saved'] ?? 0;
-			$statistics[$sectionKey]['updated'] += $counts['updated'] ?? 0;
-			$statistics[$sectionKey]['unchanged'] += $counts['unchanged'] ?? 0;
-			if (($counts['invalid'] ?? 0) > 0) {
-				$statistics[$sectionKey]['errors'][] = "{$counts['invalid']} validation error(s)";
-			}
+			$statistics[$sectionKey] = self::withCounts(section: $statistics[$sectionKey], counts: $counts);
 		}
 
 		return $statistics;
 	}//end addCountsBySchema()
+
+	/**
+	 * One statistics section with a schema's saved, updated, unchanged and invalid counts added.
+	 *
+	 * @param array{created: int, updated: int, unchanged: int, errors: array<int, string>} $section The section so far.
+	 * @param array<string, int>                                                         $counts  The schema's counts.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, errors: array<int, string>} The section with the counts added.
+	 */
+	private static function withCounts(array $section, array $counts): array {
+		$section['created']   += $counts['saved'] ?? 0;
+		$section['updated']   += $counts['updated'] ?? 0;
+		$section['unchanged'] += $counts['unchanged'] ?? 0;
+		if (($counts['invalid'] ?? 0) > 0) {
+			$section['errors'][] = "{$counts['invalid']} validation error(s)";
+		}
+
+		return $section;
+	}//end withCounts()
 
 	/**
 	 * Add the summary totals of every section to `omschrijving`.
@@ -4372,14 +4406,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array The created, updated, deleted, unchanged and error totals.
 	 */
 	private function summariseStatistics(array $statistics): array {
-		$summary = [
-			'total_objects_created' => 0,
-			'total_objects_updated' => 0,
-			'total_objects_deleted' => 0,
-			'total_objects_unchanged' => 0,
-			'total_errors' => 0,
-		];
-
+		$summary = self::EMPTY_TOTALS;
 		foreach ($statistics as $sectionStats) {
 			$summary['total_objects_created'] += $sectionStats['created'];
 			$summary['total_objects_updated'] += $sectionStats['updated'];
