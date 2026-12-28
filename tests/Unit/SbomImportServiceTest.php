@@ -78,6 +78,11 @@ class SbomImportServiceTest extends TestCase {
 	private array $deletedBatches = [];
 
 	/**
+	 * @var array<int,array<string,mixed>> The queries passed to searchObjects().
+	 */
+	private array $searchQueries = [];
+
+	/**
 	 * @var array<string,mixed>|null The moduleVersie data bag last saved via saveObject().
 	 */
 	private ?array $savedModuleVersion = null;
@@ -89,6 +94,7 @@ class SbomImportServiceTest extends TestCase {
 		$this->fixturesDir = __DIR__ . '/../fixtures/sbom';
 		$this->savedBatches = [];
 		$this->deletedBatches = [];
+		$this->searchQueries = [];
 		$this->savedModuleVersion = null;
 	}//end setUp()
 
@@ -163,7 +169,12 @@ class SbomImportServiceTest extends TestCase {
 		$this->objectService->method('find')->willReturn($entity);
 
 		$previousEntities = array_map([$this, 'previousComponentEntity'], $previousUuids);
-		$this->objectService->method('searchObjects')->willReturn($previousEntities);
+		$this->objectService->method('searchObjects')->willReturnCallback(
+			function (array $query) use ($previousEntities) {
+				$this->searchQueries[] = $query;
+				return $previousEntities;
+			}
+		);
 
 		$this->objectService->method('deleteObjects')->willReturnCallback(
 			function (array $uuids) {
@@ -296,6 +307,48 @@ class SbomImportServiceTest extends TestCase {
 		// Only the newly parsed set is created — no mixing with the old uuids.
 		$this->assertCount(2, $this->savedBatches[0]);
 	}//end testReimportReplacesPreviousLiveSet()
+
+	/**
+	 * A third import for a version that already had one replace cycle deletes only the live (second) set:
+	 * the replace asks for the live rows alone, so the first cycle's trashed rows are never named again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sbom-import/spec.md#scenario-a-prior-replaces-trashed-rows-are-not-reprocessed
+	 */
+	public function testAThirdImportDeletesOnlyTheLiveSecondSet(): void {
+		$trashedFirstSet = ['first-1', 'first-2'];
+		$service         = $this->makeService(moduleVersionData: ['version' => '1.0.0'], previousUuids: ['second-1', 'second-2', 'second-3']);
+
+		$result = $service->importForModuleVersie(
+			'mv-uuid-1',
+			$this->fixture(name: 'cyclonedx-1.5-valid.json'),
+			'cyclonedx-json',
+			'sbom-v3.json'
+		);
+
+		$this->assertSame(expected: 3, actual: $result['previousComponentCount']);
+		$this->assertSame(expected: [['second-1', 'second-2', 'second-3']], actual: $this->deletedBatches);
+		foreach ($trashedFirstSet as $uuid) {
+			$this->assertNotContains(needle: $uuid, haystack: $this->deletedBatches[0], message: 'a trashed row of the first cycle was deleted again');
+		}
+
+		// The search names the module version and never asks for trashed rows.
+		$this->assertCount(expectedCount: 1, haystack: $this->searchQueries);
+		$query = $this->searchQueries[0];
+		$this->assertSame(expected: 'mv-uuid-1', actual: $query['moduleVersion']);
+		foreach (array_keys(array: $query) as $key) {
+			$this->assertDoesNotMatchRegularExpression(
+				pattern: '/deleted|trash/i',
+				string: (string)$key,
+				message: 'the replace search must not include trashed rows'
+			);
+		}
+
+		$this->assertDoesNotMatchRegularExpression(pattern: '/deleted|trash/i', string: json_encode(value: $query['@self']));
+		// The third set is created once, without the old uuids mixed in.
+		$this->assertCount(expectedCount: 1, haystack: $this->savedBatches);
+	}//end testAThirdImportDeletesOnlyTheLiveSecondSet()
 
 	/**
 	 * When the previous live set is empty (e.g. already-trashed rows from an
