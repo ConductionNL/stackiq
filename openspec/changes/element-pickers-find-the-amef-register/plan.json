@@ -1,0 +1,14 @@
+{
+  "change": "element-pickers-find-the-amef-register",
+  "project": "stackiq",
+  "repo": "ConductionNL/stackiq",
+  "base_branch": "main",
+  "tracking_issue": 3432,
+  "feature_branch": "feature/3432/element-pickers-find-the-amef-register",
+  "created": "2026-12-28",
+  "tasks": [
+    { "id": 1, "title": "Name the vng-gemma register on every element picker", "status": "done" },
+    { "id": 2, "title": "Vitest check over the merged register", "status": "done" },
+    { "id": 3, "title": "Playwright scenarios on the sandbox stack", "status": "pending" }
+  ]
+}

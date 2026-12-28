@@ -1,0 +1,86 @@
+{
+	"$comment": "Story #3432: every picker that lists GEMMA `element` objects searches the vng-gemma register, which holds them, and not this app's own register, where `element` is unknown and the answer was 404 Schema not found. standardVersions, the module reference components and the compliancy standard version already do (standard-version-pickers, reference-component-placement); this adds every other one, so the picker no longer depends on which form it sits on.",
+	"components": {
+		"schemas": {
+			"connection": {
+				"version": "0.3.10",
+				"properties": {
+					"nonMunicipalProvision": {
+						"x-external-register": "vng-gemma",
+						"x-label-field": "name"
+					}
+				}
+			},
+			"usage": {
+				"version": "1.6.7",
+				"properties": {
+					"usedForReferenceComponents": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					},
+					"dataEntities": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					}
+				}
+			},
+			"scenarioChange": {
+				"properties": {
+					"referenceComponents": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					}
+				},
+				"version": "0.1.1"
+			},
+			"architectureDecision": {
+				"properties": {
+					"elements": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					}
+				},
+				"version": "0.1.2"
+			},
+			"module": {
+				"version": "0.3.13",
+				"properties": {
+					"standardVersions": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					}
+				}
+			},
+			"applicationInterface": {
+				"version": "0.1.2",
+				"properties": {
+					"standardVersions": {
+						"items": {
+							"x-external-register": "vng-gemma",
+							"x-label-field": "name"
+						}
+					}
+				}
+			},
+			"process": {
+				"version": "0.1.1",
+				"properties": {
+					"referenceProcess": {
+						"x-external-register": "vng-gemma",
+						"x-label-field": "name"
+					}
+				}
+			}
+		}
+	}
+}
