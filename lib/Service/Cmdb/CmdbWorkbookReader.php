@@ -721,10 +721,15 @@ class CmdbWorkbookReader {
 		$rows = [];
 		$unseen = [];
 		$lastRow = (int)$source->worksheet->getHighestDataRow();
+		$cellReader = new CmdbCellReader();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$read = (new CmdbCellReader())->readRow(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber);
+			$read = $cellReader->readRow(
+				address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
+			);
 			if ($read['empty'] === true) {
-				(new CmdbCellReader())->noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $read['uncached'], keyColumn: $source->plan->keyColumn);
+				if ($cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
+					$unseen[] = $rowNumber;
+				}
 
 				continue;
 			}
