@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Environment\AvailabilityDayWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -30,10 +31,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests that a closed probe day is written once per environment and date, and stale days are closed.
- *
- * @covers \OCA\Stackiq\Service\Environment\AvailabilityDayWriter
- * @covers \OCA\Stackiq\Service\Environment\AvailabilityRollup
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\AvailabilityDayWriter::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\AvailabilityRollup::class)]
 class AvailabilityDayWriterTest extends TestCase {
 
 	/**

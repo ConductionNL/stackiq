@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\SlugRenamePlanner;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which slug renames are safe to make on this install, and which are refused.
- *
- * @covers \OCA\Stackiq\Repair\SlugRenamePlanner
  */
+#[CoversClass(\OCA\Stackiq\Repair\SlugRenamePlanner::class)]
 class SlugRenamePlannerTest extends TestCase {
 
 	/**

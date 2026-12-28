@@ -31,17 +31,17 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests that environment changes and completed maintenance windows are queued as environment events.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentChangeListener
- * @covers \OCA\Stackiq\EventListener\MaintenanceCompletedListener
- * @covers \OCA\Stackiq\Service\Environment\MaintenanceCompletedEvent
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentChangeListener::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\MaintenanceCompletedListener::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\MaintenanceCompletedEvent::class)]
 class EnvironmentEventListenersTest extends TestCase {
 
 	/**

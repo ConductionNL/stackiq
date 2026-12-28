@@ -38,6 +38,8 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,11 +47,10 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Contactpersonen#convertToUser from the signed-in caller to the saved contact person.
- *
- * @covers \OCA\Stackiq\Controller\ContactpersonenController
- * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard
- * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite
  */
+#[CoversClass(\OCA\Stackiq\Controller\ContactpersonenController::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite::class)]
 class OrganisationUserWorkflowTest extends TestCase {
 
 	private const CONTACT = 'c0000000-0000-4000-8000-000000000001';

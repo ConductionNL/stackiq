@@ -20,15 +20,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Environment;
 
 use OCA\Stackiq\Service\Environment\SchemaSlugCache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests that a schema slug is read once, and that an unreadable schema yields null with one log line.
- *
- * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\SchemaSlugCache::class)]
 class SchemaSlugCacheTest extends TestCase {
 
 	/**

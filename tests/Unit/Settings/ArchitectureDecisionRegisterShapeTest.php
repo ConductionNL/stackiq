@@ -25,15 +25,15 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Lifecycle\ArchitectureDecisionReviewGuard;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Merges every register.d fragment the way loadSettings() does and reads the
  * architectureDecision schema, the stackiq register and the seed from the result.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ArchitectureDecisionRegisterShapeTest extends TestCase {
 
 	/**

@@ -31,16 +31,17 @@ use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the helper behaviour behind the facet counts.
- *
- * @covers \OCA\Stackiq\Service\FacetService
- * @uses   \OCA\Stackiq\Service\SearchSelection
  */
+#[CoversClass(\OCA\Stackiq\Service\FacetService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 final class FacetServiceHelpersTest extends TestCase {
 
 	/**

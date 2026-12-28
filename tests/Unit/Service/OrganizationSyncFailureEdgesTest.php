@@ -34,15 +34,15 @@ use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the failure edges of the organisation sync.
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 final class OrganizationSyncFailureEdgesTest extends TestCase {
 
 	/**
