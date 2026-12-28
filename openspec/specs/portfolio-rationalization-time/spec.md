@@ -52,6 +52,7 @@ gebruik field (including `status`, phase-start dates, relations such as
 `module`, `deelnemers`, `koppelingen`, or `cloudDienstverleningsmodel`).
 
 #### Scenario: A TIME-only edit leaves unrelated fields intact
+<!-- @e2e exclude covered by tests/vitest/objectModalTimeEdit.spec.js (vitest): the edit form starts from the whole usage, and after editing only the TIME fields the PUT body still carries status, startDateInProduction, cloudDienstverleningsmodel, module, participants and koppelingen unchanged -->
 
 - **GIVEN** a gebruik with `status: "In productie"`,
   `startDatumInProductie` set, and `cloudDienstverleningsmodel: ["SaaS"]`
