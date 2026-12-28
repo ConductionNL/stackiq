@@ -88,7 +88,6 @@ On successful completion of all relation types, `execute` MUST update the source
 - AND every other pre-existing field on A MUST be unchanged
 
 #### Scenario: Tombstoned organisation is excluded from the default organisation listing
-<!-- @e2e exclude covered by tests/vitest/organisationIndexHidesMerged.spec.js ('filters the index on every status except merged' and 'keeps the record resolvable by id', vitest): the listing is the manifest's status filter, so the check reads that filter against the schema's status enum; adding merged to the filter fails it -->
 - GIVEN organisation A has `status = 'merged'`
 - WHEN the default organisation index listing is queried
 - THEN A MUST NOT appear in the results

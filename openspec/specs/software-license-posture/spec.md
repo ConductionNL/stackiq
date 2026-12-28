@@ -45,8 +45,6 @@ counts continue to work.
 
 #### Scenario: Per-vendor cost reuses contract-administration's annualised cost
 
-@e2e exclude covered by tests/vitest/licensePosture.spec.js ('shows the cost contract-administration derives for the same contracts' and 'has no cost-annualisation of its own: it imports the contract one', vitest); the vendor cost is a pure function of the contracts, and the rollup test fails when it stops equalling totalAnnualisedCost
-
 - **WHEN** the per-vendor rollup shows cost for a supplier with contracts
 - **THEN** the cost equals the annualised total derived by contract-administration for those contracts
 - **AND** no second cost-annualisation implementation exists in this capability

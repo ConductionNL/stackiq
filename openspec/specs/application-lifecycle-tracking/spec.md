@@ -20,16 +20,12 @@ truth).
 
 #### Scenario: Phase follows the most recent past phase date
 
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns the most advanced phase whose date is in the past' and 'advances to Uit te faseren once that date passes (no write)', vitest); the phase is a pure function of the dates, so passing the date changes it with no write, and the roadmap groups by it in tests/vitest/lifecycleRoadmapViewMounted.spec.js
-
 
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
 - **THEN** its derived phase shows as `In productie` in list and detail views
 - **AND** once `startDatumUitTeFaseren` passes, the same gebruik derives as `Uit te faseren` without any object write
 
 #### Scenario: Undated gebruik shows as unknown, not hidden
-
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('returns Onbekend when no phase dates are set', vitest) and tests/vitest/lifecycleRoadmapViewMounted.spec.js ('keeps a gebruik without phase dates visible in the unknown group', vitest); dropping the unknown fallback or the group fails them
 
 
 - **WHEN** a gebruik has none of the five phase dates set
@@ -47,8 +43,6 @@ application listings and the detail view. Application listings SHALL offer an
 on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: Past end-of-support shows an EOL indicator
-
-@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('flags a passed end-of-support date', vitest) and tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor', vitest): the roadmap entry carries the 'End of support passed' badge and the end-of-support date
 
 
 - **WHEN** a user views an application list containing a gebruik whose moduleVersie's `datumEindeOndersteuning` is in the past
