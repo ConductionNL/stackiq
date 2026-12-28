@@ -3004,7 +3004,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$source = $connection['_attributes']['source'] ?? null;
 			$target = $connection['_attributes']['target'] ?? null;
 
-			if ($connectionId === null || $source === null || $target === false) {
+			if ($connectionId === null || $source === null || $target === null) {
 				continue;
 			}
 
