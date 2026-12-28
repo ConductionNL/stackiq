@@ -32,6 +32,7 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Stackiq\Service\ArchiMateImportService
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
  * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
  * @uses \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope

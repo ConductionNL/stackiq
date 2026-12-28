@@ -31,6 +31,7 @@ use SimpleXMLElement;
  * the model that comes out against the source document.
  *
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  * @uses \OCA\Stackiq\Service\ViewOrigin

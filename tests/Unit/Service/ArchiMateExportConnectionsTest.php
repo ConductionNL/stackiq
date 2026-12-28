@@ -30,6 +30,7 @@ use SimpleXMLElement;
  * ArchiMateExportRoundTripTest does) with two applications and their connections.
  *
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @covers \OCA\Stackiq\Service\ArchiMate\ConnectionFlows
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun

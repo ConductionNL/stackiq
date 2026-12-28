@@ -40,6 +40,7 @@ use Psr\Log\NullLogger;
 /**
  * @covers \OCA\Stackiq\Service\ArchiMateService
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @uses \OCA\Stackiq\Service\ArchiMateImportService
  * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
  * @covers \OCA\Stackiq\Service\ArchiMateModelReader
