@@ -27,6 +27,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Lifecycle\ArchitectureDecisionReviewGuard;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,9 +36,8 @@ use RuntimeException;
 
 /**
  * The review rules: submit, accept and reject, supersede.
- *
- * @covers \OCA\Stackiq\Lifecycle\ArchitectureDecisionReviewGuard
  */
+#[CoversClass(\OCA\Stackiq\Lifecycle\ArchitectureDecisionReviewGuard::class)]
 class ArchitectureDecisionReviewGuardTest extends TestCase {
 
 	/**

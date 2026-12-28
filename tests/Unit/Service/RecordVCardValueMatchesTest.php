@@ -23,15 +23,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\RecordVCard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Cases for matching a vCard property value.
  *
- * @covers \OCA\Stackiq\Service\RecordVCard
  *
  * @spec openspec/specs/softwarecatalog-contacts-to-nc/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\RecordVCard::class)]
 class RecordVCardValueMatchesTest extends TestCase {
 
 	/**

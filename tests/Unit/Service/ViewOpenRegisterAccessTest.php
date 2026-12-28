@@ -15,15 +15,15 @@ use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The view services' access to the current user, organisation and OpenRegister's object service.
- *
- * @covers \OCA\Stackiq\Service\ViewOpenRegisterAccess
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
 final class ViewOpenRegisterAccessTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ use OCA\Stackiq\Tests\Unit\Support\OpenRegisterEntityDouble;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -386,14 +387,11 @@ class EntryTypeFakeMove {
 
 /**
  * Tests for EntryTypeService.
- *
- * @covers \OCA\Stackiq\Service\EntryTypeService
- * @covers \OCA\Stackiq\Service\EntryType\EntryReferences
- * @covers \OCA\Stackiq\Service\EntryType\EntryTypeRefusal
- * @covers \OCA\Stackiq\Service\EntryType\EntryShape
- * @uses   \OCA\Stackiq\Service\EntryType\EntryMove
- * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Stackiq\Service\EntryTypeService::class)]
+#[CoversClass(\OCA\Stackiq\Service\EntryType\EntryReferences::class)]
+#[CoversClass(\OCA\Stackiq\Service\EntryType\EntryTypeRefusal::class)]
+#[CoversClass(\OCA\Stackiq\Service\EntryType\EntryShape::class)]
 #[UsesClass(EntryMove::class)]
 #[UsesClass(ObjectSaver::class)]
 class EntryTypeServiceTest extends TestCase {

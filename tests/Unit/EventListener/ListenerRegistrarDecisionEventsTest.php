@@ -34,13 +34,11 @@ use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
 use OCA\Stackiq\EventListener\ObjectGuardRegistrar;
 use PHPUnit\Framework\Attributes\UsesClass;
 
-/**
- * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
- */
 #[CoversClass(ListenerRegistrar::class)]
 #[UsesClass(CatalogueListenerRegistrar::class)]
 #[UsesClass(EnvironmentListenerRegistrar::class)]
 #[UsesClass(ObjectGuardRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ListenerRegistrar::class)]
 final class ListenerRegistrarDecisionEventsTest extends TestCase {
 
 	/**

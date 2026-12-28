@@ -29,17 +29,18 @@ use OCA\Stackiq\Service\Itsm\ItsmSendFrom;
 use OCA\Stackiq\Service\ItsmExchangeService;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The lifecycle threshold of the outbound flow.
- *
- * @covers \OCA\Stackiq\Service\ItsmExchangeService
- * @covers \OCA\Stackiq\Service\Itsm\ItsmSendFrom
- * @uses   \OCA\Stackiq\Service\PlaceholderTemplate
  */
+#[CoversClass(\OCA\Stackiq\Service\ItsmExchangeService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Itsm\ItsmSendFrom::class)]
+#[UsesClass(\OCA\Stackiq\Service\PlaceholderTemplate::class)]
 class ItsmExchangeLifecycleThresholdTest extends TestCase {
 
 	/**

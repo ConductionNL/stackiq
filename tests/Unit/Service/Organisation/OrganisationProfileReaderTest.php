@@ -21,6 +21,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Organisation;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,12 +38,12 @@ use RuntimeException;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\Organisation
  *
- * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileReader
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfilePlan::class)]
 class OrganisationProfileReaderTest extends TestCase {
 
 	/**

@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Command;
 
 use OCA\Stackiq\Command\ObjectPages;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every page is read, every row is resolved to its payload, with the right scoping.
  *
- * @covers \OCA\Stackiq\Command\ObjectPages
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Command\ObjectPages::class)]
 class ObjectPagesTest extends TestCase {
 
 	/**

@@ -31,16 +31,17 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Tests for UsageClassificationController.
- *
- * @covers \OCA\Stackiq\Controller\UsageClassificationController
- * @uses   \OCA\Stackiq\Service\ClassificationSummaryAccess
  */
+#[CoversClass(\OCA\Stackiq\Controller\UsageClassificationController::class)]
+#[UsesClass(\OCA\Stackiq\Service\ClassificationSummaryAccess::class)]
 class UsageClassificationControllerTest extends TestCase {
 
 	/**
