@@ -32,7 +32,6 @@ require_once __DIR__ . '/../../Support/FakeXlsxReader.php';
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
 use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
 use OCA\Stackiq\Service\Cmdb\SheetRowSource;
-use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive;
@@ -50,10 +49,6 @@ use RuntimeException;
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
-#[UsesClass(CmdbColumnMatcher::class)]
-#[UsesClass(SheetRowAddress::class)]
-#[UsesClass(SheetRowSource::class)]
-#[UsesClass(CmdbCellReader::class)]
 class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 	public const READER_CLASS = FakeXlsxReader::class;
 }//end class
@@ -77,6 +72,9 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
+#[UsesClass(CmdbColumnMatcher::class)]
+#[UsesClass(SheetRowAddress::class)]
+#[UsesClass(SheetRowSource::class)]
 class CmdbWorkbookReaderLogicTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';

@@ -45,7 +45,6 @@ require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
  */
-#[UsesClass(SaveTarget::class)]
 class EntryTypeFakeEntity {
 
 	public function __construct(private array $data, private string $owner = 'supplier') {
@@ -396,6 +395,7 @@ class EntryTypeFakeMove {
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryShape::class)]
 #[UsesClass(EntryMove::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';
