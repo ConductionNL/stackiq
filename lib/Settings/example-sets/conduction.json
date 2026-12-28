@@ -192,41 +192,49 @@
 					{
 						"appId": "files",
 						"name": "Bestanden",
+						"installedVersion": "2.3.1",
 						"enabled": true
 					},
 					{
 						"appId": "richdocuments",
 						"name": "Documenten",
+						"installedVersion": "10.3.5",
 						"enabled": true
 					},
 					{
 						"appId": "mail",
 						"name": "Mail",
+						"installedVersion": "5.13.8",
 						"enabled": true
 					},
 					{
 						"appId": "calendar",
 						"name": "Agenda",
+						"installedVersion": "6.6.8",
 						"enabled": true
 					},
 					{
 						"appId": "spreed",
 						"name": "Vergaderen en chat",
+						"installedVersion": "23.0.16",
 						"enabled": true
 					},
 					{
 						"appId": "dossiq",
 						"name": "Zaken",
+						"installedVersion": "0.4.0",
 						"enabled": true
 					},
 					{
 						"appId": "forms",
 						"name": "Formulieren",
+						"installedVersion": "5.5.2",
 						"enabled": true
 					},
 					{
 						"appId": "opencatalogi",
 						"name": "Publiceren",
+						"installedVersion": "2.1.64",
 						"enabled": true
 					}
 				],
