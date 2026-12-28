@@ -71,10 +71,12 @@ The object-operations store plugin SHALL provide the shared CRUD and lifecycle a
 `stackiqPlugin.js` augments stores with these object actions (e.g. `saveObject`, `deleteObject`, `publishObject`, `lockObject`, `mergeObjects`, `massPublishObjects`, `refreshObjectList`, `setActiveObject`, `toggleSelectAllObjects`, `updateColumnFilter`). The plugin installer and the generic `$patch` passthrough are framework plumbing and are excluded from coverage.
 
 #### Scenario: Save an object
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'creates a typed object with the organisation header and caches it, and updates by id' and ::'saves an object item through its own register and schema, stamping the update' (vitest) — a new object is POSTed and an existing one PUT by id, and the saved object replaces the cached copy; a refused save throws; the plugin has no UI of its own -->
 - WHEN `saveObject` is dispatched
 - THEN the plugin MUST create or update the object and refresh the relevant state
 
 #### Scenario: Run a bulk operation
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'runs an operation on every object, keeps the errors per object and deselects the successes' and ::'routes each mass action to its single action' (vitest) — massPublishObjects applies the action to each selected object, reports progress per object, keeps the failures with their reason and deselects the successes; the plugin has no UI of its own -->
 - WHEN a mass-operation action (e.g. `massPublishObjects`) is dispatched over the selection
 - THEN the plugin MUST apply the operation to each selected object and report progress
 
