@@ -3758,12 +3758,10 @@ class CmdbExportImportServiceTest extends TestCase {
 		$container->expects($this->never())->method('get');
 		$listener = new \OCA\Stackiq\Service\ContactpersoonService(
 			contactPersonHandler: $this->createMock(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class),
-			groupHandler: $this->createMock(\OCA\Stackiq\Service\Stackiq\GroupHandler::class),
 			hierarchyHandler: $this->createMock(\OCA\Stackiq\Service\Stackiq\HierarchyHandler::class),
 			logger: $this->logger(),
 			container: $container,
 			appManager: $this->createMock(\OCP\App\IAppManager::class),
-			config: $this->createMock(\OCP\IAppConfig::class),
 			settingsService: $this->createMock(SettingsService::class)
 		);
 		foreach ($people as $person) {

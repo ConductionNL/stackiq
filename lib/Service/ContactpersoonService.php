@@ -37,11 +37,9 @@ use OCA\Stackiq\Service\Contactpersoon\TogglesContactUser;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonEmail;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -82,23 +80,19 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	 * ContactpersoonService constructor.
 	 *
 	 * @param ContactPersonHandler $contactPersonHandler Contact person handler.
-	 * @param GroupHandler $groupHandler Group handler.
 	 * @param HierarchyHandler $hierarchyHandler Hierarchy handler.
 	 * @param LoggerInterface $logger Logger interface.
 	 * @param ContainerInterface $container Container interface.
 	 * @param IAppManager $appManager App manager.
-	 * @param IAppConfig $config Configuration service.
 	 * @param RegisterConfigReaderInterface $settingsService Settings service.
 	 * @param ContactPersonEmail|null $contactPersonEmail Resolves the email address from the linked Nextcloud contact.
 	 */
 	public function __construct(
 		private readonly ContactPersonHandler $contactPersonHandler,
-		private readonly GroupHandler $groupHandler,
 		private readonly HierarchyHandler $hierarchyHandler,
 		private readonly LoggerInterface $logger,
 		private readonly ContainerInterface $container,
 		private readonly IAppManager $appManager,
-		private readonly IAppConfig $config,
 		private readonly RegisterConfigReaderInterface $settingsService,
 		private readonly ?ContactPersonEmail $contactPersonEmail = null,
 	) {

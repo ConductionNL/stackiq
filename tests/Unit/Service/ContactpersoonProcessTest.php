@@ -16,11 +16,9 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -402,12 +400,10 @@ class ContactpersoonProcessTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->handler,
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->hierarchy,
 			logger: $logger,
 			container: $container,
 			appManager: $appManager,
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $this->settings
 		);
 	}//end service()

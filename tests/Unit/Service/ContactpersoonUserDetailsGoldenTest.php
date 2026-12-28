@@ -30,10 +30,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IImage;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -238,12 +236,10 @@ class ContactpersoonUserDetailsGoldenTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->createMock(ContactPersonHandler::class),
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->createMock(HierarchyHandler::class),
 			logger: $logger,
 			container: $container,
 			appManager: $appManager,
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $settings
 		);
 	}//end service()

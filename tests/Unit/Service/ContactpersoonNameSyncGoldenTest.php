@@ -28,10 +28,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -148,12 +146,10 @@ class ContactpersoonNameSyncGoldenTest extends TestCase {
 
 		$service = new ContactpersoonService(
 			contactPersonHandler: $handler,
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->createMock(HierarchyHandler::class),
 			logger: $logger,
 			container: $container,
 			appManager: $this->createMock(IAppManager::class),
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $this->createMock(SettingsService::class)
 		);
 

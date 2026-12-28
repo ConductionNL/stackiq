@@ -251,12 +251,10 @@ final class ServiceFactories {
 	private static function makeContactpersoonService(object $container): ContactpersoonService {
 		return new ContactpersoonService(
 			contactPersonHandler: $container->get(ContactPersonHandler::class),
-			groupHandler: $container->get(GroupHandler::class),
 			hierarchyHandler: $container->get(HierarchyHandler::class),
 			logger: $container->get('Psr\Log\LoggerInterface'),
 			container: $container,
 			appManager: $container->get('OCP\App\IAppManager'),
-			config: $container->get(IAppConfig::class),
 			settingsService: $container->get(SettingsService::class),
 			contactPersonEmail: $container->get(ContactPersonEmail::class),
 		);
