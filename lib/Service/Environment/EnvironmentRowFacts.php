@@ -135,7 +135,8 @@ final class EnvironmentRowFacts {
 	 * Whether a start lies at or after the range's from and before its until.
 	 *
 	 * @param DateTimeImmutable|null                                    $start The start, or null when the window has none.
-	 * @param array{from: DateTimeImmutable, until: ?DateTimeImmutable} $range The earliest start, and the latest start (exclusive) or null for no upper bound.
+	 * @param array{from: DateTimeImmutable, until: ?DateTimeImmutable} $range The earliest start, and the latest start
+	 *                                                                         (exclusive) or null for no upper bound.
 	 *
 	 * @return bool True when the start is within the range.
 	 *

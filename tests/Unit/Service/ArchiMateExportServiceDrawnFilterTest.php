@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
  * getObjectsFromDatabase() keeps imported and legacy objects only.
  *
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @covers \OCA\Stackiq\Service\ViewOrigin
  */
 final class ArchiMateExportServiceDrawnFilterTest extends TestCase {

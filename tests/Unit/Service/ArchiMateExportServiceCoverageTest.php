@@ -34,6 +34,7 @@ use SimpleXMLElement;
  * @package  OCA\Stackiq\Tests\Unit\Service
  *
  * @covers \OCA\Stackiq\Service\ArchiMateExportService
+ * @uses \OCA\Stackiq\Service\SearchBounds
  * @uses   \OCA\Stackiq\Service\ArchiMate\ConnectionFlows
  * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttribute
  * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
