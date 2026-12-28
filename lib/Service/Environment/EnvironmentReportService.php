@@ -207,7 +207,25 @@ class EnvironmentReportService {
 			throw new RuntimeException('The environment does not take reports');
 		}
 
-		$fields = (new EnvironmentFreshness())->stamp(
+		$fields = self::stamped(stored: ['row' => $row, 'report' => $report], now: $now);
+		$this->store(saved: ['environment' => $environment, 'row' => $row, 'fields' => $fields], now: $now);
+
+		return $fields;
+	}//end accept()
+
+	/**
+	 * The reported versions merged over the stored apps, stamped as freshly reported.
+	 *
+	 * @param array{row: array<string, mixed>, report: array<string, mixed>} $stored The stored row and the cleaned report.
+	 * @param DateTimeImmutable                                               $now    The time of the report.
+	 *
+	 * @return array<string, mixed> The stamped fields.
+	 */
+	private static function stamped(array $stored, DateTimeImmutable $now): array {
+		$row    = $stored['row'];
+		$report = $stored['report'];
+
+		return (new EnvironmentFreshness())->stamp(
 			row: [
 				'nextcloudVersion' => $report['nextcloudVersion'],
 				'apps'             => self::mergeApps(stored: (array) ($row['apps'] ?? []), reported: $report['apps']),
@@ -215,20 +233,28 @@ class EnvironmentReportService {
 			source: self::SOURCE,
 			now: $now
 		);
+	}//end stamped()
 
+	/**
+	 * Save the stamped fields on the environment row and note when it last reported.
+	 *
+	 * @param array{environment: string, row: array<string, mixed>, fields: array<string, mixed>} $saved The uuid, the stored row and the stamped fields.
+	 * @param DateTimeImmutable                                                                   $now   The time of the report.
+	 *
+	 * @return void
+	 */
+	private function store(array $saved, DateTimeImmutable $now): void {
 		$this->container->get(ObjectServiceInterface::class)->saveObject(
-			object: array_merge($row, $fields),
+			object: array_merge($saved['row'], $saved['fields']),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER, schema: 'clientEnvironment'),
-				uuid: $environment
+				uuid: $saved['environment']
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$environment, $now->getTimestamp());
-
-		return $fields;
-	}//end accept()
+		$this->appConfig->setValueInt(AppIdentity::APP_ID, self::LAST_KEY.$saved['environment'], $now->getTimestamp());
+	}//end store()
 
 	/**
 	 * The kind of an environment as stored, read as the system, or null when it is gone.

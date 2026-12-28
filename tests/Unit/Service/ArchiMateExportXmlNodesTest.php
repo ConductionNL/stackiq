@@ -232,6 +232,52 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testApplicationsAreStackedInsideAReferenceComponentNode()
 
 	/**
+	 * Three applications in one reference component become three child nodes, inside the parent and stacked without overlap, each with its own connection identifier.
+	 *
+	 * @return void
+	 */
+	public function testThreeApplicationsStackInsideTheParentWithoutOverlap(): void {
+		$apps = [
+			['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-1', 'kind' => 'own'],
+			['appIdentifier' => 'id-a2', 'relIdentifier' => 'id-swc-rel-2', 'kind' => 'own'],
+			['appIdentifier' => 'id-a3', 'relIdentifier' => 'id-swc-rel-3', 'kind' => 'own'],
+		];
+		$connections = [];
+
+		$nodes = self::call(
+			'processNodesForInjection',
+			[
+				'nodes'       => [['_identifier' => 'id-parent', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '120']],
+				'refCompApps' => ['id-rc' => $apps],
+				'newConnections' => &$connections,
+			]
+		);
+
+		$children = $nodes[0]['node'];
+		$this->assertCount(3, $children);
+
+		$boxes = array_map(
+			static fn (array $child): array => [(int)$child['_x'], (int)$child['_y'], (int)$child['_w'], (int)$child['_h']],
+			$children
+		);
+		foreach ($boxes as [$x, $y, $w, $h]) {
+			$this->assertGreaterThanOrEqual(0, $x);
+			$this->assertGreaterThanOrEqual(0, $y);
+			$this->assertLessThanOrEqual(100, $x + $w, 'child fits the parent width');
+			$this->assertLessThanOrEqual(120, $y + $h, 'child fits the parent height');
+		}
+
+		usort($boxes, static fn (array $a, array $b): int => $a[1] <=> $b[1]);
+		for ($i = 1; $i < count($boxes); $i++) {
+			$this->assertGreaterThanOrEqual($boxes[($i - 1)][1] + $boxes[($i - 1)][3], $boxes[$i][1], 'children do not overlap vertically');
+		}
+
+		$identifiers = array_column($connections, '_identifier');
+		$this->assertCount(3, $identifiers);
+		$this->assertSame($identifiers, array_values(array_unique($identifiers)), 'connection identifiers are unique');
+	}//end testThreeApplicationsStackInsideTheParentWithoutOverlap()
+
+	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.
 	 *
 	 * @return void
@@ -271,6 +317,26 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 		$this->assertSame('string', (string) $definition['type']);
 		$this->assertCount(0, $definition->attributes('http://www.w3.org/2001/XMLSchema-instance'));
 	}//end testAPropertyDefinitionTypeIsAPlainAttribute()
+
+	/**
+	 * An xsi:type declared in `_attributes` wins over the type key and the root type field.
+	 *
+	 * @return void
+	 */
+	public function testADeclaredXsiTypeWinsOverTypeKeysAndRootType(): void {
+		$element = self::element('element');
+
+		self::call(
+			'addCleanDataToXmlNode',
+			[
+				'node' => $element,
+				'data' => ['_attributes' => ['xsi:type' => 'BusinessActor'], 'xsi_type' => 'Other', 'type' => 'Third'],
+				'sectionName' => 'elements',
+			]
+		);
+
+		$this->assertSame('BusinessActor', (string) $element->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+	}//end testADeclaredXsiTypeWinsOverTypeKeysAndRootType()
 
 	/**
 	 * Without a properties list, root fields named in the definition map are written as properties.

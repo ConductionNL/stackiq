@@ -40,9 +40,9 @@ use Throwable;
  *
  * The event class is keepiq's and is named by string only, so stackiq boots and runs
  * without keepiq and the listener never fires there. The event is read by method:
- * the client id from `getClientOrganisationId()` (or `getClientId()`), each row given to
- * `addEnvironment(ref, label)`. An event without those methods is left unanswered,
- * which keepiq treats as no environments (fail closed).
+ * the client id from `getClientOrganisationId()` (or `getClientId()`), the rows given at
+ * once to `answer(rows)`. An event without those methods is left unanswered, which keepiq
+ * treats as no environments (fail closed).
  *
  * @implements IEventListener<Event>
  *
@@ -52,7 +52,7 @@ use Throwable;
  */
 class ClientEnvironmentsListener implements IEventListener {
 
-	public const EVENT = 'OCA\\Keepiq\\Event\\ClientEnvironmentsRequestedEvent';
+	public const EVENT = 'OCA\\Keepiq\\Event\\Handover\\ClientEnvironmentsRequestedEvent';
 
 	public const OFFERED = ['active', 'suspended'];
 
@@ -83,7 +83,7 @@ class ClientEnvironmentsListener implements IEventListener {
 	 */
 	#[Override]
 	public function handle(Event $event): void {
-		if (self::isAsked(event: $event) === false || method_exists($event, 'addEnvironment') === false) {
+		if (self::isAsked(event: $event) === false || method_exists($event, 'answer') === false) {
 			return;
 		}
 
@@ -92,9 +92,7 @@ class ClientEnvironmentsListener implements IEventListener {
 			return;
 		}
 
-		foreach (self::rows(environments: $this->offered(client: $client), client: $client) as $row) {
-			$event->addEnvironment($row['ref'], $row['label']);
-		}
+		call_user_func([$event, 'answer'], self::rows(environments: $this->offered(client: $client), client: $client));
 	}//end handle()
 
 	/**

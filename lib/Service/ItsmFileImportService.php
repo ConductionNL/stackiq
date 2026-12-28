@@ -16,7 +16,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Reads a spreadsheet and starts the file import flow with its rows.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
 class ItsmFileImportService implements ItsmFileImportServiceInterface {
 
@@ -94,7 +94,7 @@ class ItsmFileImportService implements ItsmFileImportServiceInterface {
 	 *
 	 * @return array<string, mixed> `started` with the run and the row count, or `started: false` with the reason.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 	 */
 	#[Override]
 	public function import(string $path, string $name): array {
@@ -195,7 +195,7 @@ class ItsmFileImportService implements ItsmFileImportServiceInterface {
 	 *
 	 * @throws RuntimeException When the type is not CSV or XLSX, or XLSX cannot be read here.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 	 */
 	public function readRows(string $path, string $name): array {
 		$header = null;
@@ -284,7 +284,7 @@ class ItsmFileImportService implements ItsmFileImportServiceInterface {
 	 *
 	 * @return string|null The reason, naming the first bad row as the spreadsheet numbers it.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 	 */
 	public function checkRows(array $rows): ?string {
 		if ($rows === []) {
