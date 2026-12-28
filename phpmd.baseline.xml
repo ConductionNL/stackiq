@@ -3,6 +3,5 @@
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/ArchiMateImportService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/ArchiMateService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/SettingsService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Stackiq/OrganizationHandler.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/MaintenanceRecipientService.php"/>
 </phpmd-baseline>
