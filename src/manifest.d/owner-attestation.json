@@ -1,9 +1,9 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "landscape-owner-attestation (D5): an owner's own confirmation requests with Confirm and Open entry, and the information manager's rounds with Start round and a round page counting pending, confirmed, corrected and overdue requests. Both are children of Organisations (ADR-097: no new top-level entry). The request and round schemas are attestationRequest and attestationRound in softwarecatalogus_register.json.",
+	"_note": "landscape-owner-attestation (D5): an owner's own confirmation requests with Confirm and Open entry, and the information manager's rounds with Start round and a round page counting pending, confirmed, corrected and overdue requests. Both are children of Reports & Compliance since Organisations left the primary menu (stackiq#3217; ADR-097: no new top-level entry). The request and round schemas are attestationRequest and attestationRound in softwarecatalogus_register.json.",
 	"menu": [
 		{
-			"id": "Organisaties",
+			"id": "ReportsCompliance",
 			"children": [
 				{ "id": "MyAttestations", "label": "My confirmation requests", "icon": "ClipboardCheckOutline", "route": "MyAttestations", "order": 40 },
 				{ "id": "AttestationRounds", "label": "Confirmation rounds", "icon": "ClipboardListOutline", "route": "AttestationRounds", "order": 41 }

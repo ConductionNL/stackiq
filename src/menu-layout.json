@@ -15,5 +15,5 @@
 		"Scenarios": "Architecture"
 	},
 	"removals": [],
-	"settingsSection": []
+	"settingsSection": ["SyncStatusMenu"]
 }

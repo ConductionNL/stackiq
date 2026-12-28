@@ -45,8 +45,15 @@ describe('organisations leave the primary menu', () => {
 		expect(page.route).toBe('/organisaties')
 	})
 
-	it('keeps the synchronisation entry reachable once its old parent is gone', () => {
-		expect(menuIds(merged.menu)).toContain('SyncStatusMenu')
+	it('moves the pages that hung under Organisations to Reports & Compliance', () => {
+		const group = merged.menu.find((m) => m.id === 'ReportsCompliance')
+		const children = group.children.map((c) => c.id)
+		expect(children).toEqual(expect.arrayContaining(['AccessReview', 'MyAttestations', 'AttestationRounds']))
+	})
+
+	it('keeps Synchronisation reachable from the settings foldout', () => {
+		const sync = merged.menu.find((m) => m.id === 'SyncStatusMenu')
+		expect(sync.section).toBe('settings')
 	})
 
 	it('points the getting-started tour at the dashboard tile instead of the menu', () => {
