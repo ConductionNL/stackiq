@@ -44,6 +44,8 @@ require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
  */
+#[UsesClass(EntryMove::class)]
+#[UsesClass(ObjectSaver::class)]
 class EntryTypeFakeEntity {
 
 	public function __construct(private array $data, private string $owner = 'supplier') {

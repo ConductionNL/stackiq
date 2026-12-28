@@ -46,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  *
  * @spec openspec/specs/publication-field-rules/spec.md#requirement-req-pfr-002-a-module-version-is-public-only-while-its-application-is
  */
+#[UsesClass(ModuleLookup::class)]
 #[CoversClass(\OCA\Stackiq\BackgroundJob\ModuleVersionPublicationJob::class)]
 class ModuleVersionPublicationJobRunTest extends TestCase {
 
