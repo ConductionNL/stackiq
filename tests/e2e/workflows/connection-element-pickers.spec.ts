@@ -10,7 +10,7 @@
  *
  * @spec openspec/specs/catalogue-connection-pages/spec.md
  */
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import type { VoorzieningenConfig } from './_fixtures.ts'
 
 import { expect, test } from '@playwright/test'
@@ -110,7 +110,7 @@ test.afterAll(async () => {
  * @param page The page.
  * @return The dialog.
  */
-async function openEditForm(page: import('@playwright/test').Page) {
+async function openEditForm(page: Page) {
 	await gotoAppRoute(page, '/koppelingen')
 	await dismissSupportDialog(page)
 	await openRowActions(page, connectionName)
