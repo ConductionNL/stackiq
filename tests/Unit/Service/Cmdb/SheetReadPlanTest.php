@@ -44,7 +44,23 @@ final class SheetReadPlanTest extends TestCase {
 		$this->assertSame(500, $archive->limit);
 		$this->assertNull($archive->keyColumn);
 
+		$this->assertSame([], $archive->columns);
+
 		$source = new SheetReadPlan(sheetName: 'Applicaties', limit: 10, keyColumn: 'App ID');
 		$this->assertSame('App ID', $source->keyColumn);
 	}//end testKeepsNameLimitAndKeyColumn()
+
+	/**
+	 * The kept columns travel with the plan, letter => name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testKeepsTheKeptColumns(): void {
+		$plan = new SheetReadPlan(sheetName: 'Applicaties', limit: 10, columns: ['A' => 'App ID', 'C' => 'Naam']);
+
+		$this->assertSame(['A' => 'App ID', 'C' => 'Naam'], $plan->columns);
+		$this->assertNull($plan->keyColumn);
+	}//end testKeepsTheKeptColumns()
 }//end class

@@ -3,7 +3,7 @@
 /**
  * Sheet read plan
  *
- * What one sheet read is told besides the worksheet and its columns: the sheet's name, the row limit
+ * What one sheet read is told besides the worksheet: the sheet's name, the row limit, the kept columns
  * and, for a source sheet, the key column.
  *
  * @category  Service
@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service\Cmdb;
 
 /**
- * The sheet name, the row limit and the key column of one sheet read.
+ * The sheet name, the row limit, the kept columns and the key column of one sheet read.
  *
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
@@ -35,6 +35,7 @@ final class SheetReadPlan {
 	 * @param string      $sheetName The sheet name.
 	 * @param int         $limit     The maximum number of non-empty rows.
 	 * @param string|null $keyColumn When set, only a row whose uncached columns include this one is collected.
+	 * @param array<string, string> $columns Column letter => column name; the columns the read keeps.
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
@@ -42,6 +43,7 @@ final class SheetReadPlan {
 		public readonly string $sheetName,
 		public readonly int $limit,
 		public readonly ?string $keyColumn=null,
+		public readonly array $columns=[],
 	) {
 	}//end __construct()
 }//end class
