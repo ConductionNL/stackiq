@@ -31,6 +31,7 @@ require_once __DIR__ . '/../../Support/FakeXlsxReader.php';
 
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
+use OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
 use OCA\Stackiq\Tests\Unit\Support\FakeXlsxReader;
@@ -49,6 +50,8 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
+ * @uses   \OCA\Stackiq\Service\Cmdb\CmdbCellReader
+ * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackRules
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStore
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe
@@ -594,10 +597,10 @@ class CmdbWorkbookReaderLogicTest extends TestCase {
 	public function testABlankedCopyOfAFileThatIsNoPackageIsNotXlsx(): void {
 		$path = (string)tempnam(sys_get_temp_dir(), 'stackiq-not-zip-');
 		file_put_contents($path, 'APPID;Applicatie Naam');
-		$blankedCopy = new \ReflectionMethod(CmdbWorkbookReader::class, 'blankedCopy');
+		$blankedCopy = new \ReflectionMethod(CmdbWorkbookArchive::class, 'blankedCopy');
 
 		try {
-			$blankedCopy->invoke(null, $path, ['xl/worksheets/sheet2.xml']);
+			$blankedCopy->invoke(new CmdbWorkbookArchive(), $path, ['xl/worksheets/sheet2.xml']);
 			$this->fail('NOT_XLSX expected');
 		} catch (CmdbImportException $e) {
 			$this->assertSame(CmdbImportException::NOT_XLSX, $e->getErrorCode());
@@ -613,7 +616,7 @@ class CmdbWorkbookReaderLogicTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileThatCannotBeCopiedIsNotXlsx(): void {
-		$temporaryCopy = new \ReflectionMethod(CmdbWorkbookReader::class, 'temporaryCopy');
+		$temporaryCopy = new \ReflectionMethod(CmdbWorkbookArchive::class, 'temporaryCopy');
 		$warnings = [];
 		set_error_handler(
 			static function (int $errno, string $message) use (&$warnings): bool {
@@ -623,7 +626,7 @@ class CmdbWorkbookReaderLogicTest extends TestCase {
 		);
 
 		try {
-			$temporaryCopy->invoke(null, sys_get_temp_dir() . '/stackiq-no-such-workbook-' . bin2hex(random_bytes(6)) . '.xlsx');
+			$temporaryCopy->invoke(new CmdbWorkbookArchive(), sys_get_temp_dir() . '/stackiq-no-such-workbook-' . bin2hex(random_bytes(6)) . '.xlsx');
 			$this->fail('NOT_XLSX expected');
 		} catch (CmdbImportException $e) {
 			$this->assertSame(CmdbImportException::NOT_XLSX, $e->getErrorCode());

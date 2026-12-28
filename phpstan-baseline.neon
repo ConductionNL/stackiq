@@ -1,36 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Property OCA\\Stackiq\\Controller\\ContactpersonenController\:\:\$secureRandom is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Controller/ContactpersonenController.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Controller\\ContactpersonenController\:\:\$settingsService is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Controller/ContactpersonenController.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Dashboard\\ConceptOrganisatiesWidget\:\:\$url is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Dashboard/ConceptOrganisatiesWidget.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Service\\AanbodService\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/AanbodService.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Service\\AangebodenGebruikService\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
 			message: '#^Property OCA\\Stackiq\\Service\\ContactpersoonService\:\:\$config is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -43,40 +13,10 @@ parameters:
 			path: lib/Service/ContactpersoonService.php
 
 		-
-			message: '#^Variable \$gebruikSchema might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/Service/GebruikService.php
-
-		-
-			message: '#^Variable \$registerId might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/Service/GebruikService.php
-
-		-
 			message: '#^Property OCA\\Stackiq\\Service\\SettingsService\:\:\$request is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
 			path: lib/Service/SettingsService.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 2
-			path: lib/Service/SettingsService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between bool and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: lib/Service/SettingsService.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Service\\SymfonyEmailService\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/SymfonyEmailService.php
 
 		-
 			message: '#^Property OCA\\Stackiq\\Settings\\StackiqAdmin\:\:\$config is never read, only written\.$#'

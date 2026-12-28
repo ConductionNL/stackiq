@@ -52,7 +52,6 @@ final class SettingsBuilders {
 	 */
 	public function emailService(ContainerInterface $container): SymfonyEmailService {
 		return new SymfonyEmailService(
-			config: $container->get(IAppConfig::class),
 			logger: $container->get('Psr\Log\LoggerInterface'),
 			emailSettings: $container->get(EmailSettings::class),
 			portalSignIn: $container->get(PortalSignIn::class)
