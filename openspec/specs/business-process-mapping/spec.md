@@ -109,6 +109,7 @@ The `process` status SHALL move through transitions declared as `x-openregister-
 - **THEN** every `from` and `to` value SHALL be a status enum value
 
 #### Scenario: A process points at its GEMMA reference process
+<!-- @e2e exclude covered by tests/vitest/processReferenceProcess.spec.js (vitest): referenceProcess is a related-object reference to an imported element of type BusinessProcess and the ProcesDetail data card includes it; rendering the reference by name with a link is the library data widget's related-object display -->
 
 - **GIVEN** an imported GEMMA model with the process Bedrijfsproces Behandelen vergunningaanvraag
 - **WHEN** an information manager picks it as the reference process of their process
