@@ -59,11 +59,13 @@ class ContactgegevensWriter {
 	/**
 	 * The OpenRegister object service, when OpenRegister is installed.
 	 *
-	 * @return ObjectServiceInterface|null The service.
+	 * @return ObjectServiceInterface The service.
 	 *
 	 * @throws RuntimeException When OpenRegister is not installed.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	public function objectService(): ?ObjectServiceInterface {
+	public function objectService(): ObjectServiceInterface {
 		if (in_array(needle: 'openregister', haystack: $this->_appManager->getInstalledApps()) === true) {
 			return $this->_container->get('OCA\OpenRegister\Service\ObjectService');
 		}
@@ -78,6 +80,8 @@ class ContactgegevensWriter {
 	 * @param string|int              $organizationUuid The organisation UUID.
 	 *
 	 * @return array The created or updated contactgegevens objects.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function upsertEachContact(array $contactpersonen, string|int $organizationUuid): array {
 		$processedContacts = [];
