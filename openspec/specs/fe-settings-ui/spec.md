@@ -108,17 +108,6 @@ The version section SHALL load and display the app's version information.
 - WHEN the version section loads
 - THEN it MUST display the current version information
 
-### Requirement: Navigation configuration panel (REQ-FE-310)
-
-The navigation configuration panel SHALL load the current configuration and persist edits made by the user.
-
-`Configuration.vue` fetches the configuration data and saves changes.
-
-
-#### Scenario: Save navigation configuration
-- WHEN the user edits and saves the configuration
-- THEN the panel MUST persist it and report the result
-
 ### Requirement: The admin page is one shell with tabs (REQ-FE-311)
 
 The admin page SHALL be one `CnAdminSettingsShell` with the board look and an underline tab strip General, Data, Exchange and Access (ids `general`, `data`, `exchange`, `access`). The open tab SHALL be in the address fragment, only the open tab SHALL be mounted, and the version card SHALL be on the first tab. Each tab SHALL hold the sections its board draws: Data the ArchiMate import and export, the end-of-life feed, organisation synchronisation and the CMDB import (board SkSettingsData); Exchange catalogue federation, the service desk exchange and the webhooks (board SkSettingsExchange); Access the roles and groups (each catalogue role, what it may do and the groups that grant it), registration and review moderation and the mail templates (board SkAdminAccess); General the statistics, the general settings, the OpenRegister integration, the background jobs, the user group lists (generic, organisation admin and super user groups) and the mail transport (sending, types and testing). A link into the page SHALL name the tab that holds its section.
