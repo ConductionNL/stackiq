@@ -60,6 +60,15 @@ use Psr\Log\LoggerInterface;
  */
 class OrganizationHandler {
 	/**
+	 * Groups a deleted organisation never takes with it, whatever its `group`
+	 * property names: Nextcloud's administrators and the roles this app grants
+	 * (maintainer, functional administrator). An organisation's `group` keeps
+	 * any value it was saved with, so without this list deleting an
+	 * organisation that names one of them would remove that role from everyone.
+	 */
+	private const PROTECTED_GROUPS = ['admin', 'maintainer', 'functioneel-beheerder'];
+
+	/**
 	 * OrganizationHandler constructor.
 	 *
 	 * @param IGroupManager $_groupManager Group manager interface
@@ -660,6 +669,14 @@ class OrganizationHandler {
 			return false;
 		}
 
+		if (in_array(strtolower($groupId), self::PROTECTED_GROUPS, true) === true) {
+			$this->_logger->warning(
+				'Kept the group of a deleted organisation: it is a protected group',
+				['objectId' => $organizationObject->getId(), 'groupId' => $groupId]
+			);
+			return false;
+		}
+
 		$group = $this->_groupManager->get($groupId);
 		if ($group === null) {
 			return false;
@@ -667,7 +684,10 @@ class OrganizationHandler {
 
 		// A group another organisation still names is shared: keep it. A failing lookup keeps it too.
 		if ($this->isGroupNamedByAnotherOrganisation(groupId: $groupId, organizationObject: $organizationObject) !== false) {
-			$this->_logger->info('Kept the group of a deleted organisation: it is still in use', ['objectId' => $organizationObject->getId(), 'groupId' => $groupId]);
+			$this->_logger->info(
+				'Kept the group of a deleted organisation: it is still in use',
+				['objectId' => $organizationObject->getId(), 'groupId' => $groupId]
+			);
 			return false;
 		}
 

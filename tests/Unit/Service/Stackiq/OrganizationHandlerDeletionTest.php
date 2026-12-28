@@ -146,6 +146,21 @@ class OrganizationHandlerDeletionTest extends TestCase {
 	}//end testTheGroupOfTheDeletedOrganisationIsRemoved()
 
 	/**
+	 * A deleted organisation never removes Nextcloud's admin group or a role group
+	 * this app grants, even when its `group` property names one.
+	 *
+	 * @return void
+	 */
+	public function testAProtectedGroupIsNeverRemoved(): void {
+		$this->groupManager->expects($this->never())->method('get');
+
+		foreach (['admin', 'Admin', 'maintainer', 'functioneel-beheerder'] as $groupId) {
+			$removed = $this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => $groupId]));
+			$this->assertFalse($removed, $groupId);
+		}
+	}//end testAProtectedGroupIsNeverRemoved()
+
+	/**
 	 * An organisation without a group needs no clean-up and no group is looked up.
 	 *
 	 * @return void
