@@ -34,6 +34,8 @@ use stdClass;
  */
 #[CoversClass(SheetRowSource::class)]
 #[UsesClass(SheetReadPlan::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowAddress::class)]
 final class SheetRowSourceTest extends TestCase {
 	/**
 	 * The worksheet, its columns and its plan come back as given.
@@ -52,4 +54,50 @@ final class SheetRowSourceTest extends TestCase {
 		$this->assertSame(expected: ['A' => 'App ID'], actual: $source->columns);
 		$this->assertSame(expected: $plan, actual: $source->plan);
 	}//end testKeepsWorksheetColumnsAndPlan()
+
+	/**
+	 * The rows are read from the second one to the last data row, each beside its row number.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testReadsYieldsEveryDataRowByNumber(): void {
+		$worksheet = new class() {
+			/**
+			 * The last data row.
+			 *
+			 * @return int
+			 */
+			public function getHighestDataRow(): int {
+				return 4;
+			}
+		};
+		$source = new SheetRowSource(worksheet: $worksheet, columns: [], plan: new SheetReadPlan(sheetName: 'Applicaties', limit: 10));
+
+		$this->assertSame(expected: [2, 3, 4], actual: array_keys(iterator_to_array($source->reads())));
+	}//end testReadsYieldsEveryDataRowByNumber()
+
+	/**
+	 * A sheet with no data row yields nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testReadsYieldsNothingForAHeaderOnlySheet(): void {
+		$worksheet = new class() {
+			/**
+			 * The last data row.
+			 *
+			 * @return int
+			 */
+			public function getHighestDataRow(): int {
+				return 1;
+			}
+		};
+		$source = new SheetRowSource(worksheet: $worksheet, columns: [], plan: new SheetReadPlan(sheetName: 'Applicaties', limit: 10));
+
+		$this->assertSame(expected: [], actual: iterator_to_array($source->reads()));
+	}//end testReadsYieldsNothingForAHeaderOnlySheet()
 }//end class

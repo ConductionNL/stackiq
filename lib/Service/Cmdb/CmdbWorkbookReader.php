@@ -284,7 +284,7 @@ class CmdbWorkbookReader {
 	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$resolved = $this->resolveSheets(spreadsheet: $headers, sheetNames: $present, profile: $profile);
+			$resolved = $this->resolveSheets(headers: new SheetHeaderSet(spreadsheet: $headers, sheetNames: $present, profile: $profile));
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
@@ -608,41 +608,23 @@ class CmdbWorkbookReader {
 	 * Every sheet is resolved before a single data row is read, so a missing
 	 * required column stops the import first.
 	 *
-	 * @param object $spreadsheet The workbook, loaded with the header row only.
-	 * @param array<int, string> $sheetNames The present source sheets, in profile order.
-	 * @param CmdbImportProfile $profile The import profile.
+	 * @param SheetHeaderSet $headers The workbook, loaded with the header row only, the present source sheets in profile order and the import profile.
 	 *
 	 * @return array{columns: array<string, array<string, string>>, warnings: array<int, array{sheet: string, column: string, message: string}>}
 	 *         Per sheet, column letter => referenced column name; and the import warnings.
 	 *
 	 * @throws CmdbImportException MISSING_COLUMN.
 	 */
-	private function resolveSheets(object $spreadsheet, array $sheetNames, CmdbImportProfile $profile): array {
-		$referenced = $profile->referencedColumns();
-		$mapped = $this->packSources(profile: $profile);
-		$required = $profile->requiredColumns();
-
+	private function resolveSheets(SheetHeaderSet $headers): array {
+		$referenced = $headers->profile->referencedColumns();
+		$mapped = $this->packSources(profile: $headers->profile);
 		$columnsPerSheet = [];
 		$warnings = [];
-		foreach ($sheetNames as $sheetName) {
-			$worksheet = $spreadsheet->getSheetByName($sheetName);
-			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
-
-			foreach ($required as $column) {
-				if (in_array($column, $columns, true) === false) {
-					throw new CmdbImportException(
-						errorCode: CmdbImportException::MISSING_COLUMN,
-						message: 'A source sheet lacks a required column',
-						details: ['sheet' => $sheetName, 'column' => $column]
-					);
-				}
-			}
-
-			$skip = array_merge($required, $profile->absentColumns(sheetName: $sheetName));
-			array_push(
-				$warnings,
-				...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, mapped: $mapped, columns: $columns, skip: $skip)
-			);
+		foreach ($headers->sheetNames as $sheetName) {
+			$columns = $this->resolveColumns(worksheet: $headers->spreadsheet->getSheetByName($sheetName), referenced: $referenced);
+			$sheet = $headers->sheetColumns(name: $sheetName, columns: $columns);
+			(new CmdbColumnMatcher())->assertRequiredPresent(sheet: $sheet);
+			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(sheet: $sheet, mapped: $mapped));
 			$columnsPerSheet[$sheetName] = $columns;
 		}
 
@@ -688,14 +670,9 @@ class CmdbWorkbookReader {
 	private function readRows(SheetRowSource $source): array {
 		$rows = [];
 		$unseen = [];
-		$lastRow = (int)$source->worksheet->getHighestDataRow();
-		$cellReader = new CmdbCellReader();
-		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$read = $cellReader->readRow(
-				address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
-			);
+		foreach ($source->reads() as $rowNumber => $read) {
 			if ($read['empty'] === true) {
-				if ($cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
+				if ((new CmdbCellReader())->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
 					$unseen[] = $rowNumber;
 				}
 
@@ -704,7 +681,7 @@ class CmdbWorkbookReader {
 
 			self::assertRowRoom(count: count($rows), plan: $source->plan);
 			$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
-		}//end for
+		}
 
 		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()

@@ -43,4 +43,21 @@ final class SheetRowSource {
 		public readonly SheetReadPlan $plan,
 	) {
 	}//end __construct()
+
+	/**
+	 * The data rows of the sheet, one at a time, each read as the cell reader sees it.
+	 *
+	 * @return \Generator<int, array{empty: bool, cells: array<string, mixed>, uncached: array<int, string>}> Row number => the row as read.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function reads(): \Generator {
+		$cellReader = new CmdbCellReader();
+		$lastRow = (int)$this->worksheet->getHighestDataRow();
+		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
+			yield $rowNumber => $cellReader->readRow(
+				address: new SheetRowAddress(worksheet: $this->worksheet, columns: $this->columns, rowNumber: $rowNumber)
+			);
+		}
+	}//end reads()
 }//end class

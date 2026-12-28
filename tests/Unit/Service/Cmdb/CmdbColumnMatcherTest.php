@@ -20,7 +20,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
+use OCA\Stackiq\Service\Cmdb\SheetColumns;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,13 +61,40 @@ class CmdbColumnMatcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
-		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
-		);
+		$sheet = new SheetColumns(name: 'Apps', columns: ['A' => 'A'], required: [], absent: ['C']);
+		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(sheet: $sheet, mapped: ['A', 'B', 'C']);
 
 		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+	}
+
+	/**
+	 * A required column is never warned about as optional, and a sheet that has one passes.
+	 *
+	 * @return void
+	 */
+	public function testRequiredColumnsAreNotWarnedAboutAndPresentOnesPass(): void {
+		$sheet = new SheetColumns(name: 'Apps', columns: ['A' => 'Naam'], required: ['Naam'], absent: []);
+		$matcher = new CmdbColumnMatcher();
+
+		$matcher->assertRequiredPresent(sheet: $sheet);
+
+		$this->assertSame([], $matcher->missingOptionalColumns(sheet: $sheet, mapped: ['Naam']));
+	}
+
+	/**
+	 * A sheet without a required column is refused, naming the sheet and the column.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRequiredColumnIsRefusedWithSheetAndColumn(): void {
+		$sheet = new SheetColumns(name: 'Apps', columns: ['A' => 'Naam'], required: ['Naam', 'Eigenaar'], absent: []);
+
+		try {
+			(new CmdbColumnMatcher())->assertRequiredPresent(sheet: $sheet);
+			$this->fail('A missing required column must be refused');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(CmdbImportException::MISSING_COLUMN, $exception->getErrorCode());
+			$this->assertSame(['sheet' => 'Apps', 'column' => 'Eigenaar'], $exception->getDetails());
+		}
 	}
 }
