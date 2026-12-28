@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,10 +38,9 @@ use RuntimeException;
 
 /**
  * Pins the status and configuration edges of the SBOM import.
- *
- * @covers \OCA\Stackiq\Service\SbomImportService
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomImportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 final class SbomImportServiceEdgesTest extends TestCase {
 
 	/**

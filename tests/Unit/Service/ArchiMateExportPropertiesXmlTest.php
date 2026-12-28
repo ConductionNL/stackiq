@@ -22,16 +22,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Pins the XML written for properties, stored xml_data and organisation items.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 final class ArchiMateExportPropertiesXmlTest extends TestCase {
 
 	private const XML_NS = 'http://www.w3.org/XML/1998/namespace';

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -17,9 +18,8 @@ use ReflectionMethod;
  * REQ-FSS-004 (architecture-future-state-scenarios, task 3): the scenario
  * schemas are in the stackiq register with magic mapping, their lifecycle
  * moves between status values only, and the demo scenario is seeded.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class ScenarioRegisterShapeTest extends TestCase {
 	/**
 	 * The register with every fragment merged the way the loader merges them.

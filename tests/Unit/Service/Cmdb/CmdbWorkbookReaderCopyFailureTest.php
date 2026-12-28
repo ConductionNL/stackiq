@@ -31,11 +31,9 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ZipArchive;
 
-/**
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader
- */
 #[CoversClass(CmdbWorkbookReader::class)]
 #[UsesClass(CmdbImportException::class)]
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader::class)]
 class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 
 	/**

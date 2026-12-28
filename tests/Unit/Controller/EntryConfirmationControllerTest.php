@@ -15,14 +15,15 @@ use OCA\Stackiq\Service\EntryConfirmationRefused;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-CDQ-002: the Confirm this entry is current route.
- *
- * @covers \OCA\Stackiq\Controller\EntryConfirmationController
- * @uses \OCA\Stackiq\Service\EntryConfirmationRefused
  */
+#[CoversClass(\OCA\Stackiq\Controller\EntryConfirmationController::class)]
+#[UsesClass(\OCA\Stackiq\Service\EntryConfirmationRefused::class)]
 final class EntryConfirmationControllerTest extends TestCase {
 	/**
 	 * The controller.

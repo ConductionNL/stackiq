@@ -24,16 +24,17 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\TechnologyComponentEolStamper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Stamping a version's end of support on its components.
- *
- * @covers \OCA\Stackiq\Service\TechnologyComponentEolStamper
- * @uses \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\TechnologyComponentEolStamper::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class TechnologyComponentEolStamperTest extends TestCase {
 
 	/**

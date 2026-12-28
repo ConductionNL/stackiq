@@ -28,6 +28,8 @@ use OCA\Stackiq\Service\ClaimedUsageService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -38,12 +40,12 @@ use RuntimeException;
  * A supplier's member answers a claimed usage from the portal, where there is
  * no Nextcloud session and no active organisation.
  *
- * @covers \OCA\Stackiq\Service\ClaimedUsageService
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
- * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Stackiq\Service\ClaimedUsageService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
 class ClaimedUsagePortalAnswerTest extends TestCase {
 
 	private const SUPPLIER = 'org-centric';

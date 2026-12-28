@@ -24,17 +24,18 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Environment\ReleasePlanService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Tests the release plan read from the store, and windows planned per environment.
- *
- * @covers \OCA\Stackiq\Service\Environment\ReleasePlanService
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\SearchRows
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\ReleasePlanService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchRows::class)]
 class ReleasePlanServiceStoreTest extends TestCase {
 
 	/**

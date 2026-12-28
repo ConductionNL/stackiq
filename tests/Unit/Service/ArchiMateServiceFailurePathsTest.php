@@ -32,21 +32,22 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how ArchiMateService answers when OpenRegister is missing.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses   \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses   \OCA\Stackiq\Service\ArchiMateRoundTripService
- * @uses   \OCA\Stackiq\Service\ArchiMateModelComparator
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateRoundTripService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateModelComparator::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateServiceFailurePathsTest extends TestCase {
 
 	/**

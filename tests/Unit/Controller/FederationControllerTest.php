@@ -21,14 +21,14 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 use OCA\Stackiq\Controller\FederationController;
 use OCA\Stackiq\Service\Federation\FederationService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for FederationController.
- *
- * @covers \OCA\Stackiq\Controller\FederationController
  */
+#[CoversClass(\OCA\Stackiq\Controller\FederationController::class)]
 final class FederationControllerTest extends TestCase {
 
 	/**

@@ -26,6 +26,7 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,10 +36,10 @@ use RuntimeException;
 /**
  * The entity's users are the synced usernames plus every admin, saved only when they changed.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncEntityUsersTest extends TestCase {
 
 	/**
