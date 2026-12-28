@@ -38,6 +38,8 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND the file MUST import into Archi without errors
 
 #### Scenario: Organization with no mapped applications
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testAnOrganisationWithoutModulesAddsNothingOfItsOwn and ::testTheBaseModelSurvivesTheOrganisationExport (phpunit) — an organisation without mapped modules adds no `swc-` element, relationship, node or connection and keeps every base element, relationship, view and property definition; the tests go red when the export adds an SWC object or drops a base one. View copies are made for every view, so views are not counted -->
+
 - GIVEN an organization "EmptyOrg" with 0 modules mapped to referentiecomponenten
 - WHEN the organization export is requested for "EmptyOrg"
 - THEN the response MUST be a valid ArchiMate XML file containing only the base GEMMA objects
@@ -206,6 +208,7 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Organisation folders created with typed subfolders
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEachTypeWithContentGetsItsOwnFolder and ::testEveryItemReferencesTheElementItsFolderHolds (phpunit): the Gebruikt, Deelnames, Relaties and Views folders appear in that order and the Gebruikt folder's items point at the elements it holds. Not asserted, and not built as written: the top-level item labelled with the organisation, the Aangeboden folder (the service builds none), and the `(Softwarecatalogus)` labels, which the service writes as `(Stackiq)` -->
 - GIVEN an organization export for "Zeist" with modules, deelnames, and gebruik enabled
 - AND Zeist has own modules, deelname modules, and relationships/views
 - WHEN the XML is generated
