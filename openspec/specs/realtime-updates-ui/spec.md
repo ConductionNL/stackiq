@@ -38,6 +38,7 @@ payload.
   call is attempted against an unregistered type
 
 #### Scenario: Subscription released on destroy
+<!-- @e2e exclude covered by tests/vitest/useLiveCollectionsRelease.spec.js 'releases every subscription of the view when the view is destroyed' (vitest): a mounted view subscribes through the library's real useObjectSubscription, and unmounting it unsubscribes every handle it opened -->
 
 - **GIVEN** live subscriptions are active for a module view
 - **WHEN** the user navigates away and the component scope is disposed
