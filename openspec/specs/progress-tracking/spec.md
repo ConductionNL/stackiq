@@ -109,11 +109,11 @@ Tracks the progress of long-running sync and import operations: it starts a trac
 - WHEN `getProgress('does-not-exist')` is called
 - THEN it MUST return `null`
 
-### Requirement: The system SHALL clean up stale progress-tracking records (REQ-006)
+### Requirement: Stale progress-tracking records SHALL expire on their own (REQ-006)
 
-`ProgressTracker::cleanupOldProgress(maxAge)` MUST remove progress records older than `maxAge` seconds (default 3600), preventing unbounded accumulation of completed/abandoned operation state.
+Every progress entry in the shared store MUST expire `ProgressStore::STORE_TTL` seconds (3600) after its last write, so completed and abandoned operations do not accumulate. `ProgressTracker::cleanupOldProgress(maxAge)` is kept for callers and MUST only log the request: it MUST NOT remove stored entries by hand.
 
 #### Scenario: REQ-006 case 1
+@e2e exclude covered by tests/Unit/Service/ProgressTrackerLifecycleTest.php::testCleanupLeavesStoredProgressInPlace and tests/Unit/Service/ProgressTrackerErrorsTest.php::testCleanupOnlyLogsTheRequest (phpunit) - progress-tracking is a PHP service with no UI surface; the tests assert that the request is logged and the stored entry is still readable afterwards, and they go red if cleanup starts deleting entries
 - WHEN `cleanupOldProgress(3600)` is called
-- THEN progress records older than one hour MUST be removed
-
+- THEN the request MUST be logged and stored progress MUST be left in place, to expire after `STORE_TTL`
