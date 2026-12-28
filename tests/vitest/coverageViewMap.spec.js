@@ -141,7 +141,7 @@ const viewRelationships = [
 ]
 
 describe('coverageMapGraph', () => {
-	const graph = coverageMapGraph(viewNodes, viewRelationships, components)
+	const graph = coverageMapGraph({ viewNodes, viewRelationships }, components)
 	const byId = Object.fromEntries(graph.nodes.map((node) => [node.id, node]))
 
 	it('lists a parent before its children and drops a node without an id', () => {
@@ -189,16 +189,17 @@ describe('coverageMapGraph', () => {
 		expect(byId['n-child'].data.products).toBeNull()
 
 		const enriched = coverageMapGraph(
-			[
-				{
-					viewNodeId: 'p1',
-					elementRef: 'zrc',
-					products: [{ name: 'Zaakdienst' }],
-				},
-				{ viewNodeId: 'p2', elementRef: 'doc', products: [] },
-				{ viewNodeId: 'p3', elementRef: 'fin', products: 'not a list' },
-			],
-			[],
+			{
+				viewNodes: [
+					{
+						viewNodeId: 'p1',
+						elementRef: 'zrc',
+						products: [{ name: 'Zaakdienst' }],
+					},
+					{ viewNodeId: 'p2', elementRef: 'doc', products: [] },
+					{ viewNodeId: 'p3', elementRef: 'fin', products: 'not a list' },
+				],
+			},
 			components,
 		)
 		expect(enriched.nodes.map((node) => node.data.products)).toEqual([
@@ -209,7 +210,7 @@ describe('coverageMapGraph', () => {
 	})
 
 	it('answers an empty graph for a view without nodes', () => {
-		expect(coverageMapGraph(undefined, null, components)).toEqual({
+		expect(coverageMapGraph(undefined, components)).toEqual({
 			nodes: [],
 			edges: [],
 		})

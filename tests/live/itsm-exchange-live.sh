@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Conduction B.V.
 #
 # Live run of the service desk exchange against integriq's TOPdesk or
-# ServiceNow mock (openspec/changes/sharing-itsm-exchange, task 6).
+# ServiceNow mock (openspec/changes/archive/2026-12-27-sharing-itsm-exchange, task 6).
 #
 # It points integriq's seeded source at the mock, stores the mock password
 # in OpenRegister's credential broker, sets the exchange up through

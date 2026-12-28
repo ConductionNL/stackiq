@@ -93,8 +93,9 @@ Integriq reads the instances; stackiq never holds a source's password. Add each 
 | `instance` (an instance we run) | inventory: version from status.php, enabled apps, users | every hour |
 | | probe: status.php answers, how fast, TLS certificate end | every 5 minutes |
 | `self-hosted` (run by the client) | public version from status.php and capabilities | once a day, 06:30 |
+| `platform` (the platform portal) | inventory: every tenant on the platform with its version and apps, from the portal's `/tenant/inventory` | every hour |
 
-The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. The platform feed (tenants, checks and back-up runs from the hosting platform) waits on its API.
+The integriq source's address gives the environment's host, and the source itself is the environment's `sourceRef`: a run updates the environment with that reference, or creates it as planned without a client. A feed never writes the client, status, package, subscription, support tier or hosting party. The Integrations page shows the feed once it is set up. A platform source lists many environments, so each one's `sourceRef` is the source followed by `/` and the tenant id. The platform's checks and back-up runs are not in the portal's inventory yet.
 
 ## Uptime probes
 
@@ -171,6 +172,15 @@ Authorization: Bearer <token>
 ```
 
 Only the Nextcloud version and the apps are kept; anything else in the body is ignored, and the client, status and package stay as staff set them. A wrong token answers 401 and counts for Nextcloud's brute-force protection. One report per environment per hour is accepted (a second answers 429); a report older than 8 days reads as stale.
+
+The client does not have to write that request itself. With stackiq installed on its own Nextcloud, an administrator there sets the operator's report address and the token, and stackiq sends the report once a day:
+
+```
+occ config:app:set stackiq report_target_url --value="https://<operator>/index.php/apps/stackiq/api/environments/report"
+occ config:app:set stackiq report_target_token --value="<token>" --sensitive
+```
+
+Nothing is sent while either setting is empty. A refused or failed report is logged as a warning and sent again the next day.
 
 ### Back-ups of a Nextcloud AIO box
 

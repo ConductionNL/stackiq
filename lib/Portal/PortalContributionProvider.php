@@ -248,6 +248,16 @@ class PortalContributionProvider {
 							'valueLabels' => ['current' => 'Actueel', 'update' => 'Update klaar', 'unknown' => 'Onbekend', 'unreadable' => 'Niet bekend'],
 							'tones' => ['current' => 'success', 'update' => 'info', 'unknown' => 'neutral', 'unreadable' => 'neutral'],
 						],
+						// Whether the app is on in the environment, read-only (board
+						// commonground/PtEnvironment 'Aan in je omgeving'). A client asks
+						// for a change through a ticket; the switch is stackiq#3348.
+						[
+							'field' => 'enabled',
+							'label' => 'In je omgeving',
+							'render' => 'chip',
+							'valueLabels' => ['true' => 'Aan', 'false' => 'Uit'],
+							'tones' => ['true' => 'success', 'false' => 'neutral'],
+						],
 						['field' => 'usage', 'label' => 'Gebruik'],
 					],
 				],
@@ -433,12 +443,49 @@ class PortalContributionProvider {
 	 * The cards under the facts of the environment page, each reading only the
 	 * rows of the open environment.
 	 *
-	 * @var list<array{collection: string, label: string, limit: int}>
+	 * The availability card draws its day rows as the figure over the last
+	 * 30 days with one mark per day (board conduction/PtEnvironment
+	 * 'Beschikbaarheid, laatste 30 dagen'); the others list their latest rows.
+	 *
+	 * Each card says in its own words, Dutch and English, what is missing when
+	 * the open environment has no rows of it, instead of the portal's generic
+	 * sentence (portaliq client-environment-status REQ-CES-011).
+	 *
+	 * @var list<array<string, int|string|array<string, string>>>
 	 */
 	private const ENVIRONMENT_CARDS = [
-		['collection' => 'clientMaintenance', 'label' => 'Onderhoudsvenster', 'limit' => 1],
-		['collection' => 'clientEnvironmentBackups', 'label' => 'Back-ups', 'limit' => 3],
-		['collection' => 'clientEnvironmentEvents', 'label' => 'Laatste wijzigingen', 'limit' => 5],
+		[
+			'collection' => 'clientEnvironmentAvailability',
+			'label' => 'Beschikbaarheid, laatste 30 dagen',
+			'display' => 'availability',
+			'days' => 30,
+			'empty' => 'Er zijn nog geen beschikbaarheidscijfers voor deze omgeving.',
+			'empties' => [
+				'nl' => 'Er zijn nog geen beschikbaarheidscijfers voor deze omgeving.',
+				'en' => 'There are no availability figures for this environment yet.',
+			],
+		],
+		[
+			'collection' => 'clientMaintenance',
+			'label' => 'Onderhoudsvenster',
+			'limit' => 1,
+			'empty' => 'Er is geen onderhoud gepland.',
+			'empties' => ['nl' => 'Er is geen onderhoud gepland.', 'en' => 'No maintenance is planned.'],
+		],
+		[
+			'collection' => 'clientEnvironmentBackups',
+			'label' => 'Back-ups',
+			'limit' => 3,
+			'empty' => 'Er zijn nog geen back-ups gemeld.',
+			'empties' => ['nl' => 'Er zijn nog geen back-ups gemeld.', 'en' => 'No back-ups have been reported yet.'],
+		],
+		[
+			'collection' => 'clientEnvironmentEvents',
+			'label' => 'Laatste wijzigingen',
+			'limit' => 5,
+			'empty' => 'Er zijn nog geen wijzigingen gemeld.',
+			'empties' => ['nl' => 'Er zijn nog geen wijzigingen gemeld.', 'en' => 'No changes have been reported yet.'],
+		],
 	];
 
 	/**
@@ -785,12 +832,10 @@ class PortalContributionProvider {
 		$blocks = [];
 		foreach (self::ENVIRONMENT_CARDS as $card) {
 			$blocks[] = [
-				'type'        => 'collection',
-				'collection'  => $card['collection'],
+				'type' => 'collection',
+				'collection' => $card['collection'],
 				'recordField' => 'environment',
-				'label'       => $card['label'],
-				'limit'       => $card['limit'],
-			];
+			] + $card;
 		}
 
 		return $blocks;
@@ -841,7 +886,7 @@ class PortalContributionProvider {
 	 * notifications, and the public record lists.
 	 *
 	 * @param list<array<string, mixed>> $collections The read collections.
-	 * @param list<array<string, mixed>> $actions     The endpoint actions.
+	 * @param list<array<string, mixed>> $actions The endpoint actions.
 	 *
 	 * @return array<string, mixed> The manifest.
 	 */

@@ -70,16 +70,44 @@ class VoorzieningenRegisterLookup {
 			}
 		}
 
-		// Fall back to organization register for backward compatibility.
+		$result = $this->legacyRegister(organizationRegister: $organizationRegister, startTime: $startTime);
+		if ($result !== null) {
+			return $result;
+		}
+
+		$this->warnNotFound(startTime: $startTime);
+
+		return null;
+	}//end find()
+
+	/**
+	 * The organization register, kept as a fallback for backward compatibility.
+	 *
+	 * @param Closure $organizationRegister Gives the catalogue's organization register id, or null.
+	 * @param float   $startTime            When the lookup started.
+	 *
+	 * @return int|null The register id, or null when there is none.
+	 */
+	private function legacyRegister(Closure $organizationRegister, float $startTime): ?int {
 		$this->logger->debug('SettingsService: Checking organization register for backward compatibility', ['configKey' => 'organization_register']);
 
 		// The catalogue register, never the one serving the shared organisation projection.
 		$result = $organizationRegister();
-
-		if ($result !== null) {
-			return $this->foundRegister(found: 'organization register for backward compatibility', registerId: $result, startTime: $startTime);
+		if ($result === null) {
+			return null;
 		}
 
+		return $this->foundRegister(found: 'organization register for backward compatibility', registerId: $result, startTime: $startTime);
+	}//end legacyRegister()
+
+	/**
+	 * Warn that no register was found for voorzieningen, with the lookup time.
+	 *
+	 * @param float $startTime When the lookup started.
+	 *
+	 * @return void
+	 */
+	private function warnNotFound(float $startTime): void {
 		$this->logger->warning(
 			'SettingsService: No register ID found for voorzieningen',
 			[
@@ -91,9 +119,7 @@ class VoorzieningenRegisterLookup {
 				'lookupTime' => (string) round((microtime(true) - $startTime) * 1000.0, 2) . 'ms',
 			]
 		);
-
-		return null;
-	}//end find()
+	}//end warnNotFound()
 
 	/**
 	 * The register configured under voorzieningen_<kind>_register, or null when it is empty.
@@ -105,25 +131,17 @@ class VoorzieningenRegisterLookup {
 	 */
 	private function configuredRegister(string $kind, float $startTime): ?int {
 		$configKey = 'voorzieningen_'.$kind.'_register';
-		$this->logger->debug(
-			'SettingsService: Checking voorzieningen '.$kind.' register',
-			[
-				'configKey' => $configKey,
-			]
-		);
+		$this->logger->debug('SettingsService: Checking voorzieningen '.$kind.' register', ['configKey' => $configKey]);
 
 		$registerId = $this->config->getValueString(AppIdentity::APP_ID, $configKey, '');
+		$isEmpty    = (empty($registerId) === true);
 
 		$this->logger->debug(
 			'SettingsService: Voorzieningen '.$kind.' register result',
-			[
-				'configKey' => $configKey,
-				'rawValue' => $registerId,
-				'isEmpty' => empty($registerId) === true,
-			]
+			['configKey' => $configKey, 'rawValue' => $registerId, 'isEmpty' => $isEmpty]
 		);
 
-		if (empty($registerId) === true) {
+		if ($isEmpty === true) {
 			return null;
 		}
 

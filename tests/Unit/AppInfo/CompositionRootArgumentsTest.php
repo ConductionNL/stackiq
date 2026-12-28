@@ -62,6 +62,7 @@ class CompositionRootArgumentsTest extends TestCase {
 		'lib/AppInfo/Application.php',
 		'lib/Service/ServiceRegistrar.php',
 		'lib/Service/Registration/ServiceFactories.php',
+		'lib/Service/Registration/EolServiceFactories.php',
 		'lib/BackgroundJob/JobRegistrar.php',
 		'lib/BackgroundJob/SyncJobRegistrar.php',
 		'lib/Controller/ControllerRegistrar.php',
