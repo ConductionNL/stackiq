@@ -25,7 +25,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -52,7 +51,6 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 		$settings->method('getEmailSettings')->willReturn($emailSettings);
 
 		return new SymfonyEmailService(
-			$this->createMock(IAppConfig::class),
 			$this->createMock(LoggerInterface::class),
 			$settings,
 		);
@@ -163,7 +161,6 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 		$settings->method('getEmailSettings')->willReturn([]);
 
 		$service = new SymfonyEmailService(
-			$this->createMock(IAppConfig::class),
 			$this->createMock(LoggerInterface::class),
 			$settings,
 		);
@@ -199,7 +196,6 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 		// returns `configured: true` directly.
 		$service = $this->getMockBuilder(SymfonyEmailService::class)
 			->setConstructorArgs([
-				$this->createMock(IAppConfig::class),
 				$this->createMock(LoggerInterface::class),
 				$this->makeSettingsReturning(['organizationRegistrationEnabled' => false]),
 			])
@@ -233,7 +229,6 @@ class SymfonyEmailServiceDecompositionTest extends TestCase {
 	public function testEnsureEmailDeliveryReadyPasses(): void {
 		$service = $this->getMockBuilder(SymfonyEmailService::class)
 			->setConstructorArgs([
-				$this->createMock(IAppConfig::class),
 				$this->createMock(LoggerInterface::class),
 				$this->makeSettingsReturning(['organizationRegistrationEnabled' => true]),
 			])
