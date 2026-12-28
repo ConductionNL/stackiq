@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
-use OCA\Stackiq\Controller\ContactpersonenController;
 use OCA\Stackiq\EventListener\AnonymousRegistrationListener;
 use OCA\Stackiq\EventListener\ContactPersonOrganisationListener;
 use OCA\Stackiq\Repair\BackfillContractApprovalState;
@@ -88,7 +87,6 @@ class RegisterConfigReaderInterfaceTest extends TestCase {
 	public static function readerConsumers(): array {
 		return [
 			'OrganizationContactSyncRun'        => [OrganizationContactSyncRun::class],
-			'ContactpersonenController'         => [ContactpersonenController::class],
 			'AnonymousRegistrationListener'     => [AnonymousRegistrationListener::class],
 			'ContactPersonOrganisationListener' => [ContactPersonOrganisationListener::class],
 			'BackfillContractApprovalState'     => [BackfillContractApprovalState::class],
