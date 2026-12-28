@@ -34,8 +34,9 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 - THEN the organisation's group MUST be provisioned and, only when its assessment is active, its contact persons MUST be processed
 
 #### Scenario: REQ-002 case 2
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerDeletionTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event), testAGroupSharedWithAnotherOrganisationIsKept and testAGroupIsKeptWhenSharingCannotBeChecked (a shared group stays); seen failing with the removal replaced
 - WHEN `handleOrganizationDeletion(obj)` fires
-- THEN the organisation's downstream artefacts MUST be cleaned up
+- THEN the organisation's Nextcloud group MUST be removed, unless another organisation still names it or that cannot be checked, and no user account is deleted
 
 ### Requirement: The system SHALL react to gebruiker lifecycle events and manage account access (REQ-003)
 

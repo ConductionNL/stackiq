@@ -33,6 +33,7 @@ use OCA\Stackiq\EventListener\StackiqEventListener;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\GebruikSyncService;
@@ -270,6 +271,7 @@ class StackiqEventListenerGoldenTest extends TestCase {
 			SettingsServiceInterface::class             => $settings,
 			OrganizationSyncServiceInterface::class     => $orgSync,
 			GebruikSyncServiceInterface::class          => $usageSync,
+			OrganizationHandler::class                  => $this->createMock(OrganizationHandler::class),
 			'OCA\OpenRegister\Service\ObjectService'    => $objects,
 		];
 		$container = $this->createMock(ContainerInterface::class);
