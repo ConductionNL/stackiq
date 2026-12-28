@@ -29,7 +29,12 @@ describe('creating a contract from the Contracten page', () => {
 
 	it('requires the number, type, start date and usage', () => {
 		expect(schemas.catalogContract.required).toEqual(
-			expect.arrayContaining(['contractNumber', 'contractType', 'startDate', 'usage']),
+			expect.arrayContaining([
+				'contractNumber',
+				'contractType',
+				'startDate',
+				'usage',
+			]),
 		)
 	})
 
@@ -43,7 +48,10 @@ describe('creating a contract from the Contracten page', () => {
 	})
 
 	it('lists a new contract with its number, type, dates, cost and status', () => {
-		expect(page.config.columns).toEqual(
+		const keys = page.config.columns.map((column) =>
+			typeof column === 'string' ? column : column.key,
+		)
+		expect(keys).toEqual(
 			expect.arrayContaining([
 				'contractNumber',
 				'contractType',

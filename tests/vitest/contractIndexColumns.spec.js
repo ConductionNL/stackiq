@@ -46,12 +46,18 @@ function contractProperties() {
 /**
  * The columns that are not a property of the schema.
  *
- * @param {Array<string>} columns The configured columns.
+ * A column is a property name, or an object whose `key` is one (a column with
+ * a label or a formatter, such as the cost per year).
+ *
+ * @param {Array<string|{key: string}>} columns The configured columns.
  * @param {object} properties The schema's properties.
- * @return {Array<string>} The columns with no property behind them.
+ * @return {Array<string|{key: string}>} The columns with no property behind them.
  */
 function missingColumns(columns, properties) {
-	return columns.filter((column) => !(column in properties))
+	return columns.filter(
+		(column) =>
+			!((typeof column === 'string' ? column : column.key) in properties),
+	)
 }
 
 const page = manifest.pages.find((p) => p.id === 'Contracten')
