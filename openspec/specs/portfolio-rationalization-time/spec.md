@@ -55,10 +55,10 @@ gebruik field (including `status`, phase-start dates, relations such as
 <!-- @e2e exclude covered by tests/vitest/objectModalTimeEdit.spec.js (vitest): the edit form starts from the whole usage, and after editing only the TIME fields the PUT body still carries status, startDateInProduction, cloudDienstverleningsmodel, module, participants and koppelingen unchanged -->
 
 - **GIVEN** a gebruik with `status: "In productie"`,
-  `startDatumInProductie` set, and `cloudDienstverleningsmodel: ["SaaS"]`
+  `startDateInProduction` set, and `cloudDienstverleningsmodel: ["SaaS"]`
 - **WHEN** a user edits only the TIME fields and saves
 - **THEN** the saved gebruik still has `status: "In productie"`,
-  the same `startDatumInProductie`, and `cloudDienstverleningsmodel: ["SaaS"]`
+  the same `startDateInProduction`, and `cloudDienstverleningsmodel: ["SaaS"]`
   unchanged
 
 ### Requirement: Portfolio rationalization report aggregates per organisation

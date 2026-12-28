@@ -13,14 +13,14 @@ Contract CRUD SHALL run against the existing `contract` schema in the
 softwarecatalogus register through the OpenRegister object store, surfaced by
 the manifest `Contracten` (index) and `ContractDetail` (detail) pages — no
 app-local contract controllers or services for CRUD (ADR-022). The index page
-columns SHALL reference real schema fields: `contractNummer`, `contractType`,
-`startDatum`, `eindDatum`, `kosten`, `status` (replacing the current drifted
+columns SHALL reference real schema fields: `contractNumber`, `contractType`,
+`startDate`, `endDate`, `cost`, `status` (replacing the current drifted
 columns `naam`/`leverancier`/`ingangsdatum`/`einddatum`).
 
 #### Scenario: Create a contract linked to an application's gebruik
 <!-- @e2e exclude covered by tests/vitest/contractCreateLinked.spec.js (vitest): the Contracten page is the catalogContract index in the voorzieningen register and offers Add, the schema requires contractNumber, contractType, startDate and usage (a related-object reference to usage; the service reference is optional, not required as the WHEN line says), and the index lists number, type, dates, cost and status; the create dialog is the library index page's -->
 
-- **WHEN** a user creates a contract from the Contracten page with required fields (`contractNummer`, `contractType`, `startDatum`, `dienst`, `gebruik`)
+- **WHEN** a user creates a contract from the Contracten page with required fields (`contractNumber`, `contractType`, `startDate` and `usage`) and the optional `service`
 - **THEN** the contract is stored as an OR object in the softwarecatalogus register
 - **AND** it appears in the Contracten index with its number, type, dates, cost, and status
 
@@ -34,7 +34,7 @@ columns `naam`/`leverancier`/`ingangsdatum`/`einddatum`).
 ### Requirement: Contracts are visible in application context
 
 The detail view of an application (gebruik/module) SHALL show the contracts
-that reference it (via the contract's `gebruik`/`dienst` relations) in a
+that reference it (via the contract's `usage`/`service` relations) in a
 Contracts tab, including contract number, type, end date, annualised cost,
 and status — so the portfolio question "what backs this application and when
 does it expire" is answerable in place.
@@ -49,44 +49,44 @@ does it expire" is answerable in place.
 ### Requirement: Expiring contracts are surfaced
 
 The Contracten index SHALL offer an "expiring soon" filter selecting active
-contracts whose `eindDatum` falls within a configurable window (app-config
+contracts whose `endDate` falls within a configurable window (app-config
 `stackiq/contract_expiry_window_days`, default 90). The filter SHALL
-be a query over `eindDatum` — "expiring" is never a stored status.
+be a query over `endDate` — "expiring" is never a stored status.
 
 #### Scenario: Expiring-soon filter shows only contracts in the window
 
-- **WHEN** a user applies the expiring-soon filter and contracts exist with `eindDatum` inside and outside the window
-- **THEN** only active contracts with `eindDatum` within the window are listed, ordered by `eindDatum` ascending
+- **WHEN** a user applies the expiring-soon filter and contracts exist with `endDate` inside and outside the window
+- **THEN** only active contracts with `endDate` within the window are listed, ordered by `endDate` ascending
 - **AND** expired and `In onderhandeling` contracts are not listed
 
 ### Requirement: Contract status is maintained automatically
 
 A server-side scheduled mechanism SHALL transition contracts from `Actief` to
-`Verlopen` once `eindDatum` has passed — declaratively via the OpenRegister
+`Verlopen` once `endDate` has passed — declaratively via the OpenRegister
 lifecycle engine if the date-driven transition is expressible, otherwise via
 a daily app TimedJob. The mechanism SHALL only perform `Actief → Verlopen`;
 it SHALL never modify `In onderhandeling` contracts, contracts without an
-`eindDatum`, or manually set statuses in any other direction.
+`endDate`, or manually set statuses in any other direction.
 
 #### Scenario: Past end date flips status to Verlopen
 
 @e2e exclude Scheduled background transition; covered by ContractStatusServiceExpiryRunTest::testOnlyPastActiveContractsAreExpired and ContractStatusServiceTest::testActiveWithPastEndDateExpires, testActiveWithFutureEndDateDoesNotExpire, testActiveWithoutEndDateDoesNotExpire (PHPUnit).
 
-- **WHEN** the scheduled status run processes an `Actief` contract whose `eindDatum` is in the past
+- **WHEN** the scheduled status run processes an `Actief` contract whose `endDate` is in the past
 - **THEN** the contract's `status` becomes `Verlopen`
-- **AND** an `Actief` contract with a future or absent `eindDatum` is unchanged
+- **AND** an `Actief` contract with a future or absent `endDate` is unchanged
 
 #### Scenario: Negotiation status is never touched
 
 @e2e exclude Backend invariant; covered by ContractStatusServiceTest::testNegotiationStatusNeverExpires (PHPUnit).
 
-- **WHEN** the scheduled status run processes an `In onderhandeling` contract whose `eindDatum` is in the past
+- **WHEN** the scheduled status run processes an `In onderhandeling` contract whose `endDate` is in the past
 - **THEN** the contract's `status` remains `In onderhandeling`
 
 ### Requirement: Contract expiry notifications are enabled
 
 The `contract-expiry` notification rule SHALL be enabled once the OpenRegister
-notification engine's `scheduled` date-window filtering ("`eindDatum` within N
+notification engine's `scheduled` date-window filtering ("`endDate` within N
 days") is confirmed, with its window aligned to `contract_expiry_window_days`
 defaults. If the engine
 cannot express the window, the gap SHALL be filed against OpenRegister and
@@ -96,14 +96,14 @@ the rule SHALL stay disabled — no app-local notification dispatch (ADR-031).
 
 @e2e exclude Notification-engine dispatch; covered by PHPUnit/integration tests against the OR notification engine and a Newman check on the rule declaration.
 
-- **WHEN** an `Actief` contract's `eindDatum` enters the notification window and the scheduled rule evaluates
+- **WHEN** an `Actief` contract's `endDate` enters the notification window and the scheduled rule evaluates
 - **THEN** members of the `stackiq-admins` group and users with manage ACL on the record receive the contract-expiry notification
 - **AND** a contract outside the window or not `Actief` triggers nothing
 
 ### Requirement: Annualised cost is derived and totalled
 
-The app SHALL derive an annualised cost per contract from `kosten` ×
-`kostenPeriode` (`Maandelijks` ×12, `Jaarlijks` ×1; `Eenmalig` excluded from
+The app SHALL derive an annualised cost per contract from `cost` ×
+`costPeriod` (`Maandelijks` ×12, `Jaarlijks` ×1; `Eenmalig` excluded from
 the annual figure and shown separately as one-off) and SHALL total annualised
 contract cost per application and per organisation in their detail views. The
 derived figures SHALL never be persisted on the objects.
