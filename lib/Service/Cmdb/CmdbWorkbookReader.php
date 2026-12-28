@@ -74,25 +74,12 @@ use ZipArchive;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The file checks before parsing and the
  * header resolution are each a chain of small guards; together they pass the threshold.
- * @SuppressWarnings(PHPMD.TooManyMethods) One small reader per workbook sheet.
- * @SuppressWarnings(PHPMD.ExcessiveClassLength) The NLOC splits added small helpers; the reader stays one sheet-by-sheet unit.
  */
 class CmdbWorkbookReader {
 	/**
 	 * PhpSpreadsheet's Xlsx reader, shipped in OpenRegister's vendor directory.
 	 */
 	public const READER_CLASS = 'PhpOffice\PhpSpreadsheet\Reader\Xlsx';
-
-	/**
-	 * What an oversized unread sheet becomes in the copy the reader reads.
-	 */
-	private const EMPTY_WORKSHEET = '<?xml version="1.0" encoding="UTF-8"?>'
-		. '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>';
-
-	/**
-	 * The ZIP local-file-header signature every xlsx package starts with.
-	 */
-	private const ZIP_SIGNATURE = "PK\x03\x04";
 
 	/**
 	 * Check that an upload is an xlsx workbook, without parsing it.
@@ -111,52 +98,9 @@ class CmdbWorkbookReader {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file name does not end in .xlsx');
 		}
 
-		self::assertZipSignature(path: $path);
-		self::assertWorkbookPart(path: $path);
+		(new CmdbWorkbookArchive())->assertZipSignature(path: $path);
+		(new CmdbWorkbookArchive())->assertWorkbookPart(path: $path);
 	}//end assertXlsx()
-
-	/**
-	 * Refuse a file that does not start with the ZIP signature.
-	 *
-	 * @param string $path The file.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the file is not a ZIP package.
-	 */
-	private static function assertZipSignature(string $path): void {
-		$head = false;
-		if (is_file($path) === true && is_readable($path) === true) {
-			$head = file_get_contents($path, false, null, 0, 4);
-		}
-
-		if ($head !== self::ZIP_SIGNATURE) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file is not a ZIP package');
-		}
-	}//end assertZipSignature()
-
-	/**
-	 * Refuse a ZIP package that holds no xl/workbook.xml.
-	 *
-	 * @param string $path The ZIP package.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened or holds no workbook.
-	 */
-	private static function assertWorkbookPart(string $path): void {
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		$hasWorkbook = ($zip->locateName('xl/workbook.xml') !== false);
-		$zip->close();
-
-		if ($hasWorkbook === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The package holds no xl/workbook.xml');
-		}
-	}//end assertWorkbookPart()
 
 	/**
 	 * Whether PhpSpreadsheet's Xlsx reader can be loaded.
@@ -216,7 +160,7 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
 	public function read(string $path, CmdbImportProfile $profile): array {
-		$oversized = $this->assertUncompressedSize(path: $path, profile: $profile);
+		$oversized = (new CmdbWorkbookArchive())->assertUncompressedSize(path: $path, profile: $profile);
 
 		if ($this->isAvailable() === false) {
 			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
@@ -236,117 +180,13 @@ class CmdbWorkbookReader {
 			return $this->readBounded(path: $path, profile: $profile);
 		}
 
-		$copy = self::blankedCopy(path: $path, parts: $blank);
+		$copy = (new CmdbWorkbookArchive())->blankedCopy(path: $path, parts: $blank);
 		try {
 			return $this->readBounded(path: $copy, profile: $profile);
 		} finally {
-			self::removeCopy(path: $copy);
+			(new CmdbWorkbookArchive())->removeCopy(path: $copy);
 		}
 	}//end read()
-
-	/**
-	 * A copy of the package in which each named part is an empty worksheet; the caller removes it.
-	 *
-	 * Every entry under one of the names is replaced, so PhpSpreadsheet can
-	 * reach at most an empty sheet through it, whichever way it resolves a
-	 * target to that name.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param array<int, string> $parts The names of the parts to blank.
-	 *
-	 * @return string The copy's path, ending in .xlsx.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the copy cannot be written.
-	 *
-	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
-	 */
-	private static function blankedCopy(string $path, array $parts): string {
-		$copy = self::temporaryCopy(path: $path);
-		$zip = new ZipArchive();
-		if ($zip->open($copy) !== true) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		self::deleteParts(zip: $zip, parts: $parts);
-		foreach (array_unique($parts) as $part) {
-			$zip->addFromString($part, self::EMPTY_WORKSHEET);
-		}
-
-		if ($zip->close() === false) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		return $copy;
-	}//end blankedCopy()
-
-	/**
-	 * Delete every named part from an open ZIP package.
-	 *
-	 * @param ZipArchive $zip The open package.
-	 * @param array<int, string> $parts The part names to delete.
-	 *
-	 * @return void
-	 */
-	private static function deleteParts(ZipArchive $zip, array $parts): void {
-		for ($index = ($zip->numFiles - 1); $index >= 0; $index--) {
-			if (in_array((string)$zip->getNameIndex($index), $parts, true) === true) {
-				$zip->deleteIndex($index);
-			}
-		}
-	}//end deleteParts()
-
-	/**
-	 * A copy of the file in the temporary directory, removed at the end of the request at the latest.
-	 *
-	 * The copy holds the upload, so it is also removed when the request dies
-	 * (memory or time limit) before read() removes it.
-	 *
-	 * @param string $path The xlsx file.
-	 *
-	 * @return string The copy's path, ending in .xlsx.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the copy cannot be written.
-	 */
-	private static function temporaryCopy(string $path): string {
-		$base = tempnam(sys_get_temp_dir(), 'cmdb-read-');
-		if ($base === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		$copy = $base . '.xlsx';
-		if (rename($base, $copy) === false) {
-			unlink($base);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		register_shutdown_function(static function () use ($copy): void {
-			self::removeCopy(path: $copy);
-		});
-		if (copy($path, $copy) === false) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		return $copy;
-	}//end temporaryCopy()
-
-	/**
-	 * Remove a copy made by temporaryCopy(), if it is still there.
-	 *
-	 * Called by read() once the copy is read, and by the shutdown function
-	 * when the request dies first; after read(), the latter finds nothing.
-	 *
-	 * @param string $path The copy's path.
-	 *
-	 * @return void
-	 */
-	private static function removeCopy(string $path): void {
-		if (is_file($path) === true) {
-			unlink($path);
-		}
-	}//end removeCopy()
 
 	/**
 	 * Read the source sheets of a package whose part sizes have been checked.
@@ -655,103 +495,6 @@ class CmdbWorkbookReader {
 	}//end lastReadableRow()
 
 	/**
-	 * Refuse a package whose parts together unpack to more than the limit, and list the parts beyond the part limit.
-	 *
-	 * The sizes are the uncompressed sizes the ZIP directory declares; libzip
-	 * never inflates a part beyond its declared size. A part beyond the part
-	 * limit is refused later, by CmdbPartReferences, unless only sheets the
-	 * import does not read refer to it.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param CmdbImportProfile $profile The import profile: its unpacked-bytes limit for all parts together,
-	 *                                   and for one part the import parses.
-	 *
-	 * @return array<string, int> Part name => unpacked size, for every part beyond the part limit.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened, WORKBOOK_TOO_LARGE above the limit.
-	 */
-	private function assertUncompressedSize(string $path, CmdbImportProfile $profile): array {
-		$limit = $profile->maxUncompressedBytes();
-		$sizes = self::partSizes(path: $path, limit: $limit);
-		if (array_sum(array_column($sizes, 'size')) > $limit) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::WORKBOOK_TOO_LARGE,
-				message: 'The workbook unpacks to more bytes than the profile allows',
-				details: ['maxUncompressedBytes' => $limit]
-			);
-		}
-
-		return self::oversizedParts(sizes: $sizes, partLimit: $profile->maxPartBytes());
-	}//end assertUncompressedSize()
-
-	/**
-	 * The declared name and unpacked size of each part, until their sum passes the limit.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param int $limit The maximum number of unpacked bytes of all parts together.
-	 *
-	 * @return array<int, array{name: string, size: int}> One entry per part read, in package order.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package or one of its parts cannot be read.
-	 */
-	private static function partSizes(string $path, int $limit): array {
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		$sizes = [];
-		$total = 0;
-		for ($index = 0; $index < $zip->numFiles && $total <= $limit; $index++) {
-			$stat = self::statPart(zip: $zip, index: $index);
-			$sizes[] = ['name' => (string)$stat['name'], 'size' => (int)$stat['size']];
-			$total += (int)$stat['size'];
-		}
-
-		$zip->close();
-		return $sizes;
-	}//end partSizes()
-
-	/**
-	 * The directory entry of one part; closes the package and refuses it when the entry cannot be read.
-	 *
-	 * @param ZipArchive $zip The open package.
-	 * @param int $index The part's index.
-	 *
-	 * @return array<string, mixed> The entry, as ZipArchive::statIndex() returns it.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the entry cannot be read.
-	 */
-	private static function statPart(ZipArchive $zip, int $index): array {
-		$stat = $zip->statIndex($index);
-		if ($stat === false) {
-			$zip->close();
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'A part of the ZIP package cannot be read');
-		}
-
-		return $stat;
-	}//end statPart()
-
-	/**
-	 * The parts whose unpacked size is beyond the part limit.
-	 *
-	 * @param array<int, array{name: string, size: int}> $sizes The parts, as partSizes() lists them.
-	 * @param int $partLimit The maximum number of unpacked bytes of one part the import parses.
-	 *
-	 * @return array<string, int> Part name => unpacked size.
-	 */
-	private static function oversizedParts(array $sizes, int $partLimit): array {
-		$oversized = [];
-		foreach ($sizes as $part) {
-			if ($part['size'] > $partLimit) {
-				$oversized[$part['name']] = $part['size'];
-			}
-		}
-
-		return $oversized;
-	}//end oversizedParts()
-
-	/**
 	 * Refuse a source sheet whose last used row lies beyond the rows that are read.
 	 *
 	 * PhpSpreadsheet's worksheet info streams the sheet and counts no cell
@@ -909,10 +652,10 @@ class CmdbWorkbookReader {
 		}
 
 		$columns = [];
-		$lastColumn = self::columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
+		$lastColumn = (new CmdbCellReader())->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
 		for ($index = 1; $index <= $lastColumn; $index++) {
-			$letters = self::columnLetters(index: $index);
-			$header = $this->headerAt(worksheet: $worksheet, letters: $letters);
+			$letters = (new CmdbCellReader())->columnLetters(index: $index);
+			$header = (new CmdbCellReader())->headerAt(worksheet: $worksheet, letters: $letters);
 			if ($header === null) {
 				continue;
 			}
@@ -926,28 +669,6 @@ class CmdbWorkbookReader {
 
 		return $columns;
 	}//end resolveColumns()
-
-	/**
-	 * The header text of a column, or null when its header cell is missing or not a plain value.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param string $letters The column letters.
-	 *
-	 * @return string|null The header, or null.
-	 */
-	private function headerAt(object $worksheet, string $letters): ?string {
-		$coordinate = $letters . '1';
-		if ($worksheet->cellExists($coordinate) === false) {
-			return null;
-		}
-
-		$header = $this->cellValue(cell: $worksheet->getCell($coordinate));
-		if (is_scalar($header) === false) {
-			return null;
-		}
-
-		return (string)$header;
-	}//end headerAt()
 
 	/**
 	 * Read the non-empty data rows of one sheet.
@@ -970,14 +691,15 @@ class CmdbWorkbookReader {
 	): array {
 		$rows = [];
 		$lastRow = (int)$worksheet->getHighestDataRow();
+		$cellReader = new CmdbCellReader();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty] = $this->readRow(
-				worksheet: $worksheet,
-				columns: $columns,
-				rowNumber: $rowNumber
+			['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty] = $cellReader->readRow(
+				address: new SheetRowAddress(worksheet: $worksheet, columns: $columns, rowNumber: $rowNumber)
 			);
 			if ($empty === true) {
-				self::noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $plan->keyColumn);
+				if ($unseen !== null && $cellReader->uncachedAt(uncached: $uncached, keyColumn: $plan->keyColumn) === true) {
+					$unseen[] = $rowNumber;
+				}
 
 				continue;
 			}
@@ -989,38 +711,6 @@ class CmdbWorkbookReader {
 
 		return $rows;
 	}//end readRows()
-
-	/**
-	 * Note an empty row that only reads as empty because a formula in it has no cached value.
-	 *
-	 * @param array<int, int>|null $unseen The collected row numbers; null to not collect them.
-	 * @param int $rowNumber The 1-based row number.
-	 * @param array<int, string> $uncached The columns whose formula has no cached value.
-	 * @param string|null $keyColumn When set, the row only counts if its uncached columns include this one.
-	 *
-	 * @return void
-	 */
-	private static function noteUnseenRow(?array &$unseen, int $rowNumber, array $uncached, ?string $keyColumn): void {
-		if ($unseen === null) {
-			return;
-		}
-
-		if (self::uncachedAt(uncached: $uncached, keyColumn: $keyColumn) === true) {
-			$unseen[] = $rowNumber;
-		}
-	}//end noteUnseenRow()
-
-	/**
-	 * Whether a formula has no cached value in the key column, or in any column when there is no key column.
-	 *
-	 * @param array<int, string> $uncached The columns whose formula has no cached value.
-	 * @param string|null $keyColumn The key column, or null for any column.
-	 *
-	 * @return bool True when such a column exists.
-	 */
-	private static function uncachedAt(array $uncached, ?string $keyColumn): bool {
-		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
-	}//end uncachedAt()
 
 	/**
 	 * Refuse another row when the sheet already holds the most rows the profile allows.
@@ -1046,71 +736,6 @@ class CmdbWorkbookReader {
 	}//end assertRowRoom()
 
 	/**
-	 * The kept cells of one row, the columns whose formula has no cached value,
-	 * and whether every kept cell is empty.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param array<string, string> $columns Column letter => column name.
-	 * @param int $rowNumber The 1-based row number.
-	 *
-	 * @return array{cells: array<string, mixed>, uncached: array<int, string>, empty: bool}
-	 */
-	private function readRow(object $worksheet, array $columns, int $rowNumber): array {
-		$cells = [];
-		$uncached = [];
-		$empty = true;
-		foreach ($columns as $letters => $name) {
-			['value' => $value, 'uncached' => $isUncached] = $this->readCell(worksheet: $worksheet, coordinate: $letters . $rowNumber);
-			if ($isUncached === true) {
-				$uncached[] = $name;
-			}
-
-			$cells[$name] = $value;
-			if (self::hasContent(value: $value) === true) {
-				$empty = false;
-			}
-		}
-
-		return ['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty];
-	}//end readRow()
-
-	/**
-	 * The value of one cell and whether its formula has no cached value.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param string $coordinate The cell coordinate, such as B7.
-	 *
-	 * @return array{value: mixed, uncached: bool}
-	 */
-	private function readCell(object $worksheet, string $coordinate): array {
-		if ($worksheet->cellExists($coordinate) !== true) {
-			return ['value' => null, 'uncached' => false];
-		}
-
-		$cell = $worksheet->getCell($coordinate);
-
-		return [
-			'value' => $this->cellValue(cell: $cell),
-			'uncached' => self::isUncachedFormula(cell: $cell) === true,
-		];
-	}//end readCell()
-
-	/**
-	 * Whether a cell value holds anything besides whitespace.
-	 *
-	 * @param mixed $value The cell value.
-	 *
-	 * @return bool True when the value is not null, not an empty string.
-	 */
-	private static function hasContent(mixed $value): bool {
-		if ($value === null) {
-			return false;
-		}
-
-		return is_string($value) === false || trim($value) !== '';
-	}//end hasContent()
-
-	/**
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
 	 *
 	 * @param string $sheetName The sheet name.
@@ -1130,61 +755,6 @@ class CmdbWorkbookReader {
 
 		return $warnings;
 	}//end missingOptionalColumns()
-
-	/**
-	 * Whether a cell holds a formula without a cached value.
-	 *
-	 * @param object $cell The PhpSpreadsheet cell.
-	 *
-	 * @return bool
-	 */
-	private static function isUncachedFormula(object $cell): bool {
-		return $cell->getDataType() === 'f' && $cell->getOldCalculatedValue() === null;
-	}//end isUncachedFormula()
-
-	/**
-	 * The stored value of a cell; for a formula, the value Excel cached.
-	 *
-	 * A formula without a cached value, and a formula whose cached value is
-	 * the number 0 (Excel's result for a reference to an empty cell), yield
-	 * null.
-	 *
-	 * @param object $cell The PhpSpreadsheet cell.
-	 *
-	 * @return mixed A scalar or null.
-	 */
-	private function cellValue(object $cell): mixed {
-		$value = $this->storedCellValue(cell: $cell);
-		if (is_object($value) === true && method_exists($value, 'getPlainText') === true) {
-			return (string)$value->getPlainText();
-		}
-
-		if (is_scalar($value) === false) {
-			return null;
-		}
-
-		return $value;
-	}//end cellValue()
-
-	/**
-	 * The value stored in a cell; for a formula the value Excel cached (the formula is never evaluated), with a cached zero read as empty.
-	 *
-	 * @param object $cell The worksheet cell
-	 *
-	 * @return mixed The stored value, or null for a formula whose cached result is zero
-	 */
-	private function storedCellValue(object $cell): mixed {
-		if ($cell->getDataType() !== 'f') {
-			return $cell->getValue();
-		}
-
-		$value = $cell->getOldCalculatedValue();
-		if ((is_int($value) === true || is_float($value) === true) && (float)$value === 0.0) {
-			return null;
-		}
-
-		return $value;
-	}//end storedCellValue()
 
 	/**
 	 * The sources of every sheet-mapped pack field.
@@ -1218,37 +788,4 @@ class CmdbWorkbookReader {
 		);
 	}//end packSources()
 
-	/**
-	 * Column letters to a 1-based index ("A" = 1, "AA" = 27).
-	 *
-	 * @param string $letters The column letters.
-	 *
-	 * @return int
-	 */
-	private static function columnIndex(string $letters): int {
-		$index = 0;
-		foreach (str_split(strtoupper($letters)) as $char) {
-			$index = (($index * 26) + (ord($char) - 64));
-		}
-
-		return $index;
-	}//end columnIndex()
-
-	/**
-	 * A 1-based column index to its letters.
-	 *
-	 * @param int $index The column index.
-	 *
-	 * @return string
-	 */
-	private static function columnLetters(int $index): string {
-		$letters = '';
-		while ($index > 0) {
-			$remainder = (($index - 1) % 26);
-			$letters = chr(65 + $remainder) . $letters;
-			$index = intdiv(($index - 1), 26);
-		}
-
-		return $letters;
-	}//end columnLetters()
 }//end class

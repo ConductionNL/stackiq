@@ -24,7 +24,6 @@ namespace OCA\Stackiq\Tests\Unit\Dashboard;
 
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,7 +52,6 @@ class ConceptOrganisatiesWidgetTest extends TestCase {
 	public function testGetIdReturnsTheFrozenPreRenameId(): void {
 		$widget = new ConceptOrganisatiesWidget(
 			$this->createMock(IL10N::class),
-			$this->createMock(IURLGenerator::class),
 		);
 
 		$this->assertSame(self::FROZEN_ID, $widget->getId());

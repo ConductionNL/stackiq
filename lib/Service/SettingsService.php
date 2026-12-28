@@ -2912,7 +2912,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info('SettingsService: Pre-import version info', $versionInfo);
 
 			// Check if import is needed (unless forced).
-			if ($forceImport === null
+			if ($forceImport === false
 				&& $versionInfo['versionsMatch'] === true
 				&& $versionInfo['isFullyConfigured'] === true
 			) {

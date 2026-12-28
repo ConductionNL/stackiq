@@ -24,7 +24,6 @@ require_once __DIR__ . '/Fixtures/ScriptRegistryStubs.php';
 
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Util;
 use PHPUnit\Framework\TestCase;
@@ -153,7 +152,6 @@ final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 	private function widget(): ConceptOrganisatiesWidget {
 		return new ConceptOrganisatiesWidget(
 			$this->createMock(IL10N::class),
-			$this->createMock(IURLGenerator::class),
 		);
 	}//end widget()
 
