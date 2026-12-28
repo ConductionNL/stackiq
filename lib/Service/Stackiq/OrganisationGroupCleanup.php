@@ -14,6 +14,7 @@ use OCP\App\IAppManager;
 use OCP\IGroupManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Cleans up after a deleted organisation: removes the Nextcloud group it names.
@@ -24,6 +25,8 @@ use Psr\Log\LoggerInterface;
  * @copyright 2026 Conduction B.V. <info@conduction.nl>
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
+ *
+ * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-organisation-createupdatedelete-events-and-sync-to-openregister-req-002
  *
  * @SuppressWarnings(PHPMD.LongVariable)
  * @SuppressWarnings(PHPMD.CamelCaseParameterName)
@@ -59,14 +62,14 @@ class OrganisationGroupCleanup {
 	 *
 	 * @return \OCA\OpenRegister\Contract\ObjectServiceInterface
 	 *
-	 * @throws \RuntimeException If the service is not available
+	 * @throws RuntimeException If the service is not available
 	 */
 	private function objectService(): \OCA\OpenRegister\Contract\ObjectServiceInterface {
 		if (in_array(needle: 'openregister', haystack: $this->_appManager->getInstalledApps()) === true) {
 			return $this->_container->get('OCA\OpenRegister\Service\ObjectService');
 		}
 
-		throw new \RuntimeException('OpenRegister service is not available.');
+		throw new RuntimeException('OpenRegister service is not available.');
 	}//end objectService()
 
 	/**
