@@ -22,15 +22,15 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 use OCA\Stackiq\EventListener\TestEventListener;
 use OCP\IUser;
 use OCP\User\Events\UserLoggedInEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for the error path of TestEventListener.
- *
- * @covers \OCA\Stackiq\EventListener\TestEventListener
  */
+#[CoversClass(\OCA\Stackiq\EventListener\TestEventListener::class)]
 final class TestEventListenerErrorTest extends TestCase {
 
 	/**

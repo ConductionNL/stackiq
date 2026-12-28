@@ -12,14 +12,15 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use DateTimeImmutable;
 use OCA\Stackiq\Service\LandscapeAtDateDerivation;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Edge shapes of the landscape on a date.
- *
- * @covers \OCA\Stackiq\Service\LandscapeAtDateDerivation
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
  */
+#[CoversClass(\OCA\Stackiq\Service\LandscapeAtDateDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
 final class LandscapeAtDateDerivationCoverageTest extends TestCase {
 
 	/**

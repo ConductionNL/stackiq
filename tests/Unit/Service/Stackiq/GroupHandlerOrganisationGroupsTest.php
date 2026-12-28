@@ -35,6 +35,8 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,12 +46,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Putting a contact person's user in their organisation's group, and the group configuration and listing.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
- * @uses \OCA\Stackiq\Service\RoleGrantSync
- * @uses \OCA\Stackiq\Service\RoleGroupMap
- * @covers \OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\GroupHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGrantSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup::class)]
 class GroupHandlerOrganisationGroupsTest extends TestCase {
 	/**
 	 * The group manager.

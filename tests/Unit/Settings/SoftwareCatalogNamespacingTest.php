@@ -25,13 +25,13 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Repair\RenameCollidingSchemaSlugs;
 use OCA\Stackiq\Repair\RenameDutchSchemaSlugs;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The contract facet points at shillinq, the service is namespaced, and the Dutch pass runs before the colliding pass.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class SoftwareCatalogNamespacingTest extends TestCase {
 
 	/**

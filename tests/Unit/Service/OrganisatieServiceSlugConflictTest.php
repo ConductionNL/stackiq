@@ -26,6 +26,8 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\OrganisatieService;
 use OCA\Stackiq\Service\OrganisationSlug;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -38,12 +40,12 @@ if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictExceptio
 /**
  * A taken slug reaches the caller; any other failure still ends as null.
  *
- * @covers \OCA\Stackiq\Service\OrganisatieService
- * @uses   \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organisatie-service/spec.md
- * @uses \OCA\Stackiq\Service\OrganisationCreation
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganisatieService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationCreation::class)]
 class OrganisatieServiceSlugConflictTest extends TestCase {
 
 	/**
