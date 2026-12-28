@@ -599,10 +599,7 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public static function normaliseHeader(string $header): string {
-		$header = (string)preg_replace('/\s+/u', ' ', trim($header));
-		$header = (string)preg_replace('/\s*(?::|⚡)+$/u', '', $header);
-
-		return mb_strtolower(trim($header));
+		return (new CmdbColumnMatcher())->normalise(header: $header);
 	}//end normaliseHeader()
 
 	/**
@@ -642,7 +639,10 @@ class CmdbWorkbookReader {
 			}
 
 			$skip = array_merge($required, $profile->absentColumns(sheetName: $sheetName));
-			array_push($warnings, ...self::missingOptionalColumns(sheetName: $sheetName, mapped: $mapped, columns: $columns, skip: $skip));
+			array_push(
+				$warnings,
+				...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, mapped: $mapped, columns: $columns, skip: $skip)
+			);
 			$columnsPerSheet[$sheetName] = $columns;
 		}
 
@@ -658,13 +658,13 @@ class CmdbWorkbookReader {
 	 * @return array<string, string> Column letter => referenced column name.
 	 */
 	private function resolveColumns(object $worksheet, array $referenced): array {
-		$wanted = self::wantedHeaders(referenced: $referenced);
+		$wanted = (new CmdbColumnMatcher())->wantedHeaders(referenced: $referenced);
 		$reader = new CmdbCellReader();
 		$columns = [];
 		$lastColumn = $reader->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
 		for ($index = 1; $index <= $lastColumn; $index++) {
 			$letters = $reader->columnLetters(index: $index);
-			$name = self::wantedName(wanted: $wanted, header: $reader->headerAt(worksheet: $worksheet, letters: $letters));
+			$name = (new CmdbColumnMatcher())->wantedName(wanted: $wanted, header: $reader->headerAt(worksheet: $worksheet, letters: $letters));
 			// The first column with a matching header wins.
 			if ($name !== null && in_array($name, $columns, true) === false) {
 				$columns[$letters] = $name;
@@ -673,38 +673,6 @@ class CmdbWorkbookReader {
 
 		return $columns;
 	}//end resolveColumns()
-
-	/**
-	 * The referenced column names keyed by their normalised header.
-	 *
-	 * @param array<int, string> $referenced The allowlisted column names.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function wantedHeaders(array $referenced): array {
-		$wanted = [];
-		foreach ($referenced as $column) {
-			$wanted[self::normaliseHeader(header: $column)] = $column;
-		}
-
-		return $wanted;
-	}//end wantedHeaders()
-
-	/**
-	 * The referenced column name a header stands for, or null for an empty or unwanted header.
-	 *
-	 * @param array<string, string> $wanted The referenced names keyed by normalised header.
-	 * @param string|null $header The header cell's text.
-	 *
-	 * @return string|null
-	 */
-	private static function wantedName(array $wanted, ?string $header): ?string {
-		if ($header === null) {
-			return null;
-		}
-
-		return ($wanted[self::normaliseHeader(header: $header)] ?? null);
-	}//end wantedName()
 
 	/**
 	 * Read the non-empty data rows of one sheet.
@@ -764,27 +732,6 @@ class CmdbWorkbookReader {
 	}//end assertRowRoom()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
-	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
-	 *
-	 * @return array<int, array{sheet: string, column: string, message: string}>
-	 */
-	private static function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
-		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
-		}
-
-		return $warnings;
-	}//end missingOptionalColumns()
-
-	/**
 	 * The sources of every sheet-mapped pack field.
 	 *
 	 * @param CmdbImportProfile $profile The import profile.
@@ -815,5 +762,4 @@ class CmdbWorkbookReader {
 			)
 		);
 	}//end packSources()
-
-}//end class
+}
