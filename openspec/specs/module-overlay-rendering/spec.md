@@ -153,6 +153,7 @@ Application nodes MUST meet WCAG AA.
 - AND the contrast between its border and the canvas background MUST be at least 3:1
 
 #### Scenario: Module nodes are keyboard navigable
+@e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'opens the usage detail page on Enter or Space on a focused application while read-only' (Enter and Space on a focused node open its usage; a Tab key and the component node open nothing) and 'opens the usage detail page for the canvas node-activate event' (the same in edit mode) (vitest); the visible focus indicator is the library's `.cn-flow-node:focus-visible` rule on the focusable `CnFlowNode`, which stackiq does not restyle
 - GIVEN a view with application nodes, read-only or in edit mode
 - WHEN the user moves focus to an application node with the keyboard
 - THEN the focused node MUST show a visible focus indicator
