@@ -33,7 +33,8 @@ const both = { own: true, shared: true }
 describe('usageOverlayNodes', () => {
 	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-module-node-with-parent-reference-renders-inside-referentiecomponent
 	it('nests one own and one shared node inside the component', () => {
-		const nodes = usageOverlayNodes(component, both, {
+		const nodes = usageOverlayNodes(component, {
+			show: both,
 			width: 200,
 			height: 120,
 			t,
@@ -51,7 +52,8 @@ describe('usageOverlayNodes', () => {
 
 	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-deelnames-node-has-visual-indicator-of-shared-ownership
 	it('marks a shared node by class, badge and accessible name, not by colour', () => {
-		const [own, shared] = usageOverlayNodes(component, both, {
+		const [own, shared] = usageOverlayNodes(component, {
+			show: both,
 			width: 200,
 			height: 120,
 			t,
@@ -79,7 +81,12 @@ describe('usageOverlayNodes', () => {
 				},
 			],
 		}
-		const nodes = usageOverlayNodes(node, both, { width: 200, height: 120, t })
+		const nodes = usageOverlayNodes(node, {
+			show: both,
+			width: 200,
+			height: 120,
+			t,
+		})
 		expect(nodes).toHaveLength(1)
 		expect(nodes[0].data.shared).toBe(false)
 	})
@@ -94,7 +101,7 @@ describe('usageOverlayNodes', () => {
 			})),
 		}
 		const height = 32 + 6 + 3 * USAGE_ROW_HEIGHT
-		const nodes = usageOverlayNodes(many, both, { width: 200, height, t })
+		const nodes = usageOverlayNodes(many, { show: both, width: 200, height, t })
 		expect(nodes).toHaveLength(3)
 		expect(nodes[2].data.label).toBe('+4 more')
 		expect(nodes[2].data.more).toBe(4)
@@ -107,28 +114,37 @@ describe('usageOverlayNodes', () => {
 
 	it('follows the switches, and draws nothing without a component id or usages', () => {
 		expect(
-			usageOverlayNodes(
-				component,
-				{ own: true, shared: false },
-				{ width: 200, height: 120, t },
-			).map((node) => node.data.name),
-		).toEqual(['Zaaksysteem'])
-		expect(
-			usageOverlayNodes(
-				component,
-				{ own: false, shared: true },
-				{ width: 200, height: 120, t },
-			).map((node) => node.data.name),
-		).toEqual(['Belastingen'])
-		expect(
-			usageOverlayNodes({ ...component, id: '' }, both, {
+			usageOverlayNodes(component, {
+				show: { own: true, shared: false },
 				width: 200,
 				height: 120,
 				t,
-			}),
+			}).map((node) => node.data.name),
+		).toEqual(['Zaaksysteem'])
+		expect(
+			usageOverlayNodes(component, {
+				show: { own: false, shared: true },
+				width: 200,
+				height: 120,
+				t,
+			}).map((node) => node.data.name),
+		).toEqual(['Belastingen'])
+		expect(
+			usageOverlayNodes(
+				{ ...component, id: '' },
+				{
+					show: both,
+					width: 200,
+					height: 120,
+					t,
+				},
+			),
 		).toEqual([])
 		expect(
-			usageOverlayNodes({ id: 'x' }, both, { width: 200, height: 120, t }),
+			usageOverlayNodes(
+				{ id: 'x' },
+				{ show: both, width: 200, height: 120, t },
+			),
 		).toEqual([])
 	})
 })

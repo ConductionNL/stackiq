@@ -31,7 +31,11 @@
 							label="label"
 							trackBy="value"
 							:clearable="false"
+							required
 							@update:modelValue="handleTypeChange" />
+						<p v-if="typeMissing" class="form-row__error" role="alert">
+							{{ t('stackiq', 'Select an organisation type') }}
+						</p>
 					</div>
 
 					<div class="form-row">
@@ -165,6 +169,7 @@ export default {
 			countdown: 3,
 			countdownInterval: null,
 			organisationTypes: organisationTypeOptions(),
+			typeChecked: false,
 		}
 	},
 
@@ -189,8 +194,21 @@ export default {
 			return this.t('stackiq', 'Create Organisation')
 		},
 
+		/**
+		 * @return {boolean} Whether the form has a name and a type.
+		 * @spec openspec/specs/fe-organizations/spec.md#requirement-an-organisation-is-registered-with-its-type
+		 */
 		isFormValid() {
-			return this.formData.name.trim().length > 0
+			return this.formData.name.trim().length > 0 && Boolean(this.formData.type)
+		},
+
+		/**
+		 * @return {boolean} Whether the type field shows its message.
+		 * @spec openspec/specs/fe-organizations/spec.md#requirement-an-organisation-is-registered-with-its-type
+		 */
+		typeMissing() {
+			// Shown once a save was tried, or once the name is filled in and the type is still empty
+			return (this.typeChecked || this.formData.name.trim().length > 0) && !this.formData.type
 		},
 	},
 
@@ -237,6 +255,7 @@ export default {
 		 * @spec openspec/specs/fe-organizations/spec.md
 		 */
 		resetForm() {
+			this.typeChecked = false
 			this.formData = emptyOrganisationForm()
 			this.selectedType = null
 			this.loading = false
@@ -324,6 +343,7 @@ export default {
 		 * @spec openspec/specs/fe-organizations/spec.md
 		 */
 		async saveOrganisation() {
+			this.typeChecked = true
 			if (!this.isFormValid) {
 				showError(this.t('stackiq', 'Please fill in all required fields'))
 				return
@@ -398,8 +418,7 @@ export default {
 		async patchOrganisation(changes) {
 			// Update existing organisation using PATCH - only send changed properties
 			await objectStore.patchObject(
-				'organization',
-				this.organisation.id,
+				{ type: 'organization', id: this.organisation.id },
 				changes,
 			)
 			this.successMessage = this.t(
@@ -522,6 +541,11 @@ export default {
 
 .form-row :deep(.select__main-wrapper) {
 	width: 100%;
+}
+
+.form-row__error {
+	margin-top: 4px;
+	color: var(--color-error);
 }
 
 /* Success Message Styles */

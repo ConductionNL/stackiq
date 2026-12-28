@@ -639,7 +639,7 @@
 					"contractType",
 					"startDate",
 					"endDate",
-					"cost",
+					{ "key": "cost", "label": "Cost per year", "formatter": "annualisedCost" },
 					"status",
 					"responsibleUser"
 				],

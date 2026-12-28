@@ -76,6 +76,12 @@ class OrganisationSlugTest extends TestCase {
 			'named 0'         => [['id' => $id, 'name' => '0'], 'Organisation abcd1234'],
 			'named unknown'   => [['id' => $id, 'name' => 'unknown'], 'unknown'],
 			'no id'           => [['name' => 'Unknown'], 'Organisation '],
+			'name wins over naam'      => [['id' => $id, 'naam' => 'Org NL', 'name' => 'Org EN'], 'Org EN'],
+			'naam when name is empty'  => [['id' => $id, 'naam' => 'Org NL', 'name' => ''], 'Org NL'],
+			'naam when name is missing' => [['id' => $id, 'naam' => 'Org NL'], 'Org NL'],
+			'naam when name is Unknown' => [['id' => $id, 'naam' => 'Org NL', 'name' => 'Unknown'], 'Org NL'],
+			'both empty'               => [['id' => $id, 'naam' => '', 'name' => ''], 'Organisation abcd1234'],
+			'both Unknown'             => [['id' => $id, 'naam' => 'Unknown', 'name' => 'Unknown'], 'Organisation abcd1234'],
 		];
 	}//end names()
 

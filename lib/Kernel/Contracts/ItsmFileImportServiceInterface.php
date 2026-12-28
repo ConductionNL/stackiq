@@ -45,7 +45,7 @@ interface ItsmFileImportServiceInterface {
 	 *
 	 * @return array<string, mixed> `started` with the run and the row count, or `started: false` with the reason.
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
 	 */
 	public function import(string $path, string $name): array;
 }//end interface

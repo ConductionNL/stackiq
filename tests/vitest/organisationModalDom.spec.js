@@ -219,6 +219,13 @@ describe('OrganisationModal mounted', () => {
 		expect(wrapper.vm.selectedType).toBeNull()
 	})
 
+	async function pickType(wrapper) {
+		await wrapper.findComponent({ name: 'NcSelect' }).vm.$emit('update:modelValue', {
+			value: 'Supplier',
+			label: 'Supplier',
+		})
+	}
+
 	it('maps the selected type onto the form, and a cleared one to an empty type', async () => {
 		const wrapper = open()
 		const select = wrapper.findComponent({ name: 'NcSelect' })
@@ -254,7 +261,7 @@ describe('OrganisationModal mounted', () => {
 		}
 	})
 
-	it('keeps submit disabled until the name has text', async () => {
+	it('keeps submit disabled until the name has text and a type is picked', async () => {
 		const wrapper = open()
 		expect(submit(wrapper).attributes('disabled')).toBeDefined()
 
@@ -262,13 +269,33 @@ describe('OrganisationModal mounted', () => {
 		expect(submit(wrapper).attributes('disabled')).toBeDefined()
 
 		await field(wrapper, 'Name').setValue('Nieuwe organisatie')
+		expect(submit(wrapper).attributes('disabled')).toBeDefined()
+
+		await pickType(wrapper)
 		expect(submit(wrapper).attributes('disabled')).toBeUndefined()
+	})
+
+	it('refuses a save without a type and says so on the type field', async () => {
+		const wrapper = open()
+		await field(wrapper, 'Name').setValue('Nieuwe organisatie')
+		expect(wrapper.find('.form-row__error').text()).toBe(
+			'Select an organisation type',
+		)
+
+		await wrapper.vm.saveOrganisation()
+
+		expect(store.objectStore.saveObject).not.toHaveBeenCalled()
+		expect(wrapper.find('.form-row__error').exists()).toBe(true)
+
+		await pickType(wrapper)
+		expect(wrapper.find('.form-row__error').exists()).toBe(false)
 	})
 
 	it('after a create it hides submit, shows the message and closes when the countdown ends', async () => {
 		vi.useFakeTimers()
 		const wrapper = open()
 		await field(wrapper, 'Name').setValue('Nieuwe organisatie')
+		await pickType(wrapper)
 
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()

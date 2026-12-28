@@ -70,8 +70,7 @@ export default {
 		 */
 		graph() {
 			return connectionMap(
-				this.objectId,
-				t('stackiq', 'This application'),
+				{ id: this.objectId, label: t('stackiq', 'This application') },
 				this.connections,
 			)
 		},

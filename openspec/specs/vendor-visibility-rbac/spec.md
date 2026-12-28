@@ -38,6 +38,7 @@ An authenticated user whose group membership includes `gebruik-beheerder` but no
 
 #### Scenario: Municipality user is denied another municipality's report
 <!-- @e2e exclude covered by tests/Unit/Controller/PortfolioReportControllerTest.php::testCrossOrganisationRequestIsDeniedBeforeQuery (phpunit) and tests/Unit/Service/OrganisationReportAccessTest.php::testMayRead (phpunit) — the refusal is the shared report access check, not a screen; a gebruik-beheerder of municipality A asking for municipality B gets a 403 before any report query runs, and the access cases refuse another organisation; mutation-checked (matching any set organisation instead of the requested one fails the access case) -->
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisationReportAccessTest.php::testMayRead ('another organisation' case) and tests/Unit/Controller/PortfolioReportControllerTest.php::testCrossOrganisationRequestIsDeniedBeforeQuery (phpunit): the refusal is the shared access check behind the report endpoints, answered 403 before any report query is built; not a screen -->
 - GIVEN a user in the `gebruik-beheerder` group whose active organisation is municipality A
 - WHEN the user asks for a report of municipality B
 - THEN the read MUST be refused and no gebruik data of B MUST be returned

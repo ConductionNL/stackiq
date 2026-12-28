@@ -57,6 +57,8 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
 
+<!-- @e2e exclude covered by tests/vitest/eolApproachingFilter.spec.js (vitest) — eolApproachingUsages keeps only the usages whose version ends support within the window, earliest first, and the portfolio roadmap's "EOL approaching" toggle lists them for the app setting's 90-day window and for the 180-day default; tests/Unit/Service/ShellStateTest.php::testTheEolWarningWindowComesFromTheAppConfig carries the setting onto the page -->
+
 ### Requirement: Portfolio roadmap per organisation
 
 The app SHALL provide a portfolio roadmap view that, for a selected

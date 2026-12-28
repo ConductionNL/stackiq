@@ -41,6 +41,16 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - THEN the response MUST have status 404
 - AND the response body MUST contain an error message indicating the view was not found
 
+#### Scenario: Invalid view ID format
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAMalformedIdWith400 (the 400 and its message, the service is never called) and testGetViewPassesUuidSlugAndArchimateIdsThrough (the valid forms still answer) (phpunit) -->
+
+- GIVEN a view ID that cannot be one: it holds a space, a slash or another character outside letters, digits, `.`, `_`, `:` and `-`, starts with one of those punctuation marks, or is longer than 128 characters
+- WHEN `GET /stackiq/api/views/{viewId}` is called
+- THEN the response MUST have status 400
+- AND the error message MUST say the view ID format is invalid
+- AND a view addressed by a UUID, a slug or an ArchiMate id such as `view-lv01` MUST still answer as before
+
 #### Scenario: Enrichment API handles server errors gracefully
 
 <!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAFailingServiceAnswers500WithAMessageAndLogsTheError (phpunit) — an unavailable ObjectService cannot be induced from a browser session; the unit test throws from the service and asserts the 500, the message and the error log entry -->
@@ -130,6 +140,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each MUST have `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Response includes metadata about enrichment
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheEnrichmentBlockDescribesWhatWasAddedAndForWhom (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the metadata is computed server-side from the enriched view; the first asserts modules_count, deelnames_count, organization and timestamp, the second that an enriched getView answer carries them for the active organisation. deelnames_count counts the shared gebruik entries put on the nodes, since deelnames ride on existing nodes rather than adding new ones -->
 - GIVEN a view is requested with enrichment parameters
 - WHEN the response is generated
 - THEN the response MUST include a `_enrichment` metadata object containing:
@@ -137,8 +148,6 @@ The enrichment API MUST return module overlay nodes in the same format as base G
   - `deelnames_count`: number of deelnames overlay nodes added
   - `organization`: the active organization's name and UUID
   - `timestamp`: ISO 8601 timestamp of when the enrichment was computed
-- not yet implemented: the response carries no `_enrichment` block; ConductionNL/stackiq#3215 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST support organization context
 The enrichment API MUST know which organization to enrich for, either from the active organization setting or from a query parameter.
@@ -152,20 +161,19 @@ The enrichment API MUST know which organization to enrich for, either from the a
 @e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Organization parameter overrides active organization
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testTheOrganizationParameterOverridesTheActiveOrganisation (phpunit) and tests/Unit/Service/ViewOpenRegisterAccessTest.php::testUseOrganisationOverridesTheActiveOneOnlyWithAccess (phpunit) — the controller hands the parameter to ViewOpenRegisterAccess::useOrganisation, which every enrichment reads through currentOrganisation() for the rest of the request -->
 - GIVEN `GET /stackiq/api/views/{viewId}?include_modules=true&organization={uuid}` is called
 - WHEN the `organization` parameter is provided
 - THEN the enrichment MUST use the specified organization UUID
 - AND the active organization setting MUST be ignored for this request
-- not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
+- AND the organization MUST be one the current user has access to; any other answers 403 without the view
 
 #### Scenario: No organization available returns base view only
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testNoOrganisationAnswersTheBaseViewWithAWarningHeader (phpunit) — the enrichment options are dropped before the service is called and the header is set on the response -->
 - GIVEN no active organization is configured AND no `organization` parameter is provided
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called
 - THEN the response MUST return the base GEMMA view without any module enrichment
 - AND a warning header `X-Enrichment-Warning: no-organization` MUST be included
-- not yet implemented: no `X-Enrichment-Warning` header is sent; ConductionNL/stackiq#3215 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 ### Requirement: Endpoint constants MUST be updated
 The frontend endpoint configuration MUST point to the stackiq enrichment API.
@@ -198,37 +206,33 @@ The frontend endpoint configuration MUST point to the stackiq enrichment API.
 The enrichment API MUST implement caching to avoid recomputing enrichment for unchanged data.
 
 #### Scenario: Repeated request returns cached response
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a view was fetched with the same parameters 30 seconds ago
 - AND no relevant data has changed
 - WHEN the same request is made again
 - THEN the response MUST be served from cache
 - AND the response time MUST be significantly faster than the first request
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache is invalidated when module mappings change
+<!-- @e2e exclude covered by tests/Unit/EventListener/FacetCacheInvalidationListenerTest.php::testAnUpdateInTheVoorzieningenRegisterClearsTheFacetCache (phpunit) — any change in the voorzieningen register (where gebruik and module mappings live) clears the whole enriched-view cache, a superset of organisation A's entries -->
 - GIVEN a cached enriched view for organization A
 - WHEN a module mapping is added or removed for organization A
 - THEN the cache for all views of organization A MUST be invalidated
 - AND the next request MUST recompute the enrichment
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache key includes all relevant parameters
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testTheKeyHoldsViewFlagsOrganisationAndUser (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN enrichment requests with different parameter combinations
 - WHEN caching responses
 - THEN the cache key MUST include: viewId, organization UUID, include_modules, include_gebruik, include_deelnames_gebruik, include_products
 - AND different parameter combinations MUST NOT share cache entries
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Cache respects TTL
+<!-- @e2e exclude covered by tests/Unit/Service/ViewEnrichmentCacheTest.php::testARepeatedEnrichedRequestIsServedFromTheCache (phpunit) — ViewEnrichmentCache keys enriched answers on view, user, organisation and the four flags, kept 300 s; the user is in the key because views and gebruik are read with OpenRegister RBAC on -->
 - GIVEN a cached enriched view
 - WHEN the cache TTL (default 5 minutes) expires
 - THEN the next request MUST recompute the enrichment
 - AND the stale cache entry MUST be replaced
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST return view relationships
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
@@ -277,36 +281,33 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 For views with many nodes, the API MUST include metadata to help the frontend manage rendering.
 
 #### Scenario: Large view includes node count metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testALargeViewCountsItsBaseAndOverlayNodes (phpunit) — a browser cannot seed 700 nodes cheaply; the unit test builds 500 stored and 200 module overlay nodes and asserts totalNodes 700, baseNodes 500 and overlayNodes 200 -->
 - GIVEN a view with 500 base nodes and 200 module overlay nodes
 - WHEN the enrichment API returns the view
 - THEN the response MUST include `_meta.totalNodes` with value 700
 - AND `_meta.baseNodes` with value 500
 - AND `_meta.overlayNodes` with value 200
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: View response includes timing metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheProcessingTimeIsReportedInMilliseconds (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the time is measured around the transform and enrichment in ViewService; the tests assert _meta.processingTimeMs is an integer number of milliseconds and never negative -->
 - GIVEN an enrichment request
 - WHEN the response is generated
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
 - AND this value MUST help frontend developers identify slow enrichments
-- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 ### Requirement: Enrichment API MUST validate input parameters
 The API MUST validate all input parameters and return clear error messages for invalid input.
 
-#### Scenario: Invalid view ID format
-- not yet implemented as written: `ViewController::getView` refuses only an empty id with 400 (tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAnEmptyIdWith400, phpunit); an id that is not a UUID goes to the service, which answers 404 when no such view exists
-@e2e exclude covered in part by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAnEmptyIdWith400 (phpunit): an empty id is refused with 400; an id that is not a UUID is not, so the rest of the scenario is not built yet
-- GIVEN `GET /stackiq/api/views/not-a-uuid?include_modules=true`
-- WHEN the request is processed
-- THEN the response MUST have status 400
-- AND the error message MUST indicate the view ID format is invalid
+#### Scenario: A view id that names no imported view
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAViewThatDoesNotExistAnswers404WithAnErrorMessage (phpunit) — the id is not checked against a UUID pattern: GEMMA view identifiers come from the imported AMEF model (`id-...`), not all of them UUIDs -->
+- GIVEN `GET /stackiq/api/views/not-a-view?include_modules=true`
+- WHEN no imported view has that id
+- THEN the response MUST have status 404
+- AND the error message MUST say the view was not found
+- AND the id MUST NOT be rejected for its format, because imported GEMMA view ids are AMEF identifiers and not all UUIDs
 
 #### Scenario: Invalid organization UUID
-- not yet implemented: the controller reads no `organization` parameter, so `organization=invalid` is ignored like any unknown parameter; ConductionNL/stackiq#3215 builds the parameter with its test
-@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testAnInvalidOrganizationUuidAnswers400 (phpunit) — validated in the controller before any view is read -->
 - GIVEN `GET /stackiq/api/views/{viewId}?organization=invalid`
 - WHEN the request is processed
 - THEN the response MUST have status 400
@@ -326,6 +327,9 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 `ViewService::getProductsData()` MUST query the organisation-scoped product data via OpenRegister's `ObjectService` (ADR-022), and `ViewService::getNodeProducts()` MUST match that data against the node's linkage field before returning it.
 
 #### Scenario: Product filter is enabled and linked products exist
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsMatchesLinkedProductAndExcludesOthers (phpunit) and ::testGetProductsDataReturnsOrganisationScopedProducts: the organisation-scoped products are read and only the ones linked to the node come back; linked entities need a seeded product register that a browser session cannot set up -->
+
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -334,14 +338,15 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - THEN the response MUST include `products` on that node
 - AND `products` MUST contain the actual linked product entities (not an
   empty array)
-- AND `available_products_count` MUST equal the number of matched products
 
 #### Scenario: Product filter is enabled and no products are linked
+
+<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsReturnsEmptyWhenNoProductLinkedToNode (phpunit): a node with no linked product gets an empty array -->
+
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle
 - WHEN the view is fetched with `include_products=true`
 - THEN the response MUST include `products` on that node as an empty array
-- AND `available_products_count` MUST be 0
 
 #### Scenario: Product filter is enabled but no product schema is configured
 
