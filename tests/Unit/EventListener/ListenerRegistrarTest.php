@@ -59,16 +59,16 @@ use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The event-to-listener wiring the AppInfo bootstrap delegates to.
- *
- * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\CatalogueListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectGuardRegistrar::class)]
 final class ListenerRegistrarTest extends TestCase {
 
 	/**

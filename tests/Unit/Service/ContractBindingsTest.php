@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\ViewService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,9 +33,8 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ContractBindings
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractBindings::class)]
 class ContractBindingsTest extends TestCase {
 
 	/**

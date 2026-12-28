@@ -25,6 +25,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\AangebodenGebruik;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\AangebodenGebruik\GebruikBulkHandler;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -32,9 +33,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * A valid batch is saved item by item, and the outcome counts what was created and what failed.
- *
- * @covers \OCA\Stackiq\Service\AangebodenGebruik\GebruikBulkHandler
  */
+#[CoversClass(\OCA\Stackiq\Service\AangebodenGebruik\GebruikBulkHandler::class)]
 class GebruikBulkSaveTest extends TestCase {
 	/**
 	 * A saved object with a uuid.

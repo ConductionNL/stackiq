@@ -29,12 +29,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
- */
 #[CoversClass(CmdbRegisterSchemaFields::class)]
 #[UsesClass(CmdbImportException::class)]
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class CmdbRegisterSchemaFieldsUnlistableFragmentsTest extends TestCase {
 
 	/**

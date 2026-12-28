@@ -38,6 +38,8 @@ use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
 use OCP\IL10N;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,12 +47,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Pins the edges of the CMDB import service.
- *
- * @covers \OCA\Stackiq\Service\CmdbExportImportService
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbMatchSchema
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\CmdbExportImportService::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbMatchSchema::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class CmdbExportImportServiceEdgesTest extends TestCase {
 
 	/**

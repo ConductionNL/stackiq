@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ViewResponseMeta;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ViewResponseMeta::describe.
- *
- * @covers \OCA\Stackiq\Service\ViewResponseMeta
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewResponseMeta::class)]
 final class ViewResponseMetaTest extends TestCase {
 
 	/**

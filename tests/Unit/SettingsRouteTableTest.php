@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit;
 
 use OCA\Stackiq\Controller\SettingsController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -68,9 +69,8 @@ class SettingsRouteTableTest extends TestCase {
 
 	/**
 	 * Each canonical route must be registered exactly once.
-	 *
-	 * @dataProvider canonicalRouteProvider
 	 */
+	#[DataProvider('canonicalRouteProvider')]
 	public function testCanonicalRouteIsRegistered(string $name, string $url, string $verb): void {
 		$hits = $this->match($this->routes(), $name, $url, $verb);
 

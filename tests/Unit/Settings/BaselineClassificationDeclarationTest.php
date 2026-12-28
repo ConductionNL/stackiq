@@ -21,14 +21,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\UsageClassification;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * REQ-BCL-001: nine properties on usage, with the owning-organisation rule.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class BaselineClassificationDeclarationTest extends TestCase {
 
 	/**

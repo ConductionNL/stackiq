@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -29,15 +31,15 @@ use SimpleXMLElement;
  * Runs the organisation export over the objects the golden import saved (as
  * ArchiMateExportRoundTripTest does) with two applications and their connections.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\SearchBounds
- * @covers \OCA\Stackiq\Service\ArchiMate\ConnectionFlows
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
  *
  * @spec openspec/changes/archive/2026-11-25-connections-diagram-and-graph-export/specs/connection-diagram-and-export/spec.md#requirement-req-cdx-004-the-organisation-archimate-export-can-carry-the-organisations-connections
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\ConnectionFlows::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateExportConnectionsTest extends TestCase {
 
 	private const ARCHIMATE_NS = 'http://www.opengroup.org/xsd/archimate/3.0/';

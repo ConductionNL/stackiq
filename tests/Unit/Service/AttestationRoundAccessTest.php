@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\AttestationRoundAccess;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -30,9 +31,8 @@ use RuntimeException;
 
 /**
  * Who may start a confirmation round for an organisation.
- *
- * @covers \OCA\Stackiq\Service\AttestationRoundAccess
  */
+#[CoversClass(\OCA\Stackiq\Service\AttestationRoundAccess::class)]
 class AttestationRoundAccessTest extends TestCase {
 
 	/**
