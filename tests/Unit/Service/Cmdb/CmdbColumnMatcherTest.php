@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
+use OCA\Stackiq\Service\Cmdb\SheetColumns;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -60,10 +61,8 @@ class CmdbColumnMatcherTest extends TestCase {
 	 */
 	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
 		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
+			sheet: new SheetColumns(sheetName: 'Apps', columns: ['A' => 'A']),
+			expected: ['A', 'B']
 		);
 
 		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
