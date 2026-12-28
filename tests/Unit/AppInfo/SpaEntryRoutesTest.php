@@ -37,7 +37,7 @@ class SpaEntryRoutesTest extends TestCase {
 	 */
 	private function pageRoutes(): array {
 		$routes = include dirname(__DIR__, 3) . '/appinfo/routes.php';
-		$this->assertIsArray($routes);
+		$this->assertIsArray(actual: $routes);
 
 		return array_values(array_filter($routes['routes'], static fn (array $route): bool => $route['name'] === 'dashboard#page'));
 	}//end pageRoutes()
@@ -50,21 +50,21 @@ class SpaEntryRoutesTest extends TestCase {
 	public function testTheRootAndTheDeepLinkCatchAllAreBothRegistered(): void {
 		$routes = $this->pageRoutes();
 
-		$this->assertCount(2, $routes, 'the root and the catch-all are two entries');
+		$this->assertCount(expectedCount: 2, haystack: $routes, message: 'the root and the catch-all are two entries');
 
 		$byUrl = [];
 		foreach ($routes as $route) {
 			$byUrl[(string)$route['url']] = $route;
 		}
 
-		$this->assertArrayHasKey('/', $byUrl);
-		$this->assertArrayHasKey('/{path}', $byUrl);
-		$this->assertSame('GET', $byUrl['/']['verb']);
-		$this->assertSame('GET', $byUrl['/{path}']['verb']);
+		$this->assertArrayHasKey(key: '/', array: $byUrl);
+		$this->assertArrayHasKey(key: '/{path}', array: $byUrl);
+		$this->assertSame(expected: 'GET', actual: $byUrl['/']['verb']);
+		$this->assertSame(expected: 'GET', actual: $byUrl['/{path}']['verb']);
 
 		// The catch-all needs its own name, or it displaces the root and the app's entry point 404s.
-		$this->assertArrayNotHasKey('postfix', $byUrl['/']);
-		$this->assertSame('spa', $byUrl['/{path}']['postfix']);
+		$this->assertArrayNotHasKey(key: 'postfix', array: $byUrl['/']);
+		$this->assertSame(expected: 'spa', actual: $byUrl['/{path}']['postfix']);
 
 	}//end testTheRootAndTheDeepLinkCatchAllAreBothRegistered()
 
@@ -82,11 +82,11 @@ class SpaEntryRoutesTest extends TestCase {
 			}
 		}
 
-		$this->assertNotNull($catchAll);
+		$this->assertNotNull(actual: $catchAll);
 		$pattern = '#^' . $catchAll['requirements']['path'] . '$#';
-		$this->assertSame(1, preg_match($pattern, 'applications'));
-		$this->assertSame(1, preg_match($pattern, 'applications/3f2a/connections'));
-		$this->assertSame(0, preg_match($pattern, ''), 'the empty path belongs to the root entry');
+		$this->assertSame(expected: 1, actual: preg_match(pattern: $pattern, subject: 'applications'));
+		$this->assertSame(expected: 1, actual: preg_match(pattern: $pattern, subject: 'applications/3f2a/connections'));
+		$this->assertSame(expected: 0, actual: preg_match(pattern: $pattern, subject: ''), message: 'the empty path belongs to the root entry');
 
 	}//end testTheCatchAllMatchesAnyFrontendPath()
 
