@@ -54,10 +54,10 @@ gebruik field (including `status`, phase-start dates, relations such as
 #### Scenario: A TIME-only edit leaves unrelated fields intact
 
 - **GIVEN** a gebruik with `status: "In productie"`,
-  `startDatumInProductie` set, and `cloudDienstverleningsmodel: ["SaaS"]`
+  `startDateInProduction` set, and `cloudDienstverleningsmodel: ["SaaS"]`
 - **WHEN** a user edits only the TIME fields and saves
 - **THEN** the saved gebruik still has `status: "In productie"`,
-  the same `startDatumInProductie`, and `cloudDienstverleningsmodel: ["SaaS"]`
+  the same `startDateInProduction`, and `cloudDienstverleningsmodel: ["SaaS"]`
   unchanged
 
 ### Requirement: Portfolio rationalization report aggregates per organisation
