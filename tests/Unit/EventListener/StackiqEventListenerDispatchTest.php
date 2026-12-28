@@ -31,6 +31,7 @@ use OCA\OpenRegister\Event\ObjectRevertedEvent;
 use OCA\OpenRegister\Event\ObjectUnlockedEvent;
 use OCA\Stackiq\EventListener\StackiqEventListener;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,11 +39,11 @@ use Psr\Log\AbstractLogger;
 /**
  * Cases for the events the listener ignores.
  *
- * @covers \OCA\Stackiq\EventListener\StackiqEventListener
- * @covers \OCA\Stackiq\EventListener\ObjectEventLog
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\EventListener\StackiqEventListener::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectEventLog::class)]
 class StackiqEventListenerDispatchTest extends TestCase {
 
 	/**

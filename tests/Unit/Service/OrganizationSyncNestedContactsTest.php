@@ -27,15 +27,15 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * An inline contact person that names an existing account outside the organisation is skipped.
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 final class OrganizationSyncNestedContactsTest extends TestCase {
 	/**
 	 * Logged messages, in order.

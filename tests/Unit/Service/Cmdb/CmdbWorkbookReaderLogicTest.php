@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
 use OCA\Stackiq\Tests\Unit\Support\FakeXlsxReader;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -46,21 +48,20 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 
 /**
  * Drives CmdbWorkbookReader::read() through FakeXlsxReader.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackRules
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStore
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportProfile
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackOrigin
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPartReferences
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbReadFilter
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
- * @uses   \OCA\Stackiq\Service\Cmdb\OpenRegisterInstance
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackRules::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportProfile::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPartReferences::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbReadFilter::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields::class)]
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\OpenRegisterInstance::class)]
 class CmdbWorkbookReaderLogicTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';

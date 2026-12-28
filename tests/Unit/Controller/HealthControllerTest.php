@@ -26,15 +26,15 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
 /**
  * Covers HealthController.
- *
- * @covers \OCA\Stackiq\Controller\HealthController
  */
+#[CoversClass(\OCA\Stackiq\Controller\HealthController::class)]
 class HealthControllerTest extends TestCase {
 
 	/**

@@ -35,6 +35,8 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -42,11 +44,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Pins the register import loadSettings() performs.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @uses \OCA\Stackiq\Service\OpenRegisterAppImport
- * @uses   \OCA\Stackiq\Service\Settings\SeedNaturalKeys
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterAppImport::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SeedNaturalKeys::class)]
 final class SettingsServiceLoadSettingsTest extends TestCase {
 
 	/**

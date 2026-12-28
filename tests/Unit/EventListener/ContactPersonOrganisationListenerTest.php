@@ -33,17 +33,18 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-003: a contact person only from an administrator, or from a member of its
  * organisation who may add members; an existing account only when it is already a member.
- *
- * @covers \OCA\Stackiq\EventListener\ContactPersonOrganisationListener
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard
- * @covers \OCA\Stackiq\Service\Contactpersoon\SystemContactWrites
- * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ContactPersonOrganisationListener::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\SystemContactWrites::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite::class)]
 final class ContactPersonOrganisationListenerTest extends TestCase {
 	private const SCHEMA = '41';
 

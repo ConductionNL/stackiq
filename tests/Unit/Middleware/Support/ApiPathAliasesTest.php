@@ -18,16 +18,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Middleware\Support;
 
 use OCA\Stackiq\Middleware\Support\ApiPathAliases;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every unversioned API route is also served under `/api/v1/`, the old paths
  * keep working, and no alias takes a request meant for another route.
- *
- * @covers \OCA\Stackiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Stackiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Stackiq\Middleware\Support\StandardProtocolPaths::class)]
 class ApiPathAliasesTest extends TestCase {
 
 	/**

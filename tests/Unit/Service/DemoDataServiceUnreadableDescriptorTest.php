@@ -32,10 +32,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Service\DemoDataService
- */
 #[CoversClass(DemoDataService::class)]
+#[CoversClass(\OCA\Stackiq\Service\DemoDataService::class)]
 class DemoDataServiceUnreadableDescriptorTest extends TestCase {
 
 	/**

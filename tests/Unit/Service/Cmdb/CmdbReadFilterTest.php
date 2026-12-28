@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbReadFilter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 // PhpSpreadsheet ships with OpenRegister, not with this app; load the same interface stub static analysis uses.
@@ -30,9 +31,8 @@ if (interface_exists('PhpOffice\\PhpSpreadsheet\\Reader\\IReadFilter') === false
 
 /**
  * Which cells the CMDB import asks PhpSpreadsheet to load.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbReadFilter
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbReadFilter::class)]
 class CmdbReadFilterTest extends TestCase {
 	/**
 	 * The header row is read only when it is the last row asked for.

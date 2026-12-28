@@ -26,16 +26,16 @@ use OCA\Stackiq\Service\Environment\EnvironmentEventWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests that both jobs hand their argument to the writer, ignore bad arguments and retry a failed write a bounded number of times.
- *
- * @covers \OCA\Stackiq\BackgroundJob\EnvironmentEventsJob
- * @covers \OCA\Stackiq\BackgroundJob\AvailabilityDayJob
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\EnvironmentEventsJob::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\AvailabilityDayJob::class)]
 class EnvironmentWriteJobsTest extends TestCase {
 
 	/**

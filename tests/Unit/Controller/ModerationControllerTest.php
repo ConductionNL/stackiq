@@ -22,15 +22,15 @@ use OCA\Stackiq\Controller\ModerationController;
 use OCA\Stackiq\Service\ModerationService;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionMethod;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ModerationController.
- *
- * @covers \OCA\Stackiq\Controller\ModerationController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ModerationController::class)]
 final class ModerationControllerTest extends TestCase {
 
 	/**
