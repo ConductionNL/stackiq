@@ -28,6 +28,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\IntakeService;
 use OCA\Stackiq\Service\ReviewService;
 use OCP\AppFramework\Db\Entity;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -122,9 +123,8 @@ class SavedEntityUuidCharacterisationTest extends TestCase {
 	 * @param array        $logged   The log lines.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testTheUuidIsReadAsPinned(string $class, mixed $entity, ?string $expected, array $logged): void {
 		$records = new \ArrayObject();
 		$logger  = new class($records) extends AbstractLogger {

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use stdClass;
@@ -160,9 +161,8 @@ class CmdbImportPackStoreProbeTest extends TestCase {
 	 * @param string $style attribute or docblock.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider openedWrites
 	 */
+	#[DataProvider('openedWrites')]
 	public function testAnOpenedWriteMethodMakesTheStoreUnavailable(string $method, string $marker, string $style): void {
 		$controller = self::controller(marked: [$method . ':' . $marker => $style]);
 		$this->assertNull($this->probe(controller: $controller, service: self::service())->service());

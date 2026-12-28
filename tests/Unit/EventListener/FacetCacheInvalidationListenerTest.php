@@ -31,15 +31,15 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\EventDispatcher\Event;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The cache and the locator are doubles; the events are OpenRegister's shape.
- *
- * @covers \OCA\Stackiq\EventListener\FacetCacheInvalidationListener
  */
+#[CoversClass(\OCA\Stackiq\EventListener\FacetCacheInvalidationListener::class)]
 final class FacetCacheInvalidationListenerTest extends TestCase {
 
 	/**

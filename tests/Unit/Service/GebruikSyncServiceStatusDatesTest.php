@@ -23,6 +23,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\GebruikSyncService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
@@ -31,9 +32,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * processSpecificGebruik(): the latest phase whose start date has passed becomes the status and is saved.
  * Dates are relative to the run, so no test pins a clock value.
- *
- * @covers \OCA\Stackiq\Service\GebruikSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\GebruikSyncService::class)]
 final class GebruikSyncServiceStatusDatesTest extends TestCase {
 
 	/**

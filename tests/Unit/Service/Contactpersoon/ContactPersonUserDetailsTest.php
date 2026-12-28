@@ -21,6 +21,7 @@ use OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails;
 use OCP\IImage;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -40,9 +41,8 @@ interface UserWithFreeQuota extends IUser {
 /**
  * Contact persons get the details of their Nextcloud account, or keep what
  * they had when there is no account to read.
- *
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails
  */
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonUserDetails::class)]
 class ContactPersonUserDetailsTest extends TestCase {
 	/**
 	 * The log lines written, as [level, message, context].

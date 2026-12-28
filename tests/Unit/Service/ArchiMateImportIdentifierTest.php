@@ -14,6 +14,7 @@ require_once __DIR__ . '/../Support/BuildsArchiMateImportService.php';
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -24,9 +25,8 @@ use ReflectionMethod;
  * other section the identifier, id or name in the first spelling present.
  *
  * @spec openspec/specs/archimate-import/spec.md
- *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
 final class ArchiMateImportIdentifierTest extends TestCase {
 	use BuildsArchiMateImportService;
 

@@ -35,16 +35,16 @@ use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroup;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 
 /**
  * Pins the degraded paths of the organisation merge.
- *
- * @covers \OCA\Stackiq\Service\MergeOrganisatieService
- * @covers \OCA\Stackiq\Service\MergeGroupMembership
  */
+#[CoversClass(\OCA\Stackiq\Service\MergeOrganisatieService::class)]
+#[CoversClass(\OCA\Stackiq\Service\MergeGroupMembership::class)]
 final class MergeOrganisatieUnconfiguredTest extends TestCase {
 
 	/**

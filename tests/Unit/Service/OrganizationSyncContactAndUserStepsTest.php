@@ -37,6 +37,7 @@ use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,9 +45,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Pins performContactSync(), performUserSync() and getSyncStatusWithErrorHandling().
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 final class OrganizationSyncContactAndUserStepsTest extends TestCase {
 
 	/**

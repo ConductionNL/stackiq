@@ -24,16 +24,17 @@ use DateTimeImmutable;
 use DOMDocument;
 use DOMXPath;
 use OCA\Stackiq\Service\ViewImageService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests that the SVG is the stored view, and nothing a view's text could inject.
  *
- * @covers \OCA\Stackiq\Service\ViewImageService
- * @covers \OCA\Stackiq\Service\ViewGeometry
  *
  * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewImageService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewGeometry::class)]
 class ViewImageServiceTest extends TestCase {
 
 	/**

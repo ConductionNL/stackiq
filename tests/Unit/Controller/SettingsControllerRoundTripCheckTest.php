@@ -38,16 +38,16 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Stackiq\Controller\SettingsController
- * @uses \OCA\Stackiq\Service\AppConfigJson
- * @uses \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
- */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck::class)]
 final class SettingsControllerRoundTripCheckTest extends TestCase {
 
 	/**
