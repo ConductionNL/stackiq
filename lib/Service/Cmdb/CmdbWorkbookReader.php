@@ -652,10 +652,10 @@ class CmdbWorkbookReader {
 		}
 
 		$columns = [];
-		$lastColumn = self::columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
+		$lastColumn = (new CmdbCellReader())->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
 		for ($index = 1; $index <= $lastColumn; $index++) {
-			$letters = self::columnLetters(index: $index);
-			$header = $this->headerAt(worksheet: $worksheet, letters: $letters);
+			$letters = (new CmdbCellReader())->columnLetters(index: $index);
+			$header = (new CmdbCellReader())->headerAt(worksheet: $worksheet, letters: $letters);
 			if ($header === null) {
 				continue;
 			}
@@ -669,28 +669,6 @@ class CmdbWorkbookReader {
 
 		return $columns;
 	}//end resolveColumns()
-
-	/**
-	 * The header text of a column, or null when its header cell is missing or not a plain value.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param string $letters The column letters.
-	 *
-	 * @return string|null The header, or null.
-	 */
-	private function headerAt(object $worksheet, string $letters): ?string {
-		$coordinate = $letters . '1';
-		if ($worksheet->cellExists($coordinate) === false) {
-			return null;
-		}
-
-		$header = $this->cellValue(cell: $worksheet->getCell($coordinate));
-		if (is_scalar($header) === false) {
-			return null;
-		}
-
-		return (string)$header;
-	}//end headerAt()
 
 	/**
 	 * Read the non-empty data rows of one sheet.
@@ -714,13 +692,13 @@ class CmdbWorkbookReader {
 		$rows = [];
 		$lastRow = (int)$worksheet->getHighestDataRow();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty] = $this->readRow(
+			['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty] = (new CmdbCellReader())->readRow(
 				worksheet: $worksheet,
 				columns: $columns,
 				rowNumber: $rowNumber
 			);
 			if ($empty === true) {
-				self::noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $plan->keyColumn);
+				(new CmdbCellReader())->noteUnseenRow(unseen: $unseen, rowNumber: $rowNumber, uncached: $uncached, keyColumn: $plan->keyColumn);
 
 				continue;
 			}
@@ -732,38 +710,6 @@ class CmdbWorkbookReader {
 
 		return $rows;
 	}//end readRows()
-
-	/**
-	 * Note an empty row that only reads as empty because a formula in it has no cached value.
-	 *
-	 * @param array<int, int>|null $unseen The collected row numbers; null to not collect them.
-	 * @param int $rowNumber The 1-based row number.
-	 * @param array<int, string> $uncached The columns whose formula has no cached value.
-	 * @param string|null $keyColumn When set, the row only counts if its uncached columns include this one.
-	 *
-	 * @return void
-	 */
-	private static function noteUnseenRow(?array &$unseen, int $rowNumber, array $uncached, ?string $keyColumn): void {
-		if ($unseen === null) {
-			return;
-		}
-
-		if (self::uncachedAt(uncached: $uncached, keyColumn: $keyColumn) === true) {
-			$unseen[] = $rowNumber;
-		}
-	}//end noteUnseenRow()
-
-	/**
-	 * Whether a formula has no cached value in the key column, or in any column when there is no key column.
-	 *
-	 * @param array<int, string> $uncached The columns whose formula has no cached value.
-	 * @param string|null $keyColumn The key column, or null for any column.
-	 *
-	 * @return bool True when such a column exists.
-	 */
-	private static function uncachedAt(array $uncached, ?string $keyColumn): bool {
-		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
-	}//end uncachedAt()
 
 	/**
 	 * Refuse another row when the sheet already holds the most rows the profile allows.
@@ -789,71 +735,6 @@ class CmdbWorkbookReader {
 	}//end assertRowRoom()
 
 	/**
-	 * The kept cells of one row, the columns whose formula has no cached value,
-	 * and whether every kept cell is empty.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param array<string, string> $columns Column letter => column name.
-	 * @param int $rowNumber The 1-based row number.
-	 *
-	 * @return array{cells: array<string, mixed>, uncached: array<int, string>, empty: bool}
-	 */
-	private function readRow(object $worksheet, array $columns, int $rowNumber): array {
-		$cells = [];
-		$uncached = [];
-		$empty = true;
-		foreach ($columns as $letters => $name) {
-			['value' => $value, 'uncached' => $isUncached] = $this->readCell(worksheet: $worksheet, coordinate: $letters . $rowNumber);
-			if ($isUncached === true) {
-				$uncached[] = $name;
-			}
-
-			$cells[$name] = $value;
-			if (self::hasContent(value: $value) === true) {
-				$empty = false;
-			}
-		}
-
-		return ['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty];
-	}//end readRow()
-
-	/**
-	 * The value of one cell and whether its formula has no cached value.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param string $coordinate The cell coordinate, such as B7.
-	 *
-	 * @return array{value: mixed, uncached: bool}
-	 */
-	private function readCell(object $worksheet, string $coordinate): array {
-		if ($worksheet->cellExists($coordinate) !== true) {
-			return ['value' => null, 'uncached' => false];
-		}
-
-		$cell = $worksheet->getCell($coordinate);
-
-		return [
-			'value' => $this->cellValue(cell: $cell),
-			'uncached' => self::isUncachedFormula(cell: $cell) === true,
-		];
-	}//end readCell()
-
-	/**
-	 * Whether a cell value holds anything besides whitespace.
-	 *
-	 * @param mixed $value The cell value.
-	 *
-	 * @return bool True when the value is not null, not an empty string.
-	 */
-	private static function hasContent(mixed $value): bool {
-		if ($value === null) {
-			return false;
-		}
-
-		return is_string($value) === false || trim($value) !== '';
-	}//end hasContent()
-
-	/**
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
 	 *
 	 * @param string $sheetName The sheet name.
@@ -873,61 +754,6 @@ class CmdbWorkbookReader {
 
 		return $warnings;
 	}//end missingOptionalColumns()
-
-	/**
-	 * Whether a cell holds a formula without a cached value.
-	 *
-	 * @param object $cell The PhpSpreadsheet cell.
-	 *
-	 * @return bool
-	 */
-	private static function isUncachedFormula(object $cell): bool {
-		return $cell->getDataType() === 'f' && $cell->getOldCalculatedValue() === null;
-	}//end isUncachedFormula()
-
-	/**
-	 * The stored value of a cell; for a formula, the value Excel cached.
-	 *
-	 * A formula without a cached value, and a formula whose cached value is
-	 * the number 0 (Excel's result for a reference to an empty cell), yield
-	 * null.
-	 *
-	 * @param object $cell The PhpSpreadsheet cell.
-	 *
-	 * @return mixed A scalar or null.
-	 */
-	private function cellValue(object $cell): mixed {
-		$value = $this->storedCellValue(cell: $cell);
-		if (is_object($value) === true && method_exists($value, 'getPlainText') === true) {
-			return (string)$value->getPlainText();
-		}
-
-		if (is_scalar($value) === false) {
-			return null;
-		}
-
-		return $value;
-	}//end cellValue()
-
-	/**
-	 * The value stored in a cell; for a formula the value Excel cached (the formula is never evaluated), with a cached zero read as empty.
-	 *
-	 * @param object $cell The worksheet cell
-	 *
-	 * @return mixed The stored value, or null for a formula whose cached result is zero
-	 */
-	private function storedCellValue(object $cell): mixed {
-		if ($cell->getDataType() !== 'f') {
-			return $cell->getValue();
-		}
-
-		$value = $cell->getOldCalculatedValue();
-		if ((is_int($value) === true || is_float($value) === true) && (float)$value === 0.0) {
-			return null;
-		}
-
-		return $value;
-	}//end storedCellValue()
 
 	/**
 	 * The sources of every sheet-mapped pack field.
@@ -961,37 +787,4 @@ class CmdbWorkbookReader {
 		);
 	}//end packSources()
 
-	/**
-	 * Column letters to a 1-based index ("A" = 1, "AA" = 27).
-	 *
-	 * @param string $letters The column letters.
-	 *
-	 * @return int
-	 */
-	private static function columnIndex(string $letters): int {
-		$index = 0;
-		foreach (str_split(strtoupper($letters)) as $char) {
-			$index = (($index * 26) + (ord($char) - 64));
-		}
-
-		return $index;
-	}//end columnIndex()
-
-	/**
-	 * A 1-based column index to its letters.
-	 *
-	 * @param int $index The column index.
-	 *
-	 * @return string
-	 */
-	private static function columnLetters(int $index): string {
-		$letters = '';
-		while ($index > 0) {
-			$remainder = (($index - 1) % 26);
-			$letters = chr(65 + $remainder) . $letters;
-			$index = intdiv(($index - 1), 26);
-		}
-
-		return $letters;
-	}//end columnLetters()
 }//end class
