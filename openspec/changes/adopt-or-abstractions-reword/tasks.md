@@ -1,0 +1,3 @@
+- [x] Write the OpenSpec change with the reworded scenarios
+- [x] Update the `@e2e` markers to name the tests that now hold them
+- [x] Merge the delta into `openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md`
