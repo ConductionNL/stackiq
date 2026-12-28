@@ -146,7 +146,7 @@ class ConductionExampleSetTest extends TestCase {
 			$this->assertSame('active', $environment['status'], $key);
 			// The environment page's Versie column reads each app's installed version (board conduction/PtEnvironment).
 			foreach ($environment['apps'] as $app) {
-				$this->assertNotSame('', (string) ($app['installedVersion'] ?? ''), $key.' '.$app['appId']);
+				$this->assertNotSame(expected: '', actual: (string) ($app['installedVersion'] ?? ''), message: $key.' '.$app['appId']);
 			}
 		}
 	}//end testTheBoardsThreeEnvironments()
