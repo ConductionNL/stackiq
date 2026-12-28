@@ -33,6 +33,7 @@ use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
@@ -801,7 +802,7 @@ class StackiqEventListener implements IEventListener {
 		$ctx['logger']->info('Stackiq: Processing organization deletion', ['objectId' => $ctx['objectId']]);
 		$this->runOrganizationSync(object: $ctx['object'], phase: 'deletion', logger: $ctx['logger']);
 		try {
-			$this->container->get(OrganizationHandler::class)->handleOrganizationDeletion(organizationObject: $ctx['object']);
+			$this->container->get(OrganisationGroupCleanup::class)->handle(organizationObject: $ctx['object']);
 		} catch (\Throwable $e) {
 			$ctx['logger']->error('Stackiq: Failed to clean up a deleted organization', ['objectId' => $ctx['objectId'], 'exception' => $e->getMessage()]);
 		}

@@ -9,13 +9,12 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
-use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IGroup;
 use OCP\IGroupManager;
-use OCP\IUserManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -27,7 +26,7 @@ use RuntimeException;
  *
  * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-organisation-createupdatedelete-events-and-sync-to-openregister-req-002
  */
-class OrganizationHandlerDeletionTest extends TestCase {
+class OrganisationGroupCleanupTest extends TestCase {
 	/**
 	 * @var IGroupManager|MockObject
 	 */
@@ -45,9 +44,9 @@ class OrganizationHandlerDeletionTest extends TestCase {
 	/**
 	 * The handler under test.
 	 *
-	 * @return OrganizationHandler
+	 * @return OrganisationGroupCleanup
 	 */
-	private function handler(?array $others = []): OrganizationHandler {
+	private function handler(?array $others = []): OrganisationGroupCleanup {
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getRegisterIdForObjectType')->willReturn(1);
 		$settings->method('getSchemaIdForObjectType')->willReturn(2);
@@ -65,9 +64,8 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new OrganizationHandler(
+		return new OrganisationGroupCleanup(
 			$this->groupManager,
-			$this->createMock(IUserManager::class),
 			$container,
 			$apps,
 			$this->createMock(LoggerInterface::class)
@@ -140,7 +138,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$group->expects($this->once())->method('delete')->willReturn(true);
 		$this->groupManager->expects($this->once())->method('get')->with('Gemeente_Utrecht')->willReturn($group);
 
-		$removed = $this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Gemeente_Utrecht']));
+		$removed = $this->handler()->handle(organizationObject: $this->organisation(data: ['group' => 'Gemeente_Utrecht']));
 
 		$this->assertTrue($removed);
 	}//end testTheGroupOfTheDeletedOrganisationIsRemoved()
@@ -155,7 +153,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$this->groupManager->expects($this->never())->method('get');
 
 		foreach (['admin', 'Admin', 'maintainer', 'functioneel-beheerder'] as $groupId) {
-			$removed = $this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => $groupId]));
+			$removed = $this->handler()->handle(organizationObject: $this->organisation(data: ['group' => $groupId]));
 			$this->assertFalse($removed, $groupId);
 		}
 	}//end testAProtectedGroupIsNeverRemoved()
@@ -168,8 +166,8 @@ class OrganizationHandlerDeletionTest extends TestCase {
 	public function testAnOrganisationWithoutAGroupChangesNothing(): void {
 		$this->groupManager->expects($this->never())->method('get');
 
-		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['name' => 'Utrecht'])));
-		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => '  '])));
+		$this->assertFalse($this->handler()->handle(organizationObject: $this->organisation(data: ['name' => 'Utrecht'])));
+		$this->assertFalse($this->handler()->handle(organizationObject: $this->organisation(data: ['group' => '  '])));
 	}//end testAnOrganisationWithoutAGroupChangesNothing()
 
 	/**
@@ -180,7 +178,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 	public function testAGroupThatIsAlreadyGoneIsLeftAlone(): void {
 		$this->groupManager->method('get')->willReturn(null);
 
-		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Gone'])));
+		$this->assertFalse($this->handler()->handle(organizationObject: $this->organisation(data: ['group' => 'Gone'])));
 	}//end testAGroupThatIsAlreadyGoneIsLeftAlone()
 
 	/**
@@ -193,7 +191,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$group->method('delete')->willThrowException(new RuntimeException('database down'));
 		$this->groupManager->method('get')->willReturn($group);
 
-		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Busy'])));
+		$this->assertFalse($this->handler()->handle(organizationObject: $this->organisation(data: ['group' => 'Busy'])));
 	}//end testAFailingRemovalIsReportedNotThrown()
 
 	/**
@@ -206,7 +204,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$group->method('delete')->willReturn(false);
 		$this->groupManager->method('get')->willReturn($group);
 
-		$this->assertFalse($this->handler()->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'admin'])));
+		$this->assertFalse($this->handler()->handle(organizationObject: $this->organisation(data: ['group' => 'admin'])));
 	}//end testARefusedRemovalIsReportedAsNotRemoved()
 
 	/**
@@ -219,7 +217,7 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$group->expects($this->never())->method('delete');
 		$this->groupManager->method('get')->willReturn($group);
 
-		$removed = $this->handler(others: [$this->other('uuid-7'), $this->other('uuid-9')])->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Shared']));
+		$removed = $this->handler(others: [$this->other('uuid-7'), $this->other('uuid-9')])->handle(organizationObject: $this->organisation(data: ['group' => 'Shared']));
 
 		$this->assertFalse($removed);
 	}//end testAGroupSharedWithAnotherOrganisationIsKept()
@@ -234,6 +232,6 @@ class OrganizationHandlerDeletionTest extends TestCase {
 		$group->expects($this->never())->method('delete');
 		$this->groupManager->method('get')->willReturn($group);
 
-		$this->assertFalse($this->handler(others: null)->handleOrganizationDeletion(organizationObject: $this->organisation(data: ['group' => 'Unknown'])));
+		$this->assertFalse($this->handler(others: null)->handle(organizationObject: $this->organisation(data: ['group' => 'Unknown'])));
 	}//end testAGroupIsKeptWhenSharingCannotBeChecked()
 }//end class
