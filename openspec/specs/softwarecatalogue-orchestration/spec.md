@@ -53,12 +53,12 @@ A gebruiker has no account of its own in Stackiq: the Nextcloud account belongs 
 - THEN the linked account MUST be disabled and MUST NOT be deleted
 
 #### Scenario: REQ-003 case 3
-@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testBlockingDisablesTheContactAccounts and testABeheerderStaysActive (the organisation update event hands its contact persons to `OrganisationAccountAccess`)
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testBlockingDisablesTheContactAccounts and testABeheerderStaysActive, and tests/Unit/EventListener/StackiqEventListenerContactAccountsTest.php testLeavingActiefDisablesTheContactAccounts (the organisation update event hands its contact persons to `OrganisationAccountAccess`)
 - WHEN an organisation's status changes from `actief` to anything else
 - THEN the Nextcloud accounts of its contact persons MUST be disabled, never deleted, and the accounts of its beheerders MUST stay enabled
 
 #### Scenario: REQ-003 case 4
-@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testRestoringEnablesTheContactAccounts
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testRestoringEnablesTheContactAccounts and tests/Unit/EventListener/StackiqEventListenerContactAccountsTest.php testReturningToActiefEnablesTheContactAccounts
 - WHEN an organisation's status changes back to `actief`
 - THEN the Nextcloud accounts of its contact persons MUST be enabled again
 
