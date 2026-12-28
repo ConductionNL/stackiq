@@ -23,7 +23,6 @@ namespace OCA\Stackiq\Service;
 
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\Settings\EmailSettings;
-use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -305,13 +304,11 @@ class SymfonyEmailService {
 	/**
 	 * Constructor for SymfonyEmailService
 	 *
-	 * @param IAppConfig $config The Nextcloud configuration service
 	 * @param LoggerInterface $logger The logger instance
 	 * @param EmailSettings $emailSettings The stored e-mail settings
 	 * @param PortalSignIn|null $portalSignIn Where contacts sign in; null leaves `{{ login_url }}` empty
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		private readonly LoggerInterface $logger,
 		EmailSettings $emailSettings,
 		private readonly ?PortalSignIn $portalSignIn = null,

@@ -1995,11 +1995,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function mailOrganisation(string $kind, array $run): void {
 		$context = ['organisatieId' => $run['organisationId']];
 		$this->logger->info('[FLOW] Sending organization ' . $kind . ' email', $context);
-		if ($kind === 'activation') {
-			$emailSent = $this->sendOrganizationActivationEmail(organizationData: $run['objectData']);
-		} else {
-			$emailSent = $this->sendOrganizationRegistrationEmail(organizationData: $run['objectData']);
-		}
+		$emailSent = match ($kind) {
+			'activation' => $this->sendOrganizationActivationEmail(organizationData: $run['objectData']),
+			default => $this->sendOrganizationRegistrationEmail(organizationData: $run['objectData']),
+		};
 
 		if (empty($emailSent) === false) {
 			$this->logger->info('📧 Organization ' . $kind . ' email sent successfully', $context);
@@ -4565,10 +4564,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	#[Override]
 	public function performScheduledSync(int $minutesBack = 0): array {
+		$syncModeValue = 'incremental';
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
-		} else {
-			$syncModeValue = 'incremental';
 		}
 
 		$this->logger->info(
@@ -4678,10 +4676,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	#[Override]
 	public function performManualSync(int $minutesBack = 0): array {
+		$syncModeValue = 'incremental';
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
-		} else {
-			$syncModeValue = 'incremental';
 		}
 
 		$this->logger->info(
@@ -4769,10 +4766,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				]
 			);
 
+			$syncModeValue = 'incremental';
 			if ($minutesBack === 0) {
 				$syncModeValue = 'full';
-			} else {
-				$syncModeValue = 'incremental';
 			}
 
 			return [
