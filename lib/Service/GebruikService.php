@@ -77,8 +77,8 @@ class GebruikService implements GebruikServiceInterface {
 			// If configuration is available, use it.
 			if (empty($registerId) === false && empty($gebruikSchema) === false) {
 				return [
-					'registerId' => $registerId ?? 'null',
-					'gebruikSchema' => $gebruikSchema ?? 'null',
+					'registerId' => $registerId,
+					'gebruikSchema' => $gebruikSchema,
 					'applicatieSchema' => $applicatieSchema ?? 'null',
 				];
 			}
@@ -90,8 +90,8 @@ class GebruikService implements GebruikServiceInterface {
 		$this->logger->error(
 			'Failed to get voorzieningen configuration - no fallback provided',
 			[
-				'registerId' => $registerId ?? 'null',
-				'gebruikSchema' => $gebruikSchema ?? 'null',
+				'registerId' => $registerId,
+				'gebruikSchema' => $gebruikSchema,
 				'voorzieningenConfig' => $voorzieningenConfig ?? 'null',
 				'applicatieSchema' => $applicatieSchema ?? 'null',
 			]

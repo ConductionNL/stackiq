@@ -1609,7 +1609,7 @@ class SettingsController extends Controller {
 						'debug' => [
 							'contentType' => $contentType,
 							'isMultipart' => $isMultipart,
-							'filesKeys' => array_keys($_FILES ?? []),
+							'filesKeys' => array_keys($_FILES),
 						],
 					],
 					400

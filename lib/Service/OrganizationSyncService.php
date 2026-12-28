@@ -3483,7 +3483,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 			$this->ensureContactOrganization(contactObject: $contactObject, link: ['organizationUuid' => $organizationUuid, 'contactUuid' => $contactUuid]);
 
-			if ($email === false || $email === '' || $email === null) {
+			if ($email === false || $email === '') {
 				$email = 'unknown';
 			}
 
