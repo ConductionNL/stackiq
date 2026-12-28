@@ -123,6 +123,11 @@ class MaintenanceAgreementListener implements IEventListener {
 			$message = ['occurredAt' => ($data['occurredAt'] ?? null), 'reporterName' => ($data['reporterName'] ?? null)];
 			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
 		}
+
+		$window = MaintenanceAgreementTicket::windowOf(request: $data);
+		if ($created === true && $window !== null && $request === null) {
+			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::MOVE, 'ticket' => (string) $object->getUuid()]);
+		}
 	}//end queueFor()
 
 	/**
