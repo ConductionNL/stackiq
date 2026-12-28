@@ -30,7 +30,6 @@ use OCA\Stackiq\Service\AangebodenGebruik\ShapesGebruikRows;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -92,7 +91,6 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	/**
 	 * Constructor for AangebodenGebruikService
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
 	 * @param IAppManager $appManager App manager service for checking available apps
 	 * @param ContainerInterface $container PSR-11 container interface for dependency injection
 	 * @param LoggerInterface $logger Logger service for debugging and error reporting
@@ -100,7 +98,6 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @param IUserSession $userSession User session service for current user context
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
