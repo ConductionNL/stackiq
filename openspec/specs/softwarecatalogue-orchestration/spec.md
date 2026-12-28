@@ -52,6 +52,16 @@ A gebruiker has no account of its own in Stackiq: the Nextcloud account belongs 
 - WHEN a contact person is deleted and `handleContactDeletion(obj)` fires
 - THEN the linked account MUST be disabled and MUST NOT be deleted
 
+#### Scenario: REQ-003 case 3
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testBlockingDisablesTheContactAccounts and testABeheerderStaysActive (the organisation update event hands its contact persons to `OrganisationAccountAccess`)
+- WHEN an organisation's status changes from `actief` to anything else
+- THEN the Nextcloud accounts of its contact persons MUST be disabled, never deleted, and the accounts of its beheerders MUST stay enabled
+
+#### Scenario: REQ-003 case 4
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testRestoringEnablesTheContactAccounts
+- WHEN an organisation's status changes back to `actief`
+- THEN the Nextcloud accounts of its contact persons MUST be enabled again
+
 ### Requirement: The system SHALL expose user-group, hierarchy and structure helpers (REQ-004)
 
 `getGenericUserGroups`/`setGenericUserGroups`/`ensureGenericUserGroupsExist`, `getUserHierarchy(username)`, and `getOrganizationStructure(orgUuid)` MUST read/maintain the generic user groups and report the user-manager hierarchy and organisation structure.
