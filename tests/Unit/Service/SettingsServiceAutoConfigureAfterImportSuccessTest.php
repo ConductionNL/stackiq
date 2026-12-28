@@ -36,7 +36,6 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -154,7 +153,6 @@ final class SettingsServiceAutoConfigureAfterImportSuccessTest extends TestCase 
 		return new SettingsService(
 			catalogue: $catalogue,
 			config: $this->config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $this->openCatalogiContainer(),
 			appManager: $appManager,

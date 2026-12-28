@@ -28,7 +28,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -54,7 +53,6 @@ final class SettingsServiceResetCleanupTest extends TestCase {
 		return new SettingsService(
 			catalogue: $this->createMock(CatalogueLocator::class),
 			config: $this->config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $this->createMock(ContainerInterface::class),
 			appManager: $this->createMock(IAppManager::class),
@@ -206,7 +204,6 @@ final class SettingsServiceResetCleanupTest extends TestCase {
 		$service = new SettingsService(
 			catalogue: $this->createMock(CatalogueLocator::class),
 			config: $this->config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $this->createMock(ContainerInterface::class),
 			appManager: $this->createMock(IAppManager::class),

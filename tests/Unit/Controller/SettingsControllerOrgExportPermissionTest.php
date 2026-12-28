@@ -151,7 +151,6 @@ final class SettingsControllerOrgExportPermissionTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			config: $appConfig,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $roleGroups,
 			container: $this->createMock(ContainerInterface::class),
 			appManager: $this->createMock(IAppManager::class),

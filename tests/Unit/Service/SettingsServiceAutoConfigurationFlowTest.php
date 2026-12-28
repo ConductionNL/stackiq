@@ -32,7 +32,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -76,7 +75,6 @@ final class SettingsServiceAutoConfigurationFlowTest extends TestCase {
 				[
 					$catalogue,
 					$this->config,
-					$this->createMock(IRequest::class),
 					$this->createMock(RoleGroupSettings::class),
 					$this->createMock(ContainerInterface::class),
 					$this->createMock(IAppManager::class),

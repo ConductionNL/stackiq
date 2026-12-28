@@ -31,7 +31,6 @@ use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -84,7 +83,6 @@ final class SettingsServiceAutoConfigureAfterImportTest extends TestCase {
 		return new SettingsService(
 			catalogue: $this->catalogue,
 			config: $this->config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->roleGroups,
 			container: $this->createMock(ContainerInterface::class),
 			appManager: $this->createMock(IAppManager::class),

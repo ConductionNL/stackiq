@@ -36,7 +36,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -95,7 +94,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @param CatalogueLocator $catalogue Where the catalogue lives in OpenRegister.
 	 * @param IAppConfig $config App configuration interface
-	 * @param IRequest $request Request interface
 	 * @param RoleGroupSettings $roleGroupSettings The role group lists.
 	 * @param ContainerInterface $container Container for dependency injection
 	 * @param IAppManager $appManager App manager interface
@@ -109,7 +107,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
 		private readonly IAppConfig $config,
-		private readonly IRequest $request,
 		private readonly RoleGroupSettings $roleGroupSettings,
 		private readonly ContainerInterface $container,
 		private readonly IAppManager $appManager,
