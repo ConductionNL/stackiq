@@ -50,6 +50,8 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
  *
  * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader
  * @uses   \OCA\Stackiq\Exception\CmdbImportException
+ * @uses   \OCA\Stackiq\Service\Cmdb\CmdbCellReader
+ * @uses   \OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackRules
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStore
  * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe

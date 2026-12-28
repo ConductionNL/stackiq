@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Exception\CmdbImportException;
+use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader;
 use OCA\Stackiq\Tests\Unit\Support\FunctionShadow;
@@ -37,6 +38,8 @@ use ZipArchive;
  */
 #[CoversClass(CmdbWorkbookReader::class)]
 #[UsesClass(CmdbImportException::class)]
+#[UsesClass(CmdbWorkbookArchive::class)]
+#[UsesClass(CmdbCellReader::class)]
 class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 
 	/**
