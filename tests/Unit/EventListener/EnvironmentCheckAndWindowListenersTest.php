@@ -30,6 +30,7 @@ use OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,12 +38,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests that a failing workplace check opens an incident event, and a maintenance window takes its environment's client.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentIncidentListener
- * @covers \OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener
- * @covers \OCA\Stackiq\Service\Environment\IncidentTransition
- * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentIncidentListener::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\MaintenanceEnvironmentClientListener::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\IncidentTransition::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\SchemaSlugCache::class)]
 class EnvironmentCheckAndWindowListenersTest extends TestCase {
 
 	/**

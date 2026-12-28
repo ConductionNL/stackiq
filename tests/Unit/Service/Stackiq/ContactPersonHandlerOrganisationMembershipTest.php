@@ -35,6 +35,8 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,11 +47,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * Adding a contact person's user to its organisation, the maintainer role and
  * the contact-event entry points that end in that membership check.
  *
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
  *
  * @spec exclude Contact person handler internals; behaviour pinned here.
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class ContactPersonHandlerOrganisationMembershipTest extends TestCase {
 
 	private const ORG = 'org-uuid-1';

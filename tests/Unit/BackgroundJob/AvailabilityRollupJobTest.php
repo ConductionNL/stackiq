@@ -13,6 +13,7 @@ use DateTime;
 use OCA\Stackiq\BackgroundJob\AvailabilityRollupJob;
 use OCA\Stackiq\Service\Environment\AvailabilityDayWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -20,9 +21,8 @@ use RuntimeException;
 
 /**
  * The hourly job closes the stale availability days and survives a failure.
- *
- * @covers \OCA\Stackiq\BackgroundJob\AvailabilityRollupJob
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\AvailabilityRollupJob::class)]
 final class AvailabilityRollupJobTest extends TestCase {
 
 	/**

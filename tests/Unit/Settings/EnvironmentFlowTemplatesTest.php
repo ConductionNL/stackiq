@@ -28,14 +28,14 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the environment feed flow templates against REQ-ESF-001 and REQ-ESF-002.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class EnvironmentFlowTemplatesTest extends TestCase {
 
 	/**

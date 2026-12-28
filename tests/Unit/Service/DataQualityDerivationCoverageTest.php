@@ -11,15 +11,16 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use DateTimeImmutable;
 use OCA\Stackiq\Service\DataQualityDerivation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A freshness rule without a positive half-life falls back to the default one.
- *
- * @covers \OCA\Stackiq\Service\DataQualityDerivation
- * @uses   \OCA\Stackiq\Service\DataQualityRuleCheck
- * @uses   \OCA\Stackiq\Service\DataQualityEntryRun
  */
+#[CoversClass(\OCA\Stackiq\Service\DataQualityDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\DataQualityRuleCheck::class)]
+#[UsesClass(\OCA\Stackiq\Service\DataQualityEntryRun::class)]
 final class DataQualityDerivationCoverageTest extends TestCase {
 
 	/**

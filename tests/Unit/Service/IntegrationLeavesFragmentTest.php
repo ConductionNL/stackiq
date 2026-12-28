@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -26,10 +27,10 @@ use ReflectionMethod;
  * The register as loadSettings() merges it carries every integration leaf
  * once, and the contract keeps its decision leaf.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
  *
  * @spec openspec/changes/archive/2026-11-25-adopt-integration-leaves/tasks.md#1.3
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 final class IntegrationLeavesFragmentTest extends TestCase {
 
 	/**

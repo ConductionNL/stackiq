@@ -12,14 +12,14 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The recipient of a notice when the data has no direct e-mail address.
- *
- * @covers \OCA\Stackiq\Service\SymfonyEmailService
  */
+#[CoversClass(\OCA\Stackiq\Service\SymfonyEmailService::class)]
 final class SymfonyEmailServiceRecipientCoverageTest extends TestCase {
 	/**
 	 * Resolve the recipient of the data through the private helper.

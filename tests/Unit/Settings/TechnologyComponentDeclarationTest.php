@@ -23,15 +23,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Merges every register.d fragment into the monolith with SettingsService's own
  * merge and version rule, the ones loadSettings() runs before the import.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class TechnologyComponentDeclarationTest extends TestCase {
 
 	/**

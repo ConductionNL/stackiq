@@ -24,15 +24,16 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerificationGuard with the OpenRegister pre-save events.
- *
- * @covers \OCA\Stackiq\EventListener\ComplianceVerificationGuard
- * @uses   \OCA\Stackiq\Service\ComplianceVerification
- * @uses   \OCA\Stackiq\Service\ComplianceVerificationService
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ComplianceVerificationGuard::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerificationService::class)]
 final class ComplianceVerificationGuardTest extends TestCase {
 
 	/**

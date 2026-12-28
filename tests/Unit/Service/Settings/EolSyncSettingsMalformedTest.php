@@ -22,16 +22,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Malformed stored EOL config and status fall back to defaults; a positive
  * interval is stored.
  *
- * @covers \OCA\Stackiq\Service\Settings\EolSyncSettings
  *
  * @spec openspec/specs/eol-feed-integration/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\EolSyncSettings::class)]
 class EolSyncSettingsMalformedTest extends TestCase {
 
 	/**

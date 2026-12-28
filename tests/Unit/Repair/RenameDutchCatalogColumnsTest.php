@@ -34,16 +34,15 @@ use OCA\Stackiq\Repair\RenameDutchCatalogColumns;
 use OCA\Stackiq\Repair\RenameDutchCatalogDecisions;
 use OCA\Stackiq\Repair\RenameDutchShardTables;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Stackiq\Repair\RenameDutchCatalogColumns
- * @covers \OCA\Stackiq\Repair\RenameDutchCatalogDecisions
- * @covers \OCA\Stackiq\Repair\RenameDutchShardTables
- */
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogColumns::class)]
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogDecisions::class)]
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchShardTables::class)]
 class RenameDutchCatalogColumnsTest extends TestCase {
 	/**
 	 * The step under test.

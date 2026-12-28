@@ -32,13 +32,12 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 use OCA\Stackiq\Repair\MigrateBackgroundJobClasses;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Repair\MigrateBackgroundJobClasses
- */
+#[CoversClass(\OCA\Stackiq\Repair\MigrateBackgroundJobClasses::class)]
 class MigrateBackgroundJobClassesTest extends TestCase {
 	/**
 	 * The step reports a name that says what it does.

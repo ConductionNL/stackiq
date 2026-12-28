@@ -28,6 +28,8 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -38,11 +40,11 @@ use ReflectionProperty;
  * The import's object head carries `origin: imported` on views, elements and
  * relations, and keeps the file's identifier as the object id.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
  *
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-002-imported-gemma-views-shall-open-read-only-and-shall-be-copied-before-editing
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
 class ArchitectureViewsImportIsolationTest extends TestCase {
 
 	/**

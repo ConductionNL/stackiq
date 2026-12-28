@@ -22,13 +22,13 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\AppConfigJson;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins how AppConfigJson writes and reads its value.
- *
- * @covers \OCA\Stackiq\Service\AppConfigJson
  */
+#[CoversClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class AppConfigJsonTest extends TestCase {
 
 	/**

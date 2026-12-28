@@ -22,6 +22,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,9 +36,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ModuleRegistrationService
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleRegistrationService::class)]
 class ModuleRegistrationServiceTest extends TestCase {
 
 	private ContainerInterface&MockObject $container;

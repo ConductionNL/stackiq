@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -27,10 +28,10 @@ use ReflectionMethod;
 /**
  * The items ArchiMateImportService::findItemsInSection() finds, as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
 class ArchiMateSectionItemsGoldenTest extends TestCase {
 
 	/**

@@ -19,14 +19,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EmptyDemoPlaceholders;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A list of only empty objects is emptied; every other value is kept.
- *
- * @covers \OCA\Stackiq\Service\EmptyDemoPlaceholders
- * @uses   \OCA\Stackiq\Service\DemoObjectFields
  */
+#[CoversClass(\OCA\Stackiq\Service\EmptyDemoPlaceholders::class)]
+#[UsesClass(\OCA\Stackiq\Service\DemoObjectFields::class)]
 class EmptyDemoPlaceholdersTest extends TestCase {
 
 	/**

@@ -21,16 +21,18 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Federation;
 
 use OCA\Stackiq\Service\Federation\FederationMerger;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The create/update/withdraw plan and the staleness helpers of a peer pull.
  *
- * @covers \OCA\Stackiq\Service\Federation\FederationMerger
- * @uses   \OCA\Stackiq\Service\Federation\FederationPlanRun
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
 class FederationMergerTest extends TestCase {
 
 	private const PEER_URL = 'https://peer.example.org';

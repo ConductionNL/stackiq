@@ -28,6 +28,8 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,13 +39,12 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ShellState
- * @uses   \OCA\Stackiq\Service\ShellPermissions
- * @uses   \OCA\Stackiq\Service\ShellOrganisations
- * @uses   \OCA\Stackiq\Service\ShellCatalogue
- * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
  */
+#[CoversClass(\OCA\Stackiq\Service\ShellState::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellPermissions::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellOrganisations::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellCatalogue::class)]
+#[UsesClass(\OCA\Stackiq\Service\SyncAccessPolicy::class)]
 class ShellStateTest extends TestCase {
 
 	/**

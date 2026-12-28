@@ -24,14 +24,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\Settings\SeedNaturalKeys;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Every shipped measure is a complete bioMeasure seed on the stackiq register.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class BioMeasuresFragmentTest extends TestCase {
 
 	/**

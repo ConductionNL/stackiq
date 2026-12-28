@@ -20,14 +20,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Reads the module schema as it is imported (monolith plus fragments).
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class HostingModelFieldsTest extends TestCase {
 
 	/**

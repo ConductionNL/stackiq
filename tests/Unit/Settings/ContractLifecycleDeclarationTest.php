@@ -20,14 +20,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * REQ-CEO-001, REQ-CEO-002, REQ-CEO-004 and REQ-CEO-005, as the merged register declares them.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 class ContractLifecycleDeclarationTest extends TestCase {
 
 	/**

@@ -16,6 +16,8 @@ use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -23,11 +25,10 @@ use RuntimeException;
 
 /**
  * Recording recipients for a window that cannot be read.
- *
- * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
- * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
- * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
+#[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
+#[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 
 	/**

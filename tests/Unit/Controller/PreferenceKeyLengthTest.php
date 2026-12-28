@@ -10,15 +10,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\PreferencesController;
+use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A preference is stored as the Nextcloud user value 'pref_' + key, and Nextcloud throws
  * (a 500 page) on a key over 64 characters: a long key must be cut so the stored key fits.
- *
- * @covers \OCA\Stackiq\Controller\PreferencesController
  */
+#[CoversClass(\OCA\Stackiq\Controller\PreferencesController::class)]
 class PreferenceKeyLengthTest extends TestCase {
 	public function testALongKeyIsCutSoTheStoredKeyFitsNextcloudsLimit(): void {
 		$method = new ReflectionMethod(PreferencesController::class, 'sanitizeKey');

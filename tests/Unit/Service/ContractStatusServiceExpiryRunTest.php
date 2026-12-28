@@ -28,6 +28,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractStatusService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\MainApiObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,10 +40,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * The cron run that moves active contracts past their end date to Expired.
  *
- * @covers \OCA\Stackiq\Service\ContractStatusService
  *
  * @spec openspec/specs/contract-administration/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractStatusService::class)]
 class ContractStatusServiceExpiryRunTest extends TestCase {
 
 	/**

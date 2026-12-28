@@ -28,6 +28,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +36,11 @@ use Psr\Log\NullLogger;
 /**
  * Golden cases for the submit ownership guard.
  *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
  *
  * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
- * @covers \OCA\Stackiq\Service\ContractRecordStore
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 class ContractSubmitAuthorisationTest extends TestCase {
 
 	/**

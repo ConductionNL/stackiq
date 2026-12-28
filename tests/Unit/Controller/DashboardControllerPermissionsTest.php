@@ -32,6 +32,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,13 +44,12 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Controller
- *
- * @covers \OCA\Stackiq\Controller\DashboardController
- * @uses   \OCA\Stackiq\Service\ShellPermissions
- * @uses   \OCA\Stackiq\Service\ShellState
- * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
- * @uses   \OCA\Stackiq\Service\ShellOrganisations
  */
+#[CoversClass(\OCA\Stackiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellPermissions::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellState::class)]
+#[UsesClass(\OCA\Stackiq\Service\SyncAccessPolicy::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellOrganisations::class)]
 class DashboardControllerPermissionsTest extends TestCase {
 
 	/**

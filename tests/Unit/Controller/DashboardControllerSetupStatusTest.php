@@ -28,16 +28,17 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * An administrator's page carries the setup status the shell would otherwise request.
  *
- * @covers \OCA\Stackiq\Controller\DashboardController
  *
  * @spec openspec/specs/first-time-setup/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Controller\DashboardController::class)]
 final class DashboardControllerSetupStatusTest extends TestCase {
 
 	/**

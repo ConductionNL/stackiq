@@ -32,17 +32,18 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how FacetService answers when its collaborators fail.
- *
- * @covers \OCA\Stackiq\Service\FacetService
- * @uses   \OCA\Stackiq\Service\ViewQueryBuilder
- * @uses   \OCA\Stackiq\Service\DimensionResolution
  */
+#[CoversClass(\OCA\Stackiq\Service\FacetService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewQueryBuilder::class)]
+#[UsesClass(\OCA\Stackiq\Service\DimensionResolution::class)]
 final class FacetServiceFailurePathsTest extends TestCase {
 
 	/**

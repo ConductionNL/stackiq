@@ -23,16 +23,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\FederationPullDescription;
 use OCA\Stackiq\Service\ReportText;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a federation pull says about the connection, and the text helpers it uses.
  *
- * @covers \OCA\Stackiq\Service\FederationPullDescription
- * @covers \OCA\Stackiq\Service\ReportText
  *
  * @spec openspec/changes/adopt-connection-registry/specs/admin-integrations/spec.md#requirement-req-stackiq-conn-002-a-save-asks-integriq-to-look-again-and-a-run-reports-what-it-met
  */
+#[CoversClass(\OCA\Stackiq\Service\FederationPullDescription::class)]
+#[CoversClass(\OCA\Stackiq\Service\ReportText::class)]
 final class FederationPullDescriptionTest extends TestCase {
 
 	/**

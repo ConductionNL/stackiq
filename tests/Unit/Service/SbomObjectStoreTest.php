@@ -12,15 +12,15 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\SbomObjectStore;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The OpenRegister calls behind the SBOM import.
- *
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 final class SbomObjectStoreTest extends TestCase {
 
 	/**

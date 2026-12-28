@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 use OCA\Stackiq\Repair\RepointEolSyncConfig;
 use OCP\IAppConfig;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -35,10 +36,10 @@ use Psr\Log\LoggerInterface;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Stackiq\Repair\RepointEolSyncConfig
  *
  * @spec openspec/specs/eol-feed-integration/spec.md#requirement-products-are-mapped-to-endoflife-date-via-per-module-config
  */
+#[CoversClass(\OCA\Stackiq\Repair\RepointEolSyncConfig::class)]
 final class RepointEolSyncConfigTest extends TestCase {
 
 	/**

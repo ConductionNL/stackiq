@@ -23,20 +23,21 @@ use DateTimeImmutable;
 use OCA\Stackiq\Service\DemoDataService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * What the importer receives is dated on the import day.
- *
- * @covers \OCA\Stackiq\Service\DemoDataService
- * @uses   \OCA\Stackiq\Service\RelativeDemoDates
- * @uses \OCA\Stackiq\Service\EmptyDemoPlaceholders
- * @uses   \OCA\Stackiq\Service\DemoObjectFields
- * @uses \OCA\Stackiq\Service\DemoDescriptorPreparation
- * @uses \OCA\Stackiq\Service\OpenRegisterAppImport
  */
+#[CoversClass(\OCA\Stackiq\Service\DemoDataService::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelativeDemoDates::class)]
+#[UsesClass(\OCA\Stackiq\Service\EmptyDemoPlaceholders::class)]
+#[UsesClass(\OCA\Stackiq\Service\DemoObjectFields::class)]
+#[UsesClass(\OCA\Stackiq\Service\DemoDescriptorPreparation::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterAppImport::class)]
 class DemoDataServiceRelativeDatesTest extends TestCase {
 
 	/**

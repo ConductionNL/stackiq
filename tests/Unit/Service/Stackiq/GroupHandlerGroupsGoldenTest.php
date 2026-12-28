@@ -33,6 +33,7 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -40,10 +41,10 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for creating groups and syncing role-based group membership.
  *
- * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
  *
  * @spec openspec/specs/sc-handlers/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\GroupHandler::class)]
 class GroupHandlerGroupsGoldenTest extends TestCase {
 
 	/**

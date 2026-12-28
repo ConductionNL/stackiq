@@ -22,16 +22,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Federation;
 
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Defaults, sanitising and the per-peer failure counter of the federation settings.
  *
- * @covers \OCA\Stackiq\Service\Federation\FederationConfig
  *
  * @spec exclude Configuration accessor; behaviour pinned here, no scenario owns the defaults.
  */
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
 class FederationConfigTest extends TestCase {
 
 	/**

@@ -23,14 +23,14 @@ use OCA\Stackiq\Controller\SwitchesContactUser;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http\JSONResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for SwitchesContactUser.
- *
- * @covers \OCA\Stackiq\Controller\SwitchesContactUser
  */
+#[CoversClass(\OCA\Stackiq\Controller\SwitchesContactUser::class)]
 final class SwitchesContactUserTest extends TestCase {
 
 	/**

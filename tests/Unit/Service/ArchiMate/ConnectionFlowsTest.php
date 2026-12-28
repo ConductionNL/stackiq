@@ -20,6 +20,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\ArchiMate;
 
 use JsonSerializable;
 use OCA\Stackiq\Service\ArchiMate\ConnectionFlows;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,9 +28,8 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\ArchiMate
- *
- * @covers \OCA\Stackiq\Service\ArchiMate\ConnectionFlows
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\ConnectionFlows::class)]
 class ConnectionFlowsTest extends TestCase {
 
 	/**

@@ -12,14 +12,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * REQ-DFO-001: the dependent value tables OpenRegister enforces, read from the register as it ships.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class DependentFieldOptionsTest extends TestCase {
 	/**
 	 * The merged schemas: the monolith with every register.d fragment, merged as the import merges them.

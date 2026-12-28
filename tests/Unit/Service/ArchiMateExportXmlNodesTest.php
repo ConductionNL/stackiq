@@ -23,16 +23,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Pins the XML the export writes for view nodes and element attributes.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 final class ArchiMateExportXmlNodesTest extends TestCase {
 
 	private const NS = 'http://www.opengroup.org/xsd/archimate/3.0/';

@@ -22,15 +22,15 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 
 /**
  * Pins the missing-object-service paths of the compliance sync.
- *
- * @covers \OCA\Stackiq\Service\ModuleComplianceService
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
 final class ModuleComplianceServiceNoObjectServiceTest extends TestCase {
 
 	/**

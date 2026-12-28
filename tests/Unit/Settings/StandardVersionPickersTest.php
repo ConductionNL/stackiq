@@ -20,14 +20,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Reads the register as imported and the page manifests.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class StandardVersionPickersTest extends TestCase {
 
 	/**

@@ -30,6 +30,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -40,10 +41,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Cases for submitting a contract for approval.
  *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 class ContractSubmitForApprovalTest extends TestCase {

@@ -23,6 +23,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Contactpersoon\ContactsUidLink;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,10 +32,10 @@ use PHPUnit\Framework\TestCase;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\Contactpersoon
  *
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 class ContactsUidLinkTest extends TestCase {
 
 	private const ON_RECORD = ['register' => 2, 'schema' => 9, 'onProfile' => false];

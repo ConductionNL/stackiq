@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -43,11 +45,11 @@ use RuntimeException;
 /**
  * Cases for the sync entry points.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
- * @uses   \OCA\Stackiq\Service\SyncProgress
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SyncProgress::class)]
 class OrganizationSyncOrchestrationTest extends TestCase {
 
 	/**

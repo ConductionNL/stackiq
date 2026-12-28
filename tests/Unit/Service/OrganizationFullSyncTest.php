@@ -29,16 +29,17 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the full organisation sync.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationFullSyncTest extends TestCase {
 
 	/**

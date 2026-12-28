@@ -22,6 +22,8 @@ use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueOpenRegister;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -30,11 +32,11 @@ use RuntimeException;
 /**
  * Who may create usages, and the mapping engine, when OpenRegister cannot answer.
  *
- * @covers \OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueOpenRegister
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
  *
  * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
  */
+#[CoversClass(\OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueOpenRegister::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class LegacyCatalogueOpenRegisterTest extends TestCase {
 
 	/**

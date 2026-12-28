@@ -27,13 +27,13 @@ use OCA\Stackiq\EventListener\ModuleComponentListener;
 use OCA\Stackiq\Service\ModuleComponentGuard;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The guard is a double; the events are OpenRegister's shape.
- *
- * @covers \OCA\Stackiq\EventListener\ModuleComponentListener
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ModuleComponentListener::class)]
 class ModuleComponentListenerTest extends TestCase {
 
 	/**

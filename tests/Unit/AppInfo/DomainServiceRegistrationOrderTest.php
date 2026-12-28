@@ -20,6 +20,7 @@ namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
 use OCA\Stackiq\AppInfo\Application;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -28,10 +29,10 @@ use ReflectionMethod;
  * Application::registerDomainServices() registers the recorded services and
  * dashboard widget, in the recorded order.
  *
- * @coversNothing
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-9-1
  */
+#[CoversNothing]
 class DomainServiceRegistrationOrderTest extends TestCase {
 
 	/**

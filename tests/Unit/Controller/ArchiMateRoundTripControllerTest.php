@@ -27,14 +27,14 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Stackiq\Controller\ArchiMateRoundTripController
- * @uses \OCA\Stackiq\Service\AppConfigJson
- * @uses \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
- */
+#[CoversClass(\OCA\Stackiq\Controller\ArchiMateRoundTripController::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck::class)]
 final class ArchiMateRoundTripControllerTest extends TestCase {
 
 	/**

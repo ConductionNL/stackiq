@@ -18,6 +18,8 @@ use OCA\Stackiq\Service\AttestationAnswerService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -27,11 +29,11 @@ use RuntimeException;
 /**
  * REQ-OAT-003: the owner's own edit of an entry answers their request; a colleague's edit and a confirmation do not.
  *
- * @covers \OCA\Stackiq\EventListener\AttestationCorrectionListener
- * @uses   \OCA\Stackiq\Service\AttestationAnswerService
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  */
+#[CoversClass(\OCA\Stackiq\EventListener\AttestationCorrectionListener::class)]
+#[UsesClass(\OCA\Stackiq\Service\AttestationAnswerService::class)]
 final class AttestationCorrectionListenerTest extends TestCase {
 
 	/** @var AttestationAnswerService&MockObject */

@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\ArchiMate;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMate\ArchiMateContext;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -29,9 +30,8 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\ArchiMate
- *
- * @covers \OCA\Stackiq\Service\ArchiMate\ArchiMateContext
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateContext::class)]
 class ArchiMateContextTest extends TestCase {
 
 	/**

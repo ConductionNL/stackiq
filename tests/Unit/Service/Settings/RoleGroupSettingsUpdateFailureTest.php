@@ -24,6 +24,8 @@ use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -31,11 +33,11 @@ use RuntimeException;
 /**
  * A failure that escapes a role update is caught by the whole-config update and reported.
  *
- * @covers \OCA\Stackiq\Service\Settings\RoleGroupSettings
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\RoleGroupSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class RoleGroupSettingsUpdateFailureTest extends TestCase {
 
 	/**

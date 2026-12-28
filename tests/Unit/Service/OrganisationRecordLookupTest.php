@@ -14,6 +14,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -21,9 +22,8 @@ use RuntimeException;
 
 /**
  * Looking up an organisation record: not configured, absent, found, and no OpenRegister.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganisationRecordLookup::class)]
 final class OrganisationRecordLookupTest extends TestCase {
 
 	/**

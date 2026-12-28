@@ -22,6 +22,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -29,11 +31,11 @@ use RuntimeException;
 /**
  * A template that cannot be read is listed as null and logged; the others still answer.
  *
- * @covers \OCA\Stackiq\Service\Settings\EmailSettings
- * @uses   \OCA\Stackiq\Service\Settings\EmailTemplateDefaults
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\EmailSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\EmailTemplateDefaults::class)]
 class EmailSettingsTemplateFailureTest extends TestCase {
 
 	/**

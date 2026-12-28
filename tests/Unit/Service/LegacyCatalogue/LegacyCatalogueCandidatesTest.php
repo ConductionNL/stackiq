@@ -10,14 +10,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\LegacyCatalogue;
 
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueCandidates;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The candidates of a set of legacy rows, read from OpenRegister.
- *
- * @covers \OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueCandidates
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueCandidates::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class LegacyCatalogueCandidatesTest extends TestCase {
 
 	/**

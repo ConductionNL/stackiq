@@ -28,18 +28,19 @@ use OCA\Stackiq\Service\OpenRegisterLookup;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ComplianceVerificationService over a mocked object service.
- *
- * @covers \OCA\Stackiq\Service\ComplianceVerificationService
- * @uses   \OCA\Stackiq\Service\ComplianceVerification
- * @uses   \OCA\Stackiq\Service\RelationRefs
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\ComplianceVerificationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 final class ComplianceVerificationServiceTest extends TestCase {
 
 	/**

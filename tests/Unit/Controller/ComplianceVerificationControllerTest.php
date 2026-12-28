@@ -27,13 +27,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerificationController.
- *
- * @covers \OCA\Stackiq\Controller\ComplianceVerificationController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ComplianceVerificationController::class)]
 final class ComplianceVerificationControllerTest extends TestCase {
 
 	/**

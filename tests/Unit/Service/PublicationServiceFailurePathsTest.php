@@ -29,6 +29,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\PublicationService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,10 +40,10 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Failure-path cases for PublicationService.
  *
- * @covers \OCA\Stackiq\Service\PublicationService
  *
  * @spec openspec/specs/open-data-publishing/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\PublicationService::class)]
 class PublicationServiceFailurePathsTest extends TestCase {
 
 	/**

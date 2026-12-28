@@ -21,14 +21,14 @@ use OCA\Stackiq\Controller\OpenApiController;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins what GET /api/openapi.json serves.
- *
- * @covers \OCA\Stackiq\Controller\OpenApiController
  */
+#[CoversClass(\OCA\Stackiq\Controller\OpenApiController::class)]
 class OpenApiControllerTest extends TestCase {
 
 	/**

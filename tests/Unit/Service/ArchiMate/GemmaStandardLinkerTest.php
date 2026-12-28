@@ -21,17 +21,18 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\ArchiMate;
 
 use OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The links derived from elements and relationships in import shape.
  *
- * @covers \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @covers \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
 class GemmaStandardLinkerTest extends TestCase {
 
 	private const COMPONENT = '0b1e7c2a-0000-4000-8000-00000000c001';

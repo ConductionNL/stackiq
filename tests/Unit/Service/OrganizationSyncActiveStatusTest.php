@@ -37,6 +37,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,10 +46,10 @@ use Psr\Log\LoggerInterface;
 /**
  * Cases for the organisation batch query.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/changes/archive/2026-11-25-connections-derived-dependencies/tasks.md#task-4-suggested-connections-panel
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncActiveStatusTest extends TestCase {
 
 	/**

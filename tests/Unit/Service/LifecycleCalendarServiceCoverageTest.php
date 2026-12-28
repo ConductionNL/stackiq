@@ -10,15 +10,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\LifecycleCalendarService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unreadable event lists and object data.
- *
- * @covers \OCA\Stackiq\Service\LifecycleCalendarService
  */
+#[CoversClass(\OCA\Stackiq\Service\LifecycleCalendarService::class)]
 final class LifecycleCalendarServiceCoverageTest extends TestCase {
 
 	/**

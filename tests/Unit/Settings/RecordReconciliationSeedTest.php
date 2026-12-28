@@ -20,15 +20,15 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reads lib/Settings/stackiq_mock_register.json and the reconciliation
  * fragment: the seeded pair matches on the fields the dedup rule compares,
  * and every seeded application and service starts Active.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class RecordReconciliationSeedTest extends TestCase {
 
 	/**

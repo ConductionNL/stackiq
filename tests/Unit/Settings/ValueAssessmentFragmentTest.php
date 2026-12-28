@@ -23,14 +23,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\SettingsService;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Merges register.d/value-assessment.json into the monolith with SettingsService's own merge.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ValueAssessmentFragmentTest extends TestCase {
 
 	private const SCORES = ['businessValue', 'technicalFit', 'riskScore'];

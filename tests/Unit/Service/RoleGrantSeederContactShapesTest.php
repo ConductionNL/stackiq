@@ -27,15 +27,15 @@ use OCA\Stackiq\Service\RoleGroupMap;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Pins the contact person and role shapes the seeder reads.
- *
- * @covers \OCA\Stackiq\Service\RoleGrantSeeder
  */
+#[CoversClass(\OCA\Stackiq\Service\RoleGrantSeeder::class)]
 final class RoleGrantSeederContactShapesTest extends TestCase {
 
 	/**

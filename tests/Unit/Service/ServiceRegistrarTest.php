@@ -27,6 +27,8 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,12 +37,11 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ServiceRegistrar
- * @uses   \OCA\Stackiq\Service\ContractBindings
- * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
- * @uses   \OCA\Stackiq\Service\Registration\EolServiceFactories
  */
+#[CoversClass(\OCA\Stackiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\Service\ContractBindings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\ServiceFactories::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\EolServiceFactories::class)]
 class ServiceRegistrarTest extends TestCase {
 
 	/**

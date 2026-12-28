@@ -30,6 +30,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,10 +39,10 @@ use ReflectionMethod;
 /**
  * Only an administrator of both organisations moves entries; a refusal changes nothing.
  *
- * @covers \OCA\Stackiq\Controller\OwnershipTransferController
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-002-only-an-administrator-of-both-organisations-moves-entries
  */
+#[CoversClass(\OCA\Stackiq\Controller\OwnershipTransferController::class)]
 class OwnershipTransferControllerTest extends TestCase {
 
 	/**

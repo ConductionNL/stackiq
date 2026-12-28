@@ -25,15 +25,15 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\ModuleComponentGuard;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Modules are read from an in-memory map of uuid to partOf.
- *
- * @covers \OCA\Stackiq\Service\ModuleComponentGuard
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleComponentGuard::class)]
 class ModuleComponentGuardTest extends TestCase {
 
 	/**

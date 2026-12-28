@@ -36,20 +36,21 @@ use OCA\Stackiq\Mcp\McpReadTools;
 use OCA\Stackiq\Mcp\McpSbomGate;
 use OCA\Stackiq\Mcp\McpWriteTools;
 use OCP\AppFramework\Http\JSONResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Arguments are checked first, then the caller, then the service is called.
- *
- * @covers \OCA\Stackiq\Mcp\McpReadTools
- * @covers \OCA\Stackiq\Mcp\McpWriteTools
- * @covers \OCA\Stackiq\Mcp\McpArgumentValidator
- * @uses   \OCA\Stackiq\Mcp\McpAdminGate
- * @uses   \OCA\Stackiq\Mcp\McpPublicationGate
- * @uses   \OCA\Stackiq\Mcp\McpSbomGate
  */
+#[CoversClass(\OCA\Stackiq\Mcp\McpReadTools::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpWriteTools::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpAdminGate::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpPublicationGate::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpSbomGate::class)]
 class McpCuratedToolsTest extends TestCase {
 	use McpToolFixture;
 

@@ -24,15 +24,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Merges every register.d fragment the way loadSettings() does and reads the
  * module's referenceComponents field and the ModuleDetail page.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ReferenceComponentPlacementTest extends TestCase {
 
 	/**

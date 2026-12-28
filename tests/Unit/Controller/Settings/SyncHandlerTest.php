@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Tests\Unit\Controller\Settings;
 
 use OCA\Stackiq\Controller\Settings\SyncHandler;
 use OCA\Stackiq\Service\OrganizationSyncService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -29,10 +30,10 @@ use Psr\Log\LoggerInterface;
 /**
  * Which sync runs for which request, and the response shape.
  *
- * @covers \OCA\Stackiq\Controller\Settings\SyncHandler
  *
  * @spec exclude Manual organisation sync trigger; the full/incremental choice is pinned here.
  */
+#[CoversClass(\OCA\Stackiq\Controller\Settings\SyncHandler::class)]
 class SyncHandlerTest extends TestCase {
 
 	/**

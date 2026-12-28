@@ -28,6 +28,8 @@ use OCA\Stackiq\Service\Federation\FederationMerger;
 use OCA\Stackiq\Service\Federation\FederationService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,14 +41,14 @@ use OCA\Stackiq\Service\Federation\PeerCatalogClient;
 /**
  * Announce, peer discovery and the pull of every peer once OpenCatalogi is there.
  *
- * @covers \OCA\Stackiq\Service\Federation\FederationService
- * @uses   \OCA\Stackiq\Service\Federation\FederationConfig
- * @covers \OCA\Stackiq\Service\Federation\FederationMerger
- * @uses   \OCA\Stackiq\Service\Federation\FederationPlanRun
- * @uses   \OCA\Stackiq\Service\ObjectDataBag
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
 class FederationServiceOpenCatalogiTest extends TestCase {
 
 	/**

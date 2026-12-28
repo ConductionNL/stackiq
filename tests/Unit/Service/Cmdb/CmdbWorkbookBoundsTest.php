@@ -23,16 +23,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;
 
 /**
  * The shared-string count and referenced-text limits, measured by streaming the workbook parts.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 class CmdbWorkbookBoundsTest extends TestCase {
 	/**
 	 * Workbook files written by a test, removed afterwards.

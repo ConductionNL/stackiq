@@ -33,6 +33,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,9 +41,8 @@ use Psr\Log\AbstractLogger;
 
 /**
  * Pins the diagnostic edges of the settings service.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 final class SettingsServiceFailureEdgesTest extends TestCase {
 
 	/**

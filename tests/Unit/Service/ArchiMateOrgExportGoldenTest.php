@@ -28,7 +28,9 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,13 +40,13 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * The result, the OpenRegister calls, the export call and the log lines of
  * ArchiMateService::exportOrgArchiMate(), as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateService
  *
  * @spec openspec/specs/archimate-import/spec.md
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateOrgExportGoldenTest extends TestCase {
 
 	/**

@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ViewQueryBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * How view filter options become OpenRegister query keys.
  *
- * @covers \OCA\Stackiq\Service\ViewQueryBuilder
  *
  * @spec exclude Query-array builder; the filters it maps are pinned here.
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewQueryBuilder::class)]
 class ViewQueryBuilderTest extends TestCase {
 
 	/**

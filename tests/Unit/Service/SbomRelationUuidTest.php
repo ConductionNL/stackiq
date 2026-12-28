@@ -23,15 +23,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SbomImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Cases for resolving a relation value.
  *
- * @covers \OCA\Stackiq\Service\SbomImportService
  *
  * @spec openspec/specs/sbom-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomImportService::class)]
 class SbomRelationUuidTest extends TestCase {
 
 	/**

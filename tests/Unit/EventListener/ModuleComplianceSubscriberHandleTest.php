@@ -31,6 +31,7 @@ use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,9 +41,8 @@ use RuntimeException;
 
 /**
  * Which saved objects trigger a compliance update and a default version, and what a failure does.
- *
- * @covers \OCA\Stackiq\EventListener\ModuleComplianceSubscriber
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ModuleComplianceSubscriber::class)]
 class ModuleComplianceSubscriberHandleTest extends TestCase {
 	/**
 	 * The compliance service.

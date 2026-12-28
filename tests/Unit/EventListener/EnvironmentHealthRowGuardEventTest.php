@@ -26,6 +26,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,10 +34,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests that health, availability and back-up rows need a hosted environment and take its client, on the event.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentHealthRowGuard
- * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentHealthRowGuard::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\SchemaSlugCache::class)]
 class EnvironmentHealthRowGuardEventTest extends TestCase {
 
 	/**

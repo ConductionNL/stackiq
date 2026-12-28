@@ -22,6 +22,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,10 +34,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * The result, the OpenRegister calls and the log lines of
  * ModuleComplianceService::bulkSyncModuleStandards(), as recorded.
  *
- * @covers \OCA\Stackiq\Service\ModuleComplianceService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
 class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 
 	/**

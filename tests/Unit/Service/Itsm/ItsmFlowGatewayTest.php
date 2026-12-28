@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Itsm;
 
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -26,9 +27,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The gateway's reads and runs against OpenRegister's flow and object services.
- *
- * @covers \OCA\Stackiq\Service\Itsm\ItsmFlowGateway
  */
+#[CoversClass(\OCA\Stackiq\Service\Itsm\ItsmFlowGateway::class)]
 class ItsmFlowGatewayTest extends TestCase {
 
 	/**

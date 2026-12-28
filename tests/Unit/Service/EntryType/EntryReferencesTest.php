@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\EntryType;
 
 use OCA\Stackiq\Service\EntryType\EntryReferences;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -121,9 +122,8 @@ class EntryReferencesFakeObjects {
 
 /**
  * Tests for EntryReferences.
- *
- * @covers \OCA\Stackiq\Service\EntryType\EntryReferences
  */
+#[CoversClass(\OCA\Stackiq\Service\EntryType\EntryReferences::class)]
 class EntryReferencesTest extends TestCase {
 
 	private const UUID = 'aaaaaaaa-0000-0000-0000-000000000001';

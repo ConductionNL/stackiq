@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Mcp;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -27,11 +28,11 @@ use ReflectionMethod;
  * schema to the register, names only real properties as filters, and carries
  * write verbs on vulnerability alone.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
  *
  * @spec openspec/changes/archive/2026-11-25-mcp-full-action-surface/tasks.md#1.1
  * @spec openspec/changes/archive/2026-11-25-mcp-full-action-surface/tasks.md#6.5
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 final class McpFragmentTest extends TestCase {
 
 	/**

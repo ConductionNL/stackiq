@@ -37,14 +37,13 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Controller\ContactpersonenController
- */
+#[CoversClass(\OCA\Stackiq\Controller\ContactpersonenController::class)]
 class ContactpersonenControllerReadPathsTest extends TestCase {
 
 	private const ORG = 'org-uuid-A';

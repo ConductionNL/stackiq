@@ -26,16 +26,17 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\GebruikSyncService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Pins how GebruikSyncService reports a gebruik it cannot process.
- *
- * @covers \OCA\Stackiq\Service\GebruikSyncService
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\GebruikSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class GebruikSyncServiceFailurePathsTest extends TestCase {
 
 	/**

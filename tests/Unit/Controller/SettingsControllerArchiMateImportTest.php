@@ -35,6 +35,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,9 +45,8 @@ use Psr\Log\LoggerInterface;
  * importArchiMate(): admins only; an uploaded file becomes the import
  * options, the `useOptimized` parameter picks the import method, a request
  * without a file is a 400 and a failing import maps to an error status.
- *
- * @covers \OCA\Stackiq\Controller\SettingsController
  */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
 class SettingsControllerArchiMateImportTest extends TestCase {
 
 	/**

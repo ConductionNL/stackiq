@@ -22,6 +22,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -31,9 +32,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * handleModuleComplianceUpdate(): reads the module's compliance objects, and saves
  * their standard versions on the module only when the set changed.
- *
- * @covers \OCA\Stackiq\Service\ModuleComplianceService
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
 final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 
 	/**

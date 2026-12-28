@@ -29,16 +29,17 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the sync status check.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncStatusTest extends TestCase {
 
 	/**

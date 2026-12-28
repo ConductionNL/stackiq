@@ -14,13 +14,13 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Who may announce maintenance on a module.
- *
- * @covers \OCA\Stackiq\Service\MaintenanceAnnouncerCheck
  */
+#[CoversClass(\OCA\Stackiq\Service\MaintenanceAnnouncerCheck::class)]
 final class MaintenanceAnnouncerCheckTest extends TestCase {
 
 	/**

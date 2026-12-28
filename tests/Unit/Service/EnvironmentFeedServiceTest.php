@@ -26,6 +26,8 @@ use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\EnvironmentFeedService;
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,11 +35,10 @@ use RuntimeException;
 
 /**
  * Tests for EnvironmentFeedService.
- *
- * @covers \OCA\Stackiq\Service\EnvironmentFeedService
- * @uses   \OCA\Stackiq\Service\ItsmExchangeService
- * @uses   \OCA\Stackiq\Service\PlaceholderTemplate
  */
+#[CoversClass(\OCA\Stackiq\Service\EnvironmentFeedService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ItsmExchangeService::class)]
+#[UsesClass(\OCA\Stackiq\Service\PlaceholderTemplate::class)]
 class EnvironmentFeedServiceTest extends TestCase {
 
 	/**

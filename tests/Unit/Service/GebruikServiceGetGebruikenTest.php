@@ -24,6 +24,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\GebruikService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,9 +36,8 @@ use RuntimeException;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\GebruikService
  */
+#[CoversClass(\OCA\Stackiq\Service\GebruikService::class)]
 class GebruikServiceGetGebruikenTest extends TestCase {
 
 	private CatalogueLocator&MockObject $catalogue;

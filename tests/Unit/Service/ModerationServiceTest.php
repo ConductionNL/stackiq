@@ -17,6 +17,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -24,11 +26,10 @@ use Psr\Log\NullLogger;
 /**
  * Approval used to leave the organisation's own status at Draft, so user
  * provisioning never treated it as active.
- *
- * @covers \OCA\Stackiq\Service\ModerationService
- * @uses \OCA\Stackiq\Service\ObjectDataBag
- * @uses \OCA\Stackiq\Service\ObjectTypeTarget
  */
+#[CoversClass(\OCA\Stackiq\Service\ModerationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectTypeTarget::class)]
 final class ModerationServiceTest extends TestCase {
 
 	/**

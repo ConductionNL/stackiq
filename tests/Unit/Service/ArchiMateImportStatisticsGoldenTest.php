@@ -27,6 +27,7 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,10 +38,10 @@ use ReflectionProperty;
 /**
  * The statistics ArchiMateImportService::calculateObjectStatistics() reports, as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
 class ArchiMateImportStatisticsGoldenTest extends TestCase {
 
 	/**

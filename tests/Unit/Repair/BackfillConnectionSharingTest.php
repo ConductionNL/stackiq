@@ -22,14 +22,14 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 use OCA\Stackiq\Repair\BackfillConnectionSharing;
 use OCA\Stackiq\Service\ConnectionShareSync;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers BackfillConnectionSharing.
- *
- * @covers \OCA\Stackiq\Repair\BackfillConnectionSharing
  */
+#[CoversClass(\OCA\Stackiq\Repair\BackfillConnectionSharing::class)]
 final class BackfillConnectionSharingTest extends TestCase {
 
 	/**

@@ -26,15 +26,15 @@ use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how GroupHandler creates a missing group and validates group names.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\GroupHandler
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\GroupHandler::class)]
 final class GroupHandlerCreateAndValidateTest extends TestCase {
 
 	/**

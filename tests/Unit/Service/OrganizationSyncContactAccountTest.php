@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -36,10 +37,10 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for ensuring a contact person has an account.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncContactAccountTest extends TestCase {
 
 	/**

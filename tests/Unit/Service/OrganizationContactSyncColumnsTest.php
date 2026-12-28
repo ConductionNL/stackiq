@@ -26,14 +26,14 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Covers performContactSync() and performUserSync() against the current contactPerson table.
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationContactSyncColumnsTest extends TestCase {
 
 	/**

@@ -11,13 +11,13 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 
 use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The registrar wires every listener class to an existing event class.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
 final class EnvironmentListenerRegistrarTest extends TestCase {
 
 	/**

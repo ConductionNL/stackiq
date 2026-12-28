@@ -30,7 +30,9 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -41,12 +43,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Golden cases for importForModuleVersie().
  *
- * @covers \OCA\Stackiq\Service\SbomImportService
- * @uses   \OCA\Stackiq\Service\SbomParserService
  *
  * @spec openspec/specs/sbom-import/spec.md
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SbomParserService::class)]
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 class SbomImportGoldenTest extends TestCase {
 
 	/**

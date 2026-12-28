@@ -20,16 +20,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use XMLReader;
 use ZipArchive;
 
 /**
  * Tests for CmdbWorkbookBounds.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class CmdbWorkbookBoundsScenariosTest extends TestCase {
 
 	/**

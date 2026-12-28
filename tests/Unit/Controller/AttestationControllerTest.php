@@ -15,6 +15,7 @@ use DomainException;
 use OCA\Stackiq\Service\AttestationAnswerService;
 use OCA\Stackiq\Service\AttestationRoundAccess;
 use OutOfBoundsException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use UnexpectedValueException;
 use OCA\Stackiq\Service\AttestationService;
 use OCP\AppFramework\Http;
@@ -30,13 +31,13 @@ use RuntimeException;
 /**
  * REQ-OAT-001: only an admin or a maintainer of the organisation starts a round, checked before anything is read.
  *
- * @covers \OCA\Stackiq\Controller\AttestationController
- * @covers \OCA\Stackiq\Controller\AttestationAnswerRefusal
- * @covers \OCA\Stackiq\Service\AttestationRoundAccess
  * @spec   openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
  */
+#[CoversClass(\OCA\Stackiq\Controller\AttestationController::class)]
+#[CoversClass(\OCA\Stackiq\Controller\AttestationAnswerRefusal::class)]
+#[CoversClass(\OCA\Stackiq\Service\AttestationRoundAccess::class)]
 final class AttestationControllerTest extends TestCase {
 
 	private const PARAMS = ['organisation' => 'org-1', 'scopeSchema' => 'usage', 'deadline' => '2026-12-01', 'name' => ' Q4 '];

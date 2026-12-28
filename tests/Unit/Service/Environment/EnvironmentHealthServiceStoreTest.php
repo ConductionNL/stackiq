@@ -23,17 +23,18 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Environment\EnvironmentHealthService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Tests the health page read for one environment: checks, availability and back-ups from the store.
- *
- * @covers \OCA\Stackiq\Service\Environment\EnvironmentHealthService
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\SearchRows
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\EnvironmentHealthService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchRows::class)]
 class EnvironmentHealthServiceStoreTest extends TestCase {
 
 	/**

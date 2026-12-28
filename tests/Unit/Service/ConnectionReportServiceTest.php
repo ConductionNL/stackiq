@@ -36,6 +36,7 @@ use OCA\Stackiq\Service\FederationPullDescription;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,11 +45,10 @@ use RuntimeException;
 
 /**
  * Unit tests for ConnectionReportService.
- *
- * @covers \OCA\Stackiq\Service\ConnectionReportService
- * @covers \OCA\Stackiq\Service\FederationPullDescription
- * @covers \OCA\Stackiq\Service\ReportText
  */
+#[CoversClass(\OCA\Stackiq\Service\ConnectionReportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\FederationPullDescription::class)]
+#[CoversClass(\OCA\Stackiq\Service\ReportText::class)]
 class ConnectionReportServiceTest extends TestCase {
 
 	/**

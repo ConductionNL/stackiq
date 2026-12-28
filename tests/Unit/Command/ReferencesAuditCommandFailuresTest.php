@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Command;
 
 use OCA\Stackiq\Command\ReferencesAuditCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -31,10 +33,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 
 /**
  * What the audit does when a read or a write fails, and which rows it skips.
- *
- * @covers \OCA\Stackiq\Command\ReferencesAuditCommand
- * @uses   \OCA\Stackiq\Command\ObjectPages
  */
+#[CoversClass(\OCA\Stackiq\Command\ReferencesAuditCommand::class)]
+#[UsesClass(\OCA\Stackiq\Command\ObjectPages::class)]
 class ReferencesAuditCommandFailuresTest extends TestCase {
 	/**
 	 * Patches the fake ObjectService received.

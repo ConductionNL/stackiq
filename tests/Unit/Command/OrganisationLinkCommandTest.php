@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Command;
 use OCA\Stackiq\Command\OrganisationLinkCommand;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Service\OrganizationSyncService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,10 +34,10 @@ use Symfony\Component\Console\Tester\CommandTester;
  * The command checks the link, says what keeps the old uuid, asks for
  * confirmation, and reports the outcome.
  *
- * @covers \OCA\Stackiq\Command\OrganisationLinkCommand
  *
  * @spec openspec/specs/organisatie-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Command\OrganisationLinkCommand::class)]
 class OrganisationLinkCommandTest extends TestCase {
 
 	/**

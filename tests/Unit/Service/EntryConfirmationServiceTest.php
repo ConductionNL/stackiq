@@ -19,6 +19,7 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -26,10 +27,9 @@ use Psr\Log\NullLogger;
 
 /**
  * REQ-CDQ-002: confirming an entry sets lastConfirmedAt to now and nothing else.
- *
- * @covers \OCA\Stackiq\Service\EntryConfirmationService
- * @covers \OCA\Stackiq\Service\EntryConfirmationRefused
  */
+#[CoversClass(\OCA\Stackiq\Service\EntryConfirmationService::class)]
+#[CoversClass(\OCA\Stackiq\Service\EntryConfirmationRefused::class)]
 final class EntryConfirmationServiceTest extends TestCase {
 	/** @var ObjectServiceInterface&MockObject */
 	private ObjectServiceInterface&MockObject $objects;

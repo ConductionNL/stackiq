@@ -16,6 +16,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\AttestationService;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -24,12 +26,12 @@ use RuntimeException;
 /**
  * REQ-OAT-001: a round creates one request per entry and owner and reports the entries without one.
  *
- * @covers \OCA\Stackiq\Service\AttestationService
- * @uses   \OCA\Stackiq\Service\MaintenanceRecipientService
- * @covers \OCA\Stackiq\Service\RelationReference
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
  */
+#[CoversClass(\OCA\Stackiq\Service\AttestationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
 final class AttestationServiceTest extends TestCase {
 
 	/** @var array<int, array<string, mixed>> Every search, in order. */

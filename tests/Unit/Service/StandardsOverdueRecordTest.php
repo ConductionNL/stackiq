@@ -27,14 +27,14 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Stackiq\Service\StandardsOverdueRecord
- * @covers \OCA\Stackiq\Controller\StandardsOverdueController
- * @uses \OCA\Stackiq\Service\AppConfigJson
- */
+#[CoversClass(\OCA\Stackiq\Service\StandardsOverdueRecord::class)]
+#[CoversClass(\OCA\Stackiq\Controller\StandardsOverdueController::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class StandardsOverdueRecordTest extends TestCase {
 
 	/**

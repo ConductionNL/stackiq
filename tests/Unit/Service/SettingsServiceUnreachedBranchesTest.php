@@ -35,6 +35,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -47,9 +48,8 @@ use RuntimeException;
  * collaborator: a schema that does not serialise to an array, a config
  * store that fails, a logger that fails on one line, a retired
  * organisation, and real Register entities.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 final class SettingsServiceUnreachedBranchesTest extends TestCase {
 
 	/**

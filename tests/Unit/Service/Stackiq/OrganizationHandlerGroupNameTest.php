@@ -22,13 +22,12 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\IGroupManager;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Stackiq\Service\Stackiq\OrganizationHandler
- */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
 class OrganizationHandlerGroupNameTest extends TestCase {
 
 	/**

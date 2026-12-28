@@ -23,13 +23,13 @@ use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ViewEnrichmentCache.
- *
- * @covers \OCA\Stackiq\Service\ViewEnrichmentCache
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewEnrichmentCache::class)]
 final class ViewEnrichmentCacheTest extends TestCase {
 
 	/**

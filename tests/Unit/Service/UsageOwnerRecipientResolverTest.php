@@ -14,6 +14,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCA\Stackiq\Service\UsageOwnerRecipientResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -22,13 +24,13 @@ use RuntimeException;
 /**
  * A notification about an application reaches the owners of every usage of it.
  *
- * @covers \OCA\Stackiq\Service\UsageOwnerRecipientResolver
- * @uses   \OCA\Stackiq\Service\MaintenanceRecipientService
- * @covers \OCA\Stackiq\Service\RelationReference
  *
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
- * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
+#[CoversClass(\OCA\Stackiq\Service\UsageOwnerRecipientResolver::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
+#[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 final class UsageOwnerRecipientResolverTest extends TestCase {
 
 	/**

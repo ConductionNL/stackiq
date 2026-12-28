@@ -20,6 +20,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use DateTimeImmutable;
 use OCA\Stackiq\Service\ViewImageService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,10 +28,9 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ViewImageService
- * @covers \OCA\Stackiq\Service\ViewGeometry
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewImageService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewGeometry::class)]
 class ViewImageServiceCoverageTest extends TestCase {
 
 	/**

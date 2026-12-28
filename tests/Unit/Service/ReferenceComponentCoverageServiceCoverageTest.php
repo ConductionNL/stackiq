@@ -15,6 +15,8 @@ use OCA\Stackiq\Service\ReferenceComponentCoverageDerivation;
 use OCA\Stackiq\Service\ReferenceComponentCoverageService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -22,12 +24,11 @@ use RuntimeException;
 
 /**
  * A failing read of the reference components.
- *
- * @covers \OCA\Stackiq\Service\ReferenceComponentCoverageService
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\ReferenceComponentCoverageDerivation
  */
+#[CoversClass(\OCA\Stackiq\Service\ReferenceComponentCoverageService::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\ReferenceComponentCoverageDerivation::class)]
 final class ReferenceComponentCoverageServiceCoverageTest extends TestCase {
 
 	/**

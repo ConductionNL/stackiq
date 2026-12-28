@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -42,16 +44,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Cases for the merge blockers and the field re-pointing.
  *
- * @covers \OCA\Stackiq\Service\MergeOrganisatieService
- * @covers \OCA\Stackiq\Service\MergeBlockers
  *
  * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
- * @uses \OCA\Stackiq\Service\FieldRepoint
- * @uses \OCA\Stackiq\Service\MergeRun
- * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
- * @uses   \OCA\Stackiq\Service\MergeGroupMembership
- * @uses   \OCA\Stackiq\Service\MergeActor
  */
+#[CoversClass(\OCA\Stackiq\Service\MergeOrganisatieService::class)]
+#[CoversClass(\OCA\Stackiq\Service\MergeBlockers::class)]
+#[UsesClass(\OCA\Stackiq\Service\FieldRepoint::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\CatalogueReferenceMap::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeGroupMembership::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeActor::class)]
 class MergeOrganisatieBlockersTest extends TestCase {
 
 	/**

@@ -30,6 +30,8 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -37,15 +39,15 @@ use Psr\Log\NullLogger;
 /**
  * Golden cases for the template defaults and the config normalisation.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @covers \OCA\Stackiq\Service\Settings\EmailSettings
- * @uses   \OCA\Stackiq\Service\Settings\EmailTemplateDefaults
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueLocator
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\EmailSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\EmailTemplateDefaults::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
 class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 
 	/**

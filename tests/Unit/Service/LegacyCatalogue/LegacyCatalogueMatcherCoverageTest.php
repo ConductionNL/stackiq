@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\LegacyCatalogue;
 
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueMatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An organisation known only by its KvK number.
- *
- * @covers \OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueMatcher
  */
+#[CoversClass(\OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueMatcher::class)]
 final class LegacyCatalogueMatcherCoverageTest extends TestCase {
 
 	/**

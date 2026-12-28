@@ -17,14 +17,14 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-CDQ-001: entries saved before the rules existed get a score once.
- *
- * @covers \OCA\Stackiq\Repair\RescoreDataQuality
  */
+#[CoversClass(\OCA\Stackiq\Repair\RescoreDataQuality::class)]
 final class RescoreDataQualityTest extends TestCase {
 	/** @var ObjectServiceInterface&MockObject */
 	private ObjectServiceInterface&MockObject $objects;

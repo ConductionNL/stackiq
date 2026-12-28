@@ -24,14 +24,14 @@ use OCA\Stackiq\Service\ViewService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewController's list and plain read (REQ-CLR-021).
- *
- * @covers \OCA\Stackiq\Controller\ViewController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ViewController::class)]
 final class ViewControllerTest extends TestCase {
 
 	/**

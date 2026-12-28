@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\ConnectionReportService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,9 +43,8 @@ use PHPUnit\Framework\TestCase;
  * validated against the schema itself, fetched from integriq `development`
  * with `gh api` (last changed in 64b437fc2df24827985ce6e919fe5e47c5205617,
  * integriq#2024), when each amendment was adopted.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ConnectionsDeclarationTest extends TestCase {
 
 	/**

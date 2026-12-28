@@ -14,14 +14,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Mcp;
 
 use OCA\Stackiq\Mcp\McpArgumentValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A tool refuses malformed arguments with a structured validation error.
- *
- * @covers \OCA\Stackiq\Mcp\McpArgumentValidator
  */
+#[CoversClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
 class McpArgumentValidatorTest extends TestCase {
 
 	/**

@@ -12,15 +12,15 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\PortfolioOverlapRows;
 use OCA\Stackiq\Service\PortfolioReportCsv;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The remaining branches of the portfolio report's row helpers.
- *
- * @covers \OCA\Stackiq\Service\PortfolioReportDerivation
- * @covers \OCA\Stackiq\Service\PortfolioOverlapRows
- * @covers \OCA\Stackiq\Service\PortfolioReportCsv
  */
+#[CoversClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
+#[CoversClass(\OCA\Stackiq\Service\PortfolioOverlapRows::class)]
+#[CoversClass(\OCA\Stackiq\Service\PortfolioReportCsv::class)]
 final class PortfolioReportDerivationCoverageTest extends TestCase {
 
 	/**

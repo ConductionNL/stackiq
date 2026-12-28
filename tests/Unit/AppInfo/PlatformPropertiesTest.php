@@ -27,13 +27,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\AppInfo;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reads the shipped files, so it needs no Nextcloud.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class PlatformPropertiesTest extends TestCase {
 
 	private const ROOT = __DIR__ . '/../../..';

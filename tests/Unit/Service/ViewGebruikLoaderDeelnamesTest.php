@@ -33,18 +33,19 @@ use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewGebruikLoader for the deelnames scenarios.
- *
- * @covers \OCA\Stackiq\Service\ViewGebruikLoader
- * @uses   \OCA\Stackiq\Service\ViewModuleExpander
- * @uses   \OCA\Stackiq\Service\ViewOpenRegisterAccess
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewGebruikLoader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewModuleExpander::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
 	/**

@@ -29,16 +29,16 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the module access check of the SBOM import.
- *
- * @covers \OCA\Stackiq\Service\SbomImportService
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomImportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 final class SbomImportModuleAccessTest extends TestCase {
 
 	/**

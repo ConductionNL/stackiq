@@ -16,14 +16,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\UsageOwnerRecipientResolver;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * A published version alerts the owners of every usage of its application.
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class VersionNotificationRuleTest extends TestCase {
 
 	/**

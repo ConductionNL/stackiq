@@ -23,13 +23,13 @@ namespace OCA\Stackiq\Tests\Unit\Service\ArchiMate;
 use DateTimeImmutable;
 use OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
- * @uses \OCA\Stackiq\Service\AppConfigJson
- */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class LastRoundTripCheckTest extends TestCase {
 
 	/**

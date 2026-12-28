@@ -25,15 +25,15 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ObjectEventPayload;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
  * Which object a created or updated event hands its subscribers.
- *
- * @covers \OCA\Stackiq\EventListener\ObjectEventPayload
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectEventPayload::class)]
 class ObjectEventPayloadTest extends TestCase {
 
 	/**

@@ -22,16 +22,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Contactpersoon;
 
 use InvalidArgumentException;
 use OCA\Stackiq\Service\Contactpersoon\ContactValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the normalisation and rejection rules for contact person fields.
  *
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactValidator
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-7
  */
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactValidator::class)]
 class ContactValidatorTest extends TestCase {
 
 	/**

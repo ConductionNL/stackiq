@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -28,13 +30,13 @@ use Psr\Log\NullLogger;
  * copies with their own colours, names the partner of a shared element, and
  * keeps the own-only export as it was.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
  *
  * @spec openspec/changes/archive/2026-11-28-architecture-shared-usage-on-views
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
 class ArchiMateExportSharedUsageStyleTest extends TestCase {
 
 	private const NS = 'http://www.opengroup.org/xsd/archimate/3.0/';

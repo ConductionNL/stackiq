@@ -21,14 +21,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\ConnectionShareSync;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Reads the register as it is imported (monolith plus fragments).
- *
- * @coversNothing
  */
+#[CoversNothing]
 final class ConnectionParticipantReadRuleTest extends TestCase {
 	/**
 	 * The merged connection schema.

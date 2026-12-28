@@ -25,16 +25,17 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\Service\Settings\SyncSettingsHandler;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for updating the cron-job configuration.
  *
- * @covers \OCA\Stackiq\Service\Settings\SyncSettingsHandler
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-1
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SyncSettingsHandler::class)]
 class SyncSettingsHandlerCronjobTest extends TestCase {
 
 	/**

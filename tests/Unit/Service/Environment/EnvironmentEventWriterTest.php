@@ -23,6 +23,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Environment\EnvironmentEventWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -30,12 +32,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests that environment events land on the event schema and environments get their modules linked.
- *
- * @covers \OCA\Stackiq\Service\Environment\EnvironmentEventWriter
- * @covers \OCA\Stackiq\Service\Environment\EnvironmentModuleLinker
- * @uses   \OCA\Stackiq\Service\OptionalObjectService
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\EnvironmentEventWriter::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\EnvironmentModuleLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class EnvironmentEventWriterTest extends TestCase {
 
 	/**

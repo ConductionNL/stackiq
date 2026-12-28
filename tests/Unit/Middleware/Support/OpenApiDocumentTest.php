@@ -18,16 +18,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Middleware\Support;
 
 use OCA\Stackiq\Middleware\Support\StandardProtocolPaths;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The OpenAPI document describes the `/api/v1/` paths, and exactly the ones
  * the app routes: no documented path without a route, no versioned route
  * left out.
- *
- * @covers \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
- * @covers \OCA\Stackiq\Middleware\Support\ApiPathAliases
  */
+#[CoversClass(\OCA\Stackiq\Middleware\Support\StandardProtocolPaths::class)]
+#[CoversClass(\OCA\Stackiq\Middleware\Support\ApiPathAliases::class)]
 class OpenApiDocumentTest extends TestCase {
 
 	/**

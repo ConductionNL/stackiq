@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Organisation;
 
 use OCA\Stackiq\Service\Organisation\OrganisationProfilePlan;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The profile writes that carry the catalogue's own facts.
- *
- * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OrganisationProfilePlan::class)]
 class OrganisationProfilePlanTest extends TestCase {
 
 	/**

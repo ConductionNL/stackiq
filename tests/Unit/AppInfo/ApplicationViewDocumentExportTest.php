@@ -30,6 +30,8 @@ use OCA\Stackiq\AppInfo\Application;
 use OCA\Stackiq\Service\ViewDocumentGateway;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,10 +40,9 @@ use ReflectionMethod;
 
 /**
  * The flag is provided lazily under `view_document_export` and answers whether filinq's contract resolves.
- *
- * @covers \OCA\Stackiq\AppInfo\Application
- * @uses   \OCA\Stackiq\Service\ViewDocumentGateway
  */
+#[CoversClass(\OCA\Stackiq\AppInfo\Application::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewDocumentGateway::class)]
 class ApplicationViewDocumentExportTest extends TestCase {
 
 	/**

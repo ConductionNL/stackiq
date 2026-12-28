@@ -14,6 +14,7 @@ use OCA\Stackiq\BackgroundJob\EnvironmentProbeJob;
 use OCA\Stackiq\Service\Environment\ProbeRunner;
 use OCA\Stackiq\Service\Environment\ProbeSchedule;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -23,9 +24,8 @@ use RuntimeException;
  * Every minute the job hands the due environments to the runner, and a failure is logged, not thrown.
  *
  * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
- *
- * @covers \OCA\Stackiq\BackgroundJob\EnvironmentProbeJob
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\EnvironmentProbeJob::class)]
 final class EnvironmentProbeJobTest extends TestCase {
 
 	private function job(ProbeSchedule $schedule, ProbeRunner $runner, LoggerInterface $logger): EnvironmentProbeJob {

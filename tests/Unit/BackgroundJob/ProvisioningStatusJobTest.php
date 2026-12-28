@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use OCA\Stackiq\BackgroundJob\ProvisioningStatusJob;
 use OCA\Stackiq\Service\Environment\ProvisioningStatusRun;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -22,9 +23,8 @@ use RuntimeException;
  * Every five minutes the job runs one status pass at the clock time, and a failure is logged, not thrown.
  *
  * @spec openspec/changes/environment-provisioning/specs/environment-provisioning/spec.md#requirement-req-epr-003-readiness-comes-from-the-pr-argo-and-the-status-probe
- *
- * @covers \OCA\Stackiq\BackgroundJob\ProvisioningStatusJob
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\ProvisioningStatusJob::class)]
 final class ProvisioningStatusJobTest extends TestCase {
 
 	private function invoke(ProvisioningStatusRun $statusRun, LoggerInterface $logger): void {

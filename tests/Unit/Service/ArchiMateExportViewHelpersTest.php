@@ -22,14 +22,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Pins the model and view helpers of the export.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
 final class ArchiMateExportViewHelpersTest extends TestCase {
 
 	private const XML_NS = 'http://www.w3.org/XML/1998/namespace';

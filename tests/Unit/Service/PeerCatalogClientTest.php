@@ -30,16 +30,17 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Fetching a peer's published listing.
- *
- * @covers \OCA\Stackiq\Service\Federation\PeerCatalogClient
- * @uses   \OCA\Stackiq\Service\Federation\FederationConfig
  */
+#[CoversClass(\OCA\Stackiq\Service\Federation\PeerCatalogClient::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
 class PeerCatalogClientTest extends TestCase {
 
 	private const PEER = 'https://catalogus.drechtsteden.nl';

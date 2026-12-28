@@ -29,6 +29,7 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -37,10 +38,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * The guard's decisions the listener tests do not reach: an organisation given
  * as an object reference, a contact without organisation, and an organisatie
  * that OpenRegister reports as missing rather than failing to read.
- *
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite
  */
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite::class)]
 final class ContactPersonOrganisationGuardTest extends TestCase {
 
 	/**

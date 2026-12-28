@@ -28,16 +28,17 @@ use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the owner recording job.
  *
- * @covers \OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob::class)]
 class MaintenanceRecipientsJobRunTest extends TestCase {
 
 	/**

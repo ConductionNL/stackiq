@@ -44,6 +44,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -53,11 +55,11 @@ use RuntimeException;
 /**
  * The organisation ArchiMate export's scope guard.
  *
- * @covers \OCA\Stackiq\Controller\SettingsController
- * @uses   \OCA\Stackiq\Service\OrganisationReportAccess
  *
  * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-003-a-member-of-an-organisation-must-be-able-to-export-that-organisation-as-archimate-from-its-detail-page-and-only-that-organisation
  */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationReportAccess::class)]
 final class SettingsControllerOrgExportTest extends TestCase {
 
 	/**

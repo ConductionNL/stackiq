@@ -31,6 +31,8 @@ use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,12 +47,12 @@ use ReflectionProperty;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\BackgroundJob
  *
- * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
- * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
- * @uses \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 
 	/**

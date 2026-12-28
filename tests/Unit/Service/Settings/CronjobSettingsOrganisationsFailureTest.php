@@ -22,6 +22,7 @@ use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\Stackiq\Service\Settings\CronjobSettings;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -29,9 +30,8 @@ use RuntimeException;
 
 /**
  * Listing organisations for cronjobs without OpenRegister, or when it fails.
- *
- * @covers \OCA\Stackiq\Service\Settings\CronjobSettings
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\CronjobSettings::class)]
 class CronjobSettingsOrganisationsFailureTest extends TestCase {
 
 	/**

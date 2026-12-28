@@ -22,6 +22,8 @@ use InvalidArgumentException;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateRoundTripService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -30,10 +32,9 @@ use RuntimeException;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ArchiMateRoundTripService
- * @uses   \OCA\Stackiq\Service\ArchiMateModelComparator
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateRoundTripService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateModelComparator::class)]
 class ArchiMateRoundTripServiceCoverageTest extends TestCase {
 
 	/**

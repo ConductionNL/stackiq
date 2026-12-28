@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ComplianceVerification;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerification.
- *
- * @covers \OCA\Stackiq\Service\ComplianceVerification
  */
+#[CoversClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
 final class ComplianceVerificationTest extends TestCase {
 
 	private const EVIDENCED = ['url' => 'https://example.org/report.pdf'];

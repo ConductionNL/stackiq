@@ -19,6 +19,8 @@ use OCA\Stackiq\Service\AttestationAnswerService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OutOfBoundsException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -27,12 +29,12 @@ use UnexpectedValueException;
 /**
  * REQ-OAT-003: an owner confirms or corrects each entry; a pending request past its deadline is overdue.
  *
- * @covers \OCA\Stackiq\Service\AttestationAnswerService
- * @uses   \OCA\Stackiq\Service\AttestationService
- * @covers \OCA\Stackiq\Service\AttestationObjects
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  */
+#[CoversClass(\OCA\Stackiq\Service\AttestationAnswerService::class)]
+#[UsesClass(\OCA\Stackiq\Service\AttestationService::class)]
+#[CoversClass(\OCA\Stackiq\Service\AttestationObjects::class)]
 final class AttestationAnswerServiceTest extends TestCase {
 
 	/** @var array<int, int> Schema id per object type. */

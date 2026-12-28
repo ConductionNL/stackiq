@@ -23,13 +23,13 @@ namespace OCA\Stackiq\Tests\Unit\Dashboard;
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Panel presentation of ConceptOrganisatiesWidget.
- *
- * @covers \OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget
  */
+#[CoversClass(\OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget::class)]
 final class ConceptOrganisatiesWidgetPanelTest extends TestCase {
 
 	/**

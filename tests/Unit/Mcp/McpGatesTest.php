@@ -19,17 +19,18 @@ use OCA\Stackiq\Kernel\Contracts\PublicationServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SbomImportServiceInterface;
 use OCA\Stackiq\Mcp\McpPublicationGate;
 use OCA\Stackiq\Mcp\McpSbomGate;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The gates refuse and admit exactly as PublicationController and SbomController do.
- *
- * @covers \OCA\Stackiq\Mcp\McpPublicationGate
- * @covers \OCA\Stackiq\Mcp\McpSbomGate
- * @uses   \OCA\Stackiq\Mcp\McpAdminGate
- * @uses   \OCA\Stackiq\Mcp\McpArgumentValidator
  */
+#[CoversClass(\OCA\Stackiq\Mcp\McpPublicationGate::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpSbomGate::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpAdminGate::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
 class McpGatesTest extends TestCase {
 	use McpToolFixture;
 

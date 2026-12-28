@@ -30,17 +30,18 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers UsageClassificationSubscriber with the real OpenRegister event classes.
- *
- * @covers \OCA\Stackiq\EventListener\UsageClassificationSubscriber
- * @uses   \OCA\Stackiq\Service\UsageClassification
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  */
+#[CoversClass(\OCA\Stackiq\EventListener\UsageClassificationSubscriber::class)]
+#[UsesClass(\OCA\Stackiq\Service\UsageClassification::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 final class UsageClassificationSubscriberTest extends TestCase {
 
 	/**

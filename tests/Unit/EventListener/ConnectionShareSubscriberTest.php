@@ -26,17 +26,18 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ConnectionShareSubscriber;
 use OCA\Stackiq\Service\ConnectionShareSync;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ConnectionShareSubscriber with the real OpenRegister event classes.
- *
- * @covers \OCA\Stackiq\EventListener\ConnectionShareSubscriber
- * @uses   \OCA\Stackiq\Service\ConnectionShareSync
- * @uses   \OCA\Stackiq\Service\RelationRefs
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ConnectionShareSubscriber::class)]
+#[UsesClass(\OCA\Stackiq\Service\ConnectionShareSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 final class ConnectionShareSubscriberTest extends TestCase {
 
 	/**

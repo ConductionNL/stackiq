@@ -14,6 +14,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -21,10 +22,9 @@ use RuntimeException;
 
 /**
  * Projecting an outcome when OpenRegister disappears between the read and the write.
- *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
- * @covers \OCA\Stackiq\Service\ContractRecordStore
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 final class ContractApprovalServiceCoverageTest extends TestCase {
 
 	/**

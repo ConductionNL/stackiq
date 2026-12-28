@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\IGroup;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -40,12 +41,12 @@ use Psr\Log\AbstractLogger;
 /**
  * Cases for the owning organisation and the target group.
  *
- * @covers \OCA\Stackiq\Service\MergeOrganisatieService
- * @covers \OCA\Stackiq\Service\MergeGroupMembership
- * @covers \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/specs/organisation-merge/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\MergeOrganisatieService::class)]
+#[CoversClass(\OCA\Stackiq\Service\MergeGroupMembership::class)]
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OwnershipMap::class)]
 class MergeOrganisatieLookupTest extends TestCase {
 
 	/**

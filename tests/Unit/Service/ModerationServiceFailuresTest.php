@@ -22,6 +22,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,11 +37,10 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ModerationService
- * @uses   \OCA\Stackiq\Service\ObjectTypeTarget
- * @uses   \OCA\Stackiq\Service\ObjectDataBag
  */
+#[CoversClass(\OCA\Stackiq\Service\ModerationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectTypeTarget::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
 class ModerationServiceFailuresTest extends TestCase {
 
 	private ContainerInterface&MockObject $container;

@@ -23,17 +23,18 @@ use OCP\DB\Exception as DbException;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Stackiq\Repair\RestoreReviewReadRule
  *
  * @spec exclude No canonical spec covers repairing the stored authorization of an
  *  existing schema row; the rule itself is declared in register.d/catalog-ratings.json.
  */
+#[CoversClass(\OCA\Stackiq\Repair\RestoreReviewReadRule::class)]
 final class RestoreReviewReadRuleTest extends TestCase {
 
 	/**

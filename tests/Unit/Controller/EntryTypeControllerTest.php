@@ -26,15 +26,15 @@ use OCA\Stackiq\Service\EntryTypeService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for EntryTypeController.
- *
- * @covers \OCA\Stackiq\Controller\EntryTypeController
- * @covers \OCA\Stackiq\Service\EntryType\EntryTypeRefusal
  */
+#[CoversClass(\OCA\Stackiq\Controller\EntryTypeController::class)]
+#[CoversClass(\OCA\Stackiq\Service\EntryType\EntryTypeRefusal::class)]
 class EntryTypeControllerTest extends TestCase {
 
 	private EntryTypeService&MockObject $service;

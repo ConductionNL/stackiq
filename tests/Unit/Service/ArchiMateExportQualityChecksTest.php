@@ -21,6 +21,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use InvalidArgumentException;
 use JsonSerializable;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -30,10 +31,10 @@ use ReflectionMethod;
  * its message) and the module and partner lookup maps of the organisation
  * export.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
  *
  * @spec openspec/specs/archimate-export/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
 class ArchiMateExportQualityChecksTest extends TestCase {
 
 	/**

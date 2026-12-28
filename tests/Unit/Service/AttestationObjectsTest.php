@@ -25,6 +25,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\AttestationObjects;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -32,10 +33,10 @@ use RuntimeException;
 /**
  * The register and schema of a type, the cached ObjectService, and the four ways an object is read or saved.
  *
- * @covers \OCA\Stackiq\Service\AttestationObjects
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  */
+#[CoversClass(\OCA\Stackiq\Service\AttestationObjects::class)]
 final class AttestationObjectsTest extends TestCase {
 
 	/**

@@ -23,6 +23,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\PublicationService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,10 +36,10 @@ use RuntimeException;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
  *
- * @covers \OCA\Stackiq\Service\PublicationService
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
+#[CoversClass(\OCA\Stackiq\Service\PublicationService::class)]
 class PublicationServiceSharedOrganisationTest extends TestCase {
 
 	/**
