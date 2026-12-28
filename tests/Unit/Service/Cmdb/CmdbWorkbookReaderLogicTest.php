@@ -43,6 +43,9 @@ use RuntimeException;
 /**
  * The reader with READER_CLASS pointed at the in-memory reader.
  */
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
 class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 	public const READER_CLASS = FakeXlsxReader::class;
 }//end class
