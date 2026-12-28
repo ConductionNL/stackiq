@@ -163,6 +163,18 @@ class BackupReportTest extends TestCase {
 	}
 
 	/**
+	 * A self-hosted environment is refused, with nothing stored and no last-report stamp.
+	 *
+	 * @return void
+	 */
+	public function testASelfHostedEnvironmentIsRefusedAndNothingIsStored(): void {
+		$report = $this->report(find: fn () => $this->row(kind: 'self-hosted'), saves: 0, stamps: 0);
+
+		$this->expectException(RuntimeException::class);
+		$report->accept(environment: self::ENV, backup: self::BACKUP, now: self::now());
+	}//end testASelfHostedEnvironmentIsRefusedAndNothingIsStored()
+
+	/**
 	 * An instance takes the report: one backupRun, one check, one last-report stamp.
 	 *
 	 * @return void
@@ -200,5 +212,60 @@ class BackupReportTest extends TestCase {
 			backup: ['startedAt' => '2026-12-12T02:10:00+01:00', 'finishedAt' => '2026-12-12T01:00:00+01:00', 'result' => 'failed'],
 			now: self::now()
 		);
+	}
+
+	/**
+	 * The run lands in backupRun and its check in environmentCheck under the environment's own check id.
+	 *
+	 * @return void
+	 */
+	public function testTheRunAndItsCheckAreSavedInTheirOwnSchemas(): void {
+		$saved   = [];
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('find')->willReturn($this->row(kind: 'instance'));
+		$objects->method('saveObject')->willReturnCallback(
+			function (array $object, $options) use (&$saved): ObjectEntityInterface {
+				$saved[] = ['schema' => $options->target->schema, 'uuid' => $options->uuid, 'client' => ($object['client'] ?? null)];
+
+				return $this->createMock(ObjectEntityInterface::class);
+			}
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$report = new BackupReport(container: $container, appConfig: $this->createMock(IAppConfig::class));
+
+		$report->accept(environment: self::ENV, backup: self::BACKUP, now: self::now());
+
+		$this->assertSame(['backupRun', 'environmentCheck'], array_column($saved, 'schema'));
+		$this->assertNull($saved[0]['uuid']);
+		$this->assertNotNull($saved[1]['uuid']);
+		$this->assertSame(['c-1', 'c-1'], array_column($saved, 'client'));
+	}
+
+	/**
+	 * A database back-up keeps its kind, an absent kind is daily, an unknown kind and a list are refused.
+	 *
+	 * @return void
+	 */
+	public function testTheKindIsKeptDefaultedOrRefused(): void {
+		$start = ['startedAt' => '2026-12-12T02:10:00+01:00', 'result' => 'succeeded'];
+
+		$this->assertSame('database', BackupReport::clean(backup: ($start + ['kind' => 'database']), now: self::now())['kind']);
+		$this->assertSame('daily', BackupReport::clean(backup: $start, now: self::now())['kind']);
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('backup.kind must be one of');
+		BackupReport::clean(backup: ($start + ['kind' => 'weekly']), now: self::now());
+	}
+
+	/**
+	 * A list is not a back-up object.
+	 *
+	 * @return void
+	 */
+	public function testAListIsNotABackupObject(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('backup must be an object');
+		BackupReport::clean(backup: ['2026-12-12T02:10:00+01:00', 'succeeded'], now: self::now());
 	}
 }

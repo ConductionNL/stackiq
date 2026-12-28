@@ -58,6 +58,13 @@ class AvailabilityDayWriterTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * Every query the search received.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $queries = [];
+
+	/**
 	 * Builds the object service double.
 	 *
 	 * @return void
@@ -67,6 +74,7 @@ class AvailabilityDayWriterTest extends TestCase {
 		$this->objectService = $this->createMock(ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
 			function (array $query) {
+				$this->queries[] = $query;
 				$answer = ($this->bySchema[$query['@self']['schema']] ?? []);
 				if ($answer instanceof \Throwable) {
 					throw $answer;
@@ -150,6 +158,28 @@ class AvailabilityDayWriterTest extends TestCase {
 		$this->assertNull($options->uuid);
 		$this->assertSame('availabilityDay', $options->target->schema);
 	}//end testWriteCreatesTheDay()
+
+	/**
+	 * The day counts only this environment's incidents, and looks for an existing day of the same date.
+	 *
+	 * @return void
+	 */
+	public function testWriteReadsTheIncidentsOfThisEnvironmentAndTheDayOfThisDate(): void {
+		$this->writer()->write(
+			environment: 'env-1',
+			client: null,
+			closed: ['date' => '2026-12-16', 'samples' => 288, 'failed' => 0, 'interval' => 5]
+		);
+
+		$events = array_values(array_filter($this->queries, static fn (array $q): bool => $q['@self']['schema'] === 'environmentEvent'));
+		$days   = array_values(array_filter($this->queries, static fn (array $q): bool => $q['@self']['schema'] === 'availabilityDay'));
+		$this->assertCount(1, $events);
+		$this->assertSame('env-1', $events[0]['environment']);
+		$this->assertSame('incident', $events[0]['type']);
+		$this->assertCount(1, $days);
+		$this->assertSame('env-1', $days[0]['environment']);
+		$this->assertSame('2026-12-16', $days[0]['date']);
+	}//end testWriteReadsTheIncidentsOfThisEnvironmentAndTheDayOfThisDate()
 
 	/**
 	 * A day already written for that date is updated in place; no client means none on the day.

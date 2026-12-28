@@ -67,11 +67,32 @@ class ProbeAddressGuard {
 			return 'only https';
 		}
 
-		$addresses = [$host];
-		if (filter_var($host, FILTER_VALIDATE_IP) === false) {
-			$addresses = ($this->resolver)($host);
+		return $this->addressRefusal(addresses: $this->addressesOf(host: $host));
+	}//end refusal()
+
+	/**
+	 * The addresses a host stands for: itself when it is an IP address, else what it resolves to.
+	 *
+	 * @param string $host The host.
+	 *
+	 * @return list<string> The addresses.
+	 */
+	private function addressesOf(string $host): array {
+		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+			return [$host];
 		}
 
+		return ($this->resolver)($host);
+	}//end addressesOf()
+
+	/**
+	 * Why the addresses may not be probed, or null when every one is public.
+	 *
+	 * @param list<string> $addresses The addresses.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private function addressRefusal(array $addresses): ?string {
 		if ($addresses === []) {
 			return 'host does not resolve';
 		}
@@ -83,7 +104,7 @@ class ProbeAddressGuard {
 		}
 
 		return null;
-	}//end refusal()
+	}//end addressRefusal()
 
 	/**
 	 * Whether an address is public: not private, loopback, link-local or reserved.

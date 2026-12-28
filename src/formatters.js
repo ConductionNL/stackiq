@@ -7,8 +7,11 @@
 // tests/vitest/connectionRegistry.spec.js holds that.
 
 import { friaStatus } from './utils/aiAct.js'
+import { annualisedCostCell } from './utils/contractCost.js'
 
 export default {
 	// The FRIA column of the AI systems list (landscape-ai-system-inventory).
 	friaStatus,
+	// The cost column of the Contracten index: cost per year, or marked one-off.
+	annualisedCost: annualisedCostCell,
 }

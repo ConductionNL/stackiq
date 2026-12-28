@@ -166,6 +166,8 @@ regardless of feed availability.
 
 #### Scenario: Core lifecycle capability is unaffected by feed absence
 
+<!-- @e2e exclude covered in part by tests/Unit/Service/EolSyncServiceTest.php::testOpenRegisterNotInstalledDegradesGracefully (phpunit): a sync run with OpenRegister absent returns available false with the reason and touches no object. Not asserted: manual entry of datumEindeOndersteuning, the EOL-approaching filter and roadmap, and the eol-approaching rule still working without the feed -->
+
 - **WHEN** the Integriq `endoflife-date-source` change is not installed
 - **THEN** users can still enter `datumEindeOndersteuning` manually, the
   EOL-approaching filter and roadmap still work, and the

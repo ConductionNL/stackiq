@@ -95,6 +95,7 @@ The `Contracten` page at `/contracten` SHALL offer an Expiring quick filter on `
 - **WHEN** an application owner types a name that matches no Nextcloud user
 - **THEN** the form SHALL offer no value to pick
 - **AND** `responsibleUser` SHALL stay empty
+- @e2e exclude a typed name that matches no user is a refusal inside the user picker, not a page flow; covered by tests/vitest/contractResponsibleUserFreeText.spec.js (vitest): the field is a searched user picker, and a name no user matches offers no value and leaves responsibleUser empty
 
 ### Requirement: REQ-CEO-005 The contract expiry warning MUST include the responsible user among its recipients
 

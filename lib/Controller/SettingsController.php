@@ -789,30 +789,7 @@ class SettingsController extends Controller {
 		try {
 			$this->logger->debug('SettingsController: Getting configuration status');
 
-			$status = $this->settingsService->getConfigurationStatus();
-			$isFullyConfigured = $this->settingsService->isFullyConfigured();
-			$versionInfo = $this->settingsService->getVersionInfo();
-
-			$responseData = [
-				'status' => $status,
-				'fullyConfigured' => $isFullyConfigured,
-				'versionInfo' => $versionInfo,
-				'timestamp' => time(),
-				'autoConfigCompleted' => $this->config->getValueString(
-					'stackiq',
-					'auto_config_completed',
-					'false'
-				) === 'true',
-			];
-
-			$this->logger->info(
-				'SettingsController: Configuration status compiled',
-				[
-					'fullyConfigured' => $isFullyConfigured,
-					'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
-					'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
-				]
-			);
+			$responseData = $this->configurationStatusPayload();
 
 			return new JSONResponse($responseData);
 		} catch (\Exception $e) {
@@ -832,6 +809,46 @@ class SettingsController extends Controller {
 			);
 		}//end try
 	}//end status()
+
+	/**
+	 * Compile the configuration status response body and log its headline flags.
+	 *
+	 * @return array<string, mixed> The status, version info, timestamp and auto-config flag.
+	 */
+	private function configurationStatusPayload(): array {
+		$status = $this->settingsService->getConfigurationStatus();
+		$isFullyConfigured = $this->settingsService->isFullyConfigured();
+		$versionInfo = $this->settingsService->getVersionInfo();
+
+		$this->logConfigurationStatus(isFullyConfigured: $isFullyConfigured, versionInfo: $versionInfo);
+
+		return [
+			'status' => $status,
+			'fullyConfigured' => $isFullyConfigured,
+			'versionInfo' => $versionInfo,
+			'timestamp' => time(),
+			'autoConfigCompleted' => $this->config->getValueString('stackiq', 'auto_config_completed', 'false') === 'true',
+		];
+	}//end configurationStatusPayload()
+
+	/**
+	 * Log the headline flags of a compiled configuration status.
+	 *
+	 * @param bool                 $isFullyConfigured Whether every register is configured.
+	 * @param array<string, mixed> $versionInfo       The version info from the settings service.
+	 *
+	 * @return void
+	 */
+	private function logConfigurationStatus(bool $isFullyConfigured, array $versionInfo): void {
+		$this->logger->info(
+			'SettingsController: Configuration status compiled',
+			[
+				'fullyConfigured' => $isFullyConfigured,
+				'needsUpdate' => $versionInfo['needsUpdate'] ?? null,
+				'versionsMatch' => $versionInfo['versionsMatch'] ?? null,
+			]
+		);
+	}//end logConfigurationStatus()
 
 	/**
 	 * Auto-configure settings

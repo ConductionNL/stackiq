@@ -172,11 +172,7 @@ export default {
 			if (!this.view) {
 				return null
 			}
-			return coverageMapGraph(
-				this.view.viewNodes || [],
-				this.view.viewRelationships || [],
-				this.components,
-			)
+			return coverageMapGraph(this.view, this.components)
 		},
 	},
 

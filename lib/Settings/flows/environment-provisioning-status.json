@@ -1,0 +1,172 @@
+{
+  "name": "Environment order status from the platform portal: %HOST%",
+  "app": "stackiq",
+  "description": "Every few minutes, reads the platform portal's pull request status and Argo status for each provisioning request that is not ready or failed, through its integriq source with the portal's machine login (change environment-provisioning, REQ-EPR-003, design D2). It only stores the reading on the request as signals; stackiq's status job decides the next status from them and from the status.php probe. Stackiq holds no credential for the portal.",
+  "trigger": "schedule",
+  "cron": "%CRON%",
+  "executionMode": "async",
+  "limits": {
+    "maxTransitions": 5000
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "openregister.trigger-schedule",
+      "config": {
+        "cron": "%CRON%",
+        "runAs": "%RUN_AS%"
+      }
+    },
+    {
+      "id": "requests",
+      "type": "openregister.object-read",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "provisioningRequest",
+        "filters": {
+          "status": [
+            "requested",
+            "pr-open",
+            "approved",
+            "syncing"
+          ]
+        },
+        "limit": 1000,
+        "fanOut": true
+      }
+    },
+    {
+      "id": "open",
+      "type": "openregister.filter",
+      "config": {
+        "condition": {
+          "in": [
+            {
+              "var": "json.status"
+            },
+            [
+              "requested",
+              "pr-open",
+              "approved",
+              "syncing"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "request",
+      "type": "openregister.set-fields",
+      "config": {
+        "set": {
+          "requestId": "{{ @self.id }}"
+        }
+      }
+    },
+    {
+      "id": "pr-status",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/tenant/pr-status",
+        "method": "GET",
+        "query": {
+          "reference": "{{ requestId }}",
+          "host": "{{ host }}"
+        },
+        "output": "prStatus"
+      }
+    },
+    {
+      "id": "argo-status",
+      "type": "openconnector.source-call",
+      "config": {
+        "source": "%SOURCE%",
+        "endpoint": "/tenant/argo-status",
+        "method": "GET",
+        "query": {
+          "host": "{{ host }}"
+        },
+        "output": "argoStatus"
+      }
+    },
+    {
+      "id": "signals",
+      "type": "openregister.set-fields",
+      "config": {
+        "set": {
+          "signals.pr.state": "{{ prStatus.body.state }}",
+          "signals.pr.number": "{{ prStatus.body.number }}",
+          "signals.argo.health": "{{ argoStatus.body.health }}",
+          "signals.argo.sync": "{{ argoStatus.body.sync }}"
+        }
+      }
+    },
+    {
+      "id": "store",
+      "type": "openregister.object-write",
+      "config": {
+        "register": "%REGISTER%",
+        "schema": "provisioningRequest",
+        "operation": "update",
+        "match": [
+          {
+            "property": "@self.uuid",
+            "value": "{{ requestId }}"
+          }
+        ],
+        "fields": {
+          "signals": "{{ signals }}"
+        },
+        "output": "request"
+      }
+    },
+    {
+      "id": "end",
+      "type": "openregister.end",
+      "config": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-requests",
+      "from": "start",
+      "to": "requests"
+    },
+    {
+      "id": "e-requests-open",
+      "from": "requests",
+      "to": "open"
+    },
+    {
+      "id": "e-open-request",
+      "from": "open",
+      "to": "request"
+    },
+    {
+      "id": "e-request-pr-status",
+      "from": "request",
+      "to": "pr-status"
+    },
+    {
+      "id": "e-pr-status-argo-status",
+      "from": "pr-status",
+      "to": "argo-status"
+    },
+    {
+      "id": "e-argo-status-signals",
+      "from": "argo-status",
+      "to": "signals"
+    },
+    {
+      "id": "e-signals-store",
+      "from": "signals",
+      "to": "store"
+    },
+    {
+      "id": "e-store-end",
+      "from": "store",
+      "to": "end"
+    }
+  ]
+}

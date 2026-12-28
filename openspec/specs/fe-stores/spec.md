@@ -18,11 +18,13 @@ The settings store SHALL load, hold and persist the app's configuration (general
 
 #### Scenario: Load configuration
 <!-- @e2e exclude covered by tests/vitest/settingsStoreBasic.spec.js::'reads only /api/settings and writes the admin flag and registers' and the recorded answers in tests/vitest/settingsStoreFetch.spec.js (vitest) — the settings store is state, not a page; the first test asserts the load action fills the admin flag and the registers, the second pins what every load action stores for a full, a refused and an empty answer against tests/vitest/golden/, and both go red when a load stops populating its state -->
+<!-- @e2e exclude covered by tests/vitest/settingsStoreBasic.spec.js::'reads only /api/settings and writes the admin flag and registers' (vitest) — one load fills the admin flag, the OpenRegister flag and the available registers in the store; the store has no UI of its own -->
 - WHEN a load action runs
 - THEN the store MUST populate the corresponding configuration state
 
 #### Scenario: Save configuration
 <!-- @e2e exclude covered by tests/vitest/settingsStoreSaveExport.spec.js (`saveConfiguration / <state> / <answer>`, vitest) — the save action posts the schema and general configuration and answers success or error state; the recorded answers cover a clean save, nothing to save and a refused request, and go red when the store stops checking the answers (10 of 53 failed with the saved check removed) -->
+<!-- @e2e exclude covered by tests/vitest/settingsStoreSaveExport.spec.js::'saveConfiguration / <state> / <answer>' (vitest, golden) — every save posts its sections and records success, an HTTP error, a refused answer or a network failure in the store's state, compared against tests/vitest/golden/settingsStoreSaveExport.json -->
 - WHEN a save action runs with valid input
 - THEN the store MUST persist it and reflect success or error state
 
@@ -34,11 +36,13 @@ The organisation store SHALL fetch contact persons (with linked-user details) fo
 
 #### Scenario: Fetch contact persons with user details
 <!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`fetchContactPersonsWithUserDetails / <answer>`, vitest) — the organisation store calls the with-user-details route and fills the contact persons from the answer, or records the error; the recorded answers go red when the call or the state changes (8 of 120 failed with the route renamed) -->
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js::'fetchContactPersonsWithUserDetails / <answer>' (vitest, golden): a successful answer returns the contact persons, and an unsuccessful answer, an HTTP error and a network failure each leave the message in `error` and return an empty list, compared against tests/vitest/golden/organisatieStoreGolden.json -->
 - WHEN the fetch action runs for an organisation
-- THEN the store MUST populate the contact persons with their linked-user details
+- THEN the action MUST return the contact persons with their linked-user details, and on a failure MUST record the message in `error` and return an empty list
 
 #### Scenario: Run a user-management action
 <!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js (`enableUser`, `disableUser`, `getBulkUserInfo`, `fetchAvailableGroups` and the other actions, each against a successful, a refused and a failing request, vitest) and tests/vitest/contactConvertToUser.spec.js — the store performs the action and updates or reports its state, recorded against tests/vitest/golden/ -->
+<!-- @e2e exclude covered by tests/vitest/organisatieStoreGolden.spec.js::'updateUserGroups / <answer>' and the other user-management actions (vitest, golden) — a successful group change updates the contact person's groups in the store and a failure leaves them and sets `error`, compared against tests/vitest/golden/organisatieStoreGolden.json -->
 - WHEN a user-management action runs
 - THEN the store MUST perform it and reflect the updated state
 
@@ -72,11 +76,13 @@ The object-operations store plugin SHALL provide the shared CRUD and lifecycle a
 
 #### Scenario: Save an object
 <!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'creates a typed object with the organisation header and caches it, and updates by id' and ::'saves an object item through its own register and schema, stamping the update' (vitest) — the plugin POSTs a new object and PUTs an existing one, caches the answer in the store and throws on a refused save -->
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'creates a typed object with the organisation header and caches it, and updates by id' and ::'saves an object item through its own register and schema, stamping the update' (vitest) — a new object is POSTed and an existing one PUT by id, and the saved object replaces the cached copy; a refused save throws; the plugin has no UI of its own -->
 - WHEN `saveObject` is dispatched
 - THEN the plugin MUST create or update the object and refresh the relevant state
 
 #### Scenario: Run a bulk operation
 <!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'runs an operation on every object, keeps the errors per object and deselects the successes' and ::'routes each mass action to its single action' (vitest) — `massPublishObjects` runs the single action for every selected object, reports each result through the progress callback and keeps the failed ones selected -->
+<!-- @e2e exclude covered by tests/vitest/stackiqPluginActions.spec.js::'runs an operation on every object, keeps the errors per object and deselects the successes' and ::'routes each mass action to its single action' (vitest) — massPublishObjects applies the action to each selected object, reports progress per object, keeps the failures with their reason and deselects the successes; the plugin has no UI of its own -->
 - WHEN a mass-operation action (e.g. `massPublishObjects`) is dispatched over the selection
 - THEN the plugin MUST apply the operation to each selected object and report progress
 
