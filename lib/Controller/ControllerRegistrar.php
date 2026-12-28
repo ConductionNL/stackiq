@@ -28,7 +28,6 @@ use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersonenControllerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -61,13 +60,11 @@ final class ControllerRegistrar {
 				return new ContactpersonenController(
 					appName: AppIdentity::APP_ID,
 					request: $container->get('OCP\IRequest'),
-					settingsService: $container->get(SettingsServiceInterface::class),
 					contactPersonHandler: $container->get(ContactPersonHandlerInterface::class),
 					contactSvc: $container->get(ContactpersoonServiceInterface::class),
 					userManager: $container->get('OCP\IUserManager'),
 					groupManager: $container->get('OCP\IGroupManager'),
 					userSession: $container->get('OCP\IUserSession'),
-					secureRandom: $container->get('OCP\Security\ISecureRandom'),
 					logger: $container->get('Psr\Log\LoggerInterface'),
 					// ADR-084 added these two to the constructor; this hand-written
 					// factory bypasses Nextcloud's autowiring, so it does not gain

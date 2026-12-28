@@ -31,13 +31,11 @@ use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersonenControllerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
-use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -105,13 +103,11 @@ class ControllerRegistrarTest extends TestCase {
 	public function testTheFactoryBuildsTheControllerFromTheContainer(): void {
 		$services = [
 			'OCP\IRequest'                                 => $this->createMock(IRequest::class),
-			SettingsServiceInterface::class                => $this->createMock(SettingsServiceInterface::class),
 			ContactPersonHandlerInterface::class           => $this->createMock(ContactPersonHandlerInterface::class),
 			ContactpersoonServiceInterface::class          => $this->createMock(ContactpersoonServiceInterface::class),
 			'OCP\IUserManager'                             => $this->createMock(IUserManager::class),
 			'OCP\IGroupManager'                            => $this->createMock(IGroupManager::class),
 			'OCP\IUserSession'                             => $this->createMock(IUserSession::class),
-			'OCP\Security\ISecureRandom'                   => $this->createMock(ISecureRandom::class),
 			'Psr\Log\LoggerInterface'                      => $this->createMock(LoggerInterface::class),
 			ObjectServiceInterface::class                  => $this->createMock(ObjectServiceInterface::class),
 			OrganisationService::class                     => $this->createMock(OrganisationService::class),

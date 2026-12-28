@@ -115,13 +115,11 @@ class ContactpersonenControllerUserAdminContractTest extends TestCase {
 		return new ContactpersonenController(
 			'stackiq',
 			$request,
-			$this->createMock(SettingsService::class),
 			$this->createMock(ContactPersonHandler::class),
 			$this->contactSvc,
 			$this->userManager,
 			$this->groupManager,
 			$this->userSession,
-			$this->createMock(ISecureRandom::class),
 			$this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
 			organisationService: $this->createMock(OrganisationService::class),
