@@ -67,18 +67,6 @@ parameters:
 			path: lib/Service/SettingsService.php
 
 		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 2
-			path: lib/Service/SettingsService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between bool and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: lib/Service/SettingsService.php
-
-		-
 			message: '#^Property OCA\\Stackiq\\Service\\SymfonyEmailService\:\:\$config is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
