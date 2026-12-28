@@ -80,7 +80,6 @@ A suite detail page MUST render the suite's own data (name, descriptions, websit
 A module's own detail page MUST show which suite(s), if any, include that module among their attached applications, using the platform's existing generic relation index rather than a bespoke per-schema lookup.
 
 #### Scenario: A module's detail page shows the suite it belongs to
-<!-- @e2e exclude covered by tests/vitest/suiteMembershipOnModule.spec.js (vitest): the suite's applications are related-object references to modules and ModuleDetail carries the generic Related widget, which lists the objects that use the module; the listing itself is OpenRegister's relation index and the library's Related widget -->
 - GIVEN a suite exists whose `applications` array includes module M
 - WHEN the user opens module M's detail page
 - THEN the suite that includes M MUST appear among M's related objects
