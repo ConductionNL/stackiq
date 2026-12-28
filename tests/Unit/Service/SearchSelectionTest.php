@@ -25,11 +25,10 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\OpenRegister\Contract\ObjectSelection;
 use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\Stackiq\Service\SearchSelection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\SearchSelection
- */
+#[CoversClass(\OCA\Stackiq\Service\SearchSelection::class)]
 class SearchSelectionTest extends TestCase {
 
 	/**

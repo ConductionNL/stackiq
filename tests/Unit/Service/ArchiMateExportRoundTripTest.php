@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -29,13 +31,12 @@ use SimpleXMLElement;
  * Feeds the objects the golden import of tests/data/archimate_golden.xml saved
  * (pinned in golden/archiMateImport.json) back through the export, and checks
  * the model that comes out against the source document.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\SearchBounds
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateExportRoundTripTest extends TestCase {
 
 	private const ARCHIMATE_NS = 'http://www.opengroup.org/xsd/archimate/3.0/';

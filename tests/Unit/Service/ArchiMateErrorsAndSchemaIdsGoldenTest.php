@@ -26,6 +26,9 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +38,11 @@ use ReflectionMethod;
  * What ArchiMateImportService reports for import errors and which AMEF
  * schema id it resolves per type, as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  *
  * @spec openspec/specs/archimate-import/spec.md
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
 class ArchiMateErrorsAndSchemaIdsGoldenTest extends TestCase {
 
 	/**
@@ -105,9 +108,8 @@ class ArchiMateErrorsAndSchemaIdsGoldenTest extends TestCase {
 	 * @param array<string, mixed> $statistics The import statistics.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider errorCases
 	 */
+	#[DataProvider('errorCases')]
 	public function testDetailedErrorsMatchTheRecording(array $statistics): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractDetailedErrors');
@@ -147,9 +149,8 @@ class ArchiMateErrorsAndSchemaIdsGoldenTest extends TestCase {
 	 * @param array<string, string> $values The app config values.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider schemaCases
 	 */
+	#[DataProvider('schemaCases')]
 	public function testSchemaIdMatchesTheRecording(string $type, array $values): void {
 		$this->values = $values;
 		$this->trace  = [];

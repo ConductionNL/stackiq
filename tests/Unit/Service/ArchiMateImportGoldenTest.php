@@ -39,6 +39,9 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -47,17 +50,17 @@ use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
 /**
  * Golden cases for the ArchiMate import.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
 class ArchiMateImportGoldenTest extends TestCase {
 
 	/**
@@ -140,9 +143,8 @@ class ArchiMateImportGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan  The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testImportMatchesTheRecording(string $file, string $entry, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

@@ -37,6 +37,9 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -44,17 +47,17 @@ use Psr\Log\NullLogger;
 /**
  * The import links reference components and standard versions to standards.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
 class ArchiMateGemmaStandardLinksTest extends TestCase {
 
 	private const S1 = '0b1e7c2a-0000-4000-8000-00000000a001';
@@ -94,9 +97,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testReferenceComponentIsLinkedToItsStandards(string $entry): void {
 		$this->import(entry: $entry);
 		$component = $this->saved['id-rc1'];
@@ -113,9 +115,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testRelationshipWithoutRoleLinksNothing(string $entry): void {
 		$this->import(entry: $entry);
 		$component = $this->saved["id-rc2"];
@@ -131,9 +132,8 @@ class ArchiMateGemmaStandardLinksTest extends TestCase {
 	 * @param string $entry The entry point.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entries
 	 */
+	#[DataProvider('entries')]
 	public function testStandardVersionIsLinkedToItsStandard(string $entry): void {
 		$this->import(entry: $entry);
 

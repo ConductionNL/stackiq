@@ -28,16 +28,17 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins that a missing organisation schema leaves out only the folder tree.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
 final class ArchiMateImportOrganisationTreeTest extends TestCase {
 
 	/**

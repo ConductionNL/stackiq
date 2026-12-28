@@ -35,6 +35,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -154,9 +155,8 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @param string            $orgUuid Organisation uuid.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedConnectionsProvider
 	 */
+	#[DataProvider('refusedConnectionsProvider')]
 	public function testSharedConnectionsRefusesWithoutRoleOrOrganisation(array $groups, string $orgUuid): void {
 		$controller = $this->makeController();
 		$this->login(groups: $groups, orgUuid: $orgUuid);

@@ -22,14 +22,14 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 use OCA\Stackiq\Repair\BackfillUsageProvider;
 use OCA\Stackiq\Service\UsageProviderSync;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers BackfillUsageProvider.
- *
- * @covers \OCA\Stackiq\Repair\BackfillUsageProvider
  */
+#[CoversClass(\OCA\Stackiq\Repair\BackfillUsageProvider::class)]
 final class BackfillUsageProviderTest extends TestCase {
 
 	/**

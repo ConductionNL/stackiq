@@ -27,16 +27,17 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a non-admin may see, and how set-up and import answer.
  *
- * @covers \OCA\Stackiq\Controller\ItsmExchangeController
  *
  * @spec exclude Thin controller over ItsmExchangeService; status codes and the public status shape are pinned here.
  */
+#[CoversClass(\OCA\Stackiq\Controller\ItsmExchangeController::class)]
 class ItsmExchangeControllerTest extends TestCase {
 
 	/**

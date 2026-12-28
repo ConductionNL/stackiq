@@ -26,15 +26,15 @@ use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
 use OCP\L10N\IFactory;
 use OCP\Util;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionProperty;
 
 /**
  * Script and style registration of ConceptOrganisatiesWidget::load().
- *
- * @covers \OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget
  */
+#[CoversClass(\OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget::class)]
 final class ConceptOrganisatiesWidgetLoadTest extends TestCase {
 
 	/**

@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SearchBounds;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The ceiling is added only when a query names no limit, and no search in lib/ goes without one.
- *
- * @covers \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class SearchBoundsTest extends TestCase {
 
 	/**

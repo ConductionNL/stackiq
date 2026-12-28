@@ -34,22 +34,23 @@ use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for JobRegistrar.
- *
- * @covers \OCA\Stackiq\BackgroundJob\JobRegistrar
- * @covers \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
- * @uses   \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
- * @uses   \OCA\Stackiq\BackgroundJob\ContractStatusJob
- * @uses   \OCA\Stackiq\BackgroundJob\FederationSyncJob
- * @uses   \OCA\Stackiq\BackgroundJob\EolSyncJob
- * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
- * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\JobRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\SyncJobRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\ContractStatusJob::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\FederationSyncJob::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\EolSyncJob::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
 class JobRegistrarTest extends TestCase {
 
 	/**

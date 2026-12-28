@@ -33,13 +33,12 @@ use OCA\Stackiq\AppInfo\Application;
 use OCA\Stackiq\Repair\MigrateAppConfigKeys;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Repair\MigrateAppConfigKeys
- */
+#[CoversClass(\OCA\Stackiq\Repair\MigrateAppConfigKeys::class)]
 class MigrateAppConfigKeysTest extends TestCase {
 	/**
 	 * The legacy app id every stored row was written under.

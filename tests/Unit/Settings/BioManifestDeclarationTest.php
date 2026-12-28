@@ -22,13 +22,13 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The BIO surface is manifest configuration, so the manifest is what these tests read.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class BioManifestDeclarationTest extends TestCase {
 
 	/**

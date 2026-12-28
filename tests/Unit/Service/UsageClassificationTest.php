@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\UsageClassification;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers UsageClassification.
- *
- * @covers \OCA\Stackiq\Service\UsageClassification
  */
+#[CoversClass(\OCA\Stackiq\Service\UsageClassification::class)]
 final class UsageClassificationTest extends TestCase {
 
 	private const NOW = '2026-11-14T09:00:00Z';
