@@ -47,13 +47,11 @@ The SettingsController MUST expose four endpoints that surface app readiness and
 `status()` MUST aggregate the configuration health summary from `SettingsService` and return it as a JSON envelope without wrapping; consumers depend on the raw shape.
 
 #### Scenario: getVersionInfo attaches timestamp on success
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReturnsTheServiceDataWithACacheBustingTimestamp (the body holds the service data and a timestamp within the current second); seen failing with the timestamp zeroed
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReturnsTheServiceDataWithACacheBustingTimestamp (the service's version info comes back with an integer timestamp between the call's start and end)
 - WHEN `GET /settings/version` is invoked successfully
 - THEN the response body MUST include `timestamp: <int>` matching `time()` at response time
 
 #### Scenario: getVersionInfo attaches timestamp on error
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReportsAServiceFailureAs500 (500 with the error message and a current timestamp); seen failing with the timestamp key removed
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReportsAServiceFailureAs500 (a throwing service answers 500 with the error message and an integer timestamp)
 - GIVEN `SettingsService::getVersionInfo()` throws
 - WHEN the endpoint is invoked
@@ -69,14 +67,12 @@ The SettingsController MUST expose two endpoints for organisation synchronisatio
 `getSyncStatus` MUST delegate without try/catch — the underlying service method already wraps errors into the response shape.
 
 #### Scenario: Full sync invokes optimized path
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncRunsOptimisedFullSync (performOptimizedManualSync is called with 15 rounds and batch 75, the plain sync never, and the body says isOptimized); seen failing with the rounds changed
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncRunsOptimisedFullSync (performOptimizedManualSync runs once with 15 and 75, the incremental sync never runs, and the answer is a 200)
 - WHEN `POST /settings/sync` is called with `minutesBack=0`
 - THEN `performOptimizedManualSync` MUST be invoked with `maxRounds: 15` and `batchSize: 75`
 - AND the response body MUST contain `isOptimized: true`
 
 #### Scenario: Sync exception maps to 500 with success: false
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncReturns500WhenServiceThrows (500 with success false and 'Synchronization failed: <message>'); seen failing with the message text changed
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncReturns500WhenServiceThrows (a throwing service answers 500 with success false, the Synchronization failed message and the error, and the failure is logged)
 - GIVEN the underlying sync service throws
 - WHEN the endpoint is invoked
@@ -92,14 +88,12 @@ The SettingsController MUST expose lightweight endpoints for ops + diagnostics: 
 `heartbeat()` is the only endpoint in this group annotated `@NoAdminRequired`; the rest require admin (default for `@NoCSRFRequired` without `@NoAdminRequired` is admin-required per ADR-005).
 
 #### Scenario: Heartbeat echoes timestamp in ms
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatEchoesTheClientTimestampAndStampsTheServer (the client timestamp is echoed and server_time is an integer)
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatEchoesTheClientTimestampAndStampsTheServer (the client's timestamp comes back unchanged next to an integer server_time)
 - GIVEN the client sends `timestamp=1716576000000`
 - WHEN `POST /settings/heartbeat` is invoked
 - THEN the response body MUST contain `timestamp: 1716576000000` and `server_time: <current-ms>`
 
 #### Scenario: Heartbeat default timestamp uses server time
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatWithoutATimestampUsesTheServerTime (without a timestamp the answer is the server time in whole-second milliseconds); seen failing with the default replaced by 0
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatWithoutATimestampEchoesTheServerTimeInMilliseconds (timestamp and server_time both fall between the call's start and end, in milliseconds)
 - GIVEN no `timestamp` parameter is provided
 - WHEN the endpoint is invoked
@@ -121,7 +115,6 @@ The SettingsController MUST expose two progress-related endpoints that consume t
 - AND the body MUST contain `{success: false, error: "OPERATION_NOT_FOUND"}`
 
 #### Scenario: streamProgress sets SSE headers
-@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testStreamProgressOpensAnEventStreamForTheOwner (Content-Type text/event-stream, Cache-Control no-cache, Connection keep-alive)
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testStreamProgressOpensAnEventStreamForTheOwner (Content-Type text/event-stream, Cache-Control no-cache and Connection keep-alive)
 - WHEN `GET /settings/stream-progress/import_abc` is invoked
 - THEN the response Content-Type MUST be `text/event-stream`

@@ -276,24 +276,6 @@ class SettingsControllerStatusContractTest extends TestCase {
 	}//end testHeartbeatEchoesTheClientTimestampAndStampsTheServer()
 
 	/**
-	 * Without a client timestamp the heartbeat answers the server's own time in milliseconds.
-	 *
-	 * @return void
-	 */
-	public function testHeartbeatWithoutATimestampUsesTheServerTime(): void {
-		$controller = $this->makeController([]);
-		$this->withUser();
-
-		$before = (time() * 1000);
-		$data   = $controller->heartbeat()->getData();
-		$after  = ((time() + 1) * 1000);
-
-		$this->assertGreaterThanOrEqual($before, $data['timestamp']);
-		$this->assertLessThanOrEqual($after, $data['timestamp']);
-		$this->assertSame(0, ($data['timestamp'] % 1000), 'the server time counts whole seconds in milliseconds');
-	}//end testHeartbeatWithoutATimestampUsesTheServerTime()
-
-	/**
 	 * Without a client timestamp the heartbeat answers with the server's own
 	 * time in milliseconds, so the echoed value and the server stamp agree.
 	 *
@@ -314,6 +296,7 @@ class SettingsControllerStatusContractTest extends TestCase {
 		$this->assertLessThanOrEqual($after, $data['timestamp']);
 		$this->assertGreaterThanOrEqual($before, $data['server_time']);
 		$this->assertLessThanOrEqual($after, $data['server_time']);
+		$this->assertSame(0, ($data['timestamp'] % 1000), 'the server time counts whole seconds in milliseconds');
 
 	}//end testHeartbeatWithoutATimestampEchoesTheServerTimeInMilliseconds()
 
