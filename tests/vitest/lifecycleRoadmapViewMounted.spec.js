@@ -204,6 +204,29 @@ describe('LifecycleRoadmapView mounted', () => {
 		)
 	})
 
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-undated-gebruik-shows-as-unknown-not-hidden
+	 */
+	it('keeps a gebruik without phase dates visible in the unknown group', async () => {
+		objectStore.collections.usage.results.push({
+			uuid: 'g4',
+			consumer: 'o1',
+			module: 'm2',
+			moduleVersion: 'mv2',
+		})
+		const wrapper = await mounted()
+		await choose(wrapper, 0)
+
+		const groups = wrapper.findAll('.rm-group')
+		expect(
+			groups.map((g) => g.get('.rm-groupTitle').text().replace(/\s+/g, ' ')),
+		).toEqual(['Unknown (1)', 'In production (2)', 'Phasing out (1)'])
+		expect(
+			groups[0].findAll('.rm-entry').map((e) => e.get('.rm-appName').text()),
+		).toEqual(['DMS'])
+		expect(groups[0].find('.empty-content-stub').exists()).toBe(false)
+	})
+
 	it('opens the successor module from the successor link', async () => {
 		const wrapper = await mounted()
 		await choose(wrapper, 0)

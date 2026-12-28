@@ -58,7 +58,7 @@
   - GIVEN lane iq's TOPdesk and ServiceNow mocks WHEN the script runs THEN the first import creates, the second updates, an outbound change reaches the mock once, a conflict keeps each owner's field, and no echo call follows
 - [x] Run against the TOPdesk mock
 - [x] Run against the ServiceNow mock
-- [ ] Run against Ruben's ServiceNow developer instance (comes from Ruben later)
+- [ ] Run against Ruben's ServiceNow developer instance (comes from Ruben later; moved to ConductionNL/stackiq#3252 when the change was archived on 27 Dec 2026)
 
 ### Task 7: Documentation
 - **spec_ref**: openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential

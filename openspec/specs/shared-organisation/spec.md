@@ -184,6 +184,7 @@ the record that stores it.
 - **THEN** the catalogue facts form the profile half, everything else the identity half, and the metadata is in neither.
 
 #### Scenario: The organisation pages read the shared organisation
+@e2e exclude covered by tests/vitest/organisationSource.spec.js 'points every organisation pair at the shared organisation and no other pair', 'reads the index, the organisation page and the Dashboard count off the shared organisation', 'drops the index filter on status, which the shared organisation does not carry', 'shows the identity facet on the organisation page with the profile beside it' and 'leaves the manifest as it is while organisations are local' (vitest) - the pages are pointed by a function over the manifest before anything renders; each test asserts one of the four outcomes on the pointed manifest
 
 - **GIVEN** the organisation lookup resolves to `nc-organisation`
 - **WHEN** the app's page loads

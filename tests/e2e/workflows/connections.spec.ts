@@ -207,6 +207,8 @@ test('a connection in development can be released from its page', async ({
 		.toBe('in use')
 })
 
+// @e2e catalogue-connection-pages::an-information-manager-registers-a-connection
+// Covers in part: the saved connection shows application X, application Y and the direction A to B. Not asserted: the standard version StUF-ZKN 3.10 the scenario names.
 test('an information manager registers a connection from X to Y in the wizard', async ({
 	page,
 }) => {
