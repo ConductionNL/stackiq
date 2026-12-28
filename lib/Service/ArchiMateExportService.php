@@ -455,10 +455,9 @@ class ArchiMateExportService {
 			}
 
 			// Recursively filter nested arrays.
+			$filtered[$key] = $value;
 			if (is_array($value) === true) {
 				$filtered[$key] = $this->filterProblematicFields(data: $value, fieldsToRemove: $fieldsToRemove);
-			} else {
-				$filtered[$key] = $value;
 			}
 		}
 
@@ -901,7 +900,11 @@ XML;
 			if (is_array($xmlData) === true) {
 				$this->arrayToXml(data: $xmlData, xml: $objectNode);
 			}
-		} elseif (isset($object['xml_data']) === true) {
+
+			return;
+		}
+
+		if (isset($object['xml_data']) === true) {
 			// Format 2: Object with xml_data field (from database).
 			$xmlData = $object['xml_data'];
 			if (is_string($object['xml_data']) === true) {
@@ -911,11 +914,13 @@ XML;
 			if (is_array($xmlData) === true) {
 				$this->arrayToXml(data: $xmlData, xml: $objectNode);
 			}
-		} else {
-			// Format 3: Direct XML data (from convertFromOpenRegisterObjects).
-			// This handles the case where $archiMateData['views'][$identifier] = $xmlData.
-			$this->arrayToXml(data: $object, xml: $objectNode);
-		}//end if
+
+			return;
+		}
+
+		// Format 3: Direct XML data (from convertFromOpenRegisterObjects).
+		// This handles the case where $archiMateData['views'][$identifier] = $xmlData.
+		$this->arrayToXml(data: $object, xml: $objectNode);
 	}//end addObjectToFolder()
 
 	/**
@@ -1407,25 +1412,31 @@ XML;
 		$objectNode = $folder->addChild($tagName);
 		// Prefer the 'xml' field (original ArchiMate structure preserved during import).
 		// over cleanObjectDataForXml which loses array structure for name/documentation.
+		$xmlData = null;
 		if (isset($object['xml']) === true && is_array($object['xml']) === true && empty($object['xml']) === false) {
 			$xmlData = $object['xml'];
 			unset($xmlData['_essential_data']);
-		} else {
+		}
+
+		if ($xmlData === null) {
 			$xmlData = $this->cleanObjectDataForXml(object: $object, propDefMap: $propertyDefinitionMap);
 		}
 
-		if (empty($xmlData) === false) {
-			if ($sectionName === 'views') {
-				$this->addViewDataToXmlNode(viewNode: $objectNode, viewData: $xmlData);
-			} else {
-				$this->addCleanDataToXmlNode(
-					node: $objectNode,
-					data: $xmlData,
-					sectionName: $sectionName,
-					propertyDefinitionMap: $propertyDefinitionMap
-				);
-			}
+		if (empty($xmlData) === true) {
+			return;
 		}
+
+		if ($sectionName === 'views') {
+			$this->addViewDataToXmlNode(viewNode: $objectNode, viewData: $xmlData);
+			return;
+		}
+
+		$this->addCleanDataToXmlNode(
+			node: $objectNode,
+			data: $xmlData,
+			sectionName: $sectionName,
+			propertyDefinitionMap: $propertyDefinitionMap
+		);
 	}//end addObjectDirectlyToXmlWithProperties()
 
 	/**
@@ -1906,9 +1917,10 @@ XML;
 		foreach ($attributes as $attrName => $attrValue) {
 			if ($attrName === 'xsi:type') {
 				$node->addAttribute('xsi:type', $attrValue, 'http://www.w3.org/2001/XMLSchema-instance');
-			} else {
-				$node->addAttribute($attrName, $attrValue);
+				continue;
 			}
+
+			$node->addAttribute($attrName, $attrValue);
 		}
 
 		$this->addCleanDataChildren(node: $node, data: $data, propertyDefinitionMap: $propertyDefinitionMap);
@@ -2394,10 +2406,11 @@ XML;
 				if ($section === 'model_metadata') {
 					$archiMateData['model_metadata'] = $xmlData;
 					$this->logger->debug('Added model metadata', ['identifier' => $identifier]);
-				} else {
-					$archiMateData[$section][$identifier] = $xmlData;
-					$this->logger->debug('Added section object', ['section' => $section, 'identifier' => $identifier, 'schema_type' => $schemaType]);
+					continue;
 				}
+
+				$archiMateData[$section][$identifier] = $xmlData;
+				$this->logger->debug('Added section object', ['section' => $section, 'identifier' => $identifier, 'schema_type' => $schemaType]);
 			}//end foreach
 		}//end foreach
 
