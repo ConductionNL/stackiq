@@ -85,7 +85,7 @@ class OrganisationAccountAccess {
 				continue;
 			}
 
-			$username = ($contactPerson['username'] ?? $contactPerson['contactsUid'] ?? '');
+			$username = ($contactPerson['username'] ?? '');
 			if (is_string($username) === true && $username !== '') {
 				$usernames[$username] = $username;
 			}

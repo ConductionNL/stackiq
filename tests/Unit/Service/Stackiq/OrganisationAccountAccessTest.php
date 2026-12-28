@@ -106,10 +106,21 @@ class OrganisationAccountAccessTest extends TestCase {
 	public function testContactsWithoutAccountOrDuplicatedAreSkipped(): void {
 		$this->users = ['anna' => $this->user(false), 'ghost' => null];
 		$switched    = $this->access()->switchAccounts(
-			contactPersons: [['username' => 'anna'], ['contactsUid' => 'anna'], ['username' => 'ghost'], ['role' => 'x'], 'text'],
+			contactPersons: [['username' => 'anna'], ['username' => 'anna'], ['contactsUid' => 'anna'], ['username' => 'ghost'], ['role' => 'x'], 'text'],
 			beheerders: [],
 			enabled: false
 		);
 		$this->assertSame(['anna'], $switched);
 	}//end testContactsWithoutAccountOrDuplicatedAreSkipped()
+
+	/**
+	 * A contacts UID names an address-book card, not an account, so it never switches one.
+	 *
+	 * @return void
+	 */
+	public function testAContactsUidIsNotTakenForAnAccount(): void {
+		$this->users = ['card-123' => $this->user(null)];
+		$switched    = $this->access()->switchAccounts(contactPersons: [['contactsUid' => 'card-123']], beheerders: [], enabled: false);
+		$this->assertSame([], $switched);
+	}//end testAContactsUidIsNotTakenForAnAccount()
 }//end class
