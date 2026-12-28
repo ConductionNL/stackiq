@@ -1504,42 +1504,57 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function createSectionObject(string $section, array $data): array {
 		$identifier = $data['identifier'];
 
-		// OPTIMIZATION: Use cached configuration values.
-		$registerId = $this->registerId();
-		$schemaId = $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section);
-
-		$slug     = $identifier;
-		$objectId = null;
-		if (isset($data['objectId']) === true) {
-			$objectId = $data['objectId'];
-		} elseif (isset($data['_slug']) === true) {
-			// The temporary _slug field (legacy support) is removed once read.
-			$objectId = $data['_slug'];
-			unset($data['_slug']);
-		} elseif (isset($data['Object ID']) === true) {
-			$objectId = $data['Object ID'];
+		$identity = ['id' => $this->declaredObjectId(data: $data), 'slug' => $identifier];
+		if ($identity['id'] === null) {
+			$identity = ['id' => $identifier, 'slug' => $this->slugFromIdentifier(identifier: $identifier)];
 		}
-
-		if ($objectId === null) {
-			$objectId = $identifier;
-			$slug     = $this->slugFromIdentifier(identifier: $identifier);
-		}
-
-		$object = [
-			'@self' => [
-				'register' => $registerId,
-				'schema' => $schemaId,
-				'id' => $objectId,
-				'slug' => $slug,
-				'owner' => $this->getCurrentUserId(),
-				'organisation' => $this->getCurrentOrganisation(),
-				'published' => date('Y-m-d\TH:i:s\Z'),
-			],
-		];
 
 		// Merge XML data directly at root level (data already contains identifier, section, model_identifier).
-		return array_merge($object, $data);
+		return array_merge(['@self' => $this->sectionSelf(section: $section, identity: $identity)], $data);
 	}//end createSectionObject()
+
+	/**
+	 * The object id an item declares: its objectId, the legacy temporary _slug (removed once read) or its
+	 * flattened "Object ID", in that order.
+	 *
+	 * @param array $data Item data, without its _slug afterwards.
+	 *
+	 * @return mixed The declared id, or null when the item declares none.
+	 */
+	private function declaredObjectId(array &$data): mixed {
+		if (isset($data['objectId']) === true) {
+			return $data['objectId'];
+		}
+
+		if (isset($data['_slug']) === true) {
+			$objectId = $data['_slug'];
+			unset($data['_slug']);
+			return $objectId;
+		}
+
+		return ($data['Object ID'] ?? null);
+	}//end declaredObjectId()
+
+	/**
+	 * The @self block of a section object.
+	 *
+	 * @param string $section  Section name
+	 * @param array  $identity The object's id and slug.
+	 *
+	 * @return array The @self block
+	 */
+	private function sectionSelf(string $section, array $identity): array {
+		// OPTIMIZATION: Use cached configuration values.
+		return [
+			'register' => $this->registerId(),
+			'schema' => $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section),
+			'id' => $identity['id'],
+			'slug' => $identity['slug'],
+			'owner' => $this->getCurrentUserId(),
+			'organisation' => $this->getCurrentOrganisation(),
+			'published' => date('Y-m-d\TH:i:s\Z'),
+		];
+	}//end sectionSelf()
 
 	/**
 	 * Save objects to database using ObjectService::saveObjects
