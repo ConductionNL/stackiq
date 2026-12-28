@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A plan keeps the sheet name, the limit and the key column it was given.
+ * A plan keeps the worksheet, its columns, the sheet name, the limit and the key column it was given.
  *
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
@@ -39,12 +39,15 @@ final class SheetReadPlanTest extends TestCase {
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
 	 */
 	public function testKeepsNameLimitAndKeyColumn(): void {
-		$archive = new SheetReadPlan(sheetName: 'Archief', limit: 500);
+		$sheet = new \stdClass();
+		$archive = new SheetReadPlan(sheetName: 'Archief', limit: 500, worksheet: $sheet, columns: ['A' => 'App ID']);
 		$this->assertSame('Archief', $archive->sheetName);
 		$this->assertSame(500, $archive->limit);
+		$this->assertSame($sheet, $archive->worksheet);
+		$this->assertSame(['A' => 'App ID'], $archive->columns);
 		$this->assertNull($archive->keyColumn);
 
-		$source = new SheetReadPlan(sheetName: 'Applicaties', limit: 10, keyColumn: 'App ID');
+		$source = new SheetReadPlan(sheetName: 'Applicaties', limit: 10, worksheet: $sheet, columns: [], keyColumn: 'App ID');
 		$this->assertSame('App ID', $source->keyColumn);
 	}//end testKeepsNameLimitAndKeyColumn()
 }//end class
