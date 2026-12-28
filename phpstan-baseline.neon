@@ -25,12 +25,6 @@ parameters:
 			path: lib/Service/AanbodService.php
 
 		-
-			message: '#^Property OCA\\Stackiq\\Service\\AangebodenGebruikService\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/AangebodenGebruikService.php
-
-		-
 			message: '#^Property OCA\\Stackiq\\Service\\ArchiMateService\:\:\$userSession is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
