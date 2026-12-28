@@ -642,7 +642,7 @@ class CmdbWorkbookReader {
 			}
 
 			$skip = array_merge($required, $profile->absentColumns(sheetName: $sheetName));
-			array_push($warnings, ...self::missingOptionalColumns(sheetName: $sheetName, mapped: $mapped, columns: $columns, skip: $skip));
+			array_push($warnings, ...self::missingOptionalColumns(sheetName: $sheetName, absent: array_diff($mapped, $columns, $skip)));
 			$columnsPerSheet[$sheetName] = $columns;
 		}
 
@@ -718,92 +718,27 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
 	private function readRows(SheetRowSource $source): array {
-		$rows = [];
-		$unseen = [];
+		$collector = new SheetRowCollector(plan: $source->plan);
 		$lastRow = (int)$source->worksheet->getHighestDataRow();
-		$cellReader = new CmdbCellReader();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$one = $this->readOneRow(source: $source, cellReader: $cellReader, rowNumber: $rowNumber, count: count($rows));
-			if ($one['unseen'] === true) {
-				$unseen[] = $rowNumber;
-			}
+			$collector->collect(address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber));
+		}
 
-			if ($one['row'] !== null) {
-				$rows[] = $one['row'];
-			}
-		}//end for
-
-		return ['rows' => $rows, 'unseen' => $unseen];
+		return ['rows' => $collector->rows(), 'unseen' => $collector->unseen()];
 	}//end readRows()
-
-	/**
-	 * Read one data row: its cells, or that it is empty, and whether it is empty only for an uncached formula.
-	 *
-	 * @param SheetRowSource $source     The worksheet, its resolved columns and how it is read.
-	 * @param CmdbCellReader $cellReader The cell reader shared by the rows of the sheet.
-	 * @param int            $rowNumber  The row to read.
-	 * @param int            $count      The rows collected so far.
-	 *
-	 * @return array{row: array<string, mixed>|null, unseen: bool}
-	 *         The row (null when it is empty), and whether it reads as empty only because a formula in it has
-	 *         no cached value.
-	 *
-	 * @throws CmdbImportException TOO_MANY_ROWS.
-	 */
-	private function readOneRow(SheetRowSource $source, CmdbCellReader $cellReader, int $rowNumber, int $count): array {
-		$read = $cellReader->readRow(
-			address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
-		);
-		if ($read['empty'] === true) {
-			$unseen = $cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true;
-			return ['row' => null, 'unseen' => $unseen];
-		}
-
-		self::assertRowRoom(count: $count, plan: $source->plan);
-		return [
-			'row'    => ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']],
-			'unseen' => false,
-		];
-	}//end readOneRow()
-
-	/**
-	 * Refuse another row when the sheet already holds the most rows the profile allows.
-	 *
-	 * @param int $count The rows collected so far.
-	 * @param SheetReadPlan $plan The sheet name and the most rows a sheet may hold.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException TOO_MANY_ROWS.
-	 */
-	private static function assertRowRoom(int $count, SheetReadPlan $plan): void {
-		if ($count < $plan->limit) {
-			return;
-		}
-
-		throw new CmdbImportException(
-			errorCode: CmdbImportException::TOO_MANY_ROWS,
-			message: 'A source sheet has more rows than the profile allows',
-			details: ['sheet' => $plan->sheetName, 'limit' => $plan->limit]
-		);
-	}//end assertRowRoom()
 
 	/**
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
 	 *
 	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<int, string> $absent The sheet-mapped pack sources the sheet lacks, less the required ones and the ones it is known to lack.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 */
-	private static function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
+	private static function missingOptionalColumns(string $sheetName, array $absent): array {
 		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
+		foreach ($absent as $column) {
+			$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 		}
 
 		return $warnings;
@@ -819,26 +754,34 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-1
 	 */
 	private function packSources(CmdbImportProfile $profile): array {
-		$constants = $profile->constantColumns();
 		$sources = [];
 		foreach ($profile->targets() as $target) {
-			if ($target === 'municipality') {
-				continue;
-			}
-
-			foreach (($profile->pack(target: $target)['fieldMappings'] ?? []) as $mapping) {
-				$sources[] = (string)($mapping['source'] ?? '');
+			if ($target !== 'municipality') {
+				array_push($sources, ...$this->targetSources(profile: $profile, target: $target));
 			}
 		}
 
-		return array_values(
-			array_unique(
-				array_filter(
-					$sources,
-					fn (string $source): bool => $source !== '' && in_array($source, $constants, true) === false
-				)
-			)
-		);
+		$constants = $profile->constantColumns();
+		$named = array_filter($sources, fn (string $source): bool => $source !== '' && in_array($source, $constants, true) === false);
+
+		return array_values(array_unique($named));
 	}//end packSources()
+
+	/**
+	 * The source of every field mapping of one pack target; an unnamed source is an empty string.
+	 *
+	 * @param CmdbImportProfile $profile The import profile.
+	 * @param string            $target  The pack target.
+	 *
+	 * @return array<int, string>
+	 */
+	private function targetSources(CmdbImportProfile $profile, string $target): array {
+		$sources = [];
+		foreach (($profile->pack(target: $target)['fieldMappings'] ?? []) as $mapping) {
+			$sources[] = (string)($mapping['source'] ?? '');
+		}
+
+		return $sources;
+	}//end targetSources()
 
 }//end class
