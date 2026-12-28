@@ -160,22 +160,7 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
 	public function read(string $path, CmdbImportProfile $profile): array {
-		$oversized = (new CmdbWorkbookArchive())->assertUncompressedSize(path: $path, profile: $profile);
-
-		if ($this->isAvailable() === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
-		}
-
-		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();
-		$blank = (new CmdbPartReferences())->assertPartSizes(
-			workbook: [
-				'path'         => $path,
-				'oversized'    => $oversized,
-				'sourceSheets' => $profile->readSheetNames(),
-				'limit'        => $profile->maxPartBytes(),
-			],
-			scanner: $scanner
-		);
+		$blank = $this->partsToBlank(path: $path, profile: $profile);
 		if ($blank === []) {
 			return $this->readBounded(path: $path, profile: $profile);
 		}
@@ -187,6 +172,31 @@ class CmdbWorkbookReader {
 			(new CmdbWorkbookArchive())->removeCopy(path: $copy);
 		}
 	}//end read()
+
+	/**
+	 * Check the package's size and part sizes, and name the oversized unread parts to blank.
+	 *
+	 * @param string $path The xlsx file.
+	 * @param CmdbImportProfile $profile The import profile.
+	 *
+	 * @return array<int, string> The parts to blank in a copy before the workbook is read; none when all fit.
+	 *
+	 * @throws CmdbImportException WORKBOOK_TOO_LARGE, READER_UNAVAILABLE or NOT_XLSX.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	private function partsToBlank(string $path, CmdbImportProfile $profile): array {
+		$oversized = (new CmdbWorkbookArchive())->assertUncompressedSize(path: $path, profile: $profile);
+
+		if ($this->isAvailable() === false) {
+			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
+		}
+
+		$scanner = $this->newReader(sheetNames: null)->getSecurityScannerOrThrow();
+		$workbook = ['path' => $path, 'oversized' => $oversized, 'sourceSheets' => $profile->readSheetNames(), 'limit' => $profile->maxPartBytes()];
+
+		return (new CmdbPartReferences())->assertPartSizes(workbook: $workbook, scanner: $scanner);
+	}//end partsToBlank()
 
 	/**
 	 * Read the source sheets of a package whose part sizes have been checked.
@@ -342,54 +352,60 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
 	private function readLoadedValues(object $spreadsheet, array $parts): array {
-		$profile = $parts['profile'];
-		$uncachedKeyRows = [];
-		$rows = $this->readSourceRows(spreadsheet: $spreadsheet, parts: $parts, uncachedKeyRows: $uncachedKeyRows);
-		$sheet = (string)$profile->archiveSheetName();
-		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, archiveSheet: $sheet, archiveColumns: $parts['archiveColumns'], profile: $profile);
+		$source = $this->readSourceRows(spreadsheet: $spreadsheet, parts: $parts);
+		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, parts: $parts);
 
-		return ['rows' => $rows, 'archive' => $archive, 'uncachedKeyRows' => $uncachedKeyRows, 'date1904' => self::usesDate1904(spreadsheet: $spreadsheet)];
+		return [
+			'rows' => $source['rows'],
+			'archive' => $archive,
+			'uncachedKeyRows' => $source['uncachedKeyRows'],
+			'date1904' => self::usesDate1904(spreadsheet: $spreadsheet),
+		];
 	}//end readLoadedValues()
 
 	/**
 	 * Read the archive sheet's key column; the sheet is only read when it has columns.
 	 *
-	 * @param object                                 $spreadsheet    The loaded workbook.
-	 * @param string                                 $archiveSheet   The archive sheet name.
-	 * @param array<string, mixed>                   $archiveColumns The resolved archive columns.
-	 * @param CmdbImportProfile                      $profile        The import profile.
+	 * @param object               $spreadsheet The loaded workbook.
+	 * @param array<string, mixed> $parts       See readValues(): the profile and the resolved archive columns.
 	 *
 	 * @return array<string, mixed> The sheet, whether it was present and its app ids and uncached rows.
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
-	private function readArchiveSheet(
-		object $spreadsheet,
-		string $archiveSheet,
-		array $archiveColumns,
-		CmdbImportProfile $profile,
-	): array {
-		$archive = [
-			'sheet' => $archiveSheet,
+	private function readArchiveSheet(object $spreadsheet, array $parts): array {
+		$profile = $parts['profile'];
+		$archive = self::absentArchive(sheet: (string)$profile->archiveSheetName());
+		if ($parts['archiveColumns'] === []) {
+			return $archive;
+		}
+
+		$plan = new SheetReadPlan(sheetName: $archive['sheet'], limit: $profile->maxRowsPerSheet());
+		$worksheet = $spreadsheet->getSheetByName($archive['sheet']);
+		$read = $this->readRows(source: new SheetRowSource(worksheet: $worksheet, columns: $parts['archiveColumns'], plan: $plan));
+
+		return array_merge(
+			$archive,
+			['present' => true, 'uncachedRows' => $read['unseen'], 'appIds' => array_column(array_column($read['rows'], 'cells'), $profile->keyColumn())]
+		);
+	}//end readArchiveSheet()
+
+	/**
+	 * The archive sheet as the import sees it before it is read: not there, nothing listed.
+	 *
+	 * @param string $sheet The archive sheet name.
+	 *
+	 * @return array{sheet: string, present: bool, keyColumnMissing: bool, appIds: array<int, mixed>, uncachedRows: array<int, int>}
+	 */
+	private static function absentArchive(string $sheet): array {
+		return [
+			'sheet' => $sheet,
 			'present' => false,
 			'keyColumnMissing' => false,
 			'appIds' => [],
 			'uncachedRows' => [],
 		];
-		if ($archiveColumns === []) {
-			return $archive;
-		}
-
-		$unseen = [];
-		$archiveRows = $this->readRows(
-			worksheet: $spreadsheet->getSheetByName($archiveSheet),
-			columns: $archiveColumns,
-			plan: new SheetReadPlan(sheetName: $archiveSheet, limit: $profile->maxRowsPerSheet()),
-			unseen: $unseen
-		);
-		$archive['present'] = true;
-		$archive['uncachedRows'] = $unseen;
-		$archive['appIds'] = array_column(array_column($archiveRows, 'cells'), $profile->keyColumn());
-		return $archive;
-	}//end readArchiveSheet()
+	}//end absentArchive()
 
 	/**
 	 * The profile's source sheets that the workbook has, the ones it lacks, and every sheet it has.
@@ -433,33 +449,29 @@ class CmdbWorkbookReader {
 	 *
 	 * @param object $spreadsheet The spreadsheet, loaded through the data-pass read filter.
 	 * @param array<string, mixed> $parts See readValues(): the profile, the present sheets and their resolved columns.
-	 * @param array<string, array<int, int>> $uncachedKeyRows Filled, per sheet, with the number of each row that was
-	 *                                                        dropped as empty only because its key is a formula
-	 *                                                        without a cached value.
 	 *
-	 * @return array<int, array<string, mixed>> See read().
+	 * @return array{rows: array<int, array<string, mixed>>, uncachedKeyRows: array<string, array<int, int>>} The rows
+	 *         (see read()) and, per sheet, the number of each row dropped as empty only because its key is a formula
+	 *         without a cached value.
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
-	private function readSourceRows(object $spreadsheet, array $parts, array &$uncachedKeyRows): array {
+	private function readSourceRows(object $spreadsheet, array $parts): array {
 		$profile = $parts['profile'];
-		$rows    = [];
+		$rows = [];
+		$uncachedKeyRows = [];
 		foreach ($parts['present'] as $sheetName) {
-			$unseen    = [];
-			$sheetRows = $this->readRows(
-				worksheet: $spreadsheet->getSheetByName($sheetName),
-				columns: $parts['resolved']['columns'][$sheetName],
-				plan: new SheetReadPlan(sheetName: $sheetName, limit: $profile->maxRowsPerSheet(), keyColumn: $profile->keyColumn()),
-				unseen: $unseen
-			);
-			if ($unseen !== []) {
-				$uncachedKeyRows[(string) $sheetName] = array_values((array)$unseen);
+			$plan = new SheetReadPlan(sheetName: $sheetName, limit: $profile->maxRowsPerSheet(), keyColumn: $profile->keyColumn());
+			$columns = $parts['resolved']['columns'][$sheetName];
+			$read = $this->readRows(source: new SheetRowSource(worksheet: $spreadsheet->getSheetByName($sheetName), columns: $columns, plan: $plan));
+			if ($read['unseen'] !== []) {
+				$uncachedKeyRows[(string) $sheetName] = array_values($read['unseen']);
 			}
 
-			array_push($rows, ...$sheetRows);
+			array_push($rows, ...$read['rows']);
 		}
 
-		return $rows;
+		return ['rows' => $rows, 'uncachedKeyRows' => $uncachedKeyRows];
 	}//end readSourceRows()
 
 	/**
@@ -646,21 +658,13 @@ class CmdbWorkbookReader {
 	 * @return array<string, string> Column letter => referenced column name.
 	 */
 	private function resolveColumns(object $worksheet, array $referenced): array {
-		$wanted = [];
-		foreach ($referenced as $column) {
-			$wanted[self::normaliseHeader(header: $column)] = $column;
-		}
-
+		$wanted = self::wantedHeaders(referenced: $referenced);
+		$reader = new CmdbCellReader();
 		$columns = [];
-		$lastColumn = (new CmdbCellReader())->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
+		$lastColumn = $reader->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
 		for ($index = 1; $index <= $lastColumn; $index++) {
-			$letters = (new CmdbCellReader())->columnLetters(index: $index);
-			$header = (new CmdbCellReader())->headerAt(worksheet: $worksheet, letters: $letters);
-			if ($header === null) {
-				continue;
-			}
-
-			$name = $wanted[self::normaliseHeader(header: $header)] ?? null;
+			$letters = $reader->columnLetters(index: $index);
+			$name = self::wantedName(wanted: $wanted, header: $reader->headerAt(worksheet: $worksheet, letters: $letters));
 			// The first column with a matching header wins.
 			if ($name !== null && in_array($name, $columns, true) === false) {
 				$columns[$letters] = $name;
@@ -671,67 +675,91 @@ class CmdbWorkbookReader {
 	}//end resolveColumns()
 
 	/**
+	 * The referenced column names keyed by their normalised header.
+	 *
+	 * @param array<int, string> $referenced The allowlisted column names.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function wantedHeaders(array $referenced): array {
+		$wanted = [];
+		foreach ($referenced as $column) {
+			$wanted[self::normaliseHeader(header: $column)] = $column;
+		}
+
+		return $wanted;
+	}//end wantedHeaders()
+
+	/**
+	 * The referenced column name a header stands for, or null for an empty or unwanted header.
+	 *
+	 * @param array<string, string> $wanted The referenced names keyed by normalised header.
+	 * @param string|null $header The header cell's text.
+	 *
+	 * @return string|null
+	 */
+	private static function wantedName(array $wanted, ?string $header): ?string {
+		if ($header === null) {
+			return null;
+		}
+
+		return ($wanted[self::normaliseHeader(header: $header)] ?? null);
+	}//end wantedName()
+
+	/**
 	 * Read the non-empty data rows of one sheet.
 	 *
-	 * @param object $worksheet The worksheet.
-	 * @param array<string, string> $columns Column letter => column name.
-	 * @param SheetReadPlan $plan The sheet name, the row limit and, for a source sheet, the key column.
-	 * @param array<int, int>|null $unseen Filled with the number of each row that read as empty only because
-	 *                                     a formula in it has no cached value; null to not collect them.
+	 * @param SheetRowSource $source The worksheet, its resolved columns and how it is read.
 	 *
-	 * @return array<int, array{sheet: string, row: int, cells: array<string, mixed>, uncached: array<int, string>}>
+	 * @return array{rows: array<int, array<string, mixed>>, unseen: array<int, int>}
+	 *         The rows (sheet, row, cells and uncached columns each), and the number of each row that read as
+	 *         empty only because a formula in it has no cached value.
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
-	private function readRows(
-		object $worksheet,
-		array $columns,
-		SheetReadPlan $plan,
-		?array &$unseen = null,
-	): array {
+	private function readRows(SheetRowSource $source): array {
 		$rows = [];
-		$lastRow = (int)$worksheet->getHighestDataRow();
+		$unseen = [];
+		$lastRow = (int)$source->worksheet->getHighestDataRow();
 		$cellReader = new CmdbCellReader();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty] = $cellReader->readRow(
-				address: new SheetRowAddress(worksheet: $worksheet, columns: $columns, rowNumber: $rowNumber)
+			$read = $cellReader->readRow(
+				address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
 			);
-			if ($empty === true) {
-				if ($unseen !== null && $cellReader->uncachedAt(uncached: $uncached, keyColumn: $plan->keyColumn) === true) {
+			if ($read['empty'] === true) {
+				if ($cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
 					$unseen[] = $rowNumber;
 				}
 
 				continue;
 			}
 
-			self::assertRowRoom(count: count($rows), limit: $plan->limit, sheetName: $plan->sheetName);
-
-			$rows[] = ['sheet' => $plan->sheetName, 'row' => $rowNumber, 'cells' => $cells, 'uncached' => $uncached];
+			self::assertRowRoom(count: count($rows), plan: $source->plan);
+			$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
 		}//end for
 
-		return $rows;
+		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()
 
 	/**
 	 * Refuse another row when the sheet already holds the most rows the profile allows.
 	 *
 	 * @param int $count The rows collected so far.
-	 * @param int $limit The most rows a sheet may hold.
-	 * @param string $sheetName The sheet name.
+	 * @param SheetReadPlan $plan The sheet name and the most rows a sheet may hold.
 	 *
 	 * @return void
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
-	private static function assertRowRoom(int $count, int $limit, string $sheetName): void {
-		if ($count < $limit) {
+	private static function assertRowRoom(int $count, SheetReadPlan $plan): void {
+		if ($count < $plan->limit) {
 			return;
 		}
 
 		throw new CmdbImportException(
 			errorCode: CmdbImportException::TOO_MANY_ROWS,
 			message: 'A source sheet has more rows than the profile allows',
-			details: ['sheet' => $sheetName, 'limit' => $limit]
+			details: ['sheet' => $plan->sheetName, 'limit' => $plan->limit]
 		);
 	}//end assertRowRoom()
 
