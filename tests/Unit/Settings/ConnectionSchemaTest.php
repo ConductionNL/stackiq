@@ -114,4 +114,31 @@ class ConnectionSchemaTest extends TestCase {
 			$this->assertTrue($properties[$key]['facetable'], $key . ' is facetable');
 		}
 	}//end testTheListFiltersAreFacetable()
+	/**
+	 * A connection of another organisation without a publication date matches no read rule of a manager.
+	 *
+	 * @return void
+	 */
+	public function testAConnectionOfAnotherOrganisationStaysHiddenWithoutAPublicationDate(): void {
+		$read = $this->schema()['authorization']['read'];
+		foreach ($read as $rule) {
+			$match = $rule['match'] ?? [];
+			$crossOrganisation = $rule['crossOrganisation'] ?? false;
+			if ($crossOrganisation === false) {
+				// An own-organisation rule: it only matches the user's organisation.
+				$this->assertSame(expected: '$organisation', actual: $match['_organisation'], message: (string) $rule['group']);
+				continue;
+			}
+
+			// A cross-organisation rule needs a publication date or the provider to be the user's organisation.
+			$this->assertTrue(
+				condition: isset($match['publicationDate']) || ($match['provider'] ?? null) === '$organisation',
+				message: 'cross-organisation rule for ' . $rule['group']
+			);
+		}
+
+		$public = array_values(array_filter($read, static fn (array $rule): bool => ($rule['group'] ?? '') === 'public'));
+		$this->assertCount(expectedCount: 1, haystack: $public);
+		$this->assertSame(expected: ['publicationDate' => ['$lte' => '$now']], actual: $public[0]['match']);
+	}//end testAConnectionOfAnotherOrganisationStaysHiddenWithoutAPublicationDate()
 }//end class
