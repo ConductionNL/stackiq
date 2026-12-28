@@ -62,6 +62,8 @@ class CmdbCellReader {
 	 * @param int $rowNumber The 1-based row number.
 	 *
 	 * @return array{cells: array<string, mixed>, uncached: array<int, string>, empty: bool}
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function readRow(object $worksheet, array $columns, int $rowNumber): array {
 		$cells = [];
@@ -158,6 +160,8 @@ class CmdbCellReader {
 	 * @param string $letters The column letters.
 	 *
 	 * @return int
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function columnIndex(string $letters): int {
 		$index = 0;
@@ -174,6 +178,8 @@ class CmdbCellReader {
 	 * @param int $index The column index.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function columnLetters(int $index): string {
 		$letters = '';
@@ -193,6 +199,8 @@ class CmdbCellReader {
 	 * @param string $letters The column letters.
 	 *
 	 * @return string|null The header, or null.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function headerAt(object $worksheet, string $letters): ?string {
 		$coordinate = $letters . '1';
@@ -217,6 +225,8 @@ class CmdbCellReader {
 	 * @param string|null $keyColumn When set, the row only counts if its uncached columns include this one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function noteUnseenRow(?array &$unseen, int $rowNumber, array $uncached, ?string $keyColumn): void {
 		if ($unseen === null) {
@@ -235,6 +245,8 @@ class CmdbCellReader {
 	 * @param string|null $keyColumn The key column, or null for any column.
 	 *
 	 * @return bool True when such a column exists.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function uncachedAt(array $uncached, ?string $keyColumn): bool {
 		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
