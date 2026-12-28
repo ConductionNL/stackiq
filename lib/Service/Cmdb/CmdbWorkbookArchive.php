@@ -55,6 +55,8 @@ class CmdbWorkbookArchive {
 	 * @return void
 	 *
 	 * @throws CmdbImportException NOT_XLSX when the file is not a ZIP package.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function assertZipSignature(string $path): void {
 		$head = false;
@@ -75,6 +77,8 @@ class CmdbWorkbookArchive {
 	 * @return void
 	 *
 	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened or holds no workbook.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function assertWorkbookPart(string $path): void {
 		$zip = new ZipArchive();
@@ -187,6 +191,8 @@ class CmdbWorkbookArchive {
 	 * @param string $path The copy's path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function removeCopy(string $path): void {
 		if (is_file($path) === true) {
@@ -209,6 +215,8 @@ class CmdbWorkbookArchive {
 	 * @return array<string, int> Part name => unpacked size, for every part beyond the part limit.
 	 *
 	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened, WORKBOOK_TOO_LARGE above the limit.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function assertUncompressedSize(string $path, CmdbImportProfile $profile): array {
 		$limit = $profile->maxUncompressedBytes();
