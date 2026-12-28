@@ -1017,15 +1017,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function checkOpenRegister(array &$results, ?string $minOrVersion): bool {
 		$checkStart = microtime(true);
 
-		if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOrVersion) === false) {
-			$error = 'OpenRegister is not installed or does not meet minimum version requirements';
-			$results['errors'][] = $error;
-			$this->logger->error('SettingsService: ' . $error);
-			return false;
-		}
-
-		if ($this->catalogue->isOpenRegisterEnabled() === false) {
-			$error = 'OpenRegister is not enabled';
+		$error = $this->openRegisterProblem(minOrVersion: $minOrVersion);
+		if ($error !== null) {
 			$results['errors'][] = $error;
 			$this->logger->error('SettingsService: ' . $error);
 			return false;
@@ -1038,6 +1031,25 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		return true;
 	}//end checkOpenRegister()
+
+	/**
+	 * Says why OpenRegister cannot be used: not installed at the minimum version, or not enabled.
+	 *
+	 * @param string|null $minOrVersion Minimum required OpenRegister version
+	 *
+	 * @return string|null The problem, or null when OpenRegister is available
+	 */
+	private function openRegisterProblem(?string $minOrVersion): ?string {
+		if ($this->catalogue->isOpenRegisterInstalled(minVersion: $minOrVersion) === false) {
+			return 'OpenRegister is not installed or does not meet minimum version requirements';
+		}
+
+		if ($this->catalogue->isOpenRegisterEnabled() === false) {
+			return 'OpenRegister is not enabled';
+		}
+
+		return null;
+	}//end openRegisterProblem()
 
 	/**
 	 * Loads the settings from file when they are out of date and records the outcome.
@@ -1116,34 +1128,46 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	private function runAutoConfiguration(array &$results): void {
 		// First try the post-import auto-configuration (more specific).
-		$configuration = $this->autoConfigureAfterImport();
-		if (empty($configuration) === false) {
-			$this->updateSettings(data: $configuration);
+		$afterImport = $this->applyConfiguration(
+			configuration: $this->autoConfigureAfterImport(),
+			label: 'Auto-configuration after import'
+		);
+		if ($afterImport === true) {
 			$results['autoConfigAfterImport'] = true;
 			$results['autoConfigured'] = true;
-			$this->logger->info(
-				'SettingsService: Auto-configuration after import successful',
-				[
-					'configuration' => array_keys($configuration),
-				]
-			);
 			return;
 		}
 
 		// Fallback to general auto-configuration.
 		$this->logger->info('SettingsService: Post-import auto-config yielded no results, trying general auto-config');
-		$configuration = $this->autoConfigure();
-		if (empty($configuration) === false) {
-			$this->updateSettings(data: $configuration);
+		if ($this->applyConfiguration(configuration: $this->autoConfigure(), label: 'General auto-configuration') === true) {
 			$results['autoConfigured'] = true;
-			$this->logger->info(
-				'SettingsService: General auto-configuration successful',
-				[
-					'configuration' => array_keys($configuration),
-				]
-			);
 		}
 	}//end runAutoConfiguration()
+
+	/**
+	 * Saves a found configuration and logs which settings it set.
+	 *
+	 * @param array  $configuration The configuration found, empty when none was found.
+	 * @param string $label         The configuration's name in the log message.
+	 *
+	 * @return bool True when there was a configuration to save
+	 */
+	private function applyConfiguration(array $configuration, string $label): bool {
+		if (empty($configuration) === true) {
+			return false;
+		}
+
+		$this->updateSettings(data: $configuration);
+		$this->logger->info(
+			'SettingsService: ' . $label . ' successful',
+			[
+				'configuration' => array_keys($configuration),
+			]
+		);
+
+		return true;
+	}//end applyConfiguration()
 
 	/**
 	 * Records the final configuration status, a warning when it is incomplete, and the timing.
@@ -2581,16 +2605,28 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$this->logger->info('Stackiq: ' . $label . ' transport created successfully', ['transport_class' => get_class($transport)]);
 			return $transport;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Stackiq: Failed to create ' . $label . ' transport',
-				[
-					'exception_class' => get_class($e),
-					'exception_message' => $e->getMessage(),
-				]
-			);
+			$this->logTransportFailure(label: $label, exception: $e);
 			throw $e;
 		}
 	}//end buildTransport()
+
+	/**
+	 * Logs that a mail transport could not be created.
+	 *
+	 * @param string     $label     The transport's name, such as SMTP.
+	 * @param \Exception $exception The failure.
+	 *
+	 * @return void
+	 */
+	private function logTransportFailure(string $label, \Exception $exception): void {
+		$this->logger->error(
+			'Stackiq: Failed to create ' . $label . ' transport',
+			[
+				'exception_class' => get_class($exception),
+				'exception_message' => $exception->getMessage(),
+			]
+		);
+	}//end logTransportFailure()
 
 	/**
 	 * Creates an SMTP transport
@@ -3431,7 +3467,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$originalSlug  = $schema['slug'] ?? '';
 			$lowercaseSlug = strtolower($originalSlug);
 
-			$this->logSchemaSlugs(schema: $schema, slugs: [$originalSlug, $lowercaseSlug], slugToKey: $slugToKey);
+			$this->logSchemaSlugs(
+				schema: $schema,
+				slugMapping: [
+					[$originalSlug, isset($slugToKey[$originalSlug])],
+					[$lowercaseSlug, isset($slugToKey[$lowercaseSlug])],
+				]
+			);
 
 			$usedSlug = $this->mappedSlug(slugs: [$originalSlug, $lowercaseSlug], slugToKey: $slugToKey);
 
@@ -3463,22 +3505,21 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	/**
 	 * Log a schema's slugs and whether either has a configuration key.
 	 *
-	 * @param array                $schema    The schema.
-	 * @param array<int, string>   $slugs     The slug as declared, then in lower case.
-	 * @param array<string,string> $slugToKey The slug to configuration key map.
+	 * @param array                          $schema      The schema.
+	 * @param array<int, array{string,bool}> $slugMapping The slug as declared, then in lower case, each with whether it has a configuration key.
 	 *
 	 * @return void
 	 */
-	private function logSchemaSlugs(array $schema, array $slugs, array $slugToKey): void {
-		[$originalSlug, $lowercaseSlug] = $slugs;
+	private function logSchemaSlugs(array $schema, array $slugMapping): void {
+		[[$originalSlug, $hasOriginal], [$lowercaseSlug, $hasLowercase]] = $slugMapping;
 		$this->logger->info(
 			'DEBUG: Processing schema',
 			[
 				'original_slug' => $originalSlug,
 				'lowercase_slug' => $lowercaseSlug,
 				'schema_id' => $schema['id'] ?? 'NO_ID',
-				'has_mapping_original' => $this->yesNo(flag: isset($slugToKey[$originalSlug])),
-				'has_mapping_lowercase' => $this->yesNo(flag: isset($slugToKey[$lowercaseSlug])),
+				'has_mapping_original' => $this->yesNo(flag: $hasOriginal),
+				'has_mapping_lowercase' => $this->yesNo(flag: $hasLowercase),
 			]
 		);
 	}//end logSchemaSlugs()
