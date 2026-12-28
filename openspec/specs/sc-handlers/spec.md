@@ -15,6 +15,7 @@ Provides the object-lifecycle handlers that react to OpenRegister save, update, 
 ContactPersonHandler MUST derive a username (`generateUsernameFromContactData`, `sanitizeEmailForUsername`, `validateEmailForUsername`), create the account (`createUserAccount`), store profile fields (`storeContactNameFields`), set/get the manager (`setUserManager`/`getUserManager`), toggle active state (`setUserActive`/`setUserInactive`), and react to contact lifecycle events (`handleNewContact`, `handleContactUpdate`, `handleContactDeletion`, `handleContactpersoonUpdate`, `processContactpersoon`). `isFirstContactForOrganization`, `assignBeheerderRole`, `shouldAddContactpersoonToOrganization`, `addContactpersoonToOrganization`, `ensureContactpersoonInOrganization`, and `addUserToOrganizationEntity` MUST manage organisation linkage + beheerder assignment, and `updateUserGroupsFromContactData`/`updateUserGroupsFromRoles` MUST reconcile group membership.
 
 #### Scenario: REQ-001 case 1
+@e2e exclude backend handler, no UI; the first contact of an organisation gets an account and the beheerder role: tests/Unit/Service/Stackiq/ContactPersonHandlerCreateUserTest.php::testANewAccountIsCreatedFromTheContact (the account is created for the first contact), tests/Unit/Service/Stackiq/ContactPersonHandlerProfileTest.php::testTheFirstContactBecomesMaintainer (the beheerder role, kept as the maintainer group, is added) and tests/Unit/Service/Stackiq/HierarchyHandlerBeheerderGoldenTest.php::testFirstContactBecomesBeheerder (an organisation without beheerders assigns the role) (phpunit)
 - WHEN `createUserAccount(obj, true)` is called for the first contact of an organisation
 - THEN a Nextcloud user MUST be created and assigned the beheerder role
 
@@ -42,6 +43,7 @@ GroupHandler MUST read/write the generic user groups (`getGenericUserGroups`/`se
 HierarchyHandler MUST ensure an organisation has a beheerder (`ensureOrganizationBeheerder`), wire manager relationships (`setupManagerRelationships`), and report the manager chain for a user (`getUserHierarchy`) and the full structure of an organisation (`getOrganizationStructure`).
 
 #### Scenario: REQ-003 case 1
+@e2e exclude backend handler, no UI; covered by tests/Unit/Service/Stackiq/HierarchyHandlerBeheerderGoldenTest.php::testExistingBeheerdersManageTheNewContact (the new contact and the other beheerders report to the organisation's primary beheerder) and ::testFirstContactBecomesBeheerder (phpunit)
 - WHEN `setupManagerRelationships(...)` is called
 - THEN each contact's Nextcloud manager MUST be set to its organisation beheerder
 
