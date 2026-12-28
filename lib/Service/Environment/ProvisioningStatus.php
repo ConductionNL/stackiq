@@ -46,6 +46,11 @@ class ProvisioningStatus {
 	public const READY_SECONDS = 7200;
 
 	/**
+	 * The statuses a request is still moving through, which the status run and the status flow read.
+	 */
+	public const OPEN = ['requested', 'pr-open', 'approved', 'syncing'];
+
+	/**
 	 * The statuses a request does not leave.
 	 */
 	public const FINAL = ['ready', 'failed'];

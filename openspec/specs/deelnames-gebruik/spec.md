@@ -254,6 +254,8 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 - AND a warning MUST be logged indicating the deelnames query timed out
 - AND the frontend MUST display a non-blocking notification that deelnames data could not be loaded
 
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js (warns without blocking when the response says the deelnames failed) and tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingDeelnamesQueryRaisesTheFailedFlag (phpunit); a timing-out deelnames query cannot be induced from a browser session -->
+
 #### Scenario: Deelnames schema not configured
 
 <!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAnUnconfiguredGebruikSchemaFailsGracefullyWithAWarning (phpunit) — a missing voorzieningen config is an installation state a browser session cannot induce; the unit test asserts the empty result, the logged warning and that no search is made -->

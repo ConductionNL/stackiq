@@ -246,6 +246,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { showWarning } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
@@ -855,10 +856,29 @@ export default {
 					}
 					return
 				}
-				this.usageByNode = this.usageIndex(store.activeView)
+				this.usageByNode = this.loadedUsageIndex(store.activeView)
 			} finally {
 				this.usageLoading = false
 			}
+		},
+
+		/**
+		 * The usage index of a freshly loaded view; warns when the shared usage could not be read.
+		 *
+		 * @param {object|null} view The enriched view.
+		 * @return {{[nodeId: string]: {usage: Array, deelnamesGebruik: Array}}} The usage by node.
+		 * @spec openspec/specs/deelnames-gebruik/spec.md
+		 */
+		loadedUsageIndex(view) {
+			if (view?.deelnamesFailed === true) {
+				showWarning(
+					t(
+						'stackiq',
+						'The shared applications could not be loaded. The view shows only your own.',
+					),
+				)
+			}
+			return this.usageIndex(view)
 		},
 
 		/**

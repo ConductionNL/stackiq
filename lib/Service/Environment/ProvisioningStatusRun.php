@@ -52,6 +52,16 @@ class ProvisioningStatusRun {
 	private const DEPLOYING = ['approved', 'syncing'];
 
 	/**
+	 * How many requests one read takes; a run reads page after page until a page is short.
+	 */
+	private const PAGE_SIZE = 500;
+
+	/**
+	 * A ceiling on the pages of one run, so a service that ignores the page never loops for ever.
+	 */
+	private const MAX_PAGES = 100;
+
+	/**
 	 * The time of the current pass, set by run().
 	 *
 	 * @var DateTimeImmutable
@@ -183,14 +193,41 @@ class ProvisioningStatusRun {
 	 * @return list<ObjectEntityInterface>
 	 */
 	private function entities(): array {
-		$query  = ['@self' => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA], '_limit' => 500];
+		$entities = [];
+		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
+			$result = $this->openPage(page: $page);
+			$found  = array_filter($result, static fn ($entity): bool => $entity instanceof ObjectEntityInterface);
+			$entities = array_merge($entities, array_values($found));
+			if (count($result) < self::PAGE_SIZE) {
+				break;
+			}
+		}
+
+		return $entities;
+	}//end entities()
+
+	/**
+	 * One page of the requests that are still open.
+	 *
+	 * @param int $page The page number, from 1.
+	 *
+	 * @return array<int, mixed> The rows of the page, empty when the search answers otherwise.
+	 */
+	private function openPage(int $page): array {
+		$query  = [
+			'@self'  => ['register' => ProvisioningRequestService::REGISTER, 'schema' => ProvisioningRequestService::SCHEMA],
+			'status' => ProvisioningStatus::OPEN,
+			'_limit' => self::PAGE_SIZE,
+			'_page'  => $page,
+		];
 		$result = $this->container->get(ObjectServiceInterface::class)->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+
 		if (is_array($result) === false) {
 			return [];
 		}
 
-		return array_values(array_filter($result, static fn ($entity): bool => $entity instanceof ObjectEntityInterface));
-	}//end entities()
+		return $result;
+	}//end openPage()
 
 	/**
 	 * Move one request on; a failure is logged and the next pass tries again.

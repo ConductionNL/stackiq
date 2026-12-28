@@ -23,7 +23,14 @@
       "config": {
         "register": "%REGISTER%",
         "schema": "provisioningRequest",
-        "filters": {},
+        "filters": {
+          "status": [
+            "requested",
+            "pr-open",
+            "approved",
+            "syncing"
+          ]
+        },
         "limit": 1000,
         "fanOut": true
       }
