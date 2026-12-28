@@ -18,6 +18,7 @@ columns SHALL reference real schema fields: `contractNummer`, `contractType`,
 columns `naam`/`leverancier`/`ingangsdatum`/`einddatum`).
 
 #### Scenario: Create a contract linked to an application's gebruik
+<!-- @e2e exclude covered by tests/vitest/contractCreateLinked.spec.js (vitest): the Contracten page is the catalogContract index in the voorzieningen register and offers Add, the schema requires contractNumber, contractType, startDate and usage (a related-object reference to usage; the service reference is optional, not required as the WHEN line says), and the index lists number, type, dates, cost and status; the create dialog is the library index page's -->
 
 - **WHEN** a user creates a contract from the Contracten page with required fields (`contractNummer`, `contractType`, `startDatum`, `dienst`, `gebruik`)
 - **THEN** the contract is stored as an OR object in the softwarecatalogus register
