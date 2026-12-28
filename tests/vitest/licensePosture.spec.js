@@ -15,6 +15,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { totalAnnualisedCost } from '../../src/utils/contractCost.js'
 import {
 	deploymentCount,
 	LICENSE_TYPE,
@@ -23,6 +24,7 @@ import {
 	perVendorRollup,
 	portfolioPosture,
 } from '../../src/utils/licensePosture.js'
+import licensePostureSource from '../../src/utils/licensePosture.js?raw'
 
 // Modules: M1 open (vendor VA), M2 closed (vendor VA), M3 unknown-type (vendor VB),
 // M4 closed but NEVER deployed (vendor VB).
@@ -135,6 +137,22 @@ describe('licensePosture.perVendorRollup', () => {
 		expect(vb.deployments).toBe(1)
 		expect(vb.mix[LICENSE_TYPE.UNKNOWN]).toBe(1)
 		expect(vb.annualCost).toBeNull()
+	})
+
+	/**
+	 * @spec openspec/specs/software-license-posture/spec.md#scenario-per-vendor-cost-reuses-contract-administrations-annualised-cost
+	 */
+	it('shows the cost contract-administration derives for the same contracts', () => {
+		const va = perVendorRollup(modules, usages, contracts).find(
+			(r) => r.vendorId === 'VA',
+		)
+
+		expect(va.annualCost).toBe(totalAnnualisedCost(contracts).annual)
+	})
+
+	it('has no cost-annualisation of its own: it imports the contract one', () => {
+		expect(licensePostureSource).toMatch(/from '\.\/contractCost\.js'/)
+		expect(licensePostureSource).not.toMatch(/Monthly|Quarterly|\* 12/)
 	})
 
 	it('degrades cost to null when no contracts are supplied', () => {
