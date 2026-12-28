@@ -87,6 +87,17 @@ describe('SupportStateCell', () => {
 		const claims = page.config.widgets.find((w) => w.id === 'st-compliance')
 		expect(
 			claims.content.columns.find((c) => c.widget === 'supportState'),
-		).toMatchObject({ key: 'verifiedBy', label: 'Support' })
+		).toMatchObject({ key: 'result', label: 'Support' })
+	})
+
+	it('lists the reviewer and the review date of each claim beside its support', async () => {
+		const manifest = (await import('../../src/manifest.json')).default
+		const page = manifest.pages.find((p) => p.id === 'StandaardDetail')
+		const claims = page.config.widgets.find((w) => w.id === 'st-compliance')
+		const keys = claims.content.columns.map((c) => c.key)
+		expect(keys).toEqual(expect.arrayContaining(['result', 'verifiedBy', 'verifiedAt']))
+		expect(new Set(keys).size).toBe(keys.length)
+		expect(claims.content.columns.find((c) => c.key === 'verifiedBy').label).toBe('Reviewed by')
+		expect(claims.content.columns.find((c) => c.key === 'verifiedAt').label).toBe('Reviewed on')
 	})
 })

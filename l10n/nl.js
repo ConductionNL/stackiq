@@ -4535,6 +4535,8 @@ OC.L10N.register(
         "Start date": "Startdatum",
         "Status": "Status",
         "Successor": "Opvolger",
+        "Reviewed by": "Beoordeeld door",
+        "Reviewed on": "Beoordeeld op",
         "Support": "Ondersteuning",
         "Table": "Tabel",
         "Target register": "Doelregister",

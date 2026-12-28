@@ -403,6 +403,8 @@
         "Start date": "Start date",
         "Status": "Status",
         "Successor": "Successor",
+        "Reviewed by": "Reviewed by",
+        "Reviewed on": "Reviewed on",
         "Support": "Support",
         "Table": "Table",
         "Target register": "Target register",
