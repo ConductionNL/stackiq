@@ -34,6 +34,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use stdClass;
 
+#[CoversClass(Application::class)]
 #[CoversClass(\OCA\Stackiq\AppInfo\Application::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]

@@ -51,6 +51,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Unit tests for the report call sites.
  */
+#[UsesClass(EolVersionWriter::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
 #[CoversClass(\OCA\Stackiq\Service\EolSyncService::class)]
 class ConnectionReportCallersTest extends TestCase {
