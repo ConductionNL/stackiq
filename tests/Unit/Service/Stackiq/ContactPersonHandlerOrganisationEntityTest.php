@@ -31,6 +31,8 @@ use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -42,10 +44,9 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  * addUserToOrganizationEntity(): appends the username to the organisation's
  * users once, refuses without an organisation, and logs instead of throwing
  * when the organisation cannot be found or saved.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class ContactPersonHandlerOrganisationEntityTest extends TestCase {
 
 	/**

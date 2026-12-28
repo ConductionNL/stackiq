@@ -20,6 +20,7 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\RenameDutchCatalogDecisions;
 use OCA\Stackiq\Repair\RenameDutchCatalogValues;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -30,10 +31,9 @@ use ReflectionClass;
  * not apply to them.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Stackiq\Repair\RenameDutchCatalogValues
- * @covers \OCA\Stackiq\Repair\RenameDutchCatalogDecisions
  */
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogValues::class)]
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogDecisions::class)]
 final class RenameDutchCatalogValuesTest extends TestCase {
 
 	/**

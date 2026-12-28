@@ -35,6 +35,9 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -43,13 +46,13 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden cases for the koppelingen and gebruik lookup by uuid.
  *
- * @covers \OCA\Stackiq\Service\AangebodenGebruikService
- * @uses \OCA\Stackiq\Service\EmptyListing
- * @uses \OCA\Stackiq\Service\OpenRegisterLookup
- * @uses \OCA\Stackiq\Service\SearchSelection
  *
  * @spec openspec/specs/aangeboden-gebruik-api/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\AangebodenGebruikService::class)]
+#[UsesClass(\OCA\Stackiq\Service\EmptyListing::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 class AangebodenGebruikKoppelingenGoldenTest extends TestCase {
 
 	/**
@@ -128,9 +131,8 @@ class AangebodenGebruikKoppelingenGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan        The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testLookupMatchesTheRecording(string $uuid, array $options, bool $isAmbtenaar, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

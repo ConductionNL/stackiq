@@ -30,6 +30,8 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,10 +40,9 @@ use RuntimeException;
 /**
  * A failure that escapes the inner handlers (here: a logger that cannot
  * write) is still answered as a structured failure, never thrown.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @uses   \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 final class SettingsServiceOuterFailureTest extends TestCase {
 
 	/**

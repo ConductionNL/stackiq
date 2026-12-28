@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Command;
 
 use OCA\Stackiq\Command\GemmaStandardLinksCommand;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -31,15 +33,15 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 /**
  * The back-fill writes only missing links, reports, and is idempotent.
  *
- * @covers \OCA\Stackiq\Command\GemmaStandardLinksCommand
- * @covers \OCA\Stackiq\Command\GemmaLinkChanges
- * @uses   \OCA\Stackiq\Command\ObjectPages
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
- * @uses   \OCA\Stackiq\Service\HelperFactory
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Command\GemmaStandardLinksCommand::class)]
+#[CoversClass(\OCA\Stackiq\Command\GemmaLinkChanges::class)]
+#[UsesClass(\OCA\Stackiq\Command\ObjectPages::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\HelperFactory::class)]
 class GemmaStandardLinksCommandTest extends TestCase {
 
 	private const COMPONENT = '0b1e7c2a-0000-4000-8000-00000000c001';

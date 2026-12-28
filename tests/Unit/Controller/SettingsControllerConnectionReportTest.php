@@ -43,6 +43,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -51,9 +52,8 @@ use RuntimeException;
 
 /**
  * Tests for the email settings save paths and the connection report.
- *
- * @covers \OCA\Stackiq\Controller\SettingsController
  */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
 class SettingsControllerConnectionReportTest extends TestCase {
 
 	/**

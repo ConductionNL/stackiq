@@ -30,16 +30,16 @@ use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how ContactpersoonService behaves when its collaborators fail.
- *
- * @covers \OCA\Stackiq\Service\ContactpersoonService
- * @covers \OCA\Stackiq\Service\Contactpersoon\BulkUserInfo
  */
+#[CoversClass(\OCA\Stackiq\Service\ContactpersoonService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\BulkUserInfo::class)]
 final class ContactpersoonFailurePathsTest extends TestCase {
 
 	/**

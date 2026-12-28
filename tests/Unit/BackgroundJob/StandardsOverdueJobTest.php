@@ -18,16 +18,16 @@ use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\StandardsOverdueRecord;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\BackgroundJob\StandardsOverdueJob
- * @uses \OCA\Stackiq\Service\StandardsOverdueRecord
- * @uses \OCA\Stackiq\Service\AppConfigJson
- */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\StandardsOverdueJob::class)]
+#[UsesClass(\OCA\Stackiq\Service\StandardsOverdueRecord::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class StandardsOverdueJobTest extends TestCase {
 
 	/**

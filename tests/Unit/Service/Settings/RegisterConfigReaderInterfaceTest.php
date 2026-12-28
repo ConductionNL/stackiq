@@ -28,6 +28,7 @@ use OCA\Stackiq\Repair\MigrateContactsToNc;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -37,10 +38,10 @@ use ReflectionNamedType;
  * The settings service is the register configuration reader, and the classes
  * that only read configuration depend on the reader instead of the service.
  *
- * @coversNothing
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversNothing]
 class RegisterConfigReaderInterfaceTest extends TestCase {
 
 	/**

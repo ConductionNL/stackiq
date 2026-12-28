@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -72,9 +73,8 @@ class ArchiMateAmefRegisterIdTest extends TestCase {
 	 * @param array<int, string>    $reads      The legacy keys read, in order.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testBothServicesResolveThePinnedId(array $amefConfig, array $legacy, ?int $expected, array $reads): void {
 		foreach ([ArchiMateService::class, ArchiMateImportService::class] as $class) {
 			$asked   = new \ArrayObject();

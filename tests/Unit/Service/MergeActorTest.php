@@ -18,12 +18,11 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\MergeActor;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/**
- * @covers \OCA\Stackiq\Service\MergeActor
- */
+#[CoversClass(\OCA\Stackiq\Service\MergeActor::class)]
 class MergeActorTest extends TestCase {
 
 	public function testTheSignedInUserIsTheActor(): void {

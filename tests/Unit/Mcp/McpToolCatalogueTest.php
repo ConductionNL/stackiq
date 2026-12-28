@@ -18,15 +18,16 @@ use OCA\Stackiq\Mcp\McpDraftTools;
 use OCA\Stackiq\Mcp\McpReadTools;
 use OCA\Stackiq\Mcp\McpWriteTools;
 use OCA\Stackiq\Mcp\StackiqToolProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The descriptor table is the grant matrix of design.md §5, and every
  * descriptor dispatches to its own handler.
- *
- * @covers \OCA\Stackiq\Mcp\StackiqToolProvider
- * @uses   \OCA\Stackiq\Mcp\McpArgumentValidator
  */
+#[CoversClass(\OCA\Stackiq\Mcp\StackiqToolProvider::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
 class McpToolCatalogueTest extends TestCase {
 
 	/**

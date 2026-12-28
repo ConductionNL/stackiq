@@ -24,12 +24,12 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use DateTimeImmutable;
 use OCA\Stackiq\Service\LandscapeAtDateDerivation;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\LandscapeAtDateDerivation
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
- */
+#[CoversClass(\OCA\Stackiq\Service\LandscapeAtDateDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
 class LandscapeAtDateDerivationTest extends TestCase {
 
 	/**

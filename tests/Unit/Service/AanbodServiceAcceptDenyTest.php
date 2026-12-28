@@ -28,6 +28,8 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,11 +43,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\AanbodService
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
- * @uses   \OCA\Stackiq\Service\Support\RegisteredByFromOrganisation
  */
+#[CoversClass(\OCA\Stackiq\Service\AanbodService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\Support\RegisteredByFromOrganisation::class)]
 class AanbodServiceAcceptDenyTest extends TestCase {
 
 	private const ACTING_ORG = 'org-acting';

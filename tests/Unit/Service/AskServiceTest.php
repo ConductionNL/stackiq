@@ -26,6 +26,8 @@ use OCA\Stackiq\Service\AskService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -37,11 +39,11 @@ use RuntimeException;
  * with those entries; the sources are only the cited ones; nothing matched
  * means hermiq is not called; no hermiq means unavailable.
  *
- * @covers \OCA\Stackiq\Service\AskService
- * @uses   \OCA\Stackiq\Exception\AskUnavailableException
  *
  * @spec openspec/changes/archive/2026-11-24-insight-assistant-answers-and-action-trail/specs/assistant-insight/spec.md#requirement-req-ask-001-an-answer-lists-the-catalogue-entries-it-used
  */
+#[CoversClass(\OCA\Stackiq\Service\AskService::class)]
+#[UsesClass(\OCA\Stackiq\Exception\AskUnavailableException::class)]
 class AskServiceTest extends TestCase {
 
 	/**

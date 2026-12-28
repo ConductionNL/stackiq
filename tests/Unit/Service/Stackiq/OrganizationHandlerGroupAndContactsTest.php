@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
 use OCA\Stackiq\Service\ObjectSaver;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
@@ -43,10 +44,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Creating an active organisation's group and turning its contact persons into contactgegevens.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\OrganizationHandler
  */
 #[UsesClass(ObjectSaver::class)]
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.
