@@ -37,6 +37,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
+use OCA\Stackiq\Service\SaveTarget;
 
 /**
  * Golden cases for matching and projecting a concluded decision outcome.
@@ -49,6 +50,7 @@ use Psr\Log\AbstractLogger;
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

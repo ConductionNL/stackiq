@@ -40,6 +40,7 @@ use RuntimeException;
 use OCA\Stackiq\Tests\Unit\Support\FakePeerCatalogClient;
 use OCA\Stackiq\Service\Federation\PeerCatalogClient;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\SaveTarget;
 
 /**
  * Peer management, the SSRF guard, provenance and the pull of one peer.
@@ -53,6 +54,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
+#[UsesClass(SaveTarget::class)]
 class FederationServiceTest extends TestCase {
 
 	private const PEER = 'https://peer.example.org';

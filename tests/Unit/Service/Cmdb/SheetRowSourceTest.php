@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * A source keeps the worksheet, the columns and the plan it was given.
@@ -32,6 +33,7 @@ use stdClass;
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
 #[CoversClass(SheetRowSource::class)]
+#[UsesClass(SheetReadPlan::class)]
 final class SheetRowSourceTest extends TestCase {
 	/**
 	 * The worksheet, its columns and its plan come back as given.

@@ -38,6 +38,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\SaveTarget;
 
 /**
  * Cases for submitting a contract for approval.
@@ -48,6 +49,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[UsesClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 class ContractSubmitForApprovalTest extends TestCase {

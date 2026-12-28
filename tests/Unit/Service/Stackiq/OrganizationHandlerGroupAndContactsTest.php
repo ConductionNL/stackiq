@@ -41,12 +41,16 @@ use Psr\Log\AbstractLogger;
 use RuntimeException;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\Stackiq\ContactgegevensWriter;
+use OCA\Stackiq\Service\SaveTarget;
 
 /**
  * Creating an active organisation's group and turning its contact persons into contactgegevens.
  */
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
+#[UsesClass(ContactgegevensWriter::class)]
+#[UsesClass(SaveTarget::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.

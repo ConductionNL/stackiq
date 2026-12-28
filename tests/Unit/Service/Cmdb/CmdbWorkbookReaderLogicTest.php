@@ -39,6 +39,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
+use OCA\Stackiq\Service\Cmdb\HeaderSheets;
+use OCA\Stackiq\Service\Cmdb\SheetColumns;
+use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
+use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 
 /**
  * The reader with READER_CLASS pointed at the in-memory reader.
@@ -69,6 +74,11 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
+#[UsesClass(CmdbColumnMatcher::class)]
+#[UsesClass(HeaderSheets::class)]
+#[UsesClass(SheetColumns::class)]
+#[UsesClass(SheetRowAddress::class)]
+#[UsesClass(SheetRowSource::class)]
 class CmdbWorkbookReaderLogicTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';
