@@ -12,8 +12,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import manifest from '../../src/manifest.json'
 import register from '../../lib/Settings/softwarecatalogus_register.json'
+import manifest from '../../src/manifest.json'
 
 const schemas = register.components.schemas
 
