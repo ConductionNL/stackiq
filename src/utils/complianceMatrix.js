@@ -302,6 +302,28 @@ export function partitionCompliancy(
 }
 
 /**
+ * The support state of one compliancy record, as the matrix cell for it
+ * reads: not met when the record says so, verified when a reviewer outside
+ * the supplier checked its evidence, else claimed. A list of claims shows the
+ * same label as the matrix and the module's own page.
+ *
+ * @param {object|null} record A compliancy object, or its data.
+ * @return {CellState} The state; NONE without a record.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+export function recordSupportState(record) {
+	if (!record || typeof record !== 'object') {
+		return CELL.NONE
+	}
+	const data = dataOf(record)
+	return entryState({
+		evidenced: isReviewerVerified(data),
+		meets: data.result !== RESULT_DOES_NOT_MEET,
+	})
+}
+
+/**
  * The state one resolved entry gives its cell: not met when the record says
  * so, else verified with evidence and claimed without.
  *
