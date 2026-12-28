@@ -24,7 +24,6 @@ namespace OCA\Stackiq\Tests\Unit\Dashboard;
 
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

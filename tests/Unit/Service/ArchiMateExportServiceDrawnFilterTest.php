@@ -29,9 +29,9 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ViewOrigin;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * getObjectsFromDatabase() keeps imported and legacy objects only.

@@ -27,11 +27,11 @@ use OCA\Stackiq\Service\OwnershipTransferService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use PHPUnit\Framework\Attributes\UsesClass;
 
 /**
  * Moving keeps the uuid and re-points only ownership; the dry run names what stays.

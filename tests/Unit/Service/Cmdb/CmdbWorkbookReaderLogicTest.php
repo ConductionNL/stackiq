@@ -66,6 +66,9 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields::class)]
 #[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookBounds::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\OpenRegisterInstance::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
 class CmdbWorkbookReaderLogicTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';
