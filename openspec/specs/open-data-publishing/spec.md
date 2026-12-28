@@ -185,6 +185,8 @@ Stackiq SHALL be distributed under the EUPL-1.2 licence. Reading the published c
 On the Applications and Services lists, a user who selects entries SHALL get a selection bar with the count and the actions Publish, Withdraw, Lock and Delete. Publish and Withdraw SHALL call the publication endpoint once per entry, so its ownership guard runs for each one. The bar SHALL report how many entries succeeded and list the ones refused with the reason. Lock SHALL lock the selected objects through OpenRegister's lock for the chosen duration.
 
 #### Scenario: A supplier publishes three entries
+
+<!-- @e2e exclude covered by tests/vitest/publicationActions.spec.js::'calls the endpoint once per entry and splits succeeded from refused with the reason' (vitest), tests/vitest/publicationAction.spec.js::'publishes now through the endpoint and shows the Published badge' (vitest) and tests/Unit/Service/PublicationServiceTest.php::testPublishSetsPublicatiedatum (phpunit) — the first publishes three entries and asserts one call each, the second asserts the Published badge after a publish, and the third asserts the publication date is set; each goes red when its part is broken -->
 - GIVEN a supplier selects three of its own applications
 - WHEN it chooses Publish in the selection bar and confirms
 - THEN all three get a publication date of now and show the Published badge
@@ -205,11 +207,15 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 An application's or service's detail page SHALL offer Publish when the entry is not published and Withdraw when it is, in its actions menu, for users the publication endpoint allows. Publish SHALL accept "now" or a date. The page SHALL show the publication state as a badge.
 
 #### Scenario: Withdrawing a published application
+
+<!-- @e2e exclude covered by tests/vitest/publicationAction.spec.js::'withdraws through the endpoint and shows Not published' (vitest) and tests/Unit/Service/PublicationServiceTest.php::testDepublishClearsPublicatiedatum (phpunit) — the first withdraws a published entry and asserts the endpoint call and the Not published badge, the second asserts the publication date is cleared and the depublication date set; each goes red when its part is broken -->
 - GIVEN a published application of the user's organisation
 - WHEN the user chooses Withdraw in the actions menu and confirms
 - THEN the endpoint sets the depublication date, the badge changes to Not published and the entry leaves the public catalogue
 
 #### Scenario: A reader without rights
+
+<!-- @e2e exclude covered by tests/vitest/publicationAction.spec.js::'offers no actions to a reader the page does not let edit' and 'offers no actions on a read-only copy from another instance' (vitest) — the tests mount the action for a reader without edit rights and assert the badge shows and no Publish or Withdraw action is rendered -->
 - GIVEN a user who may not publish the entry
 - WHEN they open its actions menu
 - THEN Publish and Withdraw are not offered
