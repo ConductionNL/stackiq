@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
+
 /**
  * Header and column matching for the CMDB workbook reader.
  *
@@ -82,22 +84,46 @@ class CmdbColumnMatcher {
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
 	 *
 	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array{mapped: array<int, string>, columns: array<string, string>, skip: array<int, string>} $lookup The
+	 *        sheet-mapped pack sources, the sheet's resolved columns, and the required columns plus
+	 *        the columns the sheet is known to lack.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
+	public function missingOptionalColumns(string $sheetName, array $lookup): array {
 		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
+		foreach ($lookup['mapped'] as $column) {
+			if (in_array($column, $lookup['columns'], true) === false && in_array($column, $lookup['skip'], true) === false) {
 				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 			}
 		}
 
 		return $warnings;
 	}//end missingOptionalColumns()
+
+	/**
+	 * Refuse a sheet that lacks a required column.
+	 *
+	 * @param string $sheetName The sheet name.
+	 * @param array{columns: array<string, string>, required: array<int, string>} $lookup The sheet's resolved columns and the required column names.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function assertRequired(string $sheetName, array $lookup): void {
+		foreach ($lookup['required'] as $column) {
+			if (in_array($column, $lookup['columns'], true) === false) {
+				throw new CmdbImportException(
+					errorCode: CmdbImportException::MISSING_COLUMN,
+					message: 'A source sheet lacks a required column',
+					details: ['sheet' => $sheetName, 'column' => $column]
+				);
+			}
+		}
+	}//end assertRequired()
 }

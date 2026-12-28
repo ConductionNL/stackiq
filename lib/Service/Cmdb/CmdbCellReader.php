@@ -54,6 +54,23 @@ class CmdbCellReader {
 	}//end readCell()
 
 	/**
+	 * One data row of a source sheet, and whether it only reads as empty because a formula in its key column has no cached value.
+	 *
+	 * @param SheetRowSource $source The worksheet, its resolved columns and how it is read.
+	 * @param int $rowNumber The row number.
+	 *
+	 * @return array{cells: array<string, mixed>, uncached: array<int, string>, empty: bool, unseen: bool}
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function readSourceRow(SheetRowSource $source, int $rowNumber): array {
+		$read = $this->readRow(address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber));
+		$read['unseen'] = $read['empty'] === true && $this->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true;
+
+		return $read;
+	}//end readSourceRow()
+
+	/**
 	 * The kept cells of one row, the columns whose formula has no cached value,
 	 * and whether every kept cell is empty.
 	 *

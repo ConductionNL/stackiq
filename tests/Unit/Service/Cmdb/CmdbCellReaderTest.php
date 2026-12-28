@@ -15,6 +15,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
 use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
+use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
+use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -121,5 +123,17 @@ class CmdbCellReaderTest extends TestCase {
 		$this->assertSame('Naam', $reader->headerAt(worksheet: $sheet, letters: 'A'));
 		$this->assertSame('5', $reader->headerAt(worksheet: $sheet, letters: 'B'));
 		$this->assertNull($reader->headerAt(worksheet: $sheet, letters: 'C'));
+	}
+
+	public function testASourceRowIsUnseenOnlyWhenItReadsEmptyBecauseItsKeyFormulaHasNoCachedValue(): void {
+		$sheet = $this->worksheet(['A2' => ['f', '=B2', null], 'B2' => ['s', '   '], 'A3' => ['s', 'app-1']]);
+		$source = new SheetRowSource(worksheet: $sheet, columns: ['A' => 'id', 'B' => 'note'], plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'id'));
+		$otherKey = new SheetRowSource(worksheet: $sheet, columns: ['A' => 'id', 'B' => 'note'], plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'note'));
+
+		$this->assertTrue((new CmdbCellReader())->readSourceRow(source: $source, rowNumber: 2)['unseen']);
+		$this->assertFalse((new CmdbCellReader())->readSourceRow(source: $otherKey, rowNumber: 2)['unseen']);
+		$filled = (new CmdbCellReader())->readSourceRow(source: $source, rowNumber: 3);
+		$this->assertFalse($filled['unseen']);
+		$this->assertFalse($filled['empty']);
 	}
 }
