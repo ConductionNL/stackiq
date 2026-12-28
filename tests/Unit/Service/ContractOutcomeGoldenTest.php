@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -49,6 +50,7 @@ use Psr\Log\AbstractLogger;
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -32,6 +33,7 @@ use stdClass;
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
 #[CoversClass(SheetRowSource::class)]
+#[UsesClass(SheetReadPlan::class)]
 final class SheetRowSourceTest extends TestCase {
 	/**
 	 * The worksheet, its columns and its plan come back as given.

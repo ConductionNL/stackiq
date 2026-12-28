@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\EntryType\EntryMove;
@@ -44,6 +45,7 @@ require_once __DIR__ . '/../Support/OpenRegisterEntityDouble.php';
 /**
  * A stored object, shaped like OpenRegister's ObjectEntity.
  */
+#[UsesClass(SaveTarget::class)]
 class EntryTypeFakeEntity {
 
 	public function __construct(private array $data, private string $owner = 'supplier') {

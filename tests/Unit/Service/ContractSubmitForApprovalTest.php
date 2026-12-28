@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use OCA\Stackiq\Service\SaveTarget;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
@@ -50,6 +51,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
+#[UsesClass(SaveTarget::class)]
 class ContractSubmitForApprovalTest extends TestCase {
 
 	/**

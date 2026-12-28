@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Stackiq;
 
+use OCA\Stackiq\Service\SaveTarget;
+use OCA\Stackiq\Service\Stackiq\ContactgegevensWriter;
 use OCA\Stackiq\Service\ObjectSaver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -47,6 +49,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
+#[UsesClass(SaveTarget::class)]
+#[UsesClass(ContactgegevensWriter::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.
