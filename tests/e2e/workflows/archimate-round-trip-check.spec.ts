@@ -39,6 +39,7 @@ test.afterAll(async () => {
 	await apiCtx.dispose()
 })
 
+// @e2e archimate-round-trip-check::an-admin-checks-a-small-model-before-importing-it
 // @e2e archimate-round-trip-check::the-card-names-the-last-check
 test('an admin checks a small model before importing it', async ({ page }) => {
 	await page.goto('/settings/admin/stackiq#data', {
