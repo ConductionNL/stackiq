@@ -40,6 +40,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Stackiq\Service\AangebodenGebruikService
  * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
+ * @uses   \OCA\Stackiq\Service\SearchBounds
  */
 final class AangebodenGebruikDeelnemersTest extends TestCase {
 

@@ -260,10 +260,11 @@ The export file name and ArchiMate model name MUST include the organization name
 - THEN the root `<model>` element's `<name>` MUST be "Stackiq Zeist"
 
 #### Scenario: File name sanitizes special characters in organization name
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportFileNameTest.php::testSpecialCharactersAreDropped (phpunit) - the file name is built by the service, a browser download only shows it; the test asserts the apostrophe, slash and quote are dropped and spaces become underscores -->
 - GIVEN an organization name "Gemeente 's-Hertogenbosch"
 - WHEN the organization export is generated
-- THEN the filename MUST sanitize special characters: `17-02-2026_Softwarecatalogus_AMEFF_export_Gemeente_s-Hertogenbosch.xml`
-- AND the model `<name>` MUST preserve the original name: "Softwarecatalogus Gemeente 's-Hertogenbosch"
+- THEN the filename MUST sanitize special characters: `17-02-2026_Stackiq_AMEFF_export_Gemeente_s-Hertogenbosch.xml`
+- AND the model `<name>` MUST preserve the original name: "Stackiq Gemeente 's-Hertogenbosch"
 
 ### Requirement: API endpoint MUST accept organization UUID and return XML download
 The export MUST be triggered via `GET /api/archimate/export/organization/{organizationUuid}` with the organization UUID as a path parameter and optional boolean query parameters.

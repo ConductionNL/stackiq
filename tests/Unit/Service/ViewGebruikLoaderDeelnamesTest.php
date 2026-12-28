@@ -208,6 +208,33 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 	}
 
 	/**
+	 * A failed deelnames query raises the failed flag; a later good read clears it.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeelnamesQueryRaisesTheFailedFlag(): void {
+		$loader = $this->loader(rows: new Exception('timeout'));
+		$this->assertFalse(condition: $loader->deelnamesFailed());
+
+		$loader->deelnamesData();
+
+		$this->assertTrue(condition: $loader->deelnamesFailed());
+	}
+
+	/**
+	 * A deelnames query that works leaves the failed flag down.
+	 *
+	 * @return void
+	 */
+	public function testAWorkingDeelnamesQueryLeavesTheFailedFlagDown(): void {
+		$loader = $this->loader(rows: [['elementRef' => 'el-1']]);
+
+		$loader->deelnamesData();
+
+		$this->assertFalse(condition: $loader->deelnamesFailed());
+	}
+
+	/**
 	 * Without an active organisation no deelnames are queried at all.
 	 *
 	 * @return void

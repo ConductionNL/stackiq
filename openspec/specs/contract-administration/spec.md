@@ -113,6 +113,8 @@ derived figures SHALL never be persisted on the objects.
 
 <!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js::'annualises a monthly contract ×12', 'passes a yearly contract through ×1' and 'excludes a one-off from the annual figure' (vitest) — the derivation gives 12000, 6000 and a separate one-off figure; changing the monthly factor fails them. The index column that displays it is not asserted -->
 
+@e2e exclude The Contracten index is the library's CnIndexPage over the manifest column `cost` with formatter `annualisedCost`; covered by tests/vitest/contractCost.spec.js (contractCost.annualisedCostCell: 12000, 6000 and the one-off marked) and the manifest check.
+
 - **WHEN** a user views the Contracten index containing a monthly contract of 1000 and a yearly contract of 6000
 - **THEN** their annualised costs display as 12000 and 6000 respectively
 - **AND** a one-off (`Eenmalig`) contract shows its amount marked as one-off, not annualised
@@ -123,6 +125,7 @@ derived figures SHALL never be persisted on the objects.
 
 <!-- @e2e exclude covered in part by tests/vitest/contractCost.spec.js::'sums annual and one-off separately across contracts' (vitest) — the sum over several contracts is asserted; the Contracts tab that shows it is not -->
 
+@e2e exclude Render test of ApplicationContractsPanel in tests/vitest/contractPanelsRender.spec.js ('shows the cost per year of each contract and totals the running ones'); a live run needs seeded contracts on a usage.
 
 - **WHEN** a user opens an application whose gebruik has multiple active linked contracts
 - **THEN** the Contracts tab shows the summed annualised cost of those contracts

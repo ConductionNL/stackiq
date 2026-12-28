@@ -32,8 +32,6 @@ use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ContractStatusService;
-use OCA\Stackiq\Service\EolMatcherService;
-use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\FacetService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCA\Stackiq\Service\Federation\FederationMerger;
@@ -60,7 +58,6 @@ use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
-use OCA\Stackiq\Service\Settings\EolSyncSettings;
 use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators;
@@ -73,6 +70,7 @@ use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCA\Stackiq\Service\ViewService;
+use OCA\Stackiq\Service\ViewEnrichmentCache;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCA\Stackiq\Service\ViewRegisterReader;
 use OCP\App\IAppManager;
@@ -211,7 +209,7 @@ final class ServiceFactories {
 		$this->registerViewServices(context: $context);
 		$this->registerContractServices(context: $context);
 		$this->registerFederationServices(context: $context);
-		$this->registerEolServices(context: $context);
+		(new EolServiceFactories())->register(context: $context);
 		$this->registerProbeServices(context: $context);
 	}//end registerDomainServices()
 
@@ -253,66 +251,95 @@ final class ServiceFactories {
 	private function registerOrganisationServices(IRegistrationContext $context): void {
 		// Organization event listeners removed - now using cron job for organization synchronization.
 		// Contact person event listeners are still active for real-time processing.
-		// Register new focused services.
-		$context->registerService(
-			OrganisatieService::class,
-			function ($container) {
-				return new OrganisatieService(
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					memberAdder: new OrganisationMemberAdder(
-						logger: $container->get('Psr\Log\LoggerInterface'),
-						container: $container,
-						userManager: $container->get(IUserManager::class),
-						emailService: $container->get(SymfonyEmailService::class),
-					),
-				);
-			}
-		);
+		$context->registerService(OrganisatieService::class, static fn ($container) => self::makeOrganisatieService(container: $container));
 
-		// Register the organisation-merge service (VNG Softwarecatalogus #141 —
-		// gemeentelijke herindeling / leveranciersovername).
-		$context->registerService(
-			MergeOrganisatieService::class,
-			function ($container) {
-				return new MergeOrganisatieService(
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					groupManager: $container->get(IGroupManager::class),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					eventDispatcher: $container->get(IEventDispatcher::class),
-					settingsService: $container->get(SettingsService::class),
-					organisationService: $container->get(OrganisatieService::class),
-					progressTracker: $container->get(ProgressTracker::class),
-					organizationHandler: $container->get(OrganizationHandler::class),
-				);
-			}
-		);
+		// The organisation-merge service (VNG Softwarecatalogus #141, gemeentelijke herindeling / leveranciersovername).
+		$context->registerService(MergeOrganisatieService::class, static fn ($container) => self::makeMergeService(container: $container));
 
-		$context->registerService(
-			ContactpersoonService::class,
-			function ($container) {
-				return new ContactpersoonService(
-					contactPersonHandler: $container->get(
-						ContactPersonHandler::class
-					),
-					groupHandler: $container->get(
-						GroupHandler::class
-					),
-					hierarchyHandler: $container->get(
-						HierarchyHandler::class
-					),
-					logger: $container->get('Psr\Log\LoggerInterface'),
-					container: $container,
-					appManager: $container->get('OCP\App\IAppManager'),
-					config: $container->get(IAppConfig::class),
-					settingsService: $container->get(SettingsService::class),
-					contactPersonEmail: $container->get(ContactPersonEmail::class)
-				);
-			}
-		);
+		$context->registerService(ContactpersoonService::class, static fn ($container) => self::makeContactpersoonService(container: $container));
 	}//end registerOrganisationServices()
+
+	/**
+	 * Build the organisation service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return OrganisatieService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeOrganisatieService(object $container): OrganisatieService {
+		return new OrganisatieService(
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			memberAdder: self::makeMemberAdder(container: $container),
+		);
+	}//end makeOrganisatieService()
+
+	/**
+	 * Build the organisation member adder.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return OrganisationMemberAdder
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeMemberAdder(object $container): OrganisationMemberAdder {
+		return new OrganisationMemberAdder(
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			userManager: $container->get(IUserManager::class),
+			emailService: $container->get(SymfonyEmailService::class),
+		);
+	}//end makeMemberAdder()
+
+	/**
+	 * Build the organisation-merge service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return MergeOrganisatieService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeMergeService(object $container): MergeOrganisatieService {
+		return new MergeOrganisatieService(
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			groupManager: $container->get(IGroupManager::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			eventDispatcher: $container->get(IEventDispatcher::class),
+			settingsService: $container->get(SettingsService::class),
+			organisationService: $container->get(OrganisatieService::class),
+			progressTracker: $container->get(ProgressTracker::class),
+			organizationHandler: $container->get(OrganizationHandler::class),
+		);
+	}//end makeMergeService()
+
+	/**
+	 * Build the contact person service.
+	 *
+	 * @param object $container The service container
+	 *
+	 * @return ContactpersoonService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContactpersoonService(object $container): ContactpersoonService {
+		return new ContactpersoonService(
+			contactPersonHandler: $container->get(ContactPersonHandler::class),
+			groupHandler: $container->get(GroupHandler::class),
+			hierarchyHandler: $container->get(HierarchyHandler::class),
+			logger: $container->get('Psr\Log\LoggerInterface'),
+			container: $container,
+			appManager: $container->get('OCP\App\IAppManager'),
+			config: $container->get(IAppConfig::class),
+			settingsService: $container->get(SettingsService::class),
+			contactPersonEmail: $container->get(ContactPersonEmail::class),
+		);
+	}//end makeContactpersoonService()
 
 	/**
 	 * Register the email and settings services.
@@ -710,15 +737,13 @@ final class ServiceFactories {
 	private static function viewService(ContainerInterface $container): ViewService {
 		$logger   = $container->get('Psr\Log\LoggerInterface');
 		$settings = $container->get(SettingsService::class);
-		$access   = new ViewOpenRegisterAccess(
-			appManager: $container->get('OCP\App\IAppManager'),
-			container: $container,
-			userSession: $container->get('OCP\IUserSession'),
-			logger: $logger
-		);
-		$cache    = $container->get(ICacheFactory::class)->createDistributed(prefix: 'stackiq_views');
+		// The shared instance, so the organisation ViewController picks for a request reaches every read.
+		$access   = $container->get(ViewOpenRegisterAccess::class);
+		$caches   = $container->get(ICacheFactory::class);
+		$cache    = $caches->createDistributed(prefix: 'stackiq_views');
 		$reader   = new ViewRegisterReader(access: $access, logger: $logger, settingsService: $settings, viewsCache: $cache);
-		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader);
+		$answers  = new ViewEnrichmentCache(cacheFactory: $caches, access: $access);
+		return new ViewService(logger: $logger, settingsService: $settings, reader: $reader, cache: $answers);
 	}//end viewService()
 
 	/**
@@ -731,34 +756,54 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerContractServices(IRegistrationContext $context): void {
-		// Register the contract-status maintenance service.
 		$context->registerService(
 			ContractStatusService::class,
-			function ($container) {
-				return new ContractStatusService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get(LoggerInterface::class),
-					appConfig: $container->get(\OCP\IAppConfig::class)
-				);
-			}
+			static fn ($container): ContractStatusService => self::makeContractStatusService(container: $container)
 		);
-
-		// Register the contract-approval delegation service. Delegation runs
-		// in-process via decidesk's DecisionRequestedEvent / DecisionConcludedEvent
-		// contract (IEventDispatcher) — no HTTP client, no polling reconcile job.
 		$context->registerService(
 			ContractApprovalService::class,
-			function ($container) {
-				return new ContractApprovalService(
-					container: $container,
-					settingsService: $container->get(SettingsService::class),
-					eventDispatcher: $container->get('OCP\EventDispatcher\IEventDispatcher'),
-					logger: $container->get(LoggerInterface::class)
-				);
-			}
+			static fn ($container): ContractApprovalService => self::makeContractApprovalService(container: $container)
 		);
 	}//end registerContractServices()
+
+	/**
+	 * Build the contract-status maintenance service.
+	 *
+	 * @param ContainerInterface $container Service container
+	 *
+	 * @return ContractStatusService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContractStatusService(ContainerInterface $container): ContractStatusService {
+		return new ContractStatusService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get(LoggerInterface::class),
+			appConfig: $container->get(\OCP\IAppConfig::class)
+		);
+	}//end makeContractStatusService()
+
+	/**
+	 * Build the contract-approval delegation service.
+	 *
+	 * Delegation runs in-process via decidesk's DecisionRequestedEvent /
+	 * DecisionConcludedEvent contract (IEventDispatcher): no HTTP client, no polling job.
+	 *
+	 * @param ContainerInterface $container Service container
+	 *
+	 * @return ContractApprovalService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeContractApprovalService(ContainerInterface $container): ContractApprovalService {
+		return new ContractApprovalService(
+			container: $container,
+			settingsService: $container->get(SettingsService::class),
+			eventDispatcher: $container->get('OCP\EventDispatcher\IEventDispatcher'),
+			logger: $container->get(LoggerInterface::class)
+		);
+	}//end makeContractApprovalService()
 
 	/**
 	 * Register the federation configuration, merger and service.
@@ -770,84 +815,63 @@ final class ServiceFactories {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	private function registerFederationServices(IRegistrationContext $context): void {
-		// Register the federation config, merger and service.
 		$context->registerService(
 			FederationConfig::class,
-			function ($container) {
-				return new FederationConfig(appConfig: $container->get(IAppConfig::class));
-			}
+			static fn ($container): FederationConfig => new FederationConfig(appConfig: $container->get(IAppConfig::class))
 		);
-
 		$context->registerService(
 			PeerCatalogClient::class,
-			function ($container) {
-				return new PeerCatalogClient(
-					clientService: $container->get(IClientService::class),
-					config: $container->get(FederationConfig::class),
-					logger: $container->get(LoggerInterface::class)
-				);
-			}
+			static fn ($container): PeerCatalogClient => self::makePeerCatalogClient(container: $container)
 		);
-
 		$context->registerService(
 			FederationMerger::class,
-			function () {
-				return new FederationMerger();
-			}
+			static fn (): FederationMerger => new FederationMerger()
 		);
-
 		$context->registerService(
 			FederationService::class,
-			function ($container) {
-				return new FederationService(
-					container: $container,
-					appManager: $container->get(IAppManager::class),
-					config: $container->get(FederationConfig::class),
-					merger: $container->get(FederationMerger::class),
-					settingsService: $container->get(SettingsService::class),
-					logger: $container->get(LoggerInterface::class),
-					// The integriq connection report (adopt-connection-registry). Passed by
-					// name: this factory is hand-built, so the constructor default of null
-					// would otherwise switch every federation report off without a sound.
-					connectionReports: $container->get(ConnectionReportService::class)
-				);
-			}
+			static fn ($container): FederationService => self::makeFederationService(container: $container)
 		);
 	}//end registerFederationServices()
 
 	/**
-	 * Register the EOL matcher and sync services.
+	 * Build the peer catalogue client.
 	 *
-	 * @param IRegistrationContext $context Registration context
+	 * @param ContainerInterface $container Service container
 	 *
-	 * @return void
+	 * @return PeerCatalogClient
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function registerEolServices(IRegistrationContext $context): void {
-		// Register the EOL matcher + sync orchestration
-		// (eol-feed-integration). EolMatcherService has zero OCP dependencies
-		// by design (design.md "Nextcloud Integration" — pure matching logic).
-		$context->registerService(
-			EolMatcherService::class,
-			function () {
-				return new EolMatcherService();
-			}
+	private static function makePeerCatalogClient(ContainerInterface $container): PeerCatalogClient {
+		return new PeerCatalogClient(
+			clientService: $container->get(IClientService::class),
+			config: $container->get(FederationConfig::class),
+			logger: $container->get(LoggerInterface::class)
 		);
+	}//end makePeerCatalogClient()
 
-		$context->registerService(
-			EolSyncService::class,
-			function ($container) {
-				return new EolSyncService(
-					settingsService: $container->get(SettingsService::class),
-					eolSyncSettings: $container->get(EolSyncSettings::class),
-					matcher: $container->get(EolMatcherService::class),
-					timeFactory: $container->get('OCP\AppFramework\Utility\ITimeFactory'),
-					logger: $container->get(LoggerInterface::class),
-					// Same reason as the FederationService factory above.
-					connectionReports: $container->get(ConnectionReportService::class)
-				);
-			}
+	/**
+	 * Build the federation service.
+	 *
+	 * The integriq connection report (adopt-connection-registry) is passed by name:
+	 * this factory is hand-built, so the constructor default of null would otherwise
+	 * switch every federation report off without a sound.
+	 *
+	 * @param ContainerInterface $container Service container
+	 *
+	 * @return FederationService
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private static function makeFederationService(ContainerInterface $container): FederationService {
+		return new FederationService(
+			container: $container,
+			appManager: $container->get(IAppManager::class),
+			config: $container->get(FederationConfig::class),
+			merger: $container->get(FederationMerger::class),
+			settingsService: $container->get(SettingsService::class),
+			logger: $container->get(LoggerInterface::class),
+			connectionReports: $container->get(ConnectionReportService::class)
 		);
-	}//end registerEolServices()
+	}//end makeFederationService()
 }//end class

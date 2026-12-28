@@ -77,7 +77,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 
 ### Requirement: The system SHALL map SoftwareCatalog organisation data to the OpenRegister payload shape (REQ-003)
 
-`mapOrganizationDataForOpenRegister(objectData)` MUST return an associative array with keys `naam`, `type`, `website`, `active`, `contactpersonen`, `deelnemers`. The `naam` MUST be resolved from `objectData['naam']` then `objectData['name']`, falling back to `Organisation <first-8-chars-of-id>` when both are missing or equal to `Unknown`. The `active` field MUST be the result of `mapStatus(status ?? beoordeling ?? 'actief')`.
+`mapOrganizationDataForOpenRegister(objectData)` MUST return an associative array with keys `naam`, `type`, `website`, `active`, `contactpersonen`, `deelnemers`. The `naam` MUST be resolved from `objectData['name']` first (so no existing organisation's slug moves), then `objectData['naam']` when `name` is empty or `Unknown`, falling back to `Organisation <first-8-chars-of-id>` when both are missing or equal to `Unknown`. The `active` field MUST be the result of `mapStatus(status ?? beoordeling ?? 'actief')`.
 
 #### Scenario: Naam fallback uses id prefix
 <!-- @e2e exclude covered by tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives 'no name', 'empty name' and 'named Unknown' (phpunit) — the name OpenRegister receives is 'Organisation ' plus the first eight characters of the id; the test goes red when the prefix length or the fallback changes -->
@@ -85,11 +85,17 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 - WHEN `mapOrganizationDataForOpenRegister` is called
 - THEN the returned `naam` MUST equal `"Organisation abc12345"`
 
-#### Scenario: Naam prefers naam over name
-<!-- @e2e exclude spec differs from the code: the payload key is `name` and `OrganisationSlug::nameFor` reads only `name` (an `id` prefix when it is empty or 'Unknown'), so `naam` is never consulted; the name OpenRegister receives is covered by tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives (phpunit) -->
+#### Scenario: Name wins, naam fills in
 - GIVEN `objectData = { naam: 'Org NL', name: 'Org EN', id: 'x' }`
 - WHEN the method is called
-- THEN the returned `naam` MUST equal `'Org NL'`
+- THEN the returned `naam` MUST equal `'Org EN'`, so no existing organisation's slug moves
+
+#### Scenario: Naam is used when name is empty
+- GIVEN `objectData = { naam: 'Org NL', name: '', id: 'x' }` (or `name` missing or `Unknown`)
+- WHEN the method is called
+- THEN the returned `naam` MUST equal `'Org NL'`, and only when both are empty is the `Organisation <id prefix>` fallback used
+
+_Tested by `tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives`._
 
 ### Requirement: The system SHALL add users to an OpenRegister organisation and notify each one (REQ-004)
 

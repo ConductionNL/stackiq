@@ -113,6 +113,8 @@ The organisation form SHALL require a type: municipality, supplier, collaboratio
 
 #### Scenario: The type is required
 
+<!-- @e2e exclude covered by tests/vitest/organisationModalDom.spec.js::'refuses a save without a type and says so on the type field' and 'keeps submit disabled until the name has text and a type is picked' (vitest): the test mounts the form with a name and no type, asserts the message under the type field, that saving stores nothing, and that picking a type clears the message; dropping the type check turns both red. -->
+
 - **GIVEN** the organisation form without a type
 - **WHEN** the user saves
 - **THEN** the save is refused with a message on the type field

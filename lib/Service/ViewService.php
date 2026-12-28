@@ -69,11 +69,13 @@ class ViewService implements ViewServiceInterface {
 	 * @param LoggerInterface $logger Logger service
 	 * @param RegisterConfigReaderInterface $settingsService Settings service for configuration
 	 * @param ViewRegisterReader $reader Reads the stored views from OpenRegister
+	 * @param ViewEnrichmentCache|null $cache Keeps enriched view answers for a few minutes.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly RegisterConfigReaderInterface $settingsService,
 		private readonly ViewRegisterReader $reader,
+		private readonly ?ViewEnrichmentCache $cache = null,
 	) {
 	}//end __construct()
 
@@ -139,7 +141,14 @@ class ViewService implements ViewServiceInterface {
 		$this->logger->info('Getting specific view', ['view_id' => $viewId, 'options' => $options]);
 
 		try {
-			return $this->viewResponse(viewId: $viewId, options: $options);
+			if ($this->cache === null) {
+				return $this->viewResponse(viewId: $viewId, options: $options);
+			}
+
+			return $this->cache->remember(
+				request: ['viewId' => $viewId, 'options' => $options],
+				compute: fn (): array => $this->viewResponse(viewId: $viewId, options: $options)
+			);
 		} catch (\Exception $e) {
 			return $this->viewFailure(viewId: $viewId, error: $e);
 		}
@@ -186,12 +195,29 @@ class ViewService implements ViewServiceInterface {
 			];
 		}
 
-		return [
-			'success' => true,
-			'view' => $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options),
-			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-		];
+		return $this->foundViewResponse(view: $view, options: $options);
 	}//end viewResponse()
+
+	/**
+	 * The success envelope for a found view: enriched, timed and described.
+	 *
+	 * @param array $view The stored view.
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The envelope with `_meta` and `_enrichment`.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-response-must-include-pagination-metadata-for-large-views
+	 */
+	private function foundViewResponse(array $view, array $options): array {
+		$started = hrtime(true);
+		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
+		$meta = new ViewResponseMeta(organisation: $this->reader->access()->currentOrganisationSummary(), timestamp: gmdate('Y-m-d\TH:i:s\Z'));
+
+		return array_merge(
+			['success' => true, 'view' => $enriched, 'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options)],
+			$meta->describe(view: $enriched, processingTimeMs: intdiv(hrtime(true) - $started, 1000000))
+		);
+	}//end foundViewResponse()
 
 	/**
 	 * Apply the requested enrichments to one view, and expand its modules when asked.

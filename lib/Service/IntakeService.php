@@ -229,6 +229,19 @@ class IntakeService implements IntakeServiceInterface {
 			return 'too many fields';
 		}
 
+		return ($this->missingRequiredField(payload: $payload) ?? $this->oversizedValue(payload: $payload));
+	}//end validate()
+
+	/**
+	 * The rejection reason for the first required field that is absent or blank.
+	 *
+	 * @param array<string,mixed> $payload The payload.
+	 *
+	 * @return string|null The rejection reason, or null when every required field is filled.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
+	 */
+	private function missingRequiredField(array $payload): ?string {
 		foreach (self::REQUIRED_FIELDS as $field) {
 			$value = $payload[$field] ?? null;
 			if (is_string($value) === false || trim($value) === '') {
@@ -236,6 +249,19 @@ class IntakeService implements IntakeServiceInterface {
 			}
 		}
 
+		return null;
+	}//end missingRequiredField()
+
+	/**
+	 * The rejection reason when any string value exceeds the maximum length.
+	 *
+	 * @param array<string,mixed> $payload The payload.
+	 *
+	 * @return string|null The rejection reason, or null when every value fits.
+	 *
+	 * @spec openspec/specs/open-data-publishing/spec.md
+	 */
+	private function oversizedValue(array $payload): ?string {
 		foreach ($payload as $value) {
 			if (is_string($value) === true && strlen($value) > self::MAX_FIELD_LENGTH) {
 				return 'field value exceeds the maximum length';
@@ -243,7 +269,7 @@ class IntakeService implements IntakeServiceInterface {
 		}
 
 		return null;
-	}//end validate()
+	}//end oversizedValue()
 
 	/**
 	 * Strip the caller-controlled / privileged keys from an anonymous payload.

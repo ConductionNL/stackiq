@@ -139,7 +139,7 @@ import { apiRequest } from '../../../utils/adminApi.js'
 /**
  * Service desk exchange set-up.
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
 /**
  * The organisations in the organisation register the exchange can run for: every one but suppliers.
@@ -194,7 +194,7 @@ export default defineComponent({
 	computed: {
 		/**
 		 * @return {string} The label of the desk that is set up.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 */
 		deskLabel() {
 			const found = (this.status.desks || []).find(
@@ -205,7 +205,7 @@ export default defineComponent({
 
 		/**
 		 * @return {string} The set-up date, in the reader's locale.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 */
 		setUpDate() {
 			return this.status.setUpAt
@@ -225,7 +225,7 @@ export default defineComponent({
 		 * Read the set-up, the lifecycle state it sends from and the organisations to choose from.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 * @spec openspec/specs/platform-properties/spec.md#requirement-entries-go-to-outside-systems-only-from-a-chosen-lifecycle-state-req-plat-004
 		 */
 		async load() {
@@ -253,7 +253,7 @@ export default defineComponent({
 		 * The organisations that use applications: everything but suppliers.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 */
 		async loadOrganisations() {
 			this.loadingOrganisations = true
@@ -275,7 +275,7 @@ export default defineComponent({
 		 *
 		 * @return {Promise<void>}
 		 * @throws {Error} When the config or the list cannot be loaded.
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 */
 		async fetchOrganisations() {
 			const configResponse = await axios.get(
@@ -300,7 +300,7 @@ export default defineComponent({
 		 * Set up the exchange with the chosen lifecycle state; show what the server refused, word for word.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+		 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
 		 * @spec openspec/specs/platform-properties/spec.md#requirement-entries-go-to-outside-systems-only-from-a-chosen-lifecycle-state-req-plat-004
 		 */
 		async setUp() {

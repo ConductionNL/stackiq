@@ -248,6 +248,16 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 		$this->assertTrue($result['success']);
 		$this->assertGreaterThan(0, $result['statistics']['omschrijving']['total_objects_created']);
 		$this->assertGreaterThan(0, $result['performance_metrics']['items_per_second']);
+
+		$counts = $result['statistics']['omschrijving'];
+		$this->assertSame(
+			($counts['total_objects_created'] + $counts['total_objects_updated']),
+			$result['performance_metrics']['dataset_size']
+		);
+		$this->assertSame($counts['total_objects_created'], $result['omschrijving']['total_objects_created']);
+		$this->assertSame(basename(self::FIXTURE), $result['file_info']['name']);
+		$this->assertSame(filesize(self::FIXTURE), $result['file_info']['size']);
+		$this->assertSame(['start_mb', 'end_mb', 'peak_mb', 'total_used_mb'], array_keys($result['memory_usage']));
 	}//end testClassicImportReportsThroughputForCreatedObjects()
 
 	/**

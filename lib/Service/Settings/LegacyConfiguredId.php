@@ -27,6 +27,7 @@ use Closure;
 use OCA\OpenRegister\Service\ConfigLookup;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\IAppConfig;
+use Psr\Log\LoggerInterface;
 
 /**
  * Looks up an id under a generic app-config key.
@@ -35,15 +36,20 @@ use OCP\IAppConfig;
  */
 class LegacyConfiguredId {
 
+	/** @var boolean Whether the missing-resolver warning was logged already. */
+	private bool $warned = false;
+
 	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig $config   The app config holding the generic keys.
 	 * @param Closure    $resolver Gives OpenRegister's RegisterResolverService, or null: fn (): ?object.
+	 * @param LoggerInterface $logger  Receives the deprecation warning when the resolver is missing.
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
 		private readonly Closure $resolver,
+		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
 
@@ -85,6 +91,7 @@ class LegacyConfiguredId {
 	private function resolvedId(string $configKey): mixed {
 		$resolver = ($this->resolver)();
 		if ($resolver === null) {
+			$this->warnOnce();
 			return '';
 		}
 
@@ -95,4 +102,21 @@ class LegacyConfiguredId {
 			return '';
 		}
 	}//end resolvedId()
+
+	/**
+	 * Log once that the legacy register lookup is in use because the resolver is missing.
+	 *
+	 * @return void
+	 * @spec   openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md
+	 */
+	private function warnOnce(): void {
+		if ($this->warned === true) {
+			return;
+		}
+
+		$this->warned = true;
+		$this->logger->warning(
+			'Stackiq: RegisterResolverService is not available; falling back to the legacy register and schema ids. This is deprecated, upgrade OpenRegister.'
+		);
+	}//end warnOnce()
 }//end class
