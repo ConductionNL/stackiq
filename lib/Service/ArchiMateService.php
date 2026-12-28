@@ -368,7 +368,7 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			);
 
 			// Generate file name: DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
-			$fileName = date('d-m-Y') . '_Stackiq_AMEFF_export_' . str_replace(' ', '_', $orgName) . '.xml';
+			$fileName = date('d-m-Y') . '_Stackiq_AMEFF_export_' . self::fileNamePart(name: $orgName) . '.xml';
 
 			return [
 				'success' => true,
@@ -1078,4 +1078,24 @@ class ArchiMateService implements ArchiMateServiceInterface {
 
 		return $mapping;
 	}//end getPropertyNameMapping()
+
+	/**
+	 * The organisation's name as a file name part: spaces become underscores and only letters,
+	 * digits, hyphens and underscores stay.
+	 *
+	 * @param string $name The organisation name.
+	 *
+	 * @return string The part, `organisation` when nothing is left.
+	 *
+	 * @spec openspec/specs/org-archimate-export/spec.md#scenario-file-name-sanitizes-special-characters-in-organization-name
+	 */
+	private static function fileNamePart(string $name): string {
+		$safe = preg_replace('/[^\p{L}\p{N}_-]+/u', '', str_replace(' ', '_', $name));
+		if ($safe === null || $safe === '') {
+			return 'organisation';
+		}
+
+		return $safe;
+	}//end fileNamePart()
+
 }//end class

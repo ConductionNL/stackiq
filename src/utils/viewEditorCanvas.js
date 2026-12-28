@@ -30,30 +30,39 @@ const LAYER_OF = {
 }
 
 /**
- * The ArchiMate layer of an element type, by name when it is not in the palette.
- *
- * @param {string} type The ArchiMate type.
- * @return {'business'|'application'|'technology'|'other'}
+ * Layer rules for types outside the palette, checked in order: a name prefix or one of the listed names.
  */
-export function layerOf(type) {
-	if (LAYER_OF[type]) return LAYER_OF[type]
-	const name = String(type ?? '')
-	if (name.startsWith('Business') || name === 'Contract' || name === 'Product')
-		return 'business'
-	if (name.startsWith('Application') || name === 'DataObject') return 'application'
-	if (
-		name.startsWith('Technology')
-		|| [
+const LAYER_BY_NAME = [
+	{ prefix: 'Business', names: ['Contract', 'Product'], layer: 'business' },
+	{ prefix: 'Application', names: ['DataObject'], layer: 'application' },
+	{
+		prefix: 'Technology',
+		names: [
 			'Node',
 			'Device',
 			'SystemSoftware',
 			'Artifact',
 			'CommunicationNetwork',
 			'Path',
-		].includes(name)
+		],
+		layer: 'technology',
+	},
+]
+
+/**
+ * The ArchiMate layer of an element type, by name when it is not in the palette.
+ *
+ * @param {string} type The ArchiMate type.
+ * @return {'business'|'application'|'technology'|'other'}
+ * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
+ */
+export function layerOf(type) {
+	if (LAYER_OF[type]) return LAYER_OF[type]
+	const name = String(type ?? '')
+	const rule = LAYER_BY_NAME.find(
+		({ prefix, names }) => name.startsWith(prefix) || names.includes(name),
 	)
-		return 'technology'
-	return 'other'
+	return rule ? rule.layer : 'other'
 }
 
 /**
@@ -71,23 +80,46 @@ export function freshId(prefix, taken) {
 }
 
 /**
+ * Where a new element goes when no position is given: right of the last
+ * top-level node, or at the canvas origin when there is none.
+ *
+ * @param {Array<object>} nodes The canvas nodes.
+ * @return {{x: number, y: number}} The position.
+ */
+function nextPosition(nodes) {
+	const last = nodes.filter((node) => !node.parentNode).at(-1)
+	if (!last) return { x: 40, y: 40 }
+	return { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y }
+}
+
+/**
+ * Whether a connection of this type already runs between these two nodes.
+ *
+ * @param {Array<object>} edges The canvas edges.
+ * @param {{source: string, target: string, type: string}} connection The two node ids and the relation type.
+ * @return {boolean} True when such an edge exists.
+ */
+function hasEdge(edges, connection) {
+	return edges.some(
+		(edge) =>
+			edge.source === connection.source
+			&& edge.target === connection.target
+			&& edge.data?.type === connection.type,
+	)
+}
+
+/**
  * Place an element on the canvas: an existing one by reference
  * (`elementRef` set), or a new one from the palette (`elementRef` null, created
  * on save).
  *
  * @param {Array<object>} nodes The canvas nodes, unchanged.
- * @param {{name: string, type: string, elementRef?: string|null}} element What to place.
- * @param {{x: number, y: number}} [position] Where; next to the last node when absent.
+ * @param {{name: string, type: string, elementRef?: string|null, position?: {x: number, y: number}|null}} element What to place, and where; next to the last node when `position` is absent.
  * @return {Array<object>} The nodes with the new one appended.
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-001-an-application-owner-shall-draw-and-save-an-architecture-view
  */
-export function placeElement(nodes, element, position = null) {
-	const last = nodes.filter((node) => !node.parentNode).at(-1)
-	const at =
-		position
-		?? (last
-			? { x: last.position.x + NODE_SIZE.width + 40, y: last.position.y }
-			: { x: 40, y: 40 })
+export function placeElement(nodes, element) {
+	const at = element.position ?? nextPosition(nodes)
 	return [
 		...nodes,
 		{
@@ -114,24 +146,16 @@ export function placeElement(nodes, element, position = null) {
  * same type between the same nodes is refused and the edges come back unchanged.
  *
  * @param {Array<object>} edges The canvas edges, unchanged.
- * @param {{source: string, target: string}} connection The two node ids.
- * @param {string} type The ArchiMate relation type.
+ * @param {{source: string, target: string, type: string}} connection The two node ids and the ArchiMate relation type.
  * @return {Array<object>}
  * @spec openspec/changes/archive/2026-11-26-architecture-views-editor/specs/architecture-views-editor/spec.md#requirement-req-ave-003-a-drawn-connection-shall-reference-a-relation-object
  */
-export function connect(edges, connection, type) {
+export function connect(edges, connection) {
+	const type = connection?.type
 	const source = String(connection?.source ?? '')
 	const target = String(connection?.target ?? '')
 	if (!source || !target || source === target) return edges
-	if (
-		edges.some(
-			(edge) =>
-				edge.source === source
-				&& edge.target === target
-				&& edge.data?.type === type,
-		)
-	)
-		return edges
+	if (hasEdge(edges, { source, target, type })) return edges
 	return [
 		...edges,
 		{

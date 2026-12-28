@@ -173,6 +173,13 @@ describe('OpenRegisterIntegration mounted', () => {
 			'OpenRegister configuration refreshed successfully',
 		)
 
+		await wrapper.vm.saveConfiguration()
+		expect(store.saveConfiguration).toHaveBeenCalledTimes(1)
+		expect(dialogs.showSuccess).toHaveBeenLastCalledWith(
+			'OpenRegister configuration saved successfully',
+		)
+		expect(wrapper.vm.saving).toBe(false)
+
 		store.saveConfiguration.mockRejectedValueOnce(new Error('boom'))
 		await wrapper.vm.saveConfiguration()
 		expect(dialogs.showError).toHaveBeenLastCalledWith(

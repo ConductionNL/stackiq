@@ -133,7 +133,11 @@ class ViewEnricher {
 			);
 		}
 
-		// TODO: Add view-level enrichments here if needed.
+		// Tell the frontend the shared usage is missing, not absent.
+		if ($this->gebruikLoader?->deelnamesFailed() === true) {
+			$enrichedView['deelnamesFailed'] = true;
+		}
+
 		return $enrichedView;
 	}//end enrichView()
 

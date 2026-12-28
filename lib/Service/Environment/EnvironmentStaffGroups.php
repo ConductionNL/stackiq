@@ -189,24 +189,49 @@ class EnvironmentStaffGroups {
 		$rule  = self::authorization(groups: $groups);
 		$count = 0;
 		foreach (self::SCHEMAS as $slug) {
-			$rows = $this->db->executeQuery(
-				'SELECT id, `authorization` FROM `*PREFIX*openregister_schemas` WHERE slug = ? AND application = ?',
-				[$slug, AppIdentity::APP_ID]
-			)->fetchAll();
-			foreach ($rows as $row) {
-				$authorization = json_decode((string) ($row['authorization'] ?? ''), true);
-				if (is_array($authorization) === false) {
-					$authorization = [];
-				}
-
-				$this->db->executeStatement(
-					'UPDATE `*PREFIX*openregister_schemas` SET `authorization` = ? WHERE id = ?',
-					[json_encode(array_merge($authorization, $rule), JSON_UNESCAPED_SLASHES), $row['id']]
-				);
-				$count++;
-			}
+			$count += $this->rewrite(slug: $slug, rule: $rule);
 		}
 
 		return $count;
 	}//end apply()
+
+	/**
+	 * Merge the rule into the authorization of every stackiq schema with this slug.
+	 *
+	 * @param string               $slug The schema slug.
+	 * @param array<string, mixed> $rule The rule to merge in.
+	 *
+	 * @return integer The number of schemas rewritten.
+	 */
+	private function rewrite(string $slug, array $rule): int {
+		$rows = $this->db->executeQuery(
+			'SELECT id, `authorization` FROM `*PREFIX*openregister_schemas` WHERE slug = ? AND application = ?',
+			[$slug, AppIdentity::APP_ID]
+		)->fetchAll();
+		foreach ($rows as $row) {
+			$this->merge(row: $row, rule: $rule);
+		}
+
+		return count($rows);
+	}//end rewrite()
+
+	/**
+	 * Write the rule over one schema's authorization, keeping its other actions.
+	 *
+	 * @param array<string, mixed> $row  The schema row (id, authorization).
+	 * @param array<string, mixed> $rule The rule to merge in.
+	 *
+	 * @return void
+	 */
+	private function merge(array $row, array $rule): void {
+		$authorization = json_decode((string) ($row['authorization'] ?? ''), true);
+		if (is_array($authorization) === false) {
+			$authorization = [];
+		}
+
+		$this->db->executeStatement(
+			'UPDATE `*PREFIX*openregister_schemas` SET `authorization` = ? WHERE id = ?',
+			[json_encode(array_merge($authorization, $rule), JSON_UNESCAPED_SLASHES), $row['id']]
+		);
+	}//end merge()
 }//end class

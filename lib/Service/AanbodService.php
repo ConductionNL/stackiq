@@ -90,6 +90,18 @@ class AanbodService implements AanbodServiceInterface {
 	}//end __construct()
 
 	/**
+	 * The app manager and container for the OpenRegister lookups of OfferObjectAccess.
+	 *
+	 * @return array{0: IAppManager, 1: ContainerInterface}
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	#[Override]
+	private function lookupServices(): array {
+		return [$this->appManager, $this->container];
+	}//end lookupServices()
+
+	/**
 	 * Get all aanbod objects (modules, diensten, koppelingen, gebruiks).
 	 *
 	 * Returns modules, diensten, and koppelingen where the current organisation
