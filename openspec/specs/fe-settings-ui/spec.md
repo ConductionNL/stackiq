@@ -5,7 +5,7 @@ status: done
 # fe-settings-ui Specification
 
 ## Purpose
-Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview, version information, and a navigation-configuration panel.
+Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview and version information.
 ## Requirements
 ### Requirement: Settings shell & navigation (REQ-FE-301)
 
