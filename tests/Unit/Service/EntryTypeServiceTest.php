@@ -394,8 +394,6 @@ class EntryTypeFakeMove {
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryShape::class)]
 #[UsesClass(\OCA\Stackiq\Service\EntryType\EntryMove::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
-#[UsesClass(\EntryMove::class)]
-#[UsesClass(\ObjectSaver::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';

@@ -53,7 +53,6 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
 #[CoversClass(\OCA\Stackiq\Service\EolSyncService::class)]
-#[UsesClass(\EolVersionWriter::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

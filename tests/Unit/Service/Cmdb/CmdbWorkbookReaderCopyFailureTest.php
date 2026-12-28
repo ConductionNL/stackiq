@@ -32,8 +32,6 @@ use ReflectionMethod;
 use ZipArchive;
 
 #[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader::class)]
-#[CoversClass(\CmdbWorkbookReader::class)]
-#[UsesClass(\CmdbImportException::class)]
 class CmdbWorkbookReaderCopyFailureTest extends TestCase {
 
 	/**

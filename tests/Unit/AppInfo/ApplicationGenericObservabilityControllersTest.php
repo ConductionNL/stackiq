@@ -35,7 +35,6 @@ use ReflectionMethod;
 use stdClass;
 
 #[CoversClass(\OCA\Stackiq\AppInfo\Application::class)]
-#[CoversClass(\Application::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
 final class ApplicationGenericObservabilityControllersTest extends TestCase {

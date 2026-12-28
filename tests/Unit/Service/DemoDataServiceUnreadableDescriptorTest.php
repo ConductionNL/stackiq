@@ -33,7 +33,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 #[CoversClass(\OCA\Stackiq\Service\DemoDataService::class)]
-#[CoversClass(\DemoDataService::class)]
 class DemoDataServiceUnreadableDescriptorTest extends TestCase {
 
 	/**

@@ -34,8 +34,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 #[CoversClass(\OCA\Stackiq\Service\ItsmFileImportService::class)]
-#[CoversClass(\ItsmFileImportService::class)]
-#[UsesClass(\CsvRowReader::class)]
 final class ItsmFileImportServiceUnopenableCsvTest extends TestCase {
 
 	/**

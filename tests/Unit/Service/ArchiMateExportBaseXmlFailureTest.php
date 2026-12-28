@@ -30,7 +30,6 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 #[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
-#[CoversClass(\ArchiMateExportService::class)]
 final class ArchiMateExportBaseXmlFailureTest extends TestCase {
 
 	/**
