@@ -64,6 +64,10 @@ class GebruikService implements GebruikServiceInterface {
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
 	private function getGebruiksConfiguration(): array {
+		// Declared before the try so the error log below can read them when the lookup throws.
+		$registerId = null;
+		$gebruikSchema = null;
+
 		// Try to get voorzieningen configuration from CatalogueLocator.
 		try {
 			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
