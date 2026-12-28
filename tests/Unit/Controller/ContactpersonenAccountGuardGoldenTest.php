@@ -139,13 +139,11 @@ class ContactpersonenAccountGuardGoldenTest extends TestCase {
 		$controller = new ContactpersonenController(
 			'stackiq',
 			$this->createMock(originalClassName: IRequest::class),
-			$this->createMock(originalClassName: SettingsService::class),
 			$this->createMock(originalClassName: ContactPersonHandler::class),
 			$contacts,
 			$this->createMock(originalClassName: IUserManager::class),
 			$groupManager,
 			$session,
-			$this->createMock(originalClassName: ISecureRandom::class),
 			$this->logger(calls: $calls),
 			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
 			organisationService: $this->createMock(originalClassName: OrganisationService::class),
