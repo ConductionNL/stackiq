@@ -355,7 +355,12 @@ class CmdbWorkbookReader {
 		$source = $this->readSourceRows(spreadsheet: $spreadsheet, parts: $parts);
 		$archive = $this->readArchiveSheet(spreadsheet: $spreadsheet, parts: $parts);
 
-		return ['rows' => $source['rows'], 'archive' => $archive, 'uncachedKeyRows' => $source['uncachedKeyRows'], 'date1904' => self::usesDate1904(spreadsheet: $spreadsheet)];
+		return [
+			'rows' => $source['rows'],
+			'archive' => $archive,
+			'uncachedKeyRows' => $source['uncachedKeyRows'],
+			'date1904' => self::usesDate1904(spreadsheet: $spreadsheet),
+		];
 	}//end readLoadedValues()
 
 	/**
@@ -376,7 +381,8 @@ class CmdbWorkbookReader {
 		}
 
 		$plan = new SheetReadPlan(sheetName: $archive['sheet'], limit: $profile->maxRowsPerSheet());
-		$read = $this->readRows(source: new SheetRowSource(worksheet: $spreadsheet->getSheetByName($archive['sheet']), columns: $parts['archiveColumns'], plan: $plan));
+		$worksheet = $spreadsheet->getSheetByName($archive['sheet']);
+		$read = $this->readRows(source: new SheetRowSource(worksheet: $worksheet, columns: $parts['archiveColumns'], plan: $plan));
 
 		return array_merge(
 			$archive,
@@ -456,7 +462,8 @@ class CmdbWorkbookReader {
 		$uncachedKeyRows = [];
 		foreach ($parts['present'] as $sheetName) {
 			$plan = new SheetReadPlan(sheetName: $sheetName, limit: $profile->maxRowsPerSheet(), keyColumn: $profile->keyColumn());
-			$read = $this->readRows(source: new SheetRowSource(worksheet: $spreadsheet->getSheetByName($sheetName), columns: $parts['resolved']['columns'][$sheetName], plan: $plan));
+			$columns = $parts['resolved']['columns'][$sheetName];
+			$read = $this->readRows(source: new SheetRowSource(worksheet: $spreadsheet->getSheetByName($sheetName), columns: $columns, plan: $plan));
 			if ($read['unseen'] !== []) {
 				$uncachedKeyRows[(string) $sheetName] = array_values($read['unseen']);
 			}
@@ -704,8 +711,9 @@ class CmdbWorkbookReader {
 	 *
 	 * @param SheetRowSource $source The worksheet, its resolved columns and how it is read.
 	 *
-	 * @return array{rows: array<int, array{sheet: string, row: int, cells: array<string, mixed>, uncached: array<int, string>}>, unseen: array<int, int>}
-	 *         The rows, and the number of each row that read as empty only because a formula in it has no cached value.
+	 * @return array{rows: array<int, array<string, mixed>>, unseen: array<int, int>}
+	 *         The rows (sheet, row, cells and uncached columns each), and the number of each row that read as
+	 *         empty only because a formula in it has no cached value.
 	 *
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */

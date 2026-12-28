@@ -46,8 +46,8 @@ final class SheetRowSourceTest extends TestCase {
 
 		$source = new SheetRowSource(worksheet: $worksheet, columns: ['A' => 'App ID'], plan: $plan);
 
-		$this->assertSame($worksheet, $source->worksheet);
-		$this->assertSame(['A' => 'App ID'], $source->columns);
-		$this->assertSame($plan, $source->plan);
+		$this->assertSame(expected: $worksheet, actual: $source->worksheet);
+		$this->assertSame(expected: ['A' => 'App ID'], actual: $source->columns);
+		$this->assertSame(expected: $plan, actual: $source->plan);
 	}//end testKeepsWorksheetColumnsAndPlan()
 }//end class
