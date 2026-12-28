@@ -30,6 +30,7 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -38,10 +39,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests the status code and body of each environment endpoint, success and failure.
- *
- * @covers \OCA\Stackiq\Controller\EnvironmentController
- * @covers \OCA\Stackiq\Controller\EnvironmentFeedController
  */
+#[CoversClass(\OCA\Stackiq\Controller\EnvironmentController::class)]
+#[CoversClass(\OCA\Stackiq\Controller\EnvironmentFeedController::class)]
 class EnvironmentControllersAnswersTest extends TestCase {
 
 	/**

@@ -11,16 +11,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker;
 use OCA\Stackiq\Service\HelperFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The helper factory builds a fresh helper per call.
- *
- * @covers \OCA\Stackiq\Service\HelperFactory
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
  */
+#[CoversClass(\OCA\Stackiq\Service\HelperFactory::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
 final class HelperFactoryTest extends TestCase {
 
 	/**

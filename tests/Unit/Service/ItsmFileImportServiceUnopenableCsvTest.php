@@ -33,11 +33,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Service\ItsmFileImportService
- */
 #[CoversClass(ItsmFileImportService::class)]
 #[UsesClass(CsvRowReader::class)]
+#[CoversClass(\OCA\Stackiq\Service\ItsmFileImportService::class)]
 final class ItsmFileImportServiceUnopenableCsvTest extends TestCase {
 
 	/**

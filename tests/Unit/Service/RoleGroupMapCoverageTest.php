@@ -11,13 +11,13 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\RoleGroupMap;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Malformed submissions and stored values of the role mapping.
- *
- * @covers \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 final class RoleGroupMapCoverageTest extends TestCase {
 
 	/**

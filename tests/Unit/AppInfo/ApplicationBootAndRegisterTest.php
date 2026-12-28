@@ -34,27 +34,28 @@ use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Pins the sentinel register ids boot() provides and what register() registers.
- *
- * @covers \OCA\Stackiq\AppInfo\Application
- * @uses   \OCA\Stackiq\Service\ServiceRegistrar
- * @uses   \OCA\Stackiq\EventListener\ListenerRegistrar
- * @uses   \OCA\Stackiq\Middleware\MiddlewareRegistrar
- * @uses   \OCA\Stackiq\BackgroundJob\JobRegistrar
- * @uses   \OCA\Stackiq\Controller\ControllerRegistrar
- * @uses   \OCA\Stackiq\Controller\HealthController
- * @uses   \OCA\Stackiq\Service\ContractBindings
- * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
- * @uses   \OCA\Stackiq\Service\Registration\EolServiceFactories
- * @uses   \OCA\Stackiq\BackgroundJob\SyncJobRegistrar
- * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
+#[CoversClass(\OCA\Stackiq\AppInfo\Application::class)]
+#[UsesClass(\OCA\Stackiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\EventListener\ListenerRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\Middleware\MiddlewareRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\JobRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\Controller\ControllerRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\Controller\HealthController::class)]
+#[UsesClass(\OCA\Stackiq\Service\ContractBindings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\ServiceFactories::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\EolServiceFactories::class)]
+#[UsesClass(\OCA\Stackiq\BackgroundJob\SyncJobRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\CatalogueListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectGuardRegistrar::class)]
 final class ApplicationBootAndRegisterTest extends TestCase {
 
 	/**

@@ -23,6 +23,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\RegisteredByFromOrganisation;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\Support
- *
- * @covers \OCA\Stackiq\Service\Support\RegisteredByFromOrganisation
  */
+#[CoversClass(\OCA\Stackiq\Service\Support\RegisteredByFromOrganisation::class)]
 class RegisteredByFromOrganisationTest extends TestCase {
 
 	private RegisterConfigReaderInterface&MockObject $settings;
