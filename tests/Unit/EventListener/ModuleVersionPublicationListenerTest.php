@@ -66,8 +66,8 @@ final class ModuleVersionPublicationListenerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->publication = $this->createMock(originalClassName: ModuleVersionPublicationService::class);
-		$this->logger      = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->publication = $this->createMock(type: ModuleVersionPublicationService::class);
+		$this->logger      = $this->createMock(type: LoggerInterface::class);
 		$this->listener    = new ModuleVersionPublicationListener(publication: $this->publication, logger: $this->logger);
 	}//end setUp()
 
@@ -77,8 +77,8 @@ final class ModuleVersionPublicationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUpdatePassesTheNewAndThePreviousObject(): void {
-		$new = $this->createMock(originalClassName: ObjectEntity::class);
-		$old = $this->createMock(originalClassName: ObjectEntity::class);
+		$new = $this->createMock(type: ObjectEntity::class);
+		$old = $this->createMock(type: ObjectEntity::class);
 		$this->publication->expects($this->once())->method('objectSaved')->with($new, $old)->willReturn(1);
 		$this->publication->expects($this->never())->method('objectDeleted');
 		$this->logger->expects($this->never())->method('error');
@@ -92,7 +92,7 @@ final class ModuleVersionPublicationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testACreatePassesTheObjectWithoutAPrevious(): void {
-		$object = $this->createMock(originalClassName: ObjectEntity::class);
+		$object = $this->createMock(type: ObjectEntity::class);
 		$this->publication->expects($this->once())->method('objectSaved')->with($object, null)->willReturn(1);
 		$this->publication->expects($this->never())->method('objectDeleted');
 
@@ -105,7 +105,7 @@ final class ModuleVersionPublicationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeleteRemovesThePublication(): void {
-		$object = $this->createMock(originalClassName: ObjectEntity::class);
+		$object = $this->createMock(type: ObjectEntity::class);
 		$this->publication->expects($this->once())->method('objectDeleted')->with($object)->willReturn(1);
 		$this->publication->expects($this->never())->method('objectSaved');
 
@@ -137,6 +137,6 @@ final class ModuleVersionPublicationListenerTest extends TestCase {
 			['error' => 'register offline']
 		);
 
-		$this->listener->handle(new ObjectDeletedEvent($this->createMock(originalClassName: ObjectEntity::class)));
+		$this->listener->handle(new ObjectDeletedEvent($this->createMock(type: ObjectEntity::class)));
 	}//end testAFailureIsLoggedNotThrown()
 }//end class

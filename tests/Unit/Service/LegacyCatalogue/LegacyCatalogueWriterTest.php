@@ -86,12 +86,12 @@ final class LegacyCatalogueWriterTest extends TestCase {
 	 * @return LegacyCatalogueWriter
 	 */
 	private function writer(string $uuid): LegacyCatalogueWriter {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('searchObjects')->willReturn([]);
 		$service->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options) use ($uuid): ObjectEntityInterface {
 				$this->saves[] = ['schema' => (int)$options->target->schema, 'object' => $object];
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getUuid')->willReturn($uuid === '' ? '' : $uuid . '-' . count($this->saves));
 				return $entity;
 			}

@@ -57,7 +57,7 @@ class ObjectEventPayloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testACreatedEventYieldsItsObject(): void {
-		$object = $this->createMock(originalClassName: ObjectEntity::class);
+		$object = $this->createMock(type: ObjectEntity::class);
 
 		$this->assertSame($object, $this->extract(new ObjectCreatedEvent($object)));
 	}//end testACreatedEventYieldsItsObject()
@@ -68,8 +68,8 @@ class ObjectEventPayloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUpdatedEventYieldsTheNewObject(): void {
-		$new = $this->createMock(originalClassName: ObjectEntity::class);
-		$old = $this->createMock(originalClassName: ObjectEntity::class);
+		$new = $this->createMock(type: ObjectEntity::class);
+		$old = $this->createMock(type: ObjectEntity::class);
 
 		$this->assertSame($new, $this->extract(new ObjectUpdatedEvent($new, $old)));
 	}//end testAnUpdatedEventYieldsTheNewObject()
@@ -82,7 +82,7 @@ class ObjectEventPayloadTest extends TestCase {
 	public function testAnyOtherEventYieldsNothing(): void {
 		$this->assertNull($this->extract(new Event()));
 		if (class_exists(ObjectDeletedEvent::class) === true) {
-			$this->assertNull($this->extract(new ObjectDeletedEvent($this->createMock(originalClassName: ObjectEntity::class))));
+			$this->assertNull($this->extract(new ObjectDeletedEvent($this->createMock(type: ObjectEntity::class))));
 		}
 	}//end testAnyOtherEventYieldsNothing()
 }//end class

@@ -67,7 +67,7 @@ class PeerCatalogClientTest extends TestCase {
 	 * @return PeerCatalogClient
 	 */
 	private function client(array $answers): PeerCatalogClient {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => (string)($this->store[$key] ?? $default)
 		);
@@ -75,7 +75,7 @@ class PeerCatalogClientTest extends TestCase {
 			fn (string $app, string $key, int $default = 0): int => (int)($this->store[$key] ?? $default)
 		);
 
-		$http = $this->createMock(originalClassName: IClient::class);
+		$http = $this->createMock(type: IClient::class);
 		$http->method('get')->willReturnCallback(
 			function (string $uri, array $options) use (&$answers): IResponse {
 				$this->requests[] = [$uri, $options];
@@ -87,13 +87,13 @@ class PeerCatalogClientTest extends TestCase {
 				return $answer;
 			}
 		);
-		$service = $this->createMock(originalClassName: IClientService::class);
+		$service = $this->createMock(type: IClientService::class);
 		$service->method('newClient')->willReturn($http);
 
 		return new PeerCatalogClient(
 			clientService: $service,
 			config: new FederationConfig(appConfig: $appConfig),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end client()
 
@@ -106,7 +106,7 @@ class PeerCatalogClientTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status, mixed $body): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$text = $body;
 		if (is_array($body) === true) {

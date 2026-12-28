@@ -49,7 +49,7 @@ class OrganizationSettingsHandlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->config = $this->createMock(originalClassName: IAppConfig::class);
+		$this->config = $this->createMock(type: IAppConfig::class);
 	}//end setUp()
 
 	/**
@@ -58,7 +58,7 @@ class OrganizationSettingsHandlerTest extends TestCase {
 	 * @return OrganizationSettingsHandler
 	 */
 	private function handler(): OrganizationSettingsHandler {
-		return new OrganizationSettingsHandler(config: $this->config, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new OrganizationSettingsHandler(config: $this->config, logger: $this->createMock(type: LoggerInterface::class));
 	}//end handler()
 
 	/**

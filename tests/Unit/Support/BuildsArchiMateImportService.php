@@ -63,7 +63,7 @@ trait BuildsArchiMateImportService {
 	 * @return ArchiMateImportService
 	 */
 	private function importService(ObjectServiceInterface $objectService, ?ProgressTracker $tracker = null): ArchiMateImportService {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				if ($key === 'amef_config') {
@@ -74,15 +74,15 @@ trait BuildsArchiMateImportService {
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('importer');
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objectService): ?ObjectServiceInterface {
 				if ($id === ObjectService::class) {
@@ -93,7 +93,7 @@ trait BuildsArchiMateImportService {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
 			function (string $type): ?int {
 				$ids = ['model' => 10, 'element' => 11, 'relationship' => 12, 'view' => 13, 'organization' => 14, 'property_definition' => 15];
@@ -103,12 +103,12 @@ trait BuildsArchiMateImportService {
 
 		$organisation = new Organisation();
 		$organisation->setUuid('org-default');
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('ensureDefaultOrganisation')->willReturn($organisation);
 
-		$result = $this->createMock(originalClassName: IResult::class);
+		$result = $this->createMock(type: IResult::class);
 		$result->method('fetch')->willReturn(false);
-		$database = $this->createMock(originalClassName: IDBConnection::class);
+		$database = $this->createMock(type: IDBConnection::class);
 		$database->method('executeQuery')->willReturn($result);
 		$database->method('executeStatement')->willReturn(0);
 
@@ -121,7 +121,7 @@ trait BuildsArchiMateImportService {
 			settingsService: $settings,
 			organisationService: $organisations,
 			dbConnection: $database,
-			progressTracker: ($tracker ?? $this->createMock(originalClassName: ProgressTracker::class))
+			progressTracker: ($tracker ?? $this->createMock(type: ProgressTracker::class))
 		);
 	}//end importService()
 }//end trait

@@ -328,7 +328,7 @@ class OrganizationSyncOrchestrationTest extends TestCase {
 	public function testAScheduledRunKeepsItsLastResult(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
 		$kept = null;
-		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isType('array'))
+		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isArray())
 			->willReturnCallback(function (string $app, string $key, array $value) use (&$kept): bool {
 				$kept = $value;
 				return true;
@@ -369,7 +369,7 @@ class OrganizationSyncOrchestrationTest extends TestCase {
 			->method('setValueString')
 			->with('stackiq', 'last_sync_time', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/'));
 		$kept = null;
-		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isType('array'))
+		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isArray())
 			->willReturnCallback(function (string $app, string $key, array $value) use (&$kept): bool {
 				$kept = $value;
 				return true;

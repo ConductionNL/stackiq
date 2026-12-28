@@ -76,10 +76,10 @@ final class RoleGrantLoginListenerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->sync = $this->createMock(originalClassName: RoleGrantSync::class);
-		$this->roleGroupMap = $this->createMock(originalClassName: RoleGroupMap::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->user = $this->createMock(originalClassName: IUser::class);
+		$this->sync = $this->createMock(type: RoleGrantSync::class);
+		$this->roleGroupMap = $this->createMock(type: RoleGroupMap::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->user = $this->createMock(type: IUser::class);
 		$this->user->method('getUID')->willReturn('ann');
 	}//end setUp()
 
@@ -155,7 +155,7 @@ final class RoleGrantLoginListenerTest extends TestCase {
 	 * @return RoleGrantLoginListener
 	 */
 	private function rememberingListener(IGroupManager $groupManager, array &$store): RoleGrantLoginListener {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturnCallback(static fn (string $key) => ($store[$key] ?? null));
 		$cache->method('set')->willReturnCallback(
 			static function (string $key, mixed $value) use (&$store): bool {
@@ -163,7 +163,7 @@ final class RoleGrantLoginListenerTest extends TestCase {
 				return true;
 			}
 		);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($cache);
 
@@ -184,7 +184,7 @@ final class RoleGrantLoginListenerTest extends TestCase {
 	 * @return IGroupManager&MockObject
 	 */
 	private function groupManager(array $answers): IGroupManager&MockObject {
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$call = 0;
 		$groupManager->method('getUserGroups')->willReturnCallback(
 			function () use (&$call, $answers): array {
@@ -192,7 +192,7 @@ final class RoleGrantLoginListenerTest extends TestCase {
 				$call++;
 				return array_map(
 					function (string $gid): IGroup {
-						$group = $this->createMock(originalClassName: IGroup::class);
+						$group = $this->createMock(type: IGroup::class);
 						$group->method('getGID')->willReturn($gid);
 						return $group;
 					},
@@ -278,7 +278,7 @@ final class RoleGrantLoginListenerTest extends TestCase {
 	public function testWithoutACacheEverySignInSyncs(): void {
 		$this->roleGroupMap->method('grantsSeeded')->willReturn(true);
 		$this->sync->expects($this->exactly(count: 2))->method('syncCatalogueUser')->willReturn(null);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(false);
 		$factory->expects($this->never())->method('createDistributed');
 		$listener = new RoleGrantLoginListener(

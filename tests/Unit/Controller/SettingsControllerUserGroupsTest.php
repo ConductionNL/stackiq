@@ -65,7 +65,7 @@ final class SettingsControllerUserGroupsTest extends TestCase {
 	 * @return SettingsController
 	 */
 	private function controller(bool $isAdmin, array $params = []): SettingsController {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->stored[$key] ?? $default
 		);
@@ -76,21 +76,21 @@ final class SettingsControllerUserGroupsTest extends TestCase {
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('caller');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->with('caller')->willReturn($isAdmin);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$roleGroupSettings = new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groupManager,
 			logger: $logger,
 			roleGroupMap: new RoleGroupMap(appConfig: $config)
@@ -100,19 +100,19 @@ final class SettingsControllerUserGroupsTest extends TestCase {
 			appName: 'stackiq',
 			request: $request,
 			config: $config,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groupManager,
 			userSession: $session,
-			settingsService: $this->createMock(originalClassName: SettingsService::class),
-			cronjobSettings: $this->createMock(originalClassName: CronjobSettings::class),
-			orgSyncSvc: $this->createMock(originalClassName: OrganizationSyncService::class),
-			archiMateService: $this->createMock(originalClassName: ArchiMateService::class),
+			settingsService: $this->createMock(type: SettingsService::class),
+			cronjobSettings: $this->createMock(type: CronjobSettings::class),
+			orgSyncSvc: $this->createMock(type: OrganizationSyncService::class),
+			archiMateService: $this->createMock(type: ArchiMateService::class),
 			roleGroupSettings: $roleGroupSettings,
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class),
-			archiMateImportControl: $this->createMock(originalClassName: ArchiMateImportControl::class),
-			eolSyncService: $this->createMock(originalClassName: EolSyncService::class),
-			emailSettings: $this->createMock(originalClassName: EmailSettings::class),
+			progressTracker: $this->createMock(type: ProgressTracker::class),
+			archiMateImportControl: $this->createMock(type: ArchiMateImportControl::class),
+			eolSyncService: $this->createMock(type: EolSyncService::class),
+			emailSettings: $this->createMock(type: EmailSettings::class),
 			logger: $logger
 		);
 	}//end controller()

@@ -69,10 +69,10 @@ class ApplicationViewDocumentExportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheGatewayIsOnlyAskedWhenThePageRenders(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->expects($this->once())
 			->method('provideLazyInitialState')
 			->with('view_document_export', $this->isInstanceOf(className: Closure::class));
@@ -90,16 +90,16 @@ class ApplicationViewDocumentExportTest extends TestCase {
 	 */
 	private function providedFlag(string $contractEvent): bool {
 		$gateway = new ViewDocumentGateway(
-			eventDispatcher: $this->createMock(originalClassName: IEventDispatcher::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			eventDispatcher: $this->createMock(type: IEventDispatcher::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			contractEvent: $contractEvent
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->with(ViewDocumentGateway::class)->willReturn($gateway);
 
 		$provided = null;
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->method('provideLazyInitialState')->willReturnCallback(
 			static function (string $key, Closure $closure) use (&$provided): void {
 				$provided = [$key, $closure];

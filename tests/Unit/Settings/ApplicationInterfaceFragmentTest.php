@@ -202,7 +202,7 @@ final class ApplicationInterfaceFragmentTest extends TestCase {
 			array_filter($demo['components']['objects'], static fn (array $o): bool => ($o['@self']['schema'] ?? '') === 'applicationInterface')
 		);
 
-		self::assertGreaterThanOrEqual(expected: 3, actual: count($apis));
+		self::assertGreaterThanOrEqual(minimum: 3, actual: count($apis));
 		foreach ($apis as $object) {
 			unset($object['@self']);
 			self::assertSame(expected: [], actual: array_values(array_diff(array_keys($object), array_keys($api['properties']))));

@@ -78,7 +78,7 @@ class ShellCatalogueTest extends TestCase {
 	 * @return ShellCatalogue The service.
 	 */
 	private function service(?object $registers, ?object $schemas): ShellCatalogue {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($registers, $schemas): object {
 				$found = [EntryReferences::REGISTER_MAPPER => $registers, EntryReferences::SCHEMA_MAPPER => $schemas][$id] ?? null;
@@ -90,7 +90,7 @@ class ShellCatalogueTest extends TestCase {
 			}
 		);
 
-		return new ShellCatalogue(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new ShellCatalogue(container: $container, logger: $this->createMock(type: LoggerInterface::class));
 
 	}//end service()
 

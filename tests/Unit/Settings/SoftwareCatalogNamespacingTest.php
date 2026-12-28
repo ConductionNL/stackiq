@@ -113,7 +113,7 @@ class SoftwareCatalogNamespacingTest extends TestCase {
 			$collides = array_search(needle: RenameCollidingSchemaSlugs::class, haystack: $steps, strict: true);
 			$this->assertIsInt(actual: $dutch, message: "Dutch pass in <{$block}>");
 			$this->assertIsInt(actual: $collides, message: "colliding pass in <{$block}>");
-			$this->assertLessThan(expected: $collides, actual: $dutch, message: "order in <{$block}>");
+			$this->assertLessThan(maximum: $collides, actual: $dutch, message: "order in <{$block}>");
 		}
 	}//end testTheDutchPassRunsBeforeTheCollidingPass()
 }//end class

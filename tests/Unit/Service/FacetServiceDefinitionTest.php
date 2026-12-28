@@ -67,7 +67,7 @@ class FacetServiceDefinitionTest extends TestCase {
 	 * @return FacetService
 	 */
 	private function service(array $modules, array $elements): FacetService {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjectsPaginated')->willReturn(
 			['results' => $modules, 'total' => count($modules), 'page' => 1, 'pages' => 1]
 		);
@@ -83,7 +83,7 @@ class FacetServiceDefinitionTest extends TestCase {
 				return null;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $organisationService) {
 				if ($id === ObjectService::class) {
@@ -94,12 +94,12 @@ class FacetServiceDefinitionTest extends TestCase {
 			}
 		);
 
-		$catalogue = $this->createMock(originalClassName: CatalogueLocator::class);
+		$catalogue = $this->createMock(type: CatalogueLocator::class);
 		$catalogue->method('getVoorzieningenConfig')->willReturn(
 			['register' => '10', 'module_schema' => '20', 'dienst_schema' => '21']
 		);
 
-		$archiMate = $this->createMock(originalClassName: ArchiMateService::class);
+		$archiMate = $this->createMock(type: ArchiMateService::class);
 		$archiMate->method('getElementObjects')->willReturnCallback(
 			function (array $query) use ($elements): array {
 				$this->elementQueries[] = $query;
@@ -108,14 +108,14 @@ class FacetServiceDefinitionTest extends TestCase {
 		);
 		$archiMate->method('getRelationshipObjects')->willReturn([]);
 
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturn(null);
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return new FacetService(
@@ -124,7 +124,7 @@ class FacetServiceDefinitionTest extends TestCase {
 			archiMateService: $archiMate,
 			queryBuilder: new ViewQueryBuilder(),
 			userSession: $session,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			cacheFactory: $cacheFactory
 		);
 	}//end service()

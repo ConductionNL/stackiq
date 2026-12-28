@@ -80,7 +80,7 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 	 * @return CatalogueLocator
 	 */
 	private function locator(): CatalogueLocator {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				$this->reads[$key] = (($this->reads[$key] ?? 0) + 1);
@@ -88,11 +88,11 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 			}
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 		$appManager->method('getAppVersion')->willReturn('1.0.0');
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->services[$id]) === false) {
@@ -107,7 +107,7 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 			config: $config,
 			appManager: $appManager,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end locator()
 

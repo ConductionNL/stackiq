@@ -127,19 +127,19 @@ class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 	protected function setUp(): void {
 		$this->warnings      = [];
 		$this->changes       = [];
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->settings      = $this->createMock(originalClassName: SettingsService::class);
-		$this->appManager    = $this->createMock(originalClassName: IAppManager::class);
-		$this->userManager   = $this->createMock(originalClassName: IUserManager::class);
-		$this->groupManager  = $this->createMock(originalClassName: IGroupManager::class);
-		$this->logger        = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->settings      = $this->createMock(type: SettingsService::class);
+		$this->appManager    = $this->createMock(type: IAppManager::class);
+		$this->userManager   = $this->createMock(type: IUserManager::class);
+		$this->groupManager  = $this->createMock(type: IGroupManager::class);
+		$this->logger        = $this->createMock(type: LoggerInterface::class);
 		$this->logger->method('warning')->willReturnCallback(
 			function (string $message, array $context = []): void {
 				$this->warnings[] = [$message, $context];
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
 				RegisterConfigReaderInterface::class => $this->settings,
@@ -149,14 +149,14 @@ class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 
 		$this->handler = new ContactPersonHandler(
 			_userManager: $this->userManager,
-			_secureRandom: $this->createMock(originalClassName: ISecureRandom::class),
+			_secureRandom: $this->createMock(type: ISecureRandom::class),
 			_groupManager: $this->groupManager,
-			_config: $this->createMock(originalClassName: IAppConfig::class),
+			_config: $this->createMock(type: IAppConfig::class),
 			_container: $container,
 			_appManager: $this->appManager,
 			_logger: $this->logger,
-			_emailService: $this->createMock(originalClassName: SymfonyEmailService::class),
-			config: $this->createMock(originalClassName: IConfig::class)
+			_emailService: $this->createMock(type: SymfonyEmailService::class),
+			config: $this->createMock(type: IConfig::class)
 		);
 	}//end setUp()
 
@@ -174,7 +174,7 @@ class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 		$this->settings->method('getSchemaIdForObjectType')->willReturn(5);
 		$organisation = null;
 		if ($type !== null) {
-			$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+			$organisation = $this->createMock(type: ObjectEntity::class);
 			$organisation->method('getObject')->willReturn(['type' => $type, 'users' => ['jan']]);
 		}
 
@@ -196,7 +196,7 @@ class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 					return null;
 				}
 
-				$group = $this->createMock(originalClassName: IGroup::class);
+				$group = $this->createMock(type: IGroup::class);
 				$group->method('inGroup')->willReturn(in_array($name, $memberOf, true));
 				$group->method('addUser')->willReturnCallback(
 					function () use ($name): void {
@@ -219,7 +219,7 @@ class ContactPersonHandlerContactpersoonUpdateTest extends TestCase {
 	 * @return IUser&MockObject
 	 */
 	private function jan(): IUser&MockObject {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('jan');
 		return $user;
 	}//end jan()

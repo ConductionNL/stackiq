@@ -44,11 +44,11 @@ class SettingsObjectCountsFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEscapingFailureAnswersTheFailedStatistics(): void {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willThrowException(new RuntimeException('voorzieningen down'));
 		$settings->expects($this->never())->method('getAmefConfig');
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(
 			static function (string $message, array $context = []) use (&$logged): void {
 				$logged[] = [$message, $context];
@@ -59,7 +59,7 @@ class SettingsObjectCountsFailureTest extends TestCase {
 		);
 		$counts = new SettingsObjectCounts(
 			settings: $settings,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $logger
 		);
 

@@ -57,7 +57,7 @@ class PortalContributionProviderCatalogueTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->catalogue = $this->createMock(originalClassName: PublicCatalogueRecords::class);
+		$this->catalogue = $this->createMock(type: PublicCatalogueRecords::class);
 		$this->provider  = new PortalContributionProvider(catalogue: $this->catalogue);
 	}
 

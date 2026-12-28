@@ -50,11 +50,11 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$this->settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$this->settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(20);
 		$this->settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(2);
-		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->logger  = $this->createMock(type: LoggerInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -65,7 +65,7 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	private function organisationOfType(?string $type): void {
-		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+		$organisation = $this->createMock(type: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => $type]);
 		$this->objects->expects($this->once())->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($organisation) {
@@ -123,7 +123,7 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutARegisterNothingIsLookedUp(): void {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->willReturn(20);
 		$settings->method('getRegisterIdForObjectType')->willReturn(null);
 		$this->objects->expects($this->never())->method('find');
@@ -142,11 +142,11 @@ class RegisteredByFromOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOrganisationIsReadFromTheRegisterItsSchemaLivesIn(): void {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(30);
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => 2]);
-		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+		$organisation = $this->createMock(type: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => 'Municipality']);
 		$this->objects->expects($this->once())->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null) use ($organisation) {

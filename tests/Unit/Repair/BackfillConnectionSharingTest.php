@@ -38,14 +38,14 @@ final class BackfillConnectionSharingTest extends TestCase {
 	 * @return void
 	 */
 	public function testItReportsHowManyConnectionsItWrote(): void {
-		$sync = $this->createMock(originalClassName: ConnectionShareSync::class);
+		$sync = $this->createMock(type: ConnectionShareSync::class);
 		$sync->expects($this->once())->method('backfill')->willReturn(3);
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('info')->with(
 			'BackfillConnectionSharing: 3 connection(s) now readable to the participants of their usages.'
 		);
 
-		(new BackfillConnectionSharing(sync: $sync, logger: $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
+		(new BackfillConnectionSharing(sync: $sync, logger: $this->createMock(type: LoggerInterface::class)))->run($output);
 	}
 
 	/**
@@ -54,11 +54,11 @@ final class BackfillConnectionSharingTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureIsLoggedAndDoesNotEscape(): void {
-		$sync = $this->createMock(originalClassName: ConnectionShareSync::class);
+		$sync = $this->createMock(type: ConnectionShareSync::class);
 		$sync->method('backfill')->willThrowException(new \RuntimeException('down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('info')->with('BackfillConnectionSharing: could not read the shared usages; nothing done.');
 
 		(new BackfillConnectionSharing(sync: $sync, logger: $logger))->run($output);
@@ -75,7 +75,7 @@ final class BackfillConnectionSharingTest extends TestCase {
 		$backfill = strpos($info, '<step>OCA\Stackiq\Repair\BackfillConnectionSharing</step>');
 
 		$this->assertNotFalse(condition: $backfill);
-		$this->assertGreaterThan(expected: $import, actual: $backfill);
+		$this->assertGreaterThan(minimum: $import, actual: $backfill);
 	}
 
 	/**
@@ -85,8 +85,8 @@ final class BackfillConnectionSharingTest extends TestCase {
 	 */
 	public function testName(): void {
 		$step = new BackfillConnectionSharing(
-			sync: $this->createMock(originalClassName: ConnectionShareSync::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			sync: $this->createMock(type: ConnectionShareSync::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame('Let participants of a shared usage read its connections', $step->getName());

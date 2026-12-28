@@ -38,12 +38,12 @@ final class BackfillUsageProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testItReportsHowManyUsagesItWrote(): void {
-		$sync = $this->createMock(originalClassName: UsageProviderSync::class);
+		$sync = $this->createMock(type: UsageProviderSync::class);
 		$sync->expects($this->once())->method('backfill')->willReturn(4);
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('info')->with("BackfillUsageProvider: 4 usage(s) now carry their application's supplier.");
 
-		(new BackfillUsageProvider(sync: $sync, logger: $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
+		(new BackfillUsageProvider(sync: $sync, logger: $this->createMock(type: LoggerInterface::class)))->run($output);
 	}
 
 	/**
@@ -52,12 +52,12 @@ final class BackfillUsageProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureIsLoggedAndDoesNotEscape(): void {
-		$sync = $this->createMock(originalClassName: UsageProviderSync::class);
+		$sync = $this->createMock(type: UsageProviderSync::class);
 		$sync->method('backfill')->willThrowException(new \RuntimeException('down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
-		(new BackfillUsageProvider(sync: $sync, logger: $logger))->run($this->createMock(originalClassName: IOutput::class));
+		(new BackfillUsageProvider(sync: $sync, logger: $logger))->run($this->createMock(type: IOutput::class));
 	}
 
 	/**
@@ -69,7 +69,7 @@ final class BackfillUsageProviderTest extends TestCase {
 		$info = (string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml');
 
 		$this->assertGreaterThan(
-			expected: strpos($info, '<step>OCA\Stackiq\Repair\InitializeSettings</step>'),
+			minimum: strpos($info, '<step>OCA\Stackiq\Repair\InitializeSettings</step>'),
 			actual: strpos($info, '<step>OCA\Stackiq\Repair\BackfillUsageProvider</step>')
 		);
 	}
@@ -81,8 +81,8 @@ final class BackfillUsageProviderTest extends TestCase {
 	 */
 	public function testName(): void {
 		$step = new BackfillUsageProvider(
-			sync: $this->createMock(originalClassName: UsageProviderSync::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			sync: $this->createMock(type: UsageProviderSync::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame('Show suppliers the usages of their applications', $step->getName());

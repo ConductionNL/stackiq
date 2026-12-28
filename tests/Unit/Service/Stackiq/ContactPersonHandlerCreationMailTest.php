@@ -264,7 +264,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(data: self::ORGANISATION));
 
-		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn = $this->createMock(type: PortalSignIn::class);
 		$signIn->method('portal')->willReturn('softwarecatalogus');
 		$signIn->expects($this->once())->method('grantAccount')->with($this->anna, 'org-7', 'supplier')->willReturn('granted');
 		$signIn->method('firstPasswordUrl')->with($this->anna)->willReturn('https://cloud.example/reset');

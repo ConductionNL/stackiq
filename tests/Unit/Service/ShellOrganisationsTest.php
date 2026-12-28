@@ -70,12 +70,12 @@ class ShellOrganisationsTest extends TestCase {
 	 * @return ShellOrganisations The service.
 	 */
 	private function service(bool $maintainer, ?callable $lookup, int $warnings=0): ShellOrganisations {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isInGroup')->willReturnCallback(
 			fn (string $uid, string $group): bool => $uid === 'henk' && $group === 'maintainer' && $maintainer
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($lookup === null) {
 			$container->expects($this->never())->method('get');
 		} else {
@@ -87,7 +87,7 @@ class ShellOrganisationsTest extends TestCase {
 			);
 		}
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->exactly(count: $warnings))->method('warning');
 
 		return new ShellOrganisations(groupManager: $groups, container: $container, logger: $logger);
@@ -100,7 +100,7 @@ class ShellOrganisationsTest extends TestCase {
 	 * @return IUser The user `henk`.
 	 */
 	private function henk(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('henk');
 		return $user;
 
@@ -115,7 +115,7 @@ class ShellOrganisationsTest extends TestCase {
 		$one = $this->organisation(uuid: 'u-1', name: 'Gemeente Oost', id: 7, slug: 'oost');
 		$two = $this->organisation(uuid: 'u-2', name: 'Gemeente West & Zo', id: 9, slug: null);
 
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturn($two);
 		$organisations->method('getUserOrganisations')->willReturn([$one, $two]);
 
@@ -139,7 +139,7 @@ class ShellOrganisationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoActiveOrganisationAndNoMaintainer(): void {
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturn(null);
 		$organisations->method('getUserOrganisations')->willReturn([]);
 
@@ -158,7 +158,7 @@ class ShellOrganisationsTest extends TestCase {
 	 */
 	public function testAFailingOpenRegisterLeavesNoOrganisations(): void {
 		$active        = $this->organisation(uuid: 'u-1', name: 'Oost', id: 7, slug: 'oost');
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturn($active);
 		$organisations->method('getUserOrganisations')->willThrowException(new \RuntimeException('down'));
 

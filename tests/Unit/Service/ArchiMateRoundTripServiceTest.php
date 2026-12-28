@@ -57,7 +57,7 @@ final class ArchiMateRoundTripServiceTest extends TestCase {
 	 * @return ArchiMateRoundTripService
 	 */
 	private function service(): ArchiMateRoundTripService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObjects');
 		$objects->expects($this->never())->method('saveObject');
 
@@ -73,7 +73,7 @@ final class ArchiMateRoundTripServiceTest extends TestCase {
 	 * @return list<array<string, mixed>>
 	 */
 	private function storedObjects(): array {
-		$converted = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class))
+		$converted = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class))
 			->convertFileToObjects(filePath: self::FIXTURE);
 		$this->assertNotNull(actual: $converted);
 
@@ -93,7 +93,7 @@ final class ArchiMateRoundTripServiceTest extends TestCase {
 		$this->assertTrue(condition: $report['imported']);
 		$this->assertIsBool(actual: $report['lossless']);
 		$this->assertSame(expected: ArchiMateModelComparator::CATEGORIES, actual: array_keys(array: $report['categories']));
-		$this->assertGreaterThan(expected: 0, actual: $report['categories']['elements']['source']);
+		$this->assertGreaterThan(minimum: 0, actual: $report['categories']['elements']['source']);
 		foreach ($report['categories'] as $category) {
 			$this->assertSame(expected: ['source', 'result', 'missing', 'extra', 'changed', 'examples'], actual: array_keys(array: $category));
 		}

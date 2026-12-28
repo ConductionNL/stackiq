@@ -68,7 +68,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 * @return ConnectionShareSync
 	 */
 	private function sync(mixed $usages, array $connections, bool $searchFails=false, bool $saveFails=false, array $schemas=['usage' => 12, 'connection' => 14]): ConnectionShareSync {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy) use ($usages, $searchFails) {
 				if ($searchFails === true) {
@@ -86,7 +86,7 @@ final class ConnectionShareSyncTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($connections[$id]);
 				return $entity;
 			}
@@ -104,26 +104,26 @@ final class ConnectionShareSyncTest extends TestCase {
 					'uuid' => $options->uuid,
 					'rbac' => $_rbac,
 				];
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$orContainer = $this->createMock(originalClassName: ContainerInterface::class);
+		$orContainer = $this->createMock(type: ContainerInterface::class);
 		$orContainer->method('get')->willReturn($objects);
 		$lookup = new OpenRegisterLookup(
 			appManager: $apps,
 			container: $orContainer,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			userSession: $this->createMock(type: IUserSession::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => $schemas[$type] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
-		return new ConnectionShareSync(lookup: $lookup, types: $types, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new ConnectionShareSync(lookup: $lookup, types: $types, logger: $this->createMock(type: LoggerInterface::class));
 	}//end sync()
 
 	/**

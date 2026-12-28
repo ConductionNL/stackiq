@@ -141,7 +141,7 @@ class VngSwcProfileTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheLegacyPacksNeverTouchThePackStore(): void {
-		$store = $this->createMock(originalClassName: CmdbImportPackStore::class);
+		$store = $this->createMock(type: CmdbImportPackStore::class);
 		$store->expects($this->never())->method('isAvailable');
 		$store->expects($this->never())->method('resolve');
 

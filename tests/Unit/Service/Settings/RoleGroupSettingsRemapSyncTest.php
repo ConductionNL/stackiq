@@ -79,7 +79,7 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 	 * @return RoleGroupSettings
 	 */
 	private function settings(): RoleGroupSettings {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->stored[$key] ?? $default
 		);
@@ -90,18 +90,18 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 			}
 		);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('get')->willReturnCallback(
 			function (string $gid): ?IGroup {
 				if (isset($this->groups[$gid]) === false) {
 					return null;
 				}
 
-				$group = $this->createMock(originalClassName: IGroup::class);
+				$group = $this->createMock(type: IGroup::class);
 				$group->method('getUsers')->willReturn(
 					array_map(
 						function (string $uid): IUser {
-							$user = $this->createMock(originalClassName: IUser::class);
+							$user = $this->createMock(type: IUser::class);
 							$user->method('getUID')->willReturn($uid);
 							return $user;
 						},
@@ -114,7 +114,7 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 		$groupManager->method('search')->willReturn([]);
 		$groupManager->method('groupExists')->willReturnCallback(fn (string $gid): bool => isset($this->groups[$gid]));
 
-		$this->sync = $this->createMock(originalClassName: RoleGrantSync::class);
+		$this->sync = $this->createMock(type: RoleGrantSync::class);
 		$this->sync->method('syncCatalogueUser')->willReturnCallback(
 			function (IUser $user): ?array {
 				$this->synced[] = $user->getUID();
@@ -128,9 +128,9 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 
 		return new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groupManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			roleGroupMap: new RoleGroupMap(appConfig: $config),
 			container: $this->container()
 		);
@@ -144,7 +144,7 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 	 * @return ContainerInterface The container.
 	 */
 	private function container(bool $fails=false): ContainerInterface {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($fails === true) {
 			$container->method('get')->willThrowException(new RuntimeException('cannot build'));
 			return $container;
@@ -234,9 +234,9 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 		$settings = $this->settings();
 		$settings = new RoleGroupSettings(
 			config: $this->readProperty(object: $settings, name: 'config'),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $this->readProperty(object: $settings, name: 'groupManager'),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			roleGroupMap: $this->readProperty(object: $settings, name: 'roleGroupMap'),
 			container: $this->container(fails: true)
 		);
@@ -269,13 +269,13 @@ final class RoleGroupSettingsRemapSyncTest extends TestCase {
 	 */
 	public function testAContainerAnsweringSomethingElseSyncsNobody(): void {
 		$settings = $this->settings();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->with(RoleGrantSync::class)->willReturn(new \stdClass());
 		$settings = new RoleGroupSettings(
 			config: $this->readProperty(object: $settings, name: 'config'),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $this->readProperty(object: $settings, name: 'groupManager'),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			roleGroupMap: $this->readProperty(object: $settings, name: 'roleGroupMap'),
 			container: $container
 		);

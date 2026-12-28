@@ -105,11 +105,11 @@ class EmptyListingPageTest extends TestCase {
 	 * @return object
 	 */
 	private function service(string $class, bool $installed): object {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn($installed === true ? ['openregister'] : ['files']);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
-		$container->method('get')->willReturn($this->createMock(originalClassName: \OCA\OpenRegister\Contract\ObjectServiceInterface::class));
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$container = $this->createMock(type: ContainerInterface::class);
+		$container->method('get')->willReturn($this->createMock(type: \OCA\OpenRegister\Contract\ObjectServiceInterface::class));
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 
 		$service = (new \ReflectionClass(objectOrClass: $class))->newInstanceWithoutConstructor();

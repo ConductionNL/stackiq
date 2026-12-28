@@ -119,7 +119,7 @@ class ArchiMateImportModelObjectGoldenTest extends TestCase {
 	private function service(): ArchiMateImportService {
 		$organisation = new Organisation();
 		$organisation->setUuid('org-default');
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('ensureDefaultOrganisation')->willReturnCallback(
 			function () use ($organisation): Organisation {
 				$this->trace[] = ['organisations.ensureDefaultOrganisation'];

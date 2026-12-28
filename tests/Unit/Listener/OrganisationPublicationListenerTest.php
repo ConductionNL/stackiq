@@ -41,12 +41,12 @@ class OrganisationPublicationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheProfilesAnswerIsPublished(): void {
-		$profiles = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$profiles = $this->createMock(type: OrganisationProfileReader::class);
 		$profiles->expects($this->once())
 			->method('publishedOrganisations')
 			->with(['org-1', 'org-2'], '2026-12-06T12:00:00+00:00')
 			->willReturn(['org-2']);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-12-06T12:00:00+00:00'));
 
 		$event = new OrganisationPublicationRequestedEvent(candidates: ['org-1', 'org-2']);
@@ -61,10 +61,10 @@ class OrganisationPublicationListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnotherEventIsIgnored(): void {
-		$profiles = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$profiles = $this->createMock(type: OrganisationProfileReader::class);
 		$profiles->expects($this->never())->method('publishedOrganisations');
 
-		(new OrganisationPublicationListener(profiles: $profiles, time: $this->createMock(originalClassName: ITimeFactory::class)))->handle(new Event());
+		(new OrganisationPublicationListener(profiles: $profiles, time: $this->createMock(type: ITimeFactory::class)))->handle(new Event());
 
 		$this->addToAssertionCount(1);
 	}//end testAnotherEventIsIgnored()

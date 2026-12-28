@@ -64,8 +64,8 @@ class PortalClaimedUsageControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->claims = $this->createMock(originalClassName: ClaimedUsageService::class);
-		$this->throttler = $this->createMock(originalClassName: IThrottler::class);
+		$this->claims = $this->createMock(type: ClaimedUsageService::class);
+		$this->throttler = $this->createMock(type: IThrottler::class);
 	}//end setUp()
 
 	/**
@@ -109,7 +109,7 @@ class PortalClaimedUsageControllerTest extends TestCase {
 	 * @return PortalClaimedUsageController
 	 */
 	private function controller(string $assertion, array $body = ['usageId' => 'usage-1']): PortalClaimedUsageController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getHeader')->willReturnMap([['X-Portal-Subject', $assertion]]);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => ($body[$key] ?? $default));
 		$request->method('getRemoteAddress')->willReturn('127.0.0.1');
@@ -119,7 +119,7 @@ class PortalClaimedUsageControllerTest extends TestCase {
 			verifier: new PortalAssertionVerifier(secretOverride: self::SECRET),
 			claims: $this->claims,
 			throttler: $this->throttler,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 

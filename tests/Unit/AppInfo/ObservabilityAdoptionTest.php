@@ -75,11 +75,11 @@ class ObservabilityAdoptionTest extends TestCase {
 				}
 
 				if ($id === 'OCP\\App\\IAppManager') {
-					return $this->createMock(originalClassName: IAppManager::class);
+					return $this->createMock(type: IAppManager::class);
 				}
 
 				if ($id === 'OCP\\IDBConnection') {
-					return $this->createMock(originalClassName: IDBConnection::class);
+					return $this->createMock(type: IDBConnection::class);
 				}
 
 				return $this->createMock($id);

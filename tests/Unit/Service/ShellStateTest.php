@@ -69,9 +69,9 @@ class ShellStateTest extends TestCase {
 	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#requirement-end-of-support-is-surfaced-on-applications-in-use
 	 */
 	public function testTheEolWarningWindowFallsBackTo180Days(): void {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->expects($this->once())->method('getAppValue')
 			->with('stackiq', 'eol_warning_window_days', '180')
 			->willReturnArgument(2);
@@ -91,9 +91,9 @@ class ShellStateTest extends TestCase {
 	 * @return ShellState The state.
 	 */
 	private function stateWithWindow(int $stored): ShellState {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getAppValue')->willReturn((string)$stored);
 
 		return new ShellState(permissions: new ShellPermissions(groupManager: $groups), config: $config);
@@ -106,7 +106,7 @@ class ShellStateTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyThePermissionsWithoutOrganisations(): void {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
 		$state = new ShellState(permissions: new ShellPermissions(groupManager: $groups));
@@ -121,12 +121,12 @@ class ShellStateTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePermissionsThenTheOrganisations(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('henk');
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 		$groups->method('isInGroup')->willReturn(true);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('no OpenRegister'));
 
 		$state = new ShellState(
@@ -134,7 +134,7 @@ class ShellStateTest extends TestCase {
 			organisations: new ShellOrganisations(
 				groupManager: $groups,
 				container: $container,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(type: LoggerInterface::class)
 			)
 		);
 
@@ -155,16 +155,16 @@ class ShellStateTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCatalogueForASignedInUserOnly(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('henk');
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('no OpenRegister'));
 
 		$state = new ShellState(
 			permissions: new ShellPermissions(groupManager: $groups),
-			catalogue: new ShellCatalogue(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class))
+			catalogue: new ShellCatalogue(container: $container, logger: $this->createMock(type: LoggerInterface::class))
 		);
 
 		$this->assertSame(expected: ['permissions' => ['user'], 'catalogue' => null], actual: $state->forUser(user: $user));
@@ -213,7 +213,7 @@ class ShellStateTest extends TestCase {
 	 * @spec openspec/specs/fe-shell-navigation/spec.md
 	 */
 	public function testASignedInUserCarriesEveryStoredPreference(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$stored = [
 			'pref_cnsavedviewmenu' => '[{"id":"a"}]',
@@ -221,12 +221,12 @@ class ShellStateTest extends TestCase {
 			'pref_emptyone'        => '',
 			'unrelated'            => 'x',
 		];
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserKeys')->willReturn(array_keys(array: $stored));
 		$config->method('getUserValue')->willReturnCallback(
 			static fn (string $uid, string $app, string $key, mixed $default=''): string => $stored[$key] ?? ''
 		);
-		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+		$permissions = new ShellPermissions(groupManager: $this->createMock(type: IGroupManager::class));
 
 		$state = (new ShellState(permissions: $permissions, config: $config))->forUser(user: $user);
 
@@ -240,11 +240,11 @@ class ShellStateTest extends TestCase {
 	 * @return void
 	 */
 	public function testUserPreferencesIsAnObjectAndNeedsAUser(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserKeys')->willReturn([]);
-		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+		$permissions = new ShellPermissions(groupManager: $this->createMock(type: IGroupManager::class));
 
 		$state = (new ShellState(permissions: $permissions, config: $config))->forUser(user: $user);
 		$this->assertSame(expected: '{}', actual: json_encode(value: $state['user_preferences']['values']));
@@ -259,19 +259,19 @@ class ShellStateTest extends TestCase {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	public function testTheOrganisationSourceOnlyOnceOrganisationsAreShared(): void {
-		$permissions = new ShellPermissions(groupManager: $this->createMock(originalClassName: IGroupManager::class));
+		$permissions = new ShellPermissions(groupManager: $this->createMock(type: IGroupManager::class));
 
-		$shared = $this->createMock(originalClassName: CatalogueLocator::class);
+		$shared = $this->createMock(type: CatalogueLocator::class);
 		$shared->method('sharedOrganisationSource')->willReturn(['register' => 5, 'schema' => 777]);
 		$state = (new ShellState(permissions: $permissions, locator: $shared))->forUser(user: null);
 		$this->assertSame(expected: ['register' => 5, 'schema' => 777], actual: $state['organisation_source']);
 
-		$local = $this->createMock(originalClassName: CatalogueLocator::class);
+		$local = $this->createMock(type: CatalogueLocator::class);
 		$local->method('sharedOrganisationSource')->willReturn(null);
 		$localState = (new ShellState(permissions: $permissions, locator: $local))->forUser(user: null);
 		$this->assertSame(expected: ['permissions' => []], actual: $localState);
 
-		$failing = $this->createMock(originalClassName: CatalogueLocator::class);
+		$failing = $this->createMock(type: CatalogueLocator::class);
 		$failing->method('sharedOrganisationSource')->willThrowException(new \RuntimeException('no OpenRegister'));
 		$failingState = (new ShellState(permissions: $permissions, locator: $failing))->forUser(user: null);
 		$this->assertSame(expected: ['permissions' => []], actual: $failingState);

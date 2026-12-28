@@ -43,7 +43,7 @@ class SettingsObjectCountsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingCountStaysZero(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturnCallback(
 			function (array $query) {
 				if ($query['@self']['schema'] === 2) {
@@ -71,7 +71,7 @@ class SettingsObjectCountsTest extends TestCase {
 	 */
 	public function testCountsConfiguredSchemasStoredAsStrings(): void {
 		$queries = [];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturnCallback(
 			function (array $query) use (&$queries) {
 				$queries[] = $query;
@@ -101,12 +101,12 @@ class SettingsObjectCountsTest extends TestCase {
 	 * @return SettingsObjectCounts
 	 */
 	private function counter(ObjectServiceInterface $objects, array $config): SettingsObjectCounts {
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getObjectService')->willReturn($objects);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 		return new SettingsObjectCounts(
 			settings: $settings,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: new NullLogger()
 		);
 

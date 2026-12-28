@@ -467,7 +467,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 			'OCA\OpenRegister\Service\ObjectService' => $objectService,
 		];
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($services): object {
 				if ($this->openRegisterInstalled === false) {
@@ -485,7 +485,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 				return $services[$id];
 			}
 		);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->with('openregister')->willReturnCallback(fn (): bool => $this->openRegisterInstalled);
 
 		return new CommandTester(command: new OrganisationProfilesCommand(container: $container, logger: new NullLogger(), appManager: $appManager));

@@ -100,9 +100,9 @@ final class ApiContractMiddlewareTitlesTest extends TestCase {
 	 * @return void
 	 */
 	public function testARequestWithoutAPathIsLeftAlone(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn(false);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->expects($this->never())->method('getAppVersion');
 
 		$original = new JSONResponse(data: ['error' => 'x'], statusCode: 500);
@@ -133,10 +133,10 @@ final class ApiContractMiddlewareTitlesTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSameResponseIsDecoratedWithThisAppsVersion(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn('/apps/stackiq/api/v1/things');
 		$request->method('getRequestUri')->willReturn('/index.php/apps/stackiq/api/v1/things');
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->expects($this->once())->method('getAppVersion')->with('stackiq')->willReturn('4.5.6');
 
 		$original = new JSONResponse(data: ['id' => 1]);
@@ -156,10 +156,10 @@ final class ApiContractMiddlewareTitlesTest extends TestCase {
 	 * @return Response The decorated response.
 	 */
 	private function decorate(string $path, Response $response): Response {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn($path);
 		$request->method('getRequestUri')->willReturn('/index.php'.$path);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppVersion')->willReturn('1.2.3');
 
 		return (new ApiContractMiddleware(request: $request, appManager: $appManager))

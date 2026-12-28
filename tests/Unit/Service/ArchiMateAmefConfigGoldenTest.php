@@ -102,7 +102,7 @@ class ArchiMateAmefConfigGoldenTest extends TestCase {
 	 * @return object
 	 */
 	private function service(string $class, array|string $values): object {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = '') use ($values): string {
 				$this->trace[] = ['config.getValueString', $app, $key, $default];

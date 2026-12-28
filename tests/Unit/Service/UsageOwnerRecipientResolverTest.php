@@ -41,7 +41,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function object(array $data): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;
 	}//end object()
@@ -55,10 +55,10 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return UsageOwnerRecipientResolver
 	 */
 	private function resolver(MaintenanceRecipientService $owners, bool $available = true): UsageOwnerRecipientResolver {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($available === true) {
 			$container->method('get')->with(ObjectServiceInterface::class)->willReturn(
-				$this->createMock(originalClassName: ObjectServiceInterface::class)
+				$this->createMock(type: ObjectServiceInterface::class)
 			);
 		} else {
 			$container->method('get')->willThrowException(new RuntimeException('OpenRegister is not installed'));
@@ -75,7 +75,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	public function testItIsAnOpenRegisterRecipientResolver(): void {
 		$this->assertInstanceOf(
 			expected: RecipientResolverInterface::class,
-			actual: $this->resolver(owners: $this->createMock(originalClassName: MaintenanceRecipientService::class))
+			actual: $this->resolver(owners: $this->createMock(type: MaintenanceRecipientService::class))
 		);
 	}
 
@@ -85,7 +85,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAVulnerabilityReachesTheOwnersOfTheUsagesOfEachAffectedApplication(): void {
-		$owners = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$owners = $this->createMock(type: MaintenanceRecipientService::class);
 		$owners->expects($this->exactly(count: 2))->method('ownerUserIds')
 			->willReturnCallback(static fn (ObjectServiceInterface $service, string $moduleId): array => match ($moduleId) {
 				'zaaksysteem-x' => ['anna', 'bert'],
@@ -106,7 +106,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAModuleVersionReachesTheOwnersOfTheUsagesOfItsApplication(): void {
-		$owners = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$owners = $this->createMock(type: MaintenanceRecipientService::class);
 		$owners->expects($this->once())->method('ownerUserIds')
 			->with($this->isInstanceOf(className: ObjectServiceInterface::class), 'zaaksysteem-x')
 			->willReturn(['anna']);
@@ -122,7 +122,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnObjectNamingNoApplicationReachesNobody(): void {
-		$owners = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$owners = $this->createMock(type: MaintenanceRecipientService::class);
 		$owners->expects($this->never())->method('ownerUserIds');
 
 		$this->assertSame(
@@ -137,7 +137,7 @@ final class UsageOwnerRecipientResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutOpenRegisterNobodyIsResolved(): void {
-		$owners = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$owners = $this->createMock(type: MaintenanceRecipientService::class);
 		$owners->expects($this->never())->method('ownerUserIds');
 
 		$this->assertSame(

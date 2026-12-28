@@ -77,9 +77,9 @@ class ModuleEventProcessorTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->settings = $this->createMock(originalClassName: SettingsService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->settings = $this->createMock(type: SettingsService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->sync = new class {
 			/**
 			 * @var array<int,object>

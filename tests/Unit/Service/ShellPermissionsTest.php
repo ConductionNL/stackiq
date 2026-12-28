@@ -43,15 +43,15 @@ class ShellPermissionsTest extends TestCase {
 	 * @return list<string> The permissions.
 	 */
 	private function permissionsOf(bool $isAdmin, array $groups): array {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('marloes');
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->expects($this->once())->method('isAdmin')->with('marloes')->willReturn($isAdmin);
 		$groupManager->method('getUserGroups')->with($user)->willReturn(
 			array_map(
 				function (string $gid): IGroup {
-					$group = $this->createMock(originalClassName: IGroup::class);
+					$group = $this->createMock(type: IGroup::class);
 					$group->method('getGID')->willReturn($gid);
 					return $group;
 				},
@@ -97,7 +97,7 @@ class ShellPermissionsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoUserHoldsNothing(): void {
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->expects($this->never())->method('isAdmin');
 
 		$this->assertSame(expected: [], actual: (new ShellPermissions(groupManager: $groupManager))->forUser(user: null));

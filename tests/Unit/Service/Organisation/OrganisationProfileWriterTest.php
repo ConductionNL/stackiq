@@ -73,9 +73,9 @@ class OrganisationProfileWriterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->reader  = $this->createMock(originalClassName: OrganisationProfileReader::class);
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$config        = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$this->reader  = $this->createMock(type: OrganisationProfileReader::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$config        = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$config->method('getObjectService')->willReturn($this->objects);
 		$this->writer = new OrganisationProfileWriter(reader: $this->reader, registerConfig: $config);
 	}//end setUp()
@@ -97,7 +97,7 @@ class OrganisationProfileWriterTest extends TestCase {
 					actual: $object
 				);
 				self::assertSame(expected: [2, 40, 'p-1'], actual: [$options->target->register, $options->target->schema, $options->uuid]);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -119,7 +119,7 @@ class OrganisationProfileWriterTest extends TestCase {
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				self::assertSame(expected: ['publicationDate' => null, 'organization' => 'org-1'], actual: $object);
 				self::assertNull(actual: $options->uuid);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -146,7 +146,7 @@ class OrganisationProfileWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheObjectServiceTheWriteIsRefused(): void {
-		$config = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$config = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$config->method('getObjectService')->willReturn(null);
 		$this->reader->method('profileTarget')->willReturn(['register' => 2, 'schema' => 40]);
 		$writer = new OrganisationProfileWriter(reader: $this->reader, registerConfig: $config);

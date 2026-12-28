@@ -101,8 +101,8 @@ class McpContractToolsTest extends TestCase {
 		return new StackiqToolProvider(
 			new McpContractTools($adminGate, $gate, new McpArgumentValidator(), $this->approvals),
 			$this->createMock(McpReadTools::class),
-			$this->createMock(originalClassName: McpWriteTools::class),
-			$this->createMock(originalClassName: McpDraftTools::class)
+			$this->createMock(type: McpWriteTools::class),
+			$this->createMock(type: McpDraftTools::class)
 		);
 	}//end provider()
 

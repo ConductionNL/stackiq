@@ -52,8 +52,8 @@ class SyncHandlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->sync = $this->createMock(originalClassName: OrganizationSyncService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->sync = $this->createMock(type: OrganizationSyncService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**

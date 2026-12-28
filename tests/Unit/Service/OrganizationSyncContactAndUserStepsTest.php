@@ -351,9 +351,12 @@ final class OrganizationSyncContactAndUserStepsTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnPostgresTheUserStepUsesJsonbContainment(): void {
-		$this->platform = $this->getMockBuilder(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class)
-			->disableOriginalConstructor()
-			->getMock();
+		// Doctrine is not always installed in the test tree, and PHPUnit 13 no longer mocks a missing class.
+		if (class_exists(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class) === false) {
+			class_alias(\stdClass::class, \Doctrine\DBAL\Platforms\PostgreSQLPlatform::class);
+		}
+
+		$this->platform = (new \ReflectionClass(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class))->newInstanceWithoutConstructor();
 
 		$this->service()->performUserSync();
 

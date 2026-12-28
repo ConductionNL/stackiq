@@ -60,10 +60,10 @@ class DashboardControllerContractTest extends TestCase {
 	 * @return DashboardController The controller under test.
 	 */
 	private function makeController(): DashboardController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn([]);
 
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(type: IUserSession::class);
 
 		return new DashboardController(
 			appName: 'stackiq',
@@ -149,7 +149,7 @@ class DashboardControllerContractTest extends TestCase {
 	 */
 	public function testIndexReturnsTheResultsEnvelopeForAnAuthenticatedCaller(): void {
 		$controller = $this->makeController();
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->userSession->method('getUser')->willReturn($user);
 
@@ -168,15 +168,15 @@ class DashboardControllerContractTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	 */
 	public function testPageProvidesTheUsersPermissionList(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$request = $this->createMock(type: IRequest::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('pieter');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->with('pieter')->willReturn(false);
 		$groupManager->method('getUserGroups')->willReturn([]);
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->expects($this->once())->method('provideInitialState')->with('permissions', ['user']);
 
 		$controller = new DashboardController(
@@ -197,18 +197,18 @@ class DashboardControllerContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testPageRendersTheErrorTemplateWhenTheShellStateFails(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('pieter');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->method('provideInitialState')->willThrowException(new \RuntimeException('initial state refused'));
 
 		$controller = new DashboardController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			initialState: $initialState,
 			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groupManager))

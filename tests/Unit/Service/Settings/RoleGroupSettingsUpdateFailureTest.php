@@ -47,10 +47,10 @@ class RoleGroupSettingsUpdateFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEscapingFailureIsReportedWithTheConfig(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willThrowException(new RuntimeException('db down'));
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(
 			static function (string $message, array $context = []) use (&$logged): void {
 				$logged[] = [$message, $context];
@@ -61,8 +61,8 @@ class RoleGroupSettingsUpdateFailureTest extends TestCase {
 		);
 		$settings = new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
 			logger: $logger
 		);
 

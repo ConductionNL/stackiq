@@ -119,7 +119,7 @@ class ItsmFlowGatewaySaveTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $class) use ($flows, $versions) {
 				$this->trace[] = ['get', substr($class, strrpos($class, '\\') + 1)];

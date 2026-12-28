@@ -81,13 +81,13 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @return GebruikController
 	 */
 	private function makeController(array $params = []): GebruikController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		$this->gebruikService = $this->createMock(originalClassName: GebruikService::class);
-		$this->userSession    = $this->createMock(originalClassName: IUserSession::class);
-		$this->groupManager   = $this->createMock(originalClassName: IGroupManager::class);
-		$this->config         = $this->createMock(originalClassName: IConfig::class);
+		$this->gebruikService = $this->createMock(type: GebruikService::class);
+		$this->userSession    = $this->createMock(type: IUserSession::class);
+		$this->groupManager   = $this->createMock(type: IGroupManager::class);
+		$this->config         = $this->createMock(type: IConfig::class);
 
 		return new GebruikController(
 			appName: 'stackiq',
@@ -108,13 +108,13 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @return void
 	 */
 	private function login(array $groups, string $orgUuid): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->userSession->method('getUser')->willReturn($user);
 
 		$mocks = [];
 		foreach ($groups as $gid) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn($gid);
 			$mocks[] = $group;
 		}

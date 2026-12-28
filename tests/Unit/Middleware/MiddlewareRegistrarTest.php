@@ -35,7 +35,7 @@ final class MiddlewareRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegistersOnlyTheApiContractMiddleware(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())
 			->method('registerMiddleware')
 			->with(ApiContractMiddleware::class);

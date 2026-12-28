@@ -92,9 +92,9 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->sync = $this->createMock(originalClassName: RoleGrantSync::class);
-		$this->seeder = $this->createMock(originalClassName: RoleGrantSeeder::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->sync = $this->createMock(type: RoleGrantSync::class);
+		$this->seeder = $this->createMock(type: RoleGrantSeeder::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy): array {
 				$this->assertFalse(condition: $_rbac);
@@ -111,31 +111,31 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 * @return void
 	 */
 	private function runJob(?int $registerId=1, ?LoggerInterface $logger=null): void {
-		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registerConfig = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturn($this->objectService);
 		$registerConfig->method('getRegisterIdForObjectType')->willReturn($registerId);
 		$registerConfig->method('getSchemaIdForObjectType')->willReturn(3);
 
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$userManager = $this->createMock(type: IUserManager::class);
 		$userManager->method('get')->willReturnCallback(
 			function (string $uid): ?IUser {
 				if (in_array($uid, $this->accounts, true) === false) {
 					return null;
 				}
 
-				$user = $this->createMock(originalClassName: IUser::class);
+				$user = $this->createMock(type: IUser::class);
 				$user->method('getUID')->willReturn($uid);
 				return $user;
 			}
 		);
 
 		$job = new RoleGrantSyncJob(
-			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			timeFactory: $this->createMock(type: ITimeFactory::class),
 			roleGrantSync: $this->sync,
 			seeder: $this->seeder,
 			registerConfig: $registerConfig,
 			userManager: $userManager,
-			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			logger: ($logger ?? $this->createMock(type: LoggerInterface::class))
 		);
 
 		$run = new \ReflectionMethod($job, 'run');
@@ -178,7 +178,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 	 */
 	public function testRowsWithoutAnAccountAreSkippedAndAFailureDoesNotStopTheRun(): void {
 		$this->seeder->method('seedIfNeeded')->willReturn(true);
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn(['username' => 'cee']);
 		$this->contactPersons = [['username' => 'ann'], ['name' => 'no account'], ['username' => 'gone'], $entity];
 		$this->accounts = ['ann', 'cee'];
@@ -240,7 +240,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 		$this->seeder->method('seedIfNeeded')->willReturn(true);
 		$this->sync->expects($this->never())->method('sync');
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			'RoleGrantSyncJob: sync failed',
 			['error' => 'The contact person register or schema is not configured.']
@@ -263,7 +263,7 @@ final class RoleGrantSyncJobTest extends TestCase {
 			$this->contactPersons[] = ['username' => 'u' . $i];
 		}
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('info')
 			->with('RoleGrantSyncJob: role groups synced', ['synced' => 0, 'failed' => 0]);
 

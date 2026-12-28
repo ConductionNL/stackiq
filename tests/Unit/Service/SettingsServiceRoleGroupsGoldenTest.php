@@ -121,7 +121,7 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 			}
 		};
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value) use ($fails) {
 				$this->trace[] = ['config.set', $app, $key, $value];
@@ -135,8 +135,8 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 
 		return new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
 			logger: $logger
 		);
 

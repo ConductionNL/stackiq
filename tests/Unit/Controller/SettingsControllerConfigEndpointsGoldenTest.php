@@ -105,12 +105,12 @@ class SettingsControllerConfigEndpointsGoldenTest extends TestCase {
 	 */
 	private function makeController(?string $uid, array $scenario): array {
 		$calls    = new \ArrayObject();
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$collaborators = [
-			ArchiMateImportControl::class => $this->createMock(originalClassName: ArchiMateImportControl::class),
-			CronjobSettings::class => $this->createMock(originalClassName: CronjobSettings::class),
-			EmailSettings::class => $this->createMock(originalClassName: EmailSettings::class),
-			RoleGroupSettings::class => $this->createMock(originalClassName: RoleGroupSettings::class),
+			ArchiMateImportControl::class => $this->createMock(type: ArchiMateImportControl::class),
+			CronjobSettings::class => $this->createMock(type: CronjobSettings::class),
+			EmailSettings::class => $this->createMock(type: EmailSettings::class),
+			RoleGroupSettings::class => $this->createMock(type: RoleGroupSettings::class),
 		];
 		foreach ($scenario['service'] as $method => $result) {
 			$double = $settings;
@@ -133,11 +133,11 @@ class SettingsControllerConfigEndpointsGoldenTest extends TestCase {
 			);
 		}
 
-		$groups  = $this->createMock(originalClassName: IGroupManager::class);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$groups  = $this->createMock(type: IGroupManager::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 			$groups->method('isAdmin')->willReturnCallback(
 				function (string $id) use ($calls, $scenario) {
@@ -148,16 +148,16 @@ class SettingsControllerConfigEndpointsGoldenTest extends TestCase {
 		}
 
 		$session->method('getUser')->willReturn($user);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn(['mode' => 'm', 'smtpPassword' => 'secret']);
 		$log = new SettingsConfigLogSpy();
 
 		$controller = new SettingsController(
 			appName: 'stackiq',
 			request: $request,
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			config: $this->createMock(type: IAppConfig::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groups,
 			userSession: $session,
 			settingsService: $settings,
@@ -165,10 +165,10 @@ class SettingsControllerConfigEndpointsGoldenTest extends TestCase {
 			emailSettings: $collaborators[EmailSettings::class],
 			roleGroupSettings: $collaborators[RoleGroupSettings::class],
 			archiMateImportControl: $collaborators[ArchiMateImportControl::class],
-			orgSyncSvc: $this->createMock(originalClassName: OrganizationSyncService::class),
-			archiMateService: $this->createMock(originalClassName: ArchiMateService::class),
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class),
-			eolSyncService: $this->createMock(originalClassName: EolSyncService::class),
+			orgSyncSvc: $this->createMock(type: OrganizationSyncService::class),
+			archiMateService: $this->createMock(type: ArchiMateService::class),
+			progressTracker: $this->createMock(type: ProgressTracker::class),
+			eolSyncService: $this->createMock(type: EolSyncService::class),
 			logger: $log
 		);
 		return [$controller, $log, $calls];

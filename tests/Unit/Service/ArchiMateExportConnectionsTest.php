@@ -98,7 +98,7 @@ final class ArchiMateExportConnectionsTest extends TestCase {
 	 * @return ArchiMateExportService
 	 */
 	private function service(): ArchiMateExportService {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(
 			function (string|\Stringable $message): void {
 				$this->warnings[] = (string) $message;
@@ -116,7 +116,7 @@ final class ArchiMateExportConnectionsTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objects(array $failing = []): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($failing): array {
 				$this->queries[] = $query;

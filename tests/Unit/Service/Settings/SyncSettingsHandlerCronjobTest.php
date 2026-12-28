@@ -56,7 +56,7 @@ class SyncSettingsHandlerCronjobTest extends TestCase {
 		$this->trace = [];
 		$stored      = [];
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value) use (&$stored) {
 				$this->trace[] = ['set', $app, $key, $value];

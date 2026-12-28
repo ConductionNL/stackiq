@@ -47,7 +47,7 @@ final class RoleGroupMapTest extends TestCase {
 	 * @return RoleGroupMap
 	 */
 	private function map(?IL10N $l10n = null): RoleGroupMap {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->stored[$key] ?? $default
 		);
@@ -279,7 +279,7 @@ final class RoleGroupMapTest extends TestCase {
 	 * @return void
 	 */
 	public function testMessagesAreTranslated(): void {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => 'NL:' . vsprintf($text, $parameters)
 		);

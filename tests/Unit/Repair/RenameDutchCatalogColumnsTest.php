@@ -111,7 +111,7 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 	 */
 	private function callShards(string $name, array $args) {
 		$shards = new RenameDutchShardTables(
-			db: $this->createMock(originalClassName: IDBConnection::class),
+			db: $this->createMock(type: IDBConnection::class),
 			logger: new NullLogger(),
 			registerSlug: 'stackiq',
 			wireSchemaSlugs: []

@@ -153,7 +153,7 @@ class McpToolCatalogueTest extends TestCase {
 		$contract = $this->createMock(McpContractTools::class);
 		$read     = $this->createMock(McpReadTools::class);
 		$write    = $this->createMock(McpWriteTools::class);
-		$draft    = $this->createMock(originalClassName: McpDraftTools::class);
+		$draft    = $this->createMock(type: McpDraftTools::class);
 		$args     = ['probe' => 'x'];
 		$handlers = [
 			'getContractApprovalConfig'  => $contract,
@@ -192,7 +192,7 @@ class McpToolCatalogueTest extends TestCase {
 			contractTools: $this->createMock(McpContractTools::class),
 			readTools: $this->createMock(McpReadTools::class),
 			writeTools: $this->createMock(McpWriteTools::class),
-			draftTools: $this->createMock(originalClassName: McpDraftTools::class)
+			draftTools: $this->createMock(type: McpDraftTools::class)
 		);
 
 		$this->assertSame(StackiqToolProvider::TOOL_DESCRIPTORS, $provider->getTools());

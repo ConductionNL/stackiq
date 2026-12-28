@@ -30,12 +30,12 @@ class DemoDataServiceTest extends TestCase {
 		$this->appPath = sys_get_temp_dir() . '/or-demo-' . uniqid();
 		mkdir($this->appPath . '/lib/Settings', 0777, true);
 
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('getAppPath')->willReturn($this->appPath);
 		$this->appManager->method('getAppVersion')->willReturn('1.2.3');
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
 	}
 
 	protected function tearDown(): void {
@@ -57,7 +57,7 @@ class DemoDataServiceTest extends TestCase {
 		return new DemoDataService(
 			appManager: $this->appManager,
 			container: $this->container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}
 
@@ -191,7 +191,7 @@ class DemoDataServiceTest extends TestCase {
 
 	public function testInstallNamesTheMissingAppWhenOpenRegisterIsAbsent(): void {
 		file_put_contents($this->descriptor(), '{"components":{"objects":[]}}');
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
 		$this->appManager->method('getAppPath')->willReturn($this->appPath);
 		$this->appManager->method('getInstalledApps')->willReturn([]);
 
@@ -282,8 +282,8 @@ class DemoDataServiceTest extends TestCase {
 		$after = new \DateTimeImmutable('-7 days +1 minute');
 
 		$stamped = new \DateTimeImmutable($importer->objects[0]['accessReviewedAt']);
-		$this->assertGreaterThanOrEqual(expected: $before->getTimestamp(), actual: $stamped->getTimestamp());
-		$this->assertLessThanOrEqual(expected: $after->getTimestamp(), actual: $stamped->getTimestamp());
+		$this->assertGreaterThanOrEqual(minimum: $before->getTimestamp(), actual: $stamped->getTimestamp());
+		$this->assertLessThanOrEqual(maximum: $after->getTimestamp(), actual: $stamped->getTimestamp());
 		$this->assertSame(expected: '2020-01-01T00:00:00+00:00', actual: $importer->objects[1]['accessReviewedAt']);
 	}
 

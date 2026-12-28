@@ -84,7 +84,7 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->archiMate = $this->createMock(originalClassName: ArchiMateService::class);
+		$this->archiMate = $this->createMock(type: ArchiMateService::class);
 		$this->written = [];
 		unset($_FILES['archiMateFile']);
 	}//end setUp()
@@ -98,14 +98,14 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 	 * @return SettingsController
 	 */
 	private function controller(?array $upload, bool $isAdmin = true): SettingsController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('someone');
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getUploadedFile')->willReturnCallback(
 			static function (string $key) use ($upload): ?array {
 				if ($key === 'archiMateFile') {
@@ -121,7 +121,7 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 			}
 		);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
 				$this->written[$key] = $value;
@@ -133,20 +133,20 @@ final class SettingsControllerRoundTripCheckTest extends TestCase {
 			appName: 'stackiq',
 			request: $request,
 			config: $config,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groupManager,
 			userSession: $userSession,
-			settingsService: $this->createMock(originalClassName: SettingsService::class),
-			cronjobSettings: $this->createMock(originalClassName: CronjobSettings::class),
-			orgSyncSvc: $this->createMock(originalClassName: OrganizationSyncService::class),
+			settingsService: $this->createMock(type: SettingsService::class),
+			cronjobSettings: $this->createMock(type: CronjobSettings::class),
+			orgSyncSvc: $this->createMock(type: OrganizationSyncService::class),
 			archiMateService: $this->archiMate,
-			roleGroupSettings: $this->createMock(originalClassName: RoleGroupSettings::class),
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class),
-			archiMateImportControl: $this->createMock(originalClassName: ArchiMateImportControl::class),
-			eolSyncService: $this->createMock(originalClassName: EolSyncService::class),
-			emailSettings: $this->createMock(originalClassName: EmailSettings::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			roleGroupSettings: $this->createMock(type: RoleGroupSettings::class),
+			progressTracker: $this->createMock(type: ProgressTracker::class),
+			archiMateImportControl: $this->createMock(type: ArchiMateImportControl::class),
+			eolSyncService: $this->createMock(type: EolSyncService::class),
+			emailSettings: $this->createMock(type: EmailSettings::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 

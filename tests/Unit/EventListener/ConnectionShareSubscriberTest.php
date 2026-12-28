@@ -56,7 +56,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return ConnectionShareSubscriber
 	 */
 	private function subscriber(bool $syncFails=false, ?int $usageSchema=12): ConnectionShareSubscriber {
-		$sync = $this->createMock(originalClassName: ConnectionShareSync::class);
+		$sync = $this->createMock(type: ConnectionShareSync::class);
 		$sync->method('sync')->willReturnCallback(
 			function (array $connections, ?string $deletedUsage=null) use ($syncFails) {
 				if ($syncFails === true) {
@@ -67,15 +67,15 @@ final class ConnectionShareSubscriberTest extends TestCase {
 				return count($connections);
 			}
 		);
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ['usage' => $usageSchema][$type] ?? null);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		if ($syncFails === true) {
 			$logger->expects($this->once())->method('error');
 		}
 
 		$services = [ConnectionShareSync::class => $sync, ObjectTypeLocatorInterface::class => $types, LoggerInterface::class => $logger];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id]);
 
 		return new ConnectionShareSubscriber(container: $container);
@@ -90,7 +90,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function usage(array $data, int $schema=12): ObjectEntity {
-		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$entity->method('getUuid')->willReturn('usage-1');
 		$entity->method('getSchema')->willReturn((string)$schema);
 		$entity->method('getObject')->willReturn($data);

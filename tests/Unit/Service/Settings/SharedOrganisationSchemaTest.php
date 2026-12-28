@@ -51,7 +51,7 @@ class SharedOrganisationSchemaTest extends TestCase {
 	private function makeHelper(array $config=[], bool $openRegister=true): SharedOrganisationSchema {
 		$this->stored = $config;
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default=''): string {
 				return ($this->stored[$key] ?? $default);
@@ -90,17 +90,17 @@ class SharedOrganisationSchemaTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($mapper);
 
-		$locator = $this->createMock(originalClassName: CatalogueLocator::class);
+		$locator = $this->createMock(type: CatalogueLocator::class);
 		$locator->method('isOpenRegisterInstalled')->willReturn($openRegister);
 
 		return new SharedOrganisationSchema(
 			locator: $locator,
 			config: $appConfig,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end makeHelper()
 
@@ -218,17 +218,17 @@ class SharedOrganisationSchemaTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->with('OCA\\OpenRegister\\Db\\SchemaMapper')->willReturn($mapper);
 
-		$locator = $this->createMock(originalClassName: CatalogueLocator::class);
+		$locator = $this->createMock(type: CatalogueLocator::class);
 		$locator->method('isOpenRegisterInstalled')->willReturn(true);
 
 		$helper = new SharedOrganisationSchema(
 			locator: $locator,
-			config: $this->createMock(originalClassName: IAppConfig::class),
+			config: $this->createMock(type: IAppConfig::class),
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertNull(actual: $helper->schemaId());

@@ -68,12 +68,12 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->users = $this->createMock(originalClassName: IUserManager::class);
+		$this->users = $this->createMock(type: IUserManager::class);
 		$this->users->method('userExists')->willReturnCallback(
 			static fn (string $uid): bool => in_array($uid, ['anna', 'bram'], true)
 		);
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->logger    = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->logger    = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -197,7 +197,7 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableSupersedingDecisionFailsClosed(): void {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('find')->willThrowException(new RuntimeException('gone'));
 		$this->container->method('get')->willReturn($service);
 		$this->logger->expects($this->once())->method('warning');
@@ -211,7 +211,7 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherActionsPassWithoutWriting(): void {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->expects($this->never())->method('saveObject');
 		$service->expects($this->never())->method('deleteObject');
 		$this->container->method('get')->willReturn($service);
@@ -229,9 +229,9 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMissingOrStatuslessSupersedingDecisionIsDenied(): void {
-		$odd = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$odd = $this->createMock(type: ObjectEntityInterface::class);
 		$odd->method('getObject')->willReturn(['status' => ['accepted']]);
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('find')->willReturnCallback(static fn (string $uuid): ?ObjectEntityInterface => $uuid === 'odd' ? $odd : null);
 		$this->container->method('get')->willReturn($service);
 
@@ -290,10 +290,10 @@ class ArchitectureDecisionReviewGuardTest extends TestCase {
 	 * @return void
 	 */
 	private function expectFind(string $uuid, string $status): void {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn(['status' => $status]);
 
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->expects($this->once())->method('find')
 			->with(
 				$uuid,

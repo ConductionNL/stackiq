@@ -82,7 +82,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 
 		$this->store    = ['federation_enabled' => true];
 		$this->services = [];
-		$this->logger   = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger   = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -94,7 +94,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 	 * @return FederationService
 	 */
 	private function service(?ConnectionReportService $reports = null, bool $installed = true): FederationService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => (string)($this->store[$key] ?? $default)
 		);
@@ -122,10 +122,10 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 			$installedApps[] = FederationService::OPENCATALOGI_APP_ID;
 		}
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn($installedApps);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->services[$id]) === false) {
@@ -340,7 +340,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 				['peer' => 'https://peer.example.org'] + $empty + ['ok' => false, 'reason' => 'timeout'],
 			],
 		];
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPulled')->with($expected);
 
 		$this->assertSame(expected: $expected, actual: $this->service(reports: $reports)->pullAllPeers());
@@ -364,7 +364,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 		$this->store['federation_peers'] = json_encode(['https://other.example.org', 'https://peer.example.org']);
 		$peerCatalog = new FakePeerCatalogClient(listing: new RuntimeException('timeout'));
 		$this->services[PeerCatalogClient::class] = $peerCatalog;
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->never())->method('federationPulled');
 		$service = $this->service(reports: $reports);
 
@@ -402,7 +402,7 @@ class FederationServiceOpenCatalogiTest extends TestCase {
 		$this->store     = ['federation_enabled' => false];
 		$broadcast       = $this->broadcast();
 		$this->services['OCA\\OpenCatalogi\\Service\\BroadcastService'] = $broadcast;
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPeersChanged')
 			->with($this->callback(callback: static fn (array $status): bool => $status['enabled'] === true));
 

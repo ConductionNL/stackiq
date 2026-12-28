@@ -186,13 +186,13 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 		$settings->method('getSchemaIdForObjectType')->willReturnMap([['module', 43], ['moduleVersion', 46]]);
 		$settings->method('getRegisterIdForObjectType')->willReturn(20);
 
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$container     = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$container     = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($this->objects);
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('add')->willReturnCallback(
 			function (string $job, mixed $argument): void {
 				$this->queued[] = [$job, $argument];
@@ -225,7 +225,7 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 	private function runQueuedJobs(): void {
 		foreach ($this->queued as [$class, $argument]) {
 			$this->assertSame(expected: ModuleVersionPublicationJob::class, actual: $class);
-			$time = $this->createMock(originalClassName: ITimeFactory::class);
+			$time = $this->createMock(type: ITimeFactory::class);
 			$time->method('getTime')->willReturn(1000);
 			$job = new ModuleVersionPublicationJob(
 				time: $time,
@@ -609,7 +609,7 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 	 */
 	public function testWithoutOpenRegisterAVersionWritesNothing(): void {
 		$service   = $this->service();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('not bound'));
 		$this->logger->expects($this->once())->method('debug')->with(
 			'ModuleVersionPublicationService: ObjectService not resolvable',
@@ -632,7 +632,7 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 	 */
 	public function testAWrongServiceCountsAsNoOpenRegister(): void {
 		$this->service();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(new \stdClass());
 		$service = new ModuleVersionPublicationService(
 			settingsService: $this->settings,
@@ -744,18 +744,18 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheVersionSchemaNothingIsSearched(): void {
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturn(null);
 		$settings->method('getRegisterIdForObjectType')->willReturn(20);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('searchObjects');
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 		$service = new ModuleVersionPublicationService(
 			settingsService: $settings,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			jobList: $this->createMock(originalClassName: IJobList::class)
+			logger: $this->createMock(type: LoggerInterface::class),
+			jobList: $this->createMock(type: IJobList::class)
 		);
 
 		$this->assertSame(expected: ['written' => 0, 'failed' => 0], actual: $service->clearVersions(moduleUuid: 'm-1'));
@@ -771,12 +771,12 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 			->disableOriginalConstructor()
 			->onlyMethods(['objectSaved', 'objectDeleted'])
 			->getMock();
-		$new = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
-		$old = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$new = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMock();
+		$old = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$service->expects($this->once())->method('objectSaved')->with($new, $old)->willReturn(0);
 		$service->expects($this->once())->method('objectDeleted')->with($old)->willReturn(0);
 
-		$listener = new ModuleVersionPublicationListener(publication: $service, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new ModuleVersionPublicationListener(publication: $service, logger: $this->createMock(type: LoggerInterface::class));
 		$listener->handle(new ObjectUpdatedEvent($new, $old));
 		$listener->handle(new ObjectDeletedEvent($old));
 
@@ -796,12 +796,12 @@ class ModuleVersionPublicationServiceTest extends TestCase {
 			->disableOriginalConstructor()
 			->onlyMethods(['objectSaved'])
 			->getMock();
-		$object = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$object = $this->getMockBuilder(className: \OCA\OpenRegister\Db\ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$service->expects($this->once())->method('objectSaved')->with($object)->willReturn(0);
 
 		(new ModuleVersionPublicationListener(
 			publication: $service,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		))->handle(new ObjectCreatedEvent($object));
 
 		$app = (string) file_get_contents(__DIR__ . '/../../../lib/EventListener/CatalogueListenerRegistrar.php');
