@@ -57,27 +57,25 @@ class CmdbCellReader {
 	 * The kept cells of one row, the columns whose formula has no cached value,
 	 * and whether every kept cell is empty.
 	 *
-	 * @param object $worksheet The worksheet.
-	 * @param array<string, string> $columns Column letter => column name.
-	 * @param int $rowNumber The 1-based row number.
+	 * @param SheetRowAddress $address The worksheet, the kept columns and the row number.
 	 *
 	 * @return array{cells: array<string, mixed>, uncached: array<int, string>, empty: bool}
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function readRow(object $worksheet, array $columns, int $rowNumber): array {
+	public function readRow(SheetRowAddress $address): array {
 		$cells = [];
 		$uncached = [];
-		$empty = true;
-		foreach ($columns as $letters => $name) {
-			['value' => $value, 'uncached' => $isUncached] = $this->readCell(worksheet: $worksheet, coordinate: $letters . $rowNumber);
+		foreach ($address->columns as $letters => $name) {
+			['value' => $value, 'uncached' => $isUncached] = $this->readCell(worksheet: $address->worksheet, coordinate: $letters . $address->rowNumber);
 			if ($isUncached === true) {
 				$uncached[] = $name;
 			}
 
 			$cells[$name] = $value;
-			if ($this->hasContent(value: $value) === true) {
-				$empty = false;
-			}
 		}
+
+		$empty = array_filter($cells, fn (mixed $value): bool => $this->hasContent(value: $value)) === [];
 
 		return ['cells' => $cells, 'uncached' => $uncached, 'empty' => $empty];
 	}//end readRow()
@@ -158,6 +156,8 @@ class CmdbCellReader {
 	 * @param string $letters The column letters.
 	 *
 	 * @return int
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function columnIndex(string $letters): int {
 		$index = 0;
@@ -174,6 +174,8 @@ class CmdbCellReader {
 	 * @param int $index The column index.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function columnLetters(int $index): string {
 		$letters = '';
@@ -193,6 +195,8 @@ class CmdbCellReader {
 	 * @param string $letters The column letters.
 	 *
 	 * @return string|null The header, or null.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function headerAt(object $worksheet, string $letters): ?string {
 		$coordinate = $letters . '1';
@@ -209,32 +213,14 @@ class CmdbCellReader {
 	}//end headerAt()
 
 	/**
-	 * Note an empty row that only reads as empty because a formula in it has no cached value.
-	 *
-	 * @param array<int, int>|null $unseen The collected row numbers; null to not collect them.
-	 * @param int $rowNumber The 1-based row number.
-	 * @param array<int, string> $uncached The columns whose formula has no cached value.
-	 * @param string|null $keyColumn When set, the row only counts if its uncached columns include this one.
-	 *
-	 * @return void
-	 */
-	public function noteUnseenRow(?array &$unseen, int $rowNumber, array $uncached, ?string $keyColumn): void {
-		if ($unseen === null) {
-			return;
-		}
-
-		if ($this->uncachedAt(uncached: $uncached, keyColumn: $keyColumn) === true) {
-			$unseen[] = $rowNumber;
-		}
-	}//end noteUnseenRow()
-
-	/**
 	 * Whether a formula has no cached value in the key column, or in any column when there is no key column.
 	 *
 	 * @param array<int, string> $uncached The columns whose formula has no cached value.
 	 * @param string|null $keyColumn The key column, or null for any column.
 	 *
 	 * @return bool True when such a column exists.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function uncachedAt(array $uncached, ?string $keyColumn): bool {
 		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
