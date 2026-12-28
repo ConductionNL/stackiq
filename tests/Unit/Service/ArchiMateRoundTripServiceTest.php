@@ -27,22 +27,22 @@ use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateModelComparator;
 use OCA\Stackiq\Service\ArchiMateRoundTripService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Stackiq\Service\ArchiMateRoundTripService
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\ArchiMateImportService
- * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
- * @covers \OCA\Stackiq\Service\ArchiMateModelReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateRoundTripService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateModelComparator::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateModelReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 final class ArchiMateRoundTripServiceTest extends TestCase {
 	use BuildsArchiMateImportService;
 

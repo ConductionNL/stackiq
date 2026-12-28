@@ -21,13 +21,13 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\ConvertsContactToUser;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ConvertsContactToUser.
- *
- * @covers \OCA\Stackiq\Controller\ConvertsContactToUser
  */
+#[CoversClass(\OCA\Stackiq\Controller\ConvertsContactToUser::class)]
 final class ConvertsContactToUserTest extends TestCase {
 
 	/**

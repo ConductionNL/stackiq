@@ -127,6 +127,7 @@ selected standard(s). The filter results SHALL indicate per module whether
 support is verified or claimed.
 
 #### Scenario: Buyer shortlists modules by standard
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php (phpunit: the standard facet counts and filters modules by the standards they carry) and tests/vitest/supportStateCell.spec.js (vitest: each compliance claim of the standard reads Verified, Claimed or Does not meet, as the matrix does) -->
 
 - **WHEN** a user filters the module catalog on a selected standard version
 - **THEN** only modules with a compliancy record for that standard are listed

@@ -21,15 +21,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\OrganisationSlug;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The slug matches OpenRegister's generateSlug(), and the name is the one OpenRegister receives.
  *
- * @covers \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organisatie-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
 class OrganisationSlugTest extends TestCase {
 
 	/**
@@ -54,9 +56,8 @@ class OrganisationSlugTest extends TestCase {
 	 * @param string $slug The slug OpenRegister gives it.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider slugs
 	 */
+	#[DataProvider('slugs')]
 	public function testTheSlugOfAName(string $name, string $slug): void {
 		self::assertSame($slug, (new OrganisationSlug())->fromName(name: $name));
 	}//end testTheSlugOfAName()
@@ -92,9 +93,8 @@ class OrganisationSlugTest extends TestCase {
 	 * @param string $name       The name OpenRegister receives.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider names
 	 */
+	#[DataProvider('names')]
 	public function testTheNameOpenRegisterReceives(array $objectData, string $name): void {
 		$slugs = new OrganisationSlug();
 		self::assertSame($name, $slugs->nameFor(objectData: $objectData));

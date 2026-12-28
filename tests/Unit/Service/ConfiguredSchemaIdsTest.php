@@ -11,14 +11,14 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\ConfiguredSchemaIds;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Reading schema ids from the AMEF JSON config and from the voorzieningen config.
- *
- * @covers \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\ConfiguredSchemaIds::class)]
 final class ConfiguredSchemaIdsTest extends TestCase {
 
 	/**

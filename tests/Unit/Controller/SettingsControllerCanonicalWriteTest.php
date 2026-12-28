@@ -15,6 +15,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -65,9 +66,8 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 	 *
 	 * Asserted on the ITEM, not on the container: "the class exists" would
 	 * pass with `update()` missing entirely.
-	 *
-	 * @dataProvider canonicalMethodProvider
 	 */
+	#[DataProvider('canonicalMethodProvider')]
 	public function testCanonicalMethodExistsAndIsDispatchable(string $method): void {
 		$reflection = new ReflectionClass(SettingsController::class);
 

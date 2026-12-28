@@ -30,16 +30,17 @@ use OCA\Stackiq\Service\PortfolioReportSource;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the configuration edges of the portfolio report.
- *
- * @covers \OCA\Stackiq\Service\PortfolioReportSource
- * @uses   \OCA\Stackiq\Service\PortfolioReportRun
  */
+#[CoversClass(\OCA\Stackiq\Service\PortfolioReportSource::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportRun::class)]
 final class PortfolioReportServiceConfigTest extends TestCase {
 
 	/**

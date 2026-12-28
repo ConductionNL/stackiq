@@ -20,13 +20,13 @@ namespace OCA\Stackiq\Tests\Unit\Middleware;
 use OCA\Stackiq\Middleware\ApiContractMiddleware;
 use OCA\Stackiq\Middleware\MiddlewareRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins which middleware the app registers.
- *
- * @covers \OCA\Stackiq\Middleware\MiddlewareRegistrar
  */
+#[CoversClass(\OCA\Stackiq\Middleware\MiddlewareRegistrar::class)]
 final class MiddlewareRegistrarTest extends TestCase {
 
 	/**

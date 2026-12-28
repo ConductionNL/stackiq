@@ -28,22 +28,23 @@ require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Loads the shipped profile with overridden keys and reads the getters.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbImportProfile
- * @uses   \OCA\Stackiq\Exception\CmdbImportException
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackRules
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStore
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackOrigin
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields
- * @uses   \OCA\Stackiq\Service\Cmdb\OpenRegisterInstance
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbImportProfile::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackRules::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\OpenRegisterInstance::class)]
 class CmdbImportProfileFallbacksTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';

@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EntryType\EntryReferences;
 use OCA\Stackiq\Service\ShellCatalogue;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ShellCatalogue
  */
+#[CoversClass(\OCA\Stackiq\Service\ShellCatalogue::class)]
 class ShellCatalogueTest extends TestCase {
 
 	/**

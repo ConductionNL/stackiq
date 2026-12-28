@@ -18,15 +18,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Stackiq\Service\ModuleStandardsPreview
- * @uses \OCA\Stackiq\Service\ModuleComplianceService
- */
+#[CoversClass(\OCA\Stackiq\Service\ModuleStandardsPreview::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
 final class ModuleStandardsPreviewTest extends TestCase {
 
 	/**

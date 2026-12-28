@@ -27,19 +27,20 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\UsageProviderSync;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers UsageProviderSync over a mocked object service.
- *
- * @covers \OCA\Stackiq\Service\UsageProviderSync
- * @uses   \OCA\Stackiq\Service\RelationRefs
- * @uses   \OCA\Stackiq\Service\SearchBounds
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
- * @uses   \OCA\Stackiq\Service\Settings\ObjectTypeTarget
  */
+#[CoversClass(\OCA\Stackiq\Service\UsageProviderSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\ObjectTypeTarget::class)]
 final class UsageProviderSyncTest extends TestCase {
 
 	/**

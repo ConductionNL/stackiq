@@ -24,6 +24,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,10 +34,10 @@ use RuntimeException;
 /**
  * AMEF counts, the combined statistics, and how each degrades on failure.
  *
- * @covers \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 class SettingsObjectCountsStatisticsTest extends TestCase {
 
 	/**
