@@ -28,7 +28,6 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -75,7 +74,6 @@ class ArchiMateServiceCoverageTest extends TestCase {
 
 		return new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$appManager,
 			$container,
 			$logger,
