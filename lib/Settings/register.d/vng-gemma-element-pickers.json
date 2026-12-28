@@ -7,7 +7,9 @@
 				"properties": {
 					"nonMunicipalProvision": {
 						"x-external-register": "vng-gemma",
-						"x-label-field": "name"
+						"x-label-field": "name",
+						"title": "Inter-municipal facility",
+						"description": "Buitengemeentelijke voorziening waarmee gekoppeld wordt"
 					}
 				}
 			},
@@ -18,13 +20,17 @@
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Reference components",
+						"description": "GEMMA referentiecomponenten waarvoor dit product wordt gebruikt"
 					},
 					"dataEntities": {
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Data entities",
+						"description": "The data entities (GGM or own) this application in use holds data for."
 					}
 				}
 			},
@@ -34,7 +40,9 @@
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Reference components",
+						"description": "The reference components the added or replacing application is used for."
 					}
 				},
 				"version": "0.1.1"
@@ -45,7 +53,9 @@
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Elements",
+						"description": "The GEMMA reference components, standards or other elements the decision affects."
 					}
 				},
 				"version": "0.1.2"
@@ -57,7 +67,9 @@
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Standard versions",
+						"description": "De standaardversies die deze applicatie implementeert"
 					}
 				}
 			},
@@ -68,7 +80,9 @@
 						"items": {
 							"x-external-register": "vng-gemma",
 							"x-label-field": "name"
-						}
+						},
+						"title": "Standard version",
+						"description": "The standard versions the API follows."
 					}
 				}
 			},
@@ -77,7 +91,9 @@
 				"properties": {
 					"referenceProcess": {
 						"x-external-register": "vng-gemma",
-						"x-label-field": "name"
+						"x-label-field": "name",
+						"title": "GEMMA reference process",
+						"description": "The GEMMA reference process this process follows."
 					}
 				}
 			}
