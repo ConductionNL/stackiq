@@ -22,17 +22,19 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins the title of every known error status, and that a request without a
  * path, or outside the API, is never decorated.
- *
- * @covers \OCA\Stackiq\Middleware\ApiContractMiddleware
- * @covers \OCA\Stackiq\Middleware\Support\ApiPathAliases
- * @uses   \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Stackiq\Middleware\ApiContractMiddleware::class)]
+#[CoversClass(\OCA\Stackiq\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\Stackiq\Middleware\Support\StandardProtocolPaths::class)]
 final class ApiContractMiddlewareTitlesTest extends TestCase {
 
 	/**
@@ -76,9 +78,8 @@ final class ApiContractMiddlewareTitlesTest extends TestCase {
 	 * @param string $title  The expected title.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider statusTitles
 	 */
+	#[DataProvider('statusTitles')]
 	public function testEachStatusGetsItsTitle(int $status, string $title): void {
 		$response = $this->decorate(
 			path: '/apps/stackiq/api/v1/things',

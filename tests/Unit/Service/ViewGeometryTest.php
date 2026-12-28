@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ViewGeometry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The centre of a box and where a line from it leaves the box. Boxes carry floats, as ViewImageService hands them over.
  *
- * @covers \OCA\Stackiq\Service\ViewGeometry
  *
  * @spec openspec/specs/architecture-view-office-export/spec.md#requirement-req-avo-001-stackiq-shall-draw-a-view-as-a-standalone-svg-from-its-stored-geometry
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewGeometry::class)]
 final class ViewGeometryTest extends TestCase {
 
 	/**

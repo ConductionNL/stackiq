@@ -14,6 +14,7 @@ use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -21,9 +22,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The query filters and the unconfigured lookup of AanbodService.
- *
- * @covers \OCA\Stackiq\Service\AanbodService
  */
+#[CoversClass(\OCA\Stackiq\Service\AanbodService::class)]
 final class AanbodServiceTailCoverageTest extends TestCase {
 	/** @var LoggerInterface&MockObject */
 	private LoggerInterface&MockObject $logger;

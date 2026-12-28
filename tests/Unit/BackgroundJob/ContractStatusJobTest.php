@@ -32,6 +32,8 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\MainApiObjectService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -41,10 +43,9 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for ContractStatusJob.
- *
- * @covers \OCA\Stackiq\BackgroundJob\ContractStatusJob
- * @uses   \OCA\Stackiq\Service\ContractStatusService
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\ContractStatusJob::class)]
+#[UsesClass(\OCA\Stackiq\Service\ContractStatusService::class)]
 class ContractStatusJobTest extends TestCase {
 
 	/**
