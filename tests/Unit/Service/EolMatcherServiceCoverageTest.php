@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EolMatcherService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Blank versions and cycles never match.
- *
- * @covers \OCA\Stackiq\Service\EolMatcherService
  */
+#[CoversClass(\OCA\Stackiq\Service\EolMatcherService::class)]
 final class EolMatcherServiceCoverageTest extends TestCase {
 
 	/**

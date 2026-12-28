@@ -28,13 +28,14 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the environment feed flow templates against REQ-ESF-001 and REQ-ESF-002.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class EnvironmentFlowTemplatesTest extends TestCase {
 
 	/**
@@ -109,9 +110,8 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	 * @param string|null $kind The environment kind it writes.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsAWellFormedScheduledFlow(string $file, ?string $kind): void {
 		$flow = $this->load(file: $file);
 
@@ -146,9 +146,8 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	 * @param string|null $kind The environment kind it writes.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testEnvironmentIsMatchedOnSourceRefAndStaffFieldsStayUntouched(string $file, ?string $kind): void {
 		$write = $this->environmentWrite(flow: $this->load(file: $file));
 
@@ -184,9 +183,8 @@ class EnvironmentFlowTemplatesTest extends TestCase {
 	 * @param string|null $kind The environment kind it writes.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateHoldsOnlyKnownPlaceholdersAndNoCredential(string $file, ?string $kind): void {
 		$raw = (string) file_get_contents($this->path(file: $file));
 

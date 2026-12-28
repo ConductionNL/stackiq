@@ -23,13 +23,13 @@ namespace OCA\Stackiq\Tests\Unit\Sections;
 use OCA\Stackiq\Sections\StackiqAdmin;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the StackiqAdmin settings section.
- *
- * @covers \OCA\Stackiq\Sections\StackiqAdmin
  */
+#[CoversClass(\OCA\Stackiq\Sections\StackiqAdmin::class)]
 final class StackiqAdminSectionTest extends TestCase {
 
 	/**

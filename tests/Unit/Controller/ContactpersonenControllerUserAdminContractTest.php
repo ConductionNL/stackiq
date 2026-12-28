@@ -47,6 +47,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -169,9 +170,8 @@ class ContactpersonenControllerUserAdminContractTest extends TestCase {
 	 * @param array<int,mixed> $args Positional arguments for the call.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider anonymousEndpointProvider
 	 */
+	#[DataProvider('anonymousEndpointProvider')]
 	public function testAnonymousCallerIsRejectedWith401(string $method, array $args): void {
 		$controller = $this->makeController();
 		$this->userSession->method('getUser')->willReturn(null);

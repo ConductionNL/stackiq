@@ -27,13 +27,13 @@ use OCA\Stackiq\Service\UsageClassificationService;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for ClassificationSummaryAccess.
- *
- * @covers \OCA\Stackiq\Service\ClassificationSummaryAccess
  */
+#[CoversClass(\OCA\Stackiq\Service\ClassificationSummaryAccess::class)]
 class ClassificationSummaryAccessTest extends TestCase {
 
 	/**

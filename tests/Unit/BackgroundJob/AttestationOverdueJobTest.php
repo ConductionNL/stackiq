@@ -13,6 +13,7 @@ use OCA\Stackiq\BackgroundJob\AttestationOverdueJob;
 use OCA\Stackiq\Service\AttestationAnswerService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -21,10 +22,10 @@ use RuntimeException;
 /**
  * REQ-OAT-003: the daily job runs the overdue pass, skips without OpenRegister and survives a failure.
  *
- * @covers \OCA\Stackiq\BackgroundJob\AttestationOverdueJob
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-003-an-owner-confirms-or-corrects-each-entry
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\AttestationOverdueJob::class)]
 final class AttestationOverdueJobTest extends TestCase {
 
 	/**

@@ -26,6 +26,7 @@ use OCA\Stackiq\Repair\BackfillContractApprovalState;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +36,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Existing contracts without an approval state get "none", and nothing else changes.
  *
- * @covers \OCA\Stackiq\Repair\BackfillContractApprovalState
  *
  * @spec openspec/specs/contract-administration/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Repair\BackfillContractApprovalState::class)]
 class BackfillContractApprovalStateTest extends TestCase {
 
 	/**

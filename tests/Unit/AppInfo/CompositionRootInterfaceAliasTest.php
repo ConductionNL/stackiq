@@ -27,15 +27,15 @@ use OCA\Stackiq\Controller\ContactpersonenController;
 use OCA\Stackiq\Kernel\Contracts\ContactpersonenControllerInterface;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
  * Every app interface that lib/ imports is bound in the composition root.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class CompositionRootInterfaceAliasTest extends TestCase {
 
 	/**

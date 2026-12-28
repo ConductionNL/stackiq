@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\RenameDutchSchemaSlugDecisions;
 use OCA\Stackiq\Repair\RenameDutchSchemaSlugs;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,10 +31,9 @@ use PHPUnit\Framework\TestCase;
  * not apply to them.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Stackiq\Repair\RenameDutchSchemaSlugDecisions
- * @uses \OCA\Stackiq\Repair\SlugRenamePlanner
  */
+#[CoversClass(\OCA\Stackiq\Repair\RenameDutchSchemaSlugDecisions::class)]
+#[UsesClass(\OCA\Stackiq\Repair\SlugRenamePlanner::class)]
 final class RenameDutchSchemaSlugDecisionsTest extends TestCase {
 
 	/**
