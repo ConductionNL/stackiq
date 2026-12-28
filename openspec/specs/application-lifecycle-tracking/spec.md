@@ -50,9 +50,14 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 - **AND** the detail view states the end-of-support date and, when set, the withdrawn date
 
 #### Scenario: EOL-approaching filter respects the window
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js (vitest): 'is true within the window and false outside' and 'is false for a passed end-of-support (already past, not approaching)'
+
+@e2e exclude covered by tests/vitest/lifecyclePhase.spec.js ('is true within the window and false outside' and 'is false for a passed end-of-support', vitest); dropping the lower bound of the window fails the second
 
 - **WHEN** a user applies the EOL-approaching filter with versions ending support inside and outside the configured window
 - **THEN** only gebruiken whose version ends support within the window are listed, ordered by end-of-support date ascending
+
+<!-- @e2e exclude covered by tests/vitest/eolApproachingFilter.spec.js (vitest) — eolApproachingUsages keeps only the usages whose version ends support within the window, earliest first, and the portfolio roadmap's "EOL approaching" toggle lists them for the app setting's 90-day window and for the 180-day default; tests/Unit/Service/ShellStateTest.php::testTheEolWarningWindowComesFromTheAppConfig carries the setting onto the page -->
 
 ### Requirement: Portfolio roadmap per organisation
 
@@ -64,6 +69,9 @@ their own group rather than being omitted. When a planned replacement is set,
 the roadmap SHALL show the successor module and planned date on the entry.
 
 #### Scenario: Roadmap groups and orders the portfolio
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js (vitest) 'renders the phase groups with badges, dates and the successor': the groups come in phase order with their end-of-support and phase-out dates, and the passed entry sits above the approaching one within a group
+
+@e2e exclude covered by tests/vitest/lifecycleRoadmapViewMounted.spec.js ('renders the phase groups with badges, dates and the successor', vitest): the groups, their dates and the urgency order inside a group; reversing the sort fails it
 
 - **WHEN** a user opens the roadmap for an organisation with gebruiken in multiple phases
 - **THEN** the gebruiken appear grouped by derived phase with their EOL/phase-out dates

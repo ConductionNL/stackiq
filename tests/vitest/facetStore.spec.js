@@ -151,6 +151,21 @@ describe('facets store — URL query round-trip (_gf_ prefixed keys)', () => {
 		expect(store.filtersToQuery('module')).toEqual({})
 	})
 
+	it('clearing every facet leaves no facet parameter in the URL query', () => {
+		const store = useFacetStore()
+		store.setFilter('module', 'referenceComponent', ['Zaakregistratiecomponent'])
+		store.setFilter('module', 'standard', ['StUF-ZKN'])
+		expect(Object.keys(store.filtersToQuery('module'))).toEqual([
+			'_gf_referenceComponent',
+			'_gf_standard',
+		])
+
+		store.clearFilters('module')
+
+		expect(store.filtersToQuery('module')).toEqual({})
+		expect(store.hasActiveFilterOrSearchFor('module')).toBe(false)
+	})
+
 	it('setFiltersFromQuery restores state from a _gf_-prefixed route query', () => {
 		const store = useFacetStore()
 		store.setFiltersFromQuery('module', {

@@ -20,7 +20,9 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\ModerationController;
 use OCA\Stackiq\Service\ModerationService;
+use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IRequest;
+use ReflectionMethod;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -147,4 +149,16 @@ final class ModerationControllerTest extends TestCase {
 		self::assertSame(400, $refused->getStatus());
 		self::assertSame(['message' => 'Gone'], $refused->getData());
 	}//end testRejectPassesTheUuidAndType()
-}//end class
+
+	/**
+	 * Every moderation endpoint, review type included, is gated on the Stackiq admin setting.
+	 *
+	 * @return void
+	 */
+	public function testEveryModerationEndpointIsAdminGated(): void {
+		foreach (['pending', 'approve', 'reject'] as $method) {
+			$attributes = (new ReflectionMethod(ModerationController::class, $method))->getAttributes(AuthorizedAdminSetting::class);
+			$this->assertCount(expectedCount: 1, haystack: $attributes, message: $method . ' must carry AuthorizedAdminSetting');
+		}
+	}
+}

@@ -38,6 +38,8 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND the file MUST import into Archi without errors
 
 #### Scenario: Organization with no mapped applications
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testAnOrganisationWithoutModulesAddsNothingOfItsOwn and ::testTheBaseModelSurvivesTheOrganisationExport (phpunit) — an organisation without mapped modules adds no `swc-` element, relationship, node or connection and keeps every base element, relationship, view and property definition; the tests go red when the export adds an SWC object or drops a base one. View copies are made for every view, so views are not counted -->
+
 - GIVEN an organization "EmptyOrg" with 0 modules mapped to referentiecomponenten
 - WHEN the organization export is requested for "EmptyOrg"
 - THEN the response MUST be a valid ArchiMate XML file containing only the base GEMMA objects
@@ -45,6 +47,7 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND no error MUST be returned
 
 #### Scenario: Export preserves all base GEMMA data
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testTheBaseModelSurvivesTheOrganisationExport (phpunit) — every base element, relationship, view and property definition of the golden model is in the organisation export; the test goes red when one is dropped -->
 - GIVEN the base GEMMA model with 2000 elements and 1500 relationships
 - WHEN any organization export is generated
 - THEN all 2000 base elements MUST be present in the output
@@ -53,6 +56,7 @@ The organization export MUST generate a valid AMEFF XML file that includes all b
 - AND no base GEMMA data MUST be modified or omitted
 
 #### Scenario: Export XML is well-formed and schema-valid
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateOrgExportBaseModelTest.php::testTheExportIsWellFormedUtf8Xml (phpunit) — the document declares UTF-8 and parses without libxml errors; schema validation against the AMEFF XSD is not run -->
 - GIVEN any organization export
 - WHEN the XML output is validated
 - THEN it MUST be well-formed XML (parseable without errors)
@@ -70,6 +74,7 @@ Each organization application MUST be exported as an ArchiMate `<element>` with 
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Application element has correct structure
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationExportAddsItsApplications (phpunit): an own module becomes an `id-swc-app-<module>` element of type ApplicationComponent whose name is the module's name, and the model gains the `Bron` property definition (`id-swc-propdef-bron`). Not asserted: the `Bron` value on the element -->
 - GIVEN a module "Topdesk" belonging to organization "Zeist"
 - WHEN the organization export is generated
 - THEN the XML MUST contain an element like `<element identifier="id-swc-app-{uuid}" xsi:type="ApplicationComponent">`
@@ -144,6 +149,7 @@ The export MUST create copies of qualifying GEMMA views and inject application n
 - AND a `<connection>` element MUST be added for the specialization relationship between "Topdesk" and "Zaakregistratiecomponent"
 
 #### Scenario: Multiple applications stacked inside one referentiecomponent
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportXmlNodesTest.php::testThreeApplicationsStackInsideTheParentWithoutOverlap (phpunit: three applications give three child nodes inside the parent bounds without vertical overlap, seen failing when the stacking offset is dropped) -->
 - GIVEN referentiecomponent "Zaakregistratiecomponent" has 3 mapped applications
 - WHEN the organization export is generated
 - THEN the referentiecomponent node MUST contain 3 child `<node>` elements
@@ -203,6 +209,7 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Organisation folders created with typed subfolders
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationGetsItsOwnFolder and tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEachTypeWithContentGetsItsOwnFolder (phpunit): the organisations section holds a top-level item labelled with the organisation, and under it the Gebruikt, Deelnames, Relaties and Views folders, in that order, each holding the identifiers it references. Not built as written: the Aangeboden folder (the service builds none) and the `(Softwarecatalogus)` labels, which the service writes as `(Stackiq)` -->
 - GIVEN an organization export for "Zeist" with modules, deelnames, and gebruik enabled
 - AND Zeist has own modules, deelname modules, and relationships/views
 - WHEN the XML is generated
@@ -253,10 +260,11 @@ The export file name and ArchiMate model name MUST include the organization name
 - THEN the root `<model>` element's `<name>` MUST be "Stackiq Zeist"
 
 #### Scenario: File name sanitizes special characters in organization name
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportFileNameTest.php::testSpecialCharactersAreDropped (phpunit) - the file name is built by the service, a browser download only shows it; the test asserts the apostrophe, slash and quote are dropped and spaces become underscores -->
 - GIVEN an organization name "Gemeente 's-Hertogenbosch"
 - WHEN the organization export is generated
-- THEN the filename MUST sanitize special characters: `17-02-2026_Softwarecatalogus_AMEFF_export_Gemeente_s-Hertogenbosch.xml`
-- AND the model `<name>` MUST preserve the original name: "Softwarecatalogus Gemeente 's-Hertogenbosch"
+- THEN the filename MUST sanitize special characters: `17-02-2026_Stackiq_AMEFF_export_Gemeente_s-Hertogenbosch.xml`
+- AND the model `<name>` MUST preserve the original name: "Stackiq Gemeente 's-Hertogenbosch"
 
 ### Requirement: API endpoint MUST accept organization UUID and return XML download
 The export MUST be triggered via `GET /api/archimate/export/organization/{organizationUuid}` with the organization UUID as a path parameter and optional boolean query parameters.
@@ -293,10 +301,11 @@ The export MUST be triggered via `GET /api/archimate/export/organization/{organi
 - AND no XML data MUST be returned
 
 #### Scenario: Non-admin user is rejected
-- GIVEN a non-admin authenticated user
+<!-- @e2e exclude covered by tests/Unit/Controller/SettingsControllerOrgExportPermissionTest.php::testMemberOfASavedGroupCannotExportAnotherOrganisation and ::testMemberWithoutAnActiveOrganisationIsRefused (phpunit) — a refused caller cannot be made from a signed-in admin browser; the tests call the export as a non-admin and assert the 403 and that the export service never runs -->
+- GIVEN a non-admin authenticated user whose active organisation is not `uuid-123` (a user may export their own organisation, insight-exports-and-custom-reports REQ-CER-003)
 - WHEN `GET /api/archimate/export/organization/uuid-123` is called
 - THEN the response MUST have status 403
-- AND the response MUST indicate insufficient permissions
+- AND no export MUST be generated
 
 ### Requirement: Bron property definition MUST be added to the model
 The export MUST include a `<propertyDefinition>` for "Bron" so that the `Bron=Softwarecatalogus` property on SWC objects references a valid definition.
@@ -335,6 +344,7 @@ Each application node plotted inside a referentiecomponent MUST have a correspon
 - AND `target` pointing to the referentiecomponent node identifier
 
 #### Scenario: Connection identifiers are unique
+<!-- @e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testAddedConnectionIdentifiersAreUniqueAndStable (phpunit) — the added connections have distinct identifiers that repeat on a second export -->
 - GIVEN 10 application nodes plotted across 3 views
 - WHEN the export is generated
 - THEN each `<connection>` element MUST have a unique `identifier` attribute
@@ -405,6 +415,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportPassesTheOptions and ::testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly (phpunit) — the query flags reach the export as options, 1/yes/true/TRUE are truthy, and with no parameter the export is modules only.
 
 #### Scenario: All parameters enabled
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationExportAddsItsApplications (phpunit): with modules and deelnames on, the export holds the module applications, the participation applications, their specialisation relationships and the base model. The HTTP query parameters are not parsed by the test, which passes the options to the service directly -->
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?modules=true&deelnames=true&gebruik=true`
 - THEN the XML MUST contain module application elements in `Gebruikt (Stackiq)` folder

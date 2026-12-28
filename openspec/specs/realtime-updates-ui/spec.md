@@ -30,6 +30,7 @@ payload.
   computeds re-render the fresh data without a manual refresh
 
 #### Scenario: Subscription waits for lazy type registration
+<!-- @e2e exclude covered by tests/vitest/useLiveCollections.spec.js 'keeps a subscription off until its type is registered, then turns it on' (vitest): the enabled gate of each subscription is false until its type lands in objectTypeRegistry and turns true at that moment; a gate that is always on fails it -->
 
 - **GIVEN** a module view mounts before its `loadData()` has registered its object types
 - **WHEN** the registration lands in the store's `objectTypeRegistry`
@@ -37,6 +38,7 @@ payload.
   call is attempted against an unregistered type
 
 #### Scenario: Subscription released on destroy
+<!-- @e2e exclude covered by tests/vitest/useLiveCollectionsRelease.spec.js 'releases every subscription of the view when the view is destroyed' (vitest): a mounted view subscribes through the library's real useObjectSubscription, and unmounting it unsubscribes every handle it opened -->
 
 - **GIVEN** live subscriptions are active for a module view
 - **WHEN** the user navigates away and the component scope is disposed

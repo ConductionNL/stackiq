@@ -204,15 +204,6 @@ final class OrganizationContactSyncRun {
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Complexity 12 (threshold 10) and NPath 217
-	 * (threshold 200) are almost entirely defensive duck-typing against an OpenRegister entity
-	 * whose shape is not guaranteed here (`method_exists($object, 'getObject'/'getUuid')`) plus
-	 * four independent early-return guards that each mean "this record is already correct, skip
-	 * it". Every branch is a flat guard clause; there is no nesting to extract.
-	 *
-	 * @SuppressWarnings(PHPMD.NPathComplexity) See the CyclomaticComplexity note above — the 217
-	 * paths are the product of those same independent guard clauses, not real logic depth.
-	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function refreshOne(
@@ -222,25 +213,16 @@ final class OrganizationContactSyncRun {
 		string $objectType,
 	): void {
 		try {
-			$data = (array)$object;
-			if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-				$data = (array)$object->getObject();
-			}
-
-			$uuid = (string)($data['id'] ?? '');
-			if (is_object($object) === true && method_exists($object, 'getUuid') === true) {
-				$uuid = (string)$object->getUuid();
-			}
-
+			$data    = self::objectData(object: $object);
+			$uuid    = self::objectUuid(object: $object, data: $data);
 			$data    = $this->links->read(data: $data, uuid: $uuid, target: $target);
 			$current = trim((string)($data['contactsUid'] ?? ''));
-			if ($current !== '' && $this->contactSync->findContactByUid($current) !== null) {
-				// Link already fresh.
+			if ($this->isLinkFresh(current: $current) === true) {
 				return;
 			}
 
 			$resolved = $this->contactSync->syncToContacts($objectType, $data);
-			if ($resolved === null || $resolved === '' || $resolved === $current) {
+			if (self::isNewLink(resolved: $resolved, current: $current) === false) {
 				return;
 			}
 
@@ -254,4 +236,58 @@ final class OrganizationContactSyncRun {
 			);
 		}//end try
 	}//end refreshOne()
+
+	/**
+	 * The record's data, from the entity's getObject() when it has one.
+	 *
+	 * @param mixed $object The OpenRegister object entity or a plain array.
+	 *
+	 * @return array<string, mixed> The record data.
+	 */
+	private static function objectData(mixed $object): array {
+		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
+			return (array)$object->getObject();
+		}
+
+		return (array)$object;
+	}//end objectData()
+
+	/**
+	 * The record's uuid, from the entity's getUuid() when it has one, else the data's id.
+	 *
+	 * @param mixed $object The OpenRegister object entity or a plain array.
+	 * @param array<string, mixed> $data The record data.
+	 *
+	 * @return string The uuid.
+	 */
+	private static function objectUuid(mixed $object, array $data): string {
+		if (is_object($object) === true && method_exists($object, 'getUuid') === true) {
+			return (string)$object->getUuid();
+		}
+
+		return (string)($data['id'] ?? '');
+	}//end objectUuid()
+
+	/**
+	 * Whether the stored contactsUid still points at an existing contact.
+	 *
+	 * @param string $current The stored contactsUid, trimmed.
+	 *
+	 * @return bool True when the link is already fresh.
+	 */
+	private function isLinkFresh(string $current): bool {
+		return $current !== '' && $this->contactSync->findContactByUid($current) !== null;
+	}//end isLinkFresh()
+
+	/**
+	 * Whether the resolved contactsUid is a real, changed link worth saving.
+	 *
+	 * @param string|null $resolved The uid the contact sync returned.
+	 * @param string $current The stored contactsUid, trimmed.
+	 *
+	 * @return bool True when the record needs saving.
+	 */
+	private static function isNewLink(?string $resolved, string $current): bool {
+		return $resolved !== null && $resolved !== '' && $resolved !== $current;
+	}//end isNewLink()
 }//end class

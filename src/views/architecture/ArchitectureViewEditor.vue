@@ -246,6 +246,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { showWarning } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
@@ -459,11 +460,15 @@ export default {
 			const overlay = this.canvas.nodes.flatMap((node) => {
 				const usage = this.usageByNode[node.id]
 				if (!usage) return []
-				return usageOverlayNodes({ id: node.id, ...usage }, show, {
-					width: node.data?.width ?? 0,
-					height: node.data?.height ?? 0,
-					t,
-				})
+				return usageOverlayNodes(
+					{ id: node.id, ...usage },
+					{
+						show,
+						width: node.data?.width ?? 0,
+						height: node.data?.height ?? 0,
+						t,
+					},
+				)
 			})
 			return [...this.canvas.nodes, ...overlay]
 		},
@@ -802,10 +807,14 @@ export default {
 		/**
 		 * @param {{source: string, target: string}} connection The new connection.
 		 * @return {void}
+		 * @spec openspec/specs/architecture-views-editor/spec.md#requirement-req-ave-003-a-drawn-connection-shall-reference-a-relation-object
 		 */
 		onConnect(connection) {
 			if (!this.editing) return
-			const edges = connect(this.canvas.edges, connection, this.relationType)
+			const edges = connect(this.canvas.edges, {
+				...connection,
+				type: this.relationType,
+			})
 			if (edges !== this.canvas.edges) {
 				this.canvas = { ...this.canvas, edges }
 				this.dirty = true
@@ -847,10 +856,29 @@ export default {
 					}
 					return
 				}
-				this.usageByNode = this.usageIndex(store.activeView)
+				this.usageByNode = this.loadedUsageIndex(store.activeView)
 			} finally {
 				this.usageLoading = false
 			}
+		},
+
+		/**
+		 * The usage index of a freshly loaded view; warns when the shared usage could not be read.
+		 *
+		 * @param {object|null} view The enriched view.
+		 * @return {{[nodeId: string]: {usage: Array, deelnamesGebruik: Array}}} The usage by node.
+		 * @spec openspec/specs/deelnames-gebruik/spec.md
+		 */
+		loadedUsageIndex(view) {
+			if (view?.deelnamesFailed === true) {
+				showWarning(
+					t(
+						'stackiq',
+						'The shared applications could not be loaded. The view shows only your own.',
+					),
+				)
+			}
+			return this.usageIndex(view)
 		},
 
 		/**

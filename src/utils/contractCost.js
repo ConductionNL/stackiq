@@ -26,6 +26,7 @@
  * @spec openspec/specs/contract-administration/spec.md
  */
 
+import { translate } from '@nextcloud/l10n'
 import { dataOf } from './lifecyclePhase.js'
 
 /**
@@ -119,4 +120,84 @@ export function totalAnnualisedCost(contracts) {
  */
 export function isOneOff(contract) {
 	return dataOf(contract).costPeriod === PERIOD.ONEOFF
+}
+
+/**
+ * The statuses of a contract that still runs, and so counts toward what an
+ * application costs per year.
+ *
+ * @type {Array<string>}
+ */
+export const RUNNING_STATUSES = Object.freeze(['Active', 'Expiring'])
+
+/**
+ * Whether a contract still runs (status Active or Expiring).
+ *
+ * @param {object} contract A contract record.
+ * @return {boolean} True when it counts toward the yearly total.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function isRunning(contract) {
+	return RUNNING_STATUSES.includes(dataOf(contract).status)
+}
+
+/**
+ * The cost of one contract as a list shows it: the annualised amount for a
+ * monthly or yearly contract, the amount marked as one-off for a one-off
+ * contract, and '' when there is no amount.
+ *
+ * @param {object} contract A contract record.
+ * @param {{format: function(number): string, oneOffLabel: function(string): string}} labels
+ *   How an amount is formatted, and how a formatted amount is marked as one-off ("{amount} one-off").
+ * @return {string} The label.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function costLabel(contract, { format, oneOffLabel }) {
+	const { annual, oneOff } = annualisedCost(contract)
+	if (oneOff > 0) {
+		return oneOffLabel(format(oneOff))
+	}
+	return annual > 0 ? format(annual) : ''
+}
+
+/**
+ * What an application's running contracts cost per year together.
+ *
+ * @param {Array<object>} contracts The application's contracts.
+ * @return {{annual: number, oneOff: number}} The summed split cost of the running ones.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function runningAnnualisedCost(contracts) {
+	return totalAnnualisedCost((contracts || []).filter(isRunning))
+}
+
+/**
+ * Cell formatter for a contract list's cost column: the contract's cost per
+ * year, or its amount marked as one-off (`formatter: "annualisedCost"`).
+ *
+ * @param {*} _value The raw `cost` value (the row carries what is needed).
+ * @param {object} row The contract.
+ * @return {string} The label.
+ *
+ * @spec openspec/specs/contract-administration/spec.md
+ */
+export function annualisedCostCell(_value, row) {
+	return costLabel(row, { format: formatEuro, oneOffLabel: (amount) => translate('stackiq', '{amount} one-off', { amount }) })
+}
+
+/**
+ * An amount in euros without decimals, as the portfolio report shows it.
+ *
+ * @param {number} amount The amount.
+ * @return {string} The label.
+ */
+function formatEuro(amount) {
+	try {
+		return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount)
+	} catch {
+		return `€ ${Math.round(amount)}`
+	}
 }
