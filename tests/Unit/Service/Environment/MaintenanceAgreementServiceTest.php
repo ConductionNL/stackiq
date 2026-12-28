@@ -114,6 +114,27 @@ final class MaintenanceAgreementServiceTest extends TestCase {
 		self::assertSame('ticket-old', $this->saved[0]['object']['ticket']);
 	}
 
+	public function testARetryMovesATicketThatStayedNewToWaitingOnTheClient(): void {
+		$this->stored(['window-1' => self::WINDOW]);
+		$this->objects->method('searchObjects')->willReturn([$this->entity(uuid: 'ticket-old', data: ['status' => 'new'])]);
+		$this->engine->expects(self::once())->method('transitionAsSystem')->with('ticket-old', 'await', 'stackiq');
+
+		self::assertSame('ticket-old', $this->service()->openTicket('window-1'));
+
+		self::assertCount(1, $this->saved);
+		self::assertSame('ticket-old', $this->saved[0]['object']['ticket']);
+		self::assertSame('awaiting', $this->saved[0]['object']['agreement']);
+	}
+
+	public function testARetryLeavesATicketThatAlreadyWaitsAsItIs(): void {
+		$this->stored(['window-1' => self::WINDOW]);
+		$this->objects->method('searchObjects')->willReturn([$this->entity(uuid: 'ticket-old', data: ['status' => 'awaiting_customer'])]);
+		$this->engine->expects(self::never())->method('transitionAsSystem');
+
+		self::assertSame('ticket-old', $this->service()->openTicket('window-1'));
+		self::assertCount(1, $this->saved);
+	}
+
 	public function testAWindowThatHasATicketIsLeftAlone(): void {
 		$this->stored(['window-1' => self::WINDOW + ['ticket' => 'ticket-1']]);
 		$this->engine->expects(self::never())->method('transitionAsSystem');
