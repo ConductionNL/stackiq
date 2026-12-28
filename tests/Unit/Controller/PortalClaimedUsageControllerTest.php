@@ -25,6 +25,7 @@ use OCA\Stackiq\Portal\PortalAssertionVerifier;
 use OCA\Stackiq\Service\ClaimedUsageService;
 use OCP\IRequest;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,11 +34,11 @@ use Psr\Log\LoggerInterface;
  * Portaliq forwards a supplier's answer with its signed subject assertion; the
  * real verifier runs against a test secret.
  *
- * @covers \OCA\Stackiq\Controller\PortalClaimedUsageController
- * @covers \OCA\Stackiq\Portal\PortalAssertionVerifier
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
+#[CoversClass(\OCA\Stackiq\Controller\PortalClaimedUsageController::class)]
+#[CoversClass(\OCA\Stackiq\Portal\PortalAssertionVerifier::class)]
 class PortalClaimedUsageControllerTest extends TestCase {
 
 	private const SECRET = 'a-test-secret-of-enough-length';

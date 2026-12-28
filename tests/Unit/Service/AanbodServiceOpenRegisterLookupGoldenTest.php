@@ -34,6 +34,7 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -97,9 +98,8 @@ class AanbodServiceOpenRegisterLookupGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testListingMatchesTheRecording(array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];

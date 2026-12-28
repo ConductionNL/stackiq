@@ -32,6 +32,8 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -45,18 +47,17 @@ use RuntimeException;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses   \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses   \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
- * @uses   \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses   \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 class ArchiMateImportServiceCoverageTest extends TestCase {
 
 	/**
@@ -348,6 +349,37 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 		$object = $this->call($service, 'createSectionObject', ['section' => 'element', 'data' => ['identifier' => 'id-y', 'Object ID' => 'given-id']]);
 		$this->assertSame('given-id', $object['@self']['id']);
 	}//end testLegacySlugBecomesTheObjectId()
+
+	/**
+	 * An objectId wins over a legacy _slug, which then stays in the data; an item that declares no id
+	 * takes its identifier as id and the identifier without "id-" as slug; @self names the register and schema.
+	 *
+	 * @return void
+	 */
+	public function testSectionObjectIdentityAndSelfBlock(): void {
+		$service = $this->service();
+		$this->set($service, 'cachedConfig', ['registerId' => 7, 'schemaIds' => ['element' => 11]]);
+
+		$object = $this->call(
+			$service,
+			'createSectionObject',
+			['section' => 'element', 'data' => ['identifier' => 'id-a', 'objectId' => 'own-id', '_slug' => 'legacy']]
+		);
+		$this->assertSame('own-id', $object['@self']['id']);
+		$this->assertSame('id-a', $object['@self']['slug']);
+		$this->assertSame('legacy', $object['_slug']);
+
+		$object = $this->call($service, 'createSectionObject', ['section' => 'element', 'data' => ['identifier' => 'id-b']]);
+		$this->assertSame('id-b', $object['@self']['id']);
+		$this->assertSame('b', $object['@self']['slug']);
+		$this->assertSame(7, $object['@self']['register']);
+		$this->assertSame(11, $object['@self']['schema']);
+		$this->assertSame(
+			['register', 'schema', 'id', 'slug', 'owner', 'organisation', 'published'],
+			array_keys($object['@self'])
+		);
+		$this->assertSame('id-b', $object['identifier']);
+	}//end testSectionObjectIdentityAndSelfBlock()
 
 	/**
 	 * Without an element schema the StandaardVersie fix stops with a warning, and a database failure is logged.

@@ -25,6 +25,7 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\ShellOrganisations;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -35,9 +36,8 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ShellOrganisations
  */
+#[CoversClass(\OCA\Stackiq\Service\ShellOrganisations::class)]
 class ShellOrganisationsTest extends TestCase {
 
 	/**

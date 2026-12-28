@@ -27,6 +27,8 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,10 +38,9 @@ use RuntimeException;
 /**
  * Username generation and validation, the manager preference, enabling and
  * disabling the account, and what deleting the contact does to it.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class ContactPersonHandlerAccountsTest extends TestCase {
 
 	private IUserManager&MockObject $users;

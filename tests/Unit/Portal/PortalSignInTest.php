@@ -28,6 +28,7 @@ use OCP\IAppConfig;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\Security\VerificationToken\IVerificationToken;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -145,11 +146,11 @@ class FakeClaimEvent extends Event {
 /**
  * Where a contact signs in, the first-password link, and the portal account.
  *
- * @covers \OCA\Stackiq\Portal\PortalSignIn
  *
  * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
  * @spec openspec/specs/email-delivery/spec.md#requirement-a-contact-gets-a-portal-account-on-the-sign-in-portal-req-013
  */
+#[CoversClass(\OCA\Stackiq\Portal\PortalSignIn::class)]
 class PortalSignInTest extends TestCase {
 
 	/**
