@@ -31,18 +31,6 @@ parameters:
 			path: lib/Service/ContactpersoonService.php
 
 		-
-			message: '#^Variable \$gebruikSchema might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/Service/GebruikService.php
-
-		-
-			message: '#^Variable \$registerId might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/Service/GebruikService.php
-
-		-
 			message: '#^Property OCA\\Stackiq\\Service\\SettingsService\:\:\$request is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
