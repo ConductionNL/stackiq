@@ -74,25 +74,12 @@ use ZipArchive;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The file checks before parsing and the
  * header resolution are each a chain of small guards; together they pass the threshold.
- * @SuppressWarnings(PHPMD.TooManyMethods) One small reader per workbook sheet.
- * @SuppressWarnings(PHPMD.ExcessiveClassLength) The NLOC splits added small helpers; the reader stays one sheet-by-sheet unit.
  */
 class CmdbWorkbookReader {
 	/**
 	 * PhpSpreadsheet's Xlsx reader, shipped in OpenRegister's vendor directory.
 	 */
 	public const READER_CLASS = 'PhpOffice\PhpSpreadsheet\Reader\Xlsx';
-
-	/**
-	 * What an oversized unread sheet becomes in the copy the reader reads.
-	 */
-	private const EMPTY_WORKSHEET = '<?xml version="1.0" encoding="UTF-8"?>'
-		. '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>';
-
-	/**
-	 * The ZIP local-file-header signature every xlsx package starts with.
-	 */
-	private const ZIP_SIGNATURE = "PK\x03\x04";
 
 	/**
 	 * Check that an upload is an xlsx workbook, without parsing it.
@@ -111,52 +98,9 @@ class CmdbWorkbookReader {
 			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file name does not end in .xlsx');
 		}
 
-		self::assertZipSignature(path: $path);
-		self::assertWorkbookPart(path: $path);
+		(new CmdbWorkbookArchive())->assertZipSignature(path: $path);
+		(new CmdbWorkbookArchive())->assertWorkbookPart(path: $path);
 	}//end assertXlsx()
-
-	/**
-	 * Refuse a file that does not start with the ZIP signature.
-	 *
-	 * @param string $path The file.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the file is not a ZIP package.
-	 */
-	private static function assertZipSignature(string $path): void {
-		$head = false;
-		if (is_file($path) === true && is_readable($path) === true) {
-			$head = file_get_contents($path, false, null, 0, 4);
-		}
-
-		if ($head !== self::ZIP_SIGNATURE) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The file is not a ZIP package');
-		}
-	}//end assertZipSignature()
-
-	/**
-	 * Refuse a ZIP package that holds no xl/workbook.xml.
-	 *
-	 * @param string $path The ZIP package.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened or holds no workbook.
-	 */
-	private static function assertWorkbookPart(string $path): void {
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		$hasWorkbook = ($zip->locateName('xl/workbook.xml') !== false);
-		$zip->close();
-
-		if ($hasWorkbook === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The package holds no xl/workbook.xml');
-		}
-	}//end assertWorkbookPart()
 
 	/**
 	 * Whether PhpSpreadsheet's Xlsx reader can be loaded.
@@ -216,7 +160,7 @@ class CmdbWorkbookReader {
 	 * @spec openspec/changes/archive/2026-11-24-cmdb-import-archive-reconciliation/specs/cmdb-export-import/spec.md#requirement-an-application-missing-from-the-cmdb-sheets-shall-be-archived-when-the-archive-sheet-lists-it-and-soft-deleted-when-no-sheet-does-req-cmdb-015
 	 */
 	public function read(string $path, CmdbImportProfile $profile): array {
-		$oversized = $this->assertUncompressedSize(path: $path, profile: $profile);
+		$oversized = (new CmdbWorkbookArchive())->assertUncompressedSize(path: $path, profile: $profile);
 
 		if ($this->isAvailable() === false) {
 			throw new CmdbImportException(errorCode: CmdbImportException::READER_UNAVAILABLE, message: 'PhpSpreadsheet Xlsx reader is not available');
@@ -236,117 +180,13 @@ class CmdbWorkbookReader {
 			return $this->readBounded(path: $path, profile: $profile);
 		}
 
-		$copy = self::blankedCopy(path: $path, parts: $blank);
+		$copy = (new CmdbWorkbookArchive())->blankedCopy(path: $path, parts: $blank);
 		try {
 			return $this->readBounded(path: $copy, profile: $profile);
 		} finally {
-			self::removeCopy(path: $copy);
+			(new CmdbWorkbookArchive())->removeCopy(path: $copy);
 		}
 	}//end read()
-
-	/**
-	 * A copy of the package in which each named part is an empty worksheet; the caller removes it.
-	 *
-	 * Every entry under one of the names is replaced, so PhpSpreadsheet can
-	 * reach at most an empty sheet through it, whichever way it resolves a
-	 * target to that name.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param array<int, string> $parts The names of the parts to blank.
-	 *
-	 * @return string The copy's path, ending in .xlsx.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the copy cannot be written.
-	 *
-	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
-	 */
-	private static function blankedCopy(string $path, array $parts): string {
-		$copy = self::temporaryCopy(path: $path);
-		$zip = new ZipArchive();
-		if ($zip->open($copy) !== true) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		self::deleteParts(zip: $zip, parts: $parts);
-		foreach (array_unique($parts) as $part) {
-			$zip->addFromString($part, self::EMPTY_WORKSHEET);
-		}
-
-		if ($zip->close() === false) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		return $copy;
-	}//end blankedCopy()
-
-	/**
-	 * Delete every named part from an open ZIP package.
-	 *
-	 * @param ZipArchive $zip The open package.
-	 * @param array<int, string> $parts The part names to delete.
-	 *
-	 * @return void
-	 */
-	private static function deleteParts(ZipArchive $zip, array $parts): void {
-		for ($index = ($zip->numFiles - 1); $index >= 0; $index--) {
-			if (in_array((string)$zip->getNameIndex($index), $parts, true) === true) {
-				$zip->deleteIndex($index);
-			}
-		}
-	}//end deleteParts()
-
-	/**
-	 * A copy of the file in the temporary directory, removed at the end of the request at the latest.
-	 *
-	 * The copy holds the upload, so it is also removed when the request dies
-	 * (memory or time limit) before read() removes it.
-	 *
-	 * @param string $path The xlsx file.
-	 *
-	 * @return string The copy's path, ending in .xlsx.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the copy cannot be written.
-	 */
-	private static function temporaryCopy(string $path): string {
-		$base = tempnam(sys_get_temp_dir(), 'cmdb-read-');
-		if ($base === false) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		$copy = $base . '.xlsx';
-		if (rename($base, $copy) === false) {
-			unlink($base);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		register_shutdown_function(static function () use ($copy): void {
-			self::removeCopy(path: $copy);
-		});
-		if (copy($path, $copy) === false) {
-			unlink($copy);
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The workbook cannot be copied for reading');
-		}
-
-		return $copy;
-	}//end temporaryCopy()
-
-	/**
-	 * Remove a copy made by temporaryCopy(), if it is still there.
-	 *
-	 * Called by read() once the copy is read, and by the shutdown function
-	 * when the request dies first; after read(), the latter finds nothing.
-	 *
-	 * @param string $path The copy's path.
-	 *
-	 * @return void
-	 */
-	private static function removeCopy(string $path): void {
-		if (is_file($path) === true) {
-			unlink($path);
-		}
-	}//end removeCopy()
 
 	/**
 	 * Read the source sheets of a package whose part sizes have been checked.
@@ -653,103 +493,6 @@ class CmdbWorkbookReader {
 	public static function lastReadableRow(int $limit): int {
 		return ((2 * max(0, $limit)) + 1);
 	}//end lastReadableRow()
-
-	/**
-	 * Refuse a package whose parts together unpack to more than the limit, and list the parts beyond the part limit.
-	 *
-	 * The sizes are the uncompressed sizes the ZIP directory declares; libzip
-	 * never inflates a part beyond its declared size. A part beyond the part
-	 * limit is refused later, by CmdbPartReferences, unless only sheets the
-	 * import does not read refer to it.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param CmdbImportProfile $profile The import profile: its unpacked-bytes limit for all parts together,
-	 *                                   and for one part the import parses.
-	 *
-	 * @return array<string, int> Part name => unpacked size, for every part beyond the part limit.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package cannot be opened, WORKBOOK_TOO_LARGE above the limit.
-	 */
-	private function assertUncompressedSize(string $path, CmdbImportProfile $profile): array {
-		$limit = $profile->maxUncompressedBytes();
-		$sizes = self::partSizes(path: $path, limit: $limit);
-		if (array_sum(array_column($sizes, 'size')) > $limit) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::WORKBOOK_TOO_LARGE,
-				message: 'The workbook unpacks to more bytes than the profile allows',
-				details: ['maxUncompressedBytes' => $limit]
-			);
-		}
-
-		return self::oversizedParts(sizes: $sizes, partLimit: $profile->maxPartBytes());
-	}//end assertUncompressedSize()
-
-	/**
-	 * The declared name and unpacked size of each part, until their sum passes the limit.
-	 *
-	 * @param string $path The xlsx file.
-	 * @param int $limit The maximum number of unpacked bytes of all parts together.
-	 *
-	 * @return array<int, array{name: string, size: int}> One entry per part read, in package order.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the package or one of its parts cannot be read.
-	 */
-	private static function partSizes(string $path, int $limit): array {
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'The ZIP package cannot be opened');
-		}
-
-		$sizes = [];
-		$total = 0;
-		for ($index = 0; $index < $zip->numFiles && $total <= $limit; $index++) {
-			$stat = self::statPart(zip: $zip, index: $index);
-			$sizes[] = ['name' => (string)$stat['name'], 'size' => (int)$stat['size']];
-			$total += (int)$stat['size'];
-		}
-
-		$zip->close();
-		return $sizes;
-	}//end partSizes()
-
-	/**
-	 * The directory entry of one part; closes the package and refuses it when the entry cannot be read.
-	 *
-	 * @param ZipArchive $zip The open package.
-	 * @param int $index The part's index.
-	 *
-	 * @return array<string, mixed> The entry, as ZipArchive::statIndex() returns it.
-	 *
-	 * @throws CmdbImportException NOT_XLSX when the entry cannot be read.
-	 */
-	private static function statPart(ZipArchive $zip, int $index): array {
-		$stat = $zip->statIndex($index);
-		if ($stat === false) {
-			$zip->close();
-			throw new CmdbImportException(errorCode: CmdbImportException::NOT_XLSX, message: 'A part of the ZIP package cannot be read');
-		}
-
-		return $stat;
-	}//end statPart()
-
-	/**
-	 * The parts whose unpacked size is beyond the part limit.
-	 *
-	 * @param array<int, array{name: string, size: int}> $sizes The parts, as partSizes() lists them.
-	 * @param int $partLimit The maximum number of unpacked bytes of one part the import parses.
-	 *
-	 * @return array<string, int> Part name => unpacked size.
-	 */
-	private static function oversizedParts(array $sizes, int $partLimit): array {
-		$oversized = [];
-		foreach ($sizes as $part) {
-			if ($part['size'] > $partLimit) {
-				$oversized[$part['name']] = $part['size'];
-			}
-		}
-
-		return $oversized;
-	}//end oversizedParts()
 
 	/**
 	 * Refuse a source sheet whose last used row lies beyond the rows that are read.
