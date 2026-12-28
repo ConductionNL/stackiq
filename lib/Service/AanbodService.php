@@ -32,7 +32,6 @@ use OCA\Stackiq\Kernel\Contracts\AanbodServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -72,7 +71,6 @@ class AanbodService implements AanbodServiceInterface {
 	/**
 	 * Constructor for AanbodService.
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
 	 * @param IAppManager $appManager App manager service for checking available apps
 	 * @param ContainerInterface $container PSR-11 container interface for dependency injection
 	 * @param LoggerInterface $logger Logger service for debugging and error reporting
@@ -80,7 +78,6 @@ class AanbodService implements AanbodServiceInterface {
 	 * @param IUserSession $userSession User session service for current user context
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,

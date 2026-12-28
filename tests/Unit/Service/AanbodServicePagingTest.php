@@ -22,7 +22,6 @@ use OCA\Stackiq\Service\EmptyListing;
 use OCA\Stackiq\Service\OpenRegisterLookup;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -124,7 +123,6 @@ final class AanbodServicePagingTest extends TestCase {
 		}
 
 		return new AanbodService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $logger,
