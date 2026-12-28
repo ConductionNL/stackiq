@@ -28,6 +28,8 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,13 +40,12 @@ use RuntimeException;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ArchiMateService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses   \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateServiceCoverageTest extends TestCase {
 
 	/**

@@ -21,6 +21,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use JsonSerializable;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -32,14 +34,13 @@ use SimpleXMLElement;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\SearchBounds
- * @uses   \OCA\Stackiq\Service\ArchiMate\ConnectionFlows
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses   \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses   \OCA\Stackiq\Service\ViewOrigin
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ConnectionFlows::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateExportServiceCoverageTest extends TestCase {
 
 	/**

@@ -14,7 +14,9 @@ require_once __DIR__ . '/../Support/BuildsArchiMateImportService.php';
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -25,12 +27,11 @@ use ReflectionMethod;
  * check only searches when the AMEF register and model schema are configured.
  *
  * @spec openspec/specs/archimate-import/spec.md
- *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
 final class ArchiMateImportModelLookupTest extends TestCase {
 	use BuildsArchiMateImportService;
 

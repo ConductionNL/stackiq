@@ -12,13 +12,13 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 use OCA\Stackiq\EventListener\ProfileContactSync;
 use OCP\IUser;
 use OCP\User\Events\UserChangedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The parameter object that carries one profile change into the contact sync.
- *
- * @covers \OCA\Stackiq\EventListener\ProfileContactSync
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ProfileContactSync::class)]
 final class ProfileContactSyncTest extends TestCase {
 
 	/**

@@ -26,6 +26,7 @@ use OCA\Stackiq\BackgroundJob\AvailabilityDayJob;
 use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,11 +34,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests that a workplace check counts its probe day on the row, and a closed day is queued for writing.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentAvailabilityListener
- * @covers \OCA\Stackiq\Service\Environment\AvailabilityRollup
- * @covers \OCA\Stackiq\Service\Environment\SchemaSlugCache
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentAvailabilityListener::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\AvailabilityRollup::class)]
+#[CoversClass(\OCA\Stackiq\Service\Environment\SchemaSlugCache::class)]
 class EnvironmentAvailabilityListenerTest extends TestCase {
 
 	/**

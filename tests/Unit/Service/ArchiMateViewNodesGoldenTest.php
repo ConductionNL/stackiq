@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -26,10 +28,10 @@ use ReflectionMethod;
 /**
  * The view nodes ArchiMateImportService::extractViewNodesRecursively() builds, as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
 class ArchiMateViewNodesGoldenTest extends TestCase {
 
 	/**
@@ -129,9 +131,8 @@ class ArchiMateViewNodesGoldenTest extends TestCase {
 	 * @param mixed $nodeData The node data.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testViewNodesMatchTheRecording(mixed $nodeData): void {
 		$service = (new ReflectionClass(ArchiMateImportService::class))->newInstanceWithoutConstructor();
 		$method  = new ReflectionMethod($service, 'extractViewNodesRecursively');

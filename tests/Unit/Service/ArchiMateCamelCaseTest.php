@@ -27,6 +27,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -69,9 +70,8 @@ class ArchiMateCamelCaseTest extends TestCase {
 	 * @param class-string $class The service.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider services
 	 */
+	#[DataProvider('services')]
 	public function testEveryLabelBecomesThePinnedName(string $class): void {
 		$service = (new \ReflectionClass(objectOrClass: $class))->newInstanceWithoutConstructor();
 		$convert = new \ReflectionMethod(objectOrMethod: $class, method: 'convertToCamelCase');
