@@ -49,4 +49,10 @@ class ProbeAddressGuardTest extends TestCase {
 		$this->assertSame('not a web address', $guard->refusal(url: 'zuiddrecht'));
 		$this->assertSame('host does not resolve', $guard->refusal(url: 'https://bestaat-niet.example.nl/'));
 	}//end testNonsenseAndUnknownHostsAreRefused()
+
+	public function testTheSystemResolverRefusesALoopbackNameAndAnUnknownOne(): void {
+		$guard = new ProbeAddressGuard();
+		$this->assertSame('private address', $guard->refusal(url: 'https://localhost/status.php'));
+		$this->assertSame('host does not resolve', $guard->refusal(url: 'https://no-such-host.invalid/'));
+	}//end testTheSystemResolverRefusesALoopbackNameAndAnUnknownOne()
 }//end class

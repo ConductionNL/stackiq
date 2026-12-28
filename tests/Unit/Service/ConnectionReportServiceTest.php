@@ -515,9 +515,13 @@ class ConnectionReportServiceTest extends TestCase {
 	 */
 	public function testTheEolReasonsAreTheOnesTheSyncRecords(): void {
 		$source = (string) file_get_contents(dirname(__DIR__, 3) . '/lib/Service/EolSyncService.php');
-		preg_match_all('/degrade\(reason: \'([a-z-]+)\'\)/', $source, $matches);
+		// A reason is recorded as degrade(reason: '...'), as a prepared ['reason' => '...']
+		// or as a return of unavailableReason().
+		preg_match_all('/(?:degrade\(reason: |\[\'reason\' => )\'([a-z-]+)\'/', $source, $matches);
+		preg_match('/function unavailableReason\(.*?end unavailableReason/s', $source, $body);
+		preg_match_all('/return \'([a-z-]+)\';/', ($body[0] ?? ''), $returned);
 
-		$recorded = array_values(array_unique($matches[1]));
+		$recorded = array_values(array_unique([...$matches[1], ...$returned[1]]));
 		sort($recorded);
 		$known = [...array_keys(ConnectionReportService::EOL_REASONS), ConnectionReportService::EOL_REASON_SWITCHED_OFF];
 		sort($known);

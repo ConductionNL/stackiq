@@ -594,11 +594,6 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.typeBadge {
-	background: var(--color-primary-light);
-	color: var(--color-primary-element-text);
-}
-
 .typeBadge.type-gemeente {
 	background: var(--color-primary-element-light, #e3f2fd);
 	color: var(--color-primary-element-light-text, #1565c0);

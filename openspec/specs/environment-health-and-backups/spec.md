@@ -30,6 +30,7 @@ When a check is older than twice its expected interval, stackiq SHALL answer it 
 Stackiq SHALL record per environment and day the availability as a percentage with two decimals, the minutes down and each incident with start, duration and text. It SHALL answer the availability over a period of days as the time-weighted mean of those days. A day without results SHALL be reported as unknown. Board: conduction/PtEnvironment ("Beschikbaarheid, laatste 30 dagen", "99,98%"), conduction/PtHome (tile "99,98% uptime in de laatste 90 dagen").
 
 #### Scenario: One outage in thirty days
+@e2e exclude covered by tests/Unit/Service/Environment/EnvironmentHealthServiceTest.php::testOneOutageInThirtyDaysIs9988 (phpunit)
 - **GIVEN** Zuiddrecht's environment was down 50 minutes on 26 November and up on every other day from 13 November to 12 December
 - **WHEN** the availability over those 30 days is read
 - **THEN** the answer is 99,88% with one incident of 50 minutes on 26 November
@@ -67,6 +68,7 @@ Stackiq SHALL record each back-up run (daily, database, copy to the second site,
 Stackiq SHALL NOT store checks, availability or back-up runs for an environment of kind `self-hosted`, and SHALL refuse such a row. Board: conduction/PtHomeMkb (no hosting or back-up block).
 
 #### Scenario: A back-up run for a self-hosted environment is refused
+@e2e exclude covered by tests/Unit/EventListener/EnvironmentHealthRowGuardTest.php::testABackupRunForASelfHostedEnvironmentIsRefused (phpunit)
 - **GIVEN** Veldhuis's self-hosted environment
 - **WHEN** a back-up run is written for it
 - **THEN** it is refused and nothing is stored

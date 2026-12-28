@@ -107,6 +107,35 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	}
 
 	/**
+	 * A failed deelnames read is flagged on the enriched view, so the page can tell the user.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md
+	 */
+	public function testAFailedDeelnamesReadIsFlaggedOnTheEnrichedView(): void {
+		$this->loader->method('deelnamesData')->willReturn([]);
+		$this->loader->method('deelnamesFailed')->willReturn(true);
+
+		$view = $this->enricher->enrichView(view: self::view(), options: ['include_deelnames_gebruik' => true]);
+
+		$this->assertTrue($view['deelnamesFailed']);
+		$this->assertSame([], $view['viewNodes'][0]['deelnamesGebruik']);
+	}
+
+	/**
+	 * A deelnames read that worked leaves the flag off the enriched view entirely.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md
+	 */
+	public function testAWorkingDeelnamesReadLeavesTheFlagOffTheEnrichedView(): void {
+		$this->loader->method('deelnamesData')->willReturn([]);
+		$this->loader->method('deelnamesFailed')->willReturn(false);
+
+		$view = $this->enricher->enrichView(view: self::view(), options: ['include_deelnames_gebruik' => true]);
+
+		$this->assertArrayNotHasKey('deelnamesFailed', $view);
+	}
+
+	/**
 	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-appears-in-deelnemers-of-its-own-gebruiksobject
 	 */
 	public function testOwnedGebruikWinsOverTheSameEntryInDeelnames(): void {

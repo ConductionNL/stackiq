@@ -39,12 +39,7 @@ class MaintenanceCompletedEvent {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-008-a-completed-environment-window-is-logged
 	 */
 	public function for(array $old, array $new, string $now): ?array {
-		$environment = ($new['environment'] ?? null);
-		if (is_string($environment) === false || $environment === '') {
-			return null;
-		}
-
-		if (($new['status'] ?? null) !== 'completed' || ($old['status'] ?? null) === 'completed') {
+		if ($this->completesWindow(old: $old, new: $new) === false) {
 			return null;
 		}
 
@@ -63,6 +58,23 @@ class MaintenanceCompletedEvent {
 	}//end for()
 
 	/**
+	 * Whether this save moves an environment window to completed.
+	 *
+	 * @param array<string, mixed> $old The window before the save.
+	 * @param array<string, mixed> $new The window after the save.
+	 *
+	 * @return bool True when the window names an environment and just became completed.
+	 */
+	private function completesWindow(array $old, array $new): bool {
+		$environment = ($new['environment'] ?? null);
+		if (is_string($environment) === false || $environment === '') {
+			return false;
+		}
+
+		return ($new['status'] ?? null) === 'completed' && ($old['status'] ?? null) !== 'completed';
+	}//end completesWindow()
+
+	/**
 	 * "Release 2026.12 completed: nextcloud 31.0.4 to 32.0.0, dossiq 2.4.1 to 2.5.0".
 	 *
 	 * @param array<string, mixed> $window The window.
@@ -70,19 +82,48 @@ class MaintenanceCompletedEvent {
 	 * @return string The label.
 	 */
 	private function label(array $window): string {
-		$label = 'Maintenance completed';
-		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
-			$label = 'Release '.$window['release'].' completed';
-		} else if (is_string($window['title'] ?? null) === true && $window['title'] !== '') {
-			$label = $window['title'].' completed';
+		$label = $this->heading(window: $window);
+		$parts = $this->changeParts(window: $window);
+		if ($parts === []) {
+			return $label;
 		}
 
+		return $label.': '.implode(', ', $parts);
+	}//end label()
+
+	/**
+	 * The start of the label: the release, else the title, else a plain default.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return string The heading.
+	 */
+	private function heading(array $window): string {
+		if (is_string($window['release'] ?? null) === true && $window['release'] !== '') {
+			return 'Release '.$window['release'].' completed';
+		}
+
+		if (is_string($window['title'] ?? null) === true && $window['title'] !== '') {
+			return $window['title'].' completed';
+		}
+
+		return 'Maintenance completed';
+	}//end heading()
+
+	/**
+	 * One "target from to to" part per change that names a target.
+	 *
+	 * @param array<string, mixed> $window The window.
+	 *
+	 * @return array<int, string> The parts.
+	 */
+	private function changeParts(array $window): array {
+		$parts = [];
 		$changes = [];
 		if (is_array($window['changes'] ?? null) === true) {
 			$changes = $window['changes'];
 		}
 
-		$parts = [];
 		foreach ($changes as $change) {
 			if (is_array($change) === false || is_string($change['target'] ?? null) === false) {
 				continue;
@@ -91,10 +132,6 @@ class MaintenanceCompletedEvent {
 			$parts[] = trim($change['target'].' '.($change['fromVersion'] ?? '').' to '.($change['toVersion'] ?? ''));
 		}
 
-		if ($parts === []) {
-			return $label;
-		}
-
-		return $label.': '.implode(', ', $parts);
-	}//end label()
+		return $parts;
+	}//end changeParts()
 }//end class
