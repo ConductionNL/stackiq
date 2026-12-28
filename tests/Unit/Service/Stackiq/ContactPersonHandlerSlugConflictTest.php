@@ -35,6 +35,8 @@ use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -46,12 +48,12 @@ if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictExceptio
 /**
  * The contact person's user joins no organisation it does not belong to.
  *
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
- * @uses   \OCA\Stackiq\Service\OrganisationSlug
- * @uses   \OCA\Stackiq\Service\RoleGroupMap
  *
  * @spec openspec/specs/sc-handlers/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class ContactPersonHandlerSlugConflictTest extends TestCase {
 
 	/**

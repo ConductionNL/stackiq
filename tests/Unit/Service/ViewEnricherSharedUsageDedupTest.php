@@ -21,14 +21,14 @@ use OCA\Stackiq\Service\ViewElementSources;
 use OCA\Stackiq\Service\ViewEnricher;
 use OCA\Stackiq\Service\ViewGebruikLoader;
 use OCA\Stackiq\Service\ViewOpenRegisterAccess;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionProperty;
 
-/**
- * @covers \OCA\Stackiq\Service\ViewEnricher
- * @uses   \OCA\Stackiq\Service\SharedUsageFilter
- */
+#[CoversClass(\OCA\Stackiq\Service\ViewEnricher::class)]
+#[UsesClass(\OCA\Stackiq\Service\SharedUsageFilter::class)]
 class ViewEnricherSharedUsageDedupTest extends TestCase {
 
 	/**

@@ -27,6 +27,7 @@ use OCA\Stackiq\Repair\DefaultComplianceResultToMeets;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,9 +35,8 @@ use RuntimeException;
 
 /**
  * Existing claims get result=meets once; claims with a result are left alone.
- *
- * @covers \OCA\Stackiq\Repair\DefaultComplianceResultToMeets
  */
+#[CoversClass(\OCA\Stackiq\Repair\DefaultComplianceResultToMeets::class)]
 class DefaultComplianceResultToMeetsTest extends TestCase {
 
 	/**

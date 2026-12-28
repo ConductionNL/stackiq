@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ObjectDataBag;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An entity whose object is not an array gives an empty bag.
- *
- * @covers \OCA\Stackiq\Service\ObjectDataBag
  */
+#[CoversClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
 final class ObjectDataBagCoverageTest extends TestCase {
 
 	/**

@@ -23,16 +23,17 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Reading and updating the three role group lists in one call.
- *
- * @covers \OCA\Stackiq\Service\Settings\RoleGroupSettings
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\RoleGroupSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class RoleGroupSettingsUserGroupsConfigTest extends TestCase {
 
 	/**

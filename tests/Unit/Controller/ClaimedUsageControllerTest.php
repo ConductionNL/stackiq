@@ -27,6 +27,7 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -34,10 +35,10 @@ use ReflectionMethod;
 /**
  * The claimed-usage endpoints map the service's outcome to HTTP, and refuse without a session.
  *
- * @covers \OCA\Stackiq\Controller\ClaimedUsageController
  *
  * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
  */
+#[CoversClass(\OCA\Stackiq\Controller\ClaimedUsageController::class)]
 class ClaimedUsageControllerTest extends TestCase {
 
 	private ClaimedUsageService&MockObject $claims;

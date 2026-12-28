@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Middleware\Support;
 
 use OCA\Stackiq\Middleware\Support\StandardProtocolPaths;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -27,9 +28,8 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Middleware\Support
- *
- * @covers \OCA\Stackiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Stackiq\Middleware\Support\StandardProtocolPaths::class)]
 class StandardProtocolPathsTest extends TestCase {
 
 	/**

@@ -23,16 +23,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\Contacts\IManager as IContactsManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins what searchContacts() asks the address books and answers.
- *
- * @covers \OCA\Stackiq\Service\StackiqContactSyncService
- * @uses   \OCA\Stackiq\Service\RecordVCard
- * @uses   \OCA\Stackiq\Service\CardDavAddressBookReader
  */
+#[CoversClass(\OCA\Stackiq\Service\StackiqContactSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\RecordVCard::class)]
+#[UsesClass(\OCA\Stackiq\Service\CardDavAddressBookReader::class)]
 final class StackiqContactSearchTest extends TestCase {
 
 	/**

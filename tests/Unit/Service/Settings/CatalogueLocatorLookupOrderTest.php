@@ -26,6 +26,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -37,18 +39,18 @@ use Stringable;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Stackiq\Service\Settings\CatalogueLocator
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
- * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @covers \OCA\Stackiq\Service\Settings\CatalogueRegisterIds
- * @covers \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
- * @covers \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
- * @covers \OCA\Stackiq\Service\Settings\LegacyConfiguredId
- * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\CatalogueRegisterIds::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\CatalogueSchemaIds::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\ConfiguredSchemaIds::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\LegacyConfiguredId::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\OpenRegisterServices::class)]
 class CatalogueLocatorLookupOrderTest extends TestCase {
 
 	/**

@@ -30,6 +30,7 @@ require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackRules;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -144,9 +145,8 @@ class CmdbImportPackRulesTest extends TestCase {
 	 * @param string $rule The broken rule.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedMappings
 	 */
+	#[DataProvider('refusedMappings')]
 	public function testARefusedFieldCannotBeMapped(string $target, string $field, string $rule): void {
 		$profile = $this->shipped(file: 'topdesk-profile.json');
 		$pack = $this->shipped(file: $profile['packs'][$target]);

@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\ContractStatusService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Tests\Unit\Support\MainApiObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,9 +37,8 @@ use RuntimeException;
 
 /**
  * Active to Expiring inside the window, Active or Expiring to Expired, Expiring back to Active.
- *
- * @covers \OCA\Stackiq\Service\ContractStatusService
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractStatusService::class)]
 class ContractStatusExpiringPassTest extends TestCase {
 
 	/**

@@ -25,11 +25,10 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Settings\StackiqAdmin
- */
+#[CoversClass(\OCA\Stackiq\Settings\StackiqAdmin::class)]
 class StackiqAdminTest extends TestCase {
 	/**
 	 * The form provides the installed version as initial state and renders

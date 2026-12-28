@@ -31,6 +31,9 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,16 +41,16 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for the SettingsService object counts.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @uses   \OCA\Stackiq\Service\Settings\SettingsObjectCounts
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses \OCA\Stackiq\Service\Settings\CatalogueLocator
- * @uses   \OCA\Stackiq\Service\Settings\AmefConfigReader
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\OpenRegisterServices::class)]
 class SettingsServiceObjectCountsGoldenTest extends TestCase {
 
 	/**
@@ -135,10 +138,10 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 	 *
 	 * @param array $plan The doubles' answers.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testObjectCounts(array $plan): void {
 		$service = $this->service(plan: $plan);
 		$out     = [];
