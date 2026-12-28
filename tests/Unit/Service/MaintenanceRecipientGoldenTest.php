@@ -30,6 +30,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\OwnerUserLookup;
+use OCA\Stackiq\Service\RecipientRecordingStore;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
@@ -48,6 +50,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  */
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\OwnerUserLookup::class)]
+#[CoversClass(\OCA\Stackiq\Service\RecipientRecordingStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
@@ -286,7 +290,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		};
 
-		return new MaintenanceRecipientService($locator, $contacts, $users, $container, $logger, $announcers);
+		return new MaintenanceRecipientService($locator, new OwnerUserLookup($locator, $contacts, $users), new RecipientRecordingStore($container, $logger), $announcers);
 
 	}//end service()
 

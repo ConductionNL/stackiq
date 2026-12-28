@@ -31,6 +31,8 @@ use OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob;
 use OCA\Stackiq\EventListener\MaintenanceRecipientsListener;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\OwnerUserLookup;
+use OCA\Stackiq\Service\RecipientRecordingStore;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -274,7 +276,7 @@ class MaintenanceRecipientsListenerTest extends TestCase {
 				$this->warnings[] = $message;
 			}
 		);
-		$this->service = new MaintenanceRecipientService($settings, $contacts, $users, $container, $logger, new MaintenanceAnnouncerCheck($settings, $groups));
+		$this->service = new MaintenanceRecipientService($settings, new OwnerUserLookup($settings, $contacts, $users), new RecipientRecordingStore($container, $logger), new MaintenanceAnnouncerCheck($settings, $groups));
 		return new MaintenanceRecipientsListener($this->service, $this->jobList, $logger);
 	}//end listener()
 

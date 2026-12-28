@@ -13,6 +13,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\OwnerUserLookup;
+use OCA\Stackiq\Service\RecipientRecordingStore;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUserManager;
@@ -27,6 +29,8 @@ use RuntimeException;
  * Recording recipients for a window that cannot be read.
  */
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\OwnerUserLookup::class)]
+#[CoversClass(\OCA\Stackiq\Service\RecipientRecordingStore::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
@@ -72,12 +76,16 @@ final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 	 * @return MaintenanceRecipientService
 	 */
 	private function service(ContainerInterface $container, LoggerInterface $logger): MaintenanceRecipientService {
+		$settings = $this->createMock(ObjectTypeLocatorInterface::class);
+
 		return new MaintenanceRecipientService(
-			settingsService: $this->createMock(ObjectTypeLocatorInterface::class),
-			contacts: $this->createMock(StackiqContactSyncService::class),
-			userManager: $this->createMock(IUserManager::class),
-			container: $container,
-			logger: $logger,
+			settingsService: $settings,
+			lookup: new OwnerUserLookup(
+				settingsService: $settings,
+				contacts: $this->createMock(StackiqContactSyncService::class),
+				userManager: $this->createMock(IUserManager::class),
+			),
+			store: new RecipientRecordingStore(container: $container, logger: $logger),
 			announcers: $this->createMock(MaintenanceAnnouncerCheck::class),
 		);
 	}//end service()

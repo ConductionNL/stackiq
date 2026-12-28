@@ -13,6 +13,8 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\OwnerUserLookup;
+use OCA\Stackiq\Service\RecipientRecordingStore;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
@@ -30,6 +32,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
  */
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[CoversClass(\OCA\Stackiq\Service\OwnerUserLookup::class)]
+#[CoversClass(\OCA\Stackiq\Service\RecipientRecordingStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 final class MaintenanceRecipientContactUserIdsTest extends TestCase {
@@ -78,10 +82,8 @@ final class MaintenanceRecipientContactUserIdsTest extends TestCase {
 
 		return new MaintenanceRecipientService(
 			$locator,
-			$contacts,
-			$users,
-			$this->createMock(ContainerInterface::class),
-			$this->createMock(LoggerInterface::class),
+			new OwnerUserLookup($locator, $contacts, $users),
+			new RecipientRecordingStore($this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class)),
 			$this->createMock(MaintenanceAnnouncerCheck::class)
 		);
 	}//end service()
