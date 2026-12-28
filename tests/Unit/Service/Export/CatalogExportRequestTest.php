@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Export;
 
 use OCA\Stackiq\Service\Export\CatalogExportRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The export request value object.
- *
- * @covers \OCA\Stackiq\Service\Export\CatalogExportRequest
  */
+#[CoversClass(\OCA\Stackiq\Service\Export\CatalogExportRequest::class)]
 final class CatalogExportRequestTest extends TestCase {
 
 	/**

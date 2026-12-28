@@ -20,15 +20,16 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The usage schema carries the supplier's answer, and only an admin edits it directly.
  *
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
  */
+#[CoversNothing]
 class ClaimedUsageRegisterShapeTest extends TestCase {
 
 	/**

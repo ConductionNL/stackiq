@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -38,10 +39,10 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * A contact person of an active organisation without an entity triggers the backup creation.
  *
- * @covers \OCA\Stackiq\Service\ContactpersoonService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ContactpersoonService::class)]
 class ContactpersoonBackupEntityTest extends TestCase {
 
 	/**

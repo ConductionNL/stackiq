@@ -48,11 +48,10 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Controller;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing
- */
+#[CoversNothing]
 class AdminAuthPostureTest extends TestCase {
 	/**
 	 * Nextcloud's own annotation regex, byte for byte.

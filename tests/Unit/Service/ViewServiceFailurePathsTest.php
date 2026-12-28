@@ -35,23 +35,24 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how ViewService answers when its collaborators fail.
- *
- * @covers \OCA\Stackiq\Service\ViewService
- * @uses   \OCA\Stackiq\Service\SearchBounds
- * @covers \OCA\Stackiq\Service\ViewElementSources
- * @covers \OCA\Stackiq\Service\ViewEnricher
- * @covers \OCA\Stackiq\Service\ViewGebruikLoader
- * @uses   \OCA\Stackiq\Service\ViewModuleExpander
- * @covers \OCA\Stackiq\Service\ViewOpenRegisterAccess
- * @uses   \OCA\Stackiq\Service\ViewRegisterReader
- * @uses   \OCA\Stackiq\Service\ViewTransformer
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewElementSources::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewEnricher::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewGebruikLoader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewModuleExpander::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewRegisterReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewTransformer::class)]
 final class ViewServiceFailurePathsTest extends TestCase {
 
 	/**

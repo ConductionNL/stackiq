@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\ArchiMate;
 
 use OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The with-methods return a changed copy and never change the original.
  *
- * @covers \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
  *
  * @spec exclude Immutable value object of the ArchiMate import; its copy semantics are pinned here.
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
 class ArchiMateImportScopeTest extends TestCase {
 
 	/**
