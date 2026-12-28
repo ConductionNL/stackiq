@@ -64,7 +64,7 @@ class GebruikService implements GebruikServiceInterface {
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
 	private function getGebruiksConfiguration(): array {
-		$voorzieningenConfig = $this->readVoorzieningenConfig();
+		$voorzieningenConfig = $this->readCatalogueConfiguration();
 		$registerId = $voorzieningenConfig['register'] ?? null;
 		$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
 		$applicatieSchema = $voorzieningenConfig['module_schema'] ?? null;
@@ -114,7 +114,7 @@ class GebruikService implements GebruikServiceInterface {
 	 *
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
-	private function readVoorzieningenConfig(): ?array {
+	private function readCatalogueConfiguration(): ?array {
 		try {
 			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
 		} catch (Exception $e) {
@@ -125,7 +125,7 @@ class GebruikService implements GebruikServiceInterface {
 		$this->logger->debug('Retrieved voorzieningen configuration', ['config' => $voorzieningenConfig]);
 
 		return $voorzieningenConfig;
-	}//end readVoorzieningenConfig()
+	}//end readCatalogueConfiguration()
 
 	/**
 	 * Get ObjectService from OpenRegister app.
