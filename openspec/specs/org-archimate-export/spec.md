@@ -74,6 +74,7 @@ Each organization application MUST be exported as an ArchiMate `<element>` with 
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Application element has correct structure
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationExportAddsItsApplications (phpunit): an own module becomes an `id-swc-app-<module>` element of type ApplicationComponent whose name is the module's name, and the model gains the `Bron` property definition (`id-swc-propdef-bron`). Not asserted: the `Bron` value on the element -->
 - GIVEN a module "Topdesk" belonging to organization "Zeist"
 - WHEN the organization export is generated
 - THEN the XML MUST contain an element like `<element identifier="id-swc-app-{uuid}" xsi:type="ApplicationComponent">`
@@ -208,7 +209,7 @@ All SWC-added elements MUST be placed in organisation folders within the `<organ
 @e2e exclude pure backend/XML-generation contract - covered by PHPUnit/Newman
 
 #### Scenario: Organisation folders created with typed subfolders
-<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEachTypeWithContentGetsItsOwnFolder and ::testEveryItemReferencesTheElementItsFolderHolds (phpunit): the Gebruikt, Deelnames, Relaties and Views folders appear in that order and the Gebruikt folder's items point at the elements it holds. Not asserted, and not built as written: the top-level item labelled with the organisation, the Aangeboden folder (the service builds none), and the `(Softwarecatalogus)` labels, which the service writes as `(Stackiq)` -->
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationGetsItsOwnFolder and tests/Unit/Service/ArchiMateExportOrgFoldersTest.php::testEachTypeWithContentGetsItsOwnFolder (phpunit): the organisations section holds a top-level item labelled with the organisation, and under it the Gebruikt, Deelnames, Relaties and Views folders, in that order, each holding the identifiers it references. Not built as written: the Aangeboden folder (the service builds none) and the `(Softwarecatalogus)` labels, which the service writes as `(Stackiq)` -->
 - GIVEN an organization export for "Zeist" with modules, deelnames, and gebruik enabled
 - AND Zeist has own modules, deelname modules, and relationships/views
 - WHEN the XML is generated
@@ -413,6 +414,7 @@ The GET endpoint MUST accept boolean query parameters that control which data is
 @e2e exclude covered by tests/Unit/Controller/SettingsControllerArchiMateExportTest.php::testOrgExportPassesTheOptions and ::testOrgExportFlagsAcceptTruthyValuesAndDefaultToModulesOnly (phpunit) — the query flags reach the export as options, 1/yes/true/TRUE are truthy, and with no parameter the export is modules only.
 
 #### Scenario: All parameters enabled
+<!-- @e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheOrganisationExportAddsItsApplications (phpunit): with modules and deelnames on, the export holds the module applications, the participation applications, their specialisation relationships and the base model. The HTTP query parameters are not parsed by the test, which passes the options to the service directly -->
 - GIVEN a valid organisation UUID
 - WHEN the export is requested with `?modules=true&deelnames=true&gebruik=true`
 - THEN the XML MUST contain module application elements in `Gebruikt (Stackiq)` folder
