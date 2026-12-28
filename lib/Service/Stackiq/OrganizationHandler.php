@@ -61,15 +61,6 @@ use Psr\Log\LoggerInterface;
  */
 class OrganizationHandler {
 	/**
-	 * Groups a deleted organisation never takes with it, whatever its `group`
-	 * property names: Nextcloud's administrators and the roles this app grants
-	 * (maintainer, functional administrator). An organisation's `group` keeps
-	 * any value it was saved with, so without this list deleting an
-	 * organisation that names one of them would remove that role from everyone.
-	 */
-	private const PROTECTED_GROUPS = ['admin', 'maintainer', 'functioneel-beheerder'];
-
-	/**
 	 * OrganizationHandler constructor.
 	 *
 	 * @param IGroupManager $_groupManager Group manager interface
@@ -788,100 +779,6 @@ class OrganizationHandler {
 			);
 		}//end try
 	}//end handleNewOrganization()
-
-	/**
-	 * Cleans up after a deleted organisation: its Nextcloud group is removed.
-	 *
-	 * Only the group the organisation names in its `group` property is touched.
-	 * Removing a group drops the memberships, never the users; an organisation
-	 * without a group, or whose group is already gone, needs no clean-up.
-	 *
-	 * @param object $organizationObject The deleted organisation object.
-	 *
-	 * @return bool True when a group was removed.
-	 *
-	 * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-organisation-createupdatedelete-events-and-sync-to-openregister-req-002
-	 */
-	public function handleOrganizationDeletion(object $organizationObject): bool {
-		$objectData = $organizationObject->getObject();
-		$groupId    = trim((string)($objectData['group'] ?? ''));
-		if ($groupId === '') {
-			return false;
-		}
-
-		if (in_array(strtolower($groupId), self::PROTECTED_GROUPS, true) === true) {
-			$this->_logger->warning(
-				'Kept the group of a deleted organisation: it is a protected group',
-				['objectId' => $organizationObject->getId(), 'groupId' => $groupId]
-			);
-			return false;
-		}
-
-		$group = $this->_groupManager->get($groupId);
-		if ($group === null) {
-			return false;
-		}
-
-		// A group another organisation still names is shared: keep it. A failing lookup keeps it too.
-		if ($this->isGroupNamedByAnotherOrganisation(groupId: $groupId, organizationObject: $organizationObject) !== false) {
-			$this->_logger->info(
-				'Kept the group of a deleted organisation: it is still in use',
-				['objectId' => $organizationObject->getId(), 'groupId' => $groupId]
-			);
-			return false;
-		}
-
-		try {
-			$removed = $group->delete();
-		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to remove the group of a deleted organisation: ' . $e->getMessage(),
-				['objectId' => $organizationObject->getId(), 'groupId' => $groupId, 'exception' => $e]
-			);
-			return false;
-		}
-
-		$this->_logger->info('Removed the group of a deleted organisation', ['objectId' => $organizationObject->getId(), 'groupId' => $groupId]);
-
-		return $removed === true;
-	}//end handleOrganizationDeletion()
-
-	/**
-	 * Whether another organisation object still names the group.
-	 *
-	 * @param string $groupId            The group id.
-	 * @param object $organizationObject The organisation being deleted.
-	 *
-	 * @return bool|null True when in use, false when free, null when it cannot be told.
-	 */
-	private function isGroupNamedByAnotherOrganisation(string $groupId, object $organizationObject): ?bool {
-		try {
-			$settings = $this->_container->get(RegisterConfigReaderInterface::class);
-			$register = $settings->getRegisterIdForObjectType('organization');
-			$schema   = $settings->getSchemaIdForObjectType('organization');
-			if ($register === null || $schema === null) {
-				return null;
-			}
-
-			$found = $this->getObjectService()->findAll(
-				config: [
-					'filters'   => ['group' => $groupId],
-					'_register' => (int)$register,
-					'_schema'   => (int)$schema,
-				]
-			);
-			foreach ($found as $other) {
-				if ($other->getUuid() !== $organizationObject->getUuid()) {
-					return true;
-				}
-			}
-
-			return false;
-		} catch (\Throwable $e) {
-			$this->_logger->warning('Could not check whether a group is shared: ' . $e->getMessage(), ['groupId' => $groupId]);
-			return null;
-		}
-	}//end isGroupNamedByAnotherOrganisation()
 
 	/**
 	 * Gets all beheerders for an organization.

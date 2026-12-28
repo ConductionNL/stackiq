@@ -26,7 +26,7 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 
 ### Requirement: The system SHALL react to organisation create/update/delete events and sync to OpenRegister (REQ-002)
 
-`processOrganization`, `handleNewOrganization`, `handleOrganizationUpdate`, `handleOrganizationDeletion` and `createOrganisationInOpenRegister` MUST provision the organisation's group, process an active organisation's contact persons, and mirror the organisation into OpenRegister. The organisation welcome email and a separate `syncOrganizationWithOpenRegister` method are not built; the sync runs in `OrganizationSyncService`.
+`processOrganization`, `handleNewOrganization`, `handleOrganizationUpdate`, `OrganisationGroupCleanup::handle` (the deletion clean-up) and `createOrganisationInOpenRegister` MUST provision the organisation's group, process an active organisation's contact persons, and mirror the organisation into OpenRegister. The organisation welcome email and a separate `syncOrganizationWithOpenRegister` method are not built; the sync runs in `OrganizationSyncService`.
 
 #### Scenario: REQ-002 case 1
 @e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerGroupAndContactsTest.php testHandleNewOrganisationProcessesContactsOnlyWhenActive and testHandleNewOrganisationSwallowsFailures (the group is provisioned, contact persons are processed only for an active organisation, and a failure never throws); no welcome email is sent
@@ -35,7 +35,7 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 
 #### Scenario: REQ-002 case 2
 @e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerDeletionTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event), testAGroupSharedWithAnotherOrganisationIsKept and testAGroupIsKeptWhenSharingCannotBeChecked (a shared group stays); seen failing with the removal replaced
-- WHEN `handleOrganizationDeletion(obj)` fires
+- WHEN `OrganisationGroupCleanup::handle(obj)` fires
 - THEN the organisation's Nextcloud group MUST be removed, unless another organisation still names it or that cannot be checked, and no user account is deleted
 
 ### Requirement: The system SHALL react to gebruiker lifecycle events and manage account access (REQ-003)
