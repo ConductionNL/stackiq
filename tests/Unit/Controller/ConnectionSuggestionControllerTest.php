@@ -53,7 +53,7 @@ class ConnectionSuggestionControllerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store = new ConnectionSuggestionStore();
-		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'participants' => ['org-c'], 'module' => 'mod-x', 'koppelingen' => []]);
+		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'participants' => ['org-c'], 'module' => 'mod-x', 'connections' => []]);
 		$this->store->put('u-y', 10, ['consumer' => 'org-a', 'module' => 'mod-y']);
 		$this->store->put('c-xy', 20, ['name' => 'X to Y', 'moduleA' => 'mod-x', 'moduleB' => 'mod-y']);
 	}
@@ -72,7 +72,7 @@ class ConnectionSuggestionControllerTest extends TestCase {
 		}
 
 		$this->assertSame([], $this->store->saves);
-		$this->assertSame([], $this->store->objects['u-x']['data']['koppelingen']);
+		$this->assertSame([], $this->store->objects['u-x']['data']['connections']);
 	}
 
 	/**
@@ -98,7 +98,7 @@ class ConnectionSuggestionControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['accepted' => ['c-xy']], $response->getData());
-		$this->assertSame(['c-xy'], $this->store->objects['u-x']['data']['koppelingen']);
+		$this->assertSame(['c-xy'], $this->store->objects['u-x']['data']['connections']);
 	}
 
 	/**
@@ -132,7 +132,7 @@ class ConnectionSuggestionControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
 		$this->assertSame(['error' => 'Connection suggestions failed'], $response->getData());
-		$this->assertSame([], $this->store->objects['u-x']['data']['koppelingen']);
+		$this->assertSame([], $this->store->objects['u-x']['data']['connections']);
 	}
 
 	/**

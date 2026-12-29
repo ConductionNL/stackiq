@@ -71,7 +71,7 @@ class OwnershipTransferServiceTest extends TestCase {
 				'app-2' => ['org-a', ['name' => 'Archief', 'provider' => ['id' => 'org-a']]],
 				'app-9' => ['org-c', ['name' => 'Elsewhere', 'provider' => 'org-c']],
 			],
-			'usage' => ['use-1' => ['org-a', ['name' => 'Gebruik', 'consumer' => 'org-a', 'koppelingen' => ['con-1', ['id' => 'con-2'], 'con-3']]]],
+			'usage' => ['use-1' => ['org-a', ['name' => 'Gebruik', 'consumer' => 'org-a', 'connections' => ['con-1', ['id' => 'con-2'], 'con-3']]]],
 			'connection' => [
 				'con-1' => ['org-a', ['name' => 'Koppeling 1', 'provider' => 'org-a']],
 				'con-2' => ['org-c', ['name' => 'Koppeling 2']],

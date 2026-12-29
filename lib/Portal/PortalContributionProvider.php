@@ -630,7 +630,7 @@ class PortalContributionProvider {
 				'provider',
 				'module',
 				'moduleVersion',
-				'diensten',
+				'services',
 			],
 		],
 		[

@@ -1486,7 +1486,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$aia = $usageByModule[$onbeh['id']];
 		$this->assertSame($municipality, $aia['consumer']);
 		$this->assertSame('Planned', $aia['status']);
-		$this->assertSame('Beheer geregeld: nee / H10 / H10 Accounting', $aia['interneAnnotation']);
+		$this->assertSame('Beheer geregeld: nee / H10 / H10 Accounting', $aia['internalAnnotation']);
 		$this->assertSame('2036-01-01', $aia['startDateOutPhased'], 'the end-of-life date is stored as the file has it');
 		$this->assertArrayNotHasKey('timeClassification', $aia);
 		$this->assertSame($supplierByName['Aangetekend B.V.'], $aia['provider']);
@@ -1494,7 +1494,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$this->assertSame('In production', $app['status']);
 		$this->assertSame('Tolerate', $app['timeClassification']);
 		$this->assertSame('2046-02-01', $app['startDateOutPhased']);
-		$this->assertSame('Beheer geregeld: ja / B10 / B10 Maatschappelijke Ontwikkeling', $app['interneAnnotation']);
+		$this->assertSame('Beheer geregeld: ja / B10 / B10 Maatschappelijke Ontwikkeling', $app['internalAnnotation']);
 		$this->assertArrayNotHasKey('technicalOwner', $app);
 
 		$this->assertSame($onbeh['id'], $report['rows'][0]['moduleUuid']);
@@ -1602,7 +1602,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$this->assertSame([], $report['rows'][0]['warnings']);
 		$stored = $this->objects(self::USAGE)[0];
 		$this->assertSame('Planned', $stored['status'], 'the edited lookup');
-		$this->assertSame('Beheer geregeld: ja | B10', $stored['interneAnnotation'], 'empty parts dropped on the edited separator');
+		$this->assertSame('Beheer geregeld: ja | B10', $stored['internalAnnotation'], 'empty parts dropped on the edited separator');
 		$this->assertSame('2023-07-04', $stored['startDateInProduction'], 'the new column was converted from an Excel date');
 		$this->assertSame(
 			['create stackiq-topdesk-module', 'create stackiq-topdesk-manufacturer', 'create stackiq-topdesk-business-owner'],
@@ -1627,7 +1627,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$usage = (new CmdbImportPackMarker())->seed(
 			shipped: json_decode((string)file_get_contents(CmdbTestSupport::appRoot() . '/lib/Settings/cmdb-import/topdesk-usage.json'), true)
 		);
-		$usage['fieldMappings'][] = ['source' => 'Opmerking', 'target' => 'interneAnnotation', 'transform' => ['type' => 'trim']];
+		$usage['fieldMappings'][] = ['source' => 'Opmerking', 'target' => 'internalAnnotation', 'transform' => ['type' => 'trim']];
 		$packs->put(definition: $usage);
 
 		$this->service(
@@ -1635,7 +1635,7 @@ class CmdbExportImportServiceTest extends TestCase {
 			packs: $packs
 		)->import(path: '', options: ['municipalityUuid' => 'muni-1']);
 
-		$this->assertSame('Beheer geregeld: ja / B10', $this->objects(self::USAGE)[0]['interneAnnotation']);
+		$this->assertSame('Beheer geregeld: ja / B10', $this->objects(self::USAGE)[0]['internalAnnotation']);
 	}//end testAPlainNoteMappingFromAnEmptyColumnKeepsTheNoteClean()
 
 	/**
@@ -3327,7 +3327,7 @@ class CmdbExportImportServiceTest extends TestCase {
 
 		$this->service(reader: $this->rowsReader(rows: $rows))->import(path: '', options: ['municipalityUuid' => 'muni-1']);
 
-		$notes = array_column($this->objects(self::USAGE), 'interneAnnotation');
+		$notes = array_column($this->objects(self::USAGE), 'internalAnnotation');
 		$this->assertSame(['Beheer geregeld: nee / H10 / H10 Accounting', 'Beheer geregeld: ja / B10 Ontwikkeling', 'Beheer geregeld: ja'], $notes);
 	}//end testTheSheetRecordsWhetherMaintenanceIsArranged()
 
@@ -4131,7 +4131,7 @@ class CmdbExportImportServiceTest extends TestCase {
 		$this->assertSame(['duplicate APPID in file'], $report['rows'][0]['reasons']);
 		$this->assertSame(['APPID 8 is also on sheet "Beheerde Applicaties CMDB", which wins; this row is not imported'], $report['rows'][0]['warnings']);
 		$this->assertSame('Beheerd', $this->objects(self::MODULE)[0]['name']);
-		$this->assertStringStartsWith('Beheer geregeld: ja', $this->objects(self::USAGE)[0]['interneAnnotation']);
+		$this->assertStringStartsWith('Beheer geregeld: ja', $this->objects(self::USAGE)[0]['internalAnnotation']);
 	}//end testTheBeheerdeRowWinsOverTheOnbehRow()
 
 	/**
