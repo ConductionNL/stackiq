@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
+
 /**
  * Header and column matching for the CMDB workbook reader.
  *
@@ -97,4 +99,28 @@ class CmdbColumnMatcher {
 
 		return $warnings;
 	}//end missingOptionalColumns()
+
+	/**
+	 * Refuse a sheet that lacks a required column, naming the first one it lacks.
+	 *
+	 * @param string $sheetName The sheet name.
+	 * @param array<int, string> $missing The required columns the sheet lacks, in profile order.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function refuseMissingRequired(string $sheetName, array $missing): void {
+		if ($missing === []) {
+			return;
+		}
+
+		throw new CmdbImportException(
+			errorCode: CmdbImportException::MISSING_COLUMN,
+			message: 'A source sheet lacks a required column',
+			details: ['sheet' => $sheetName, 'column' => reset($missing)]
+		);
+	}//end refuseMissingRequired()
 }
