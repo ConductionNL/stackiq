@@ -47,6 +47,9 @@ use OCA\Stackiq\Service\IntakeService;
 use OCA\Stackiq\Service\MergeOrganisatieService;
 use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\ModuleComplianceService;
+use OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults;
+use OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter;
+use OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector;
 use OCA\Stackiq\Service\ModuleRegistrationService;
 use OCA\Stackiq\Service\ModuleVersionService;
 use OCA\Stackiq\Service\OrganisatieService;
@@ -114,6 +117,9 @@ use OCA\Stackiq\Service\ViewRegisterReader;
 #[UsesClass(MergeOrganisatieService::class)]
 #[UsesClass(ModerationService::class)]
 #[UsesClass(ModuleComplianceService::class)]
+#[UsesClass(BulkSyncResults::class)]
+#[UsesClass(ModuleStandardsWriter::class)]
+#[UsesClass(StandardVersionCollector::class)]
 #[UsesClass(ModuleRegistrationService::class)]
 #[UsesClass(ModuleVersionService::class)]
 #[UsesClass(OrganisatieService::class)]

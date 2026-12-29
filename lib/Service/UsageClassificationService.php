@@ -138,6 +138,25 @@ class UsageClassificationService {
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-004-municipalities-shall-see-how-organisations-classify-an-application-without-names-and-not-below-three
 	 */
 	public function summary(string $moduleId): array {
+		$perOrganisation = $this->highestRanksPerOrganisation(moduleId: $moduleId);
+		$count           = count($perOrganisation);
+		if ($count < self::MIN_ORGANISATIONS) {
+			return ['organisations' => $count, 'levels' => null];
+		}
+
+		return ['organisations' => $count, 'levels' => self::levelCounts(perOrganisation: $perOrganisation)];
+	}//end summary()
+
+	/**
+	 * Per organisation, the highest rank of its classified usages of an application, per aspect.
+	 *
+	 * Several usages of one organisation count once, at their highest level per aspect.
+	 *
+	 * @param string $moduleId The application.
+	 *
+	 * @return array<string, array<string, int>>
+	 */
+	private function highestRanksPerOrganisation(string $moduleId): array {
 		$perOrganisation = [];
 		foreach ($this->classifiedUsagesOf(moduleId: $moduleId) as $usage) {
 			$organisation = (string) ($usage['consumer'] ?? ($usage['@self']['organisation'] ?? ''));
@@ -145,7 +164,6 @@ class UsageClassificationService {
 				continue;
 			}
 
-			// Several usages of one organisation count once, at their highest level per aspect.
 			$current = ($perOrganisation[$organisation] ?? []);
 			foreach (self::levelsOf(usage: $usage) as $aspect => $rank) {
 				$current[$aspect] = max(($current[$aspect] ?? 0), $rank);
@@ -154,15 +172,21 @@ class UsageClassificationService {
 			$perOrganisation[$organisation] = $current;
 		}
 
-		$count = count($perOrganisation);
-		if ($count < self::MIN_ORGANISATIONS) {
-			return ['organisations' => $count, 'levels' => null];
-		}
+		return $perOrganisation;
+	}//end highestRanksPerOrganisation()
 
-		$levels = [];
-		foreach ([...array_keys(self::ASPECTS), 'overall'] as $aspect) {
-			$levels[$aspect] = array_fill_keys(self::LEVELS, 0);
-		}
+	/**
+	 * How many organisations sit at each level, per aspect and overall.
+	 *
+	 * @param array<string, array<string, int>> $perOrganisation Each organisation's highest rank per aspect.
+	 *
+	 * @return array<string, array<string, int>>
+	 */
+	private static function levelCounts(array $perOrganisation): array {
+		$levels = array_map(
+			static fn (): array => array_fill_keys(self::LEVELS, 0),
+			array_fill_keys([...array_keys(self::ASPECTS), 'overall'], null)
+		);
 
 		foreach ($perOrganisation as $ranks) {
 			foreach ($ranks as $aspect => $rank) {
@@ -170,8 +194,8 @@ class UsageClassificationService {
 			}
 		}
 
-		return ['organisations' => $count, 'levels' => $levels];
-	}//end summary()
+		return $levels;
+	}//end levelCounts()
 
 	/**
 	 * The type of an organisation (Municipality, Collaboration, Supplier, ...), or null.

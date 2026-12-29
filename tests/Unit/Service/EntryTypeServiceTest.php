@@ -388,6 +388,7 @@ class EntryTypeFakeMove {
 /**
  * Tests for EntryTypeService.
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryTypeService::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryReferences::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryTypeRefusal::class)]
@@ -395,6 +396,7 @@ class EntryTypeFakeMove {
 #[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(EntryMove::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class EntryTypeServiceTest extends TestCase {
 
 	private const APP = 'aaaaaaaa-0000-0000-0000-000000000001';

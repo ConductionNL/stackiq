@@ -60,15 +60,7 @@ final class SharedUsageScope {
 
 		$shared = [];
 		foreach ($usages as $usage) {
-			if (is_array($usage) === false) {
-				continue;
-			}
-
-			if (RelationRefs::ref(value: ($usage['consumer'] ?? null)) === $organisation) {
-				continue;
-			}
-
-			if (in_array($organisation, RelationRefs::refs(values: ($usage['participants'] ?? [])), true) === false) {
+			if (is_array($usage) === false || self::listsAsParticipant(usage: $usage, organisation: $organisation) === false) {
 				continue;
 			}
 
@@ -78,6 +70,22 @@ final class SharedUsageScope {
 
 		return $shared;
 	}//end sharedWith()
+
+	/**
+	 * Whether a usage lists the organisation as a participant and the organisation does not own it.
+	 *
+	 * @param array<string, mixed> $usage        The usage record.
+	 * @param string               $organisation The organisation's uuid.
+	 *
+	 * @return bool True when the usage is shared with the organisation.
+	 */
+	private static function listsAsParticipant(array $usage, string $organisation): bool {
+		if (RelationRefs::ref(value: ($usage['consumer'] ?? null)) === $organisation) {
+			return false;
+		}
+
+		return in_array($organisation, RelationRefs::refs(values: ($usage['participants'] ?? [])), true);
+	}//end listsAsParticipant()
 
 	/**
 	 * The `_shared` marker of a usage: the owning organisation, which runs it

@@ -141,23 +141,42 @@ class UsageProviderSync {
 				continue;
 			}
 
-			try {
-				$record = $usage;
-				unset($record['@self']);
-				$objects->saveObject(
-					object: array_merge($record, $patch),
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $uuid, extend: []),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->writePatch(objects: $objects, target: $target, usage: $usage, uuid: $uuid, patch: $patch) === true) {
 				$written++;
-			} catch (Throwable $exception) {
-				$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
 			}
 		}//end foreach
 
 		return $written;
 	}//end backfill()
+
+	/**
+	 * Save one usage with its patch applied; a failed save is logged and does not stop the run.
+	 *
+	 * @param object               $objects The OpenRegister object service.
+	 * @param array                $target  The usage register and schema.
+	 * @param array<string, mixed> $usage   The stored usage.
+	 * @param string               $uuid    The usage's uuid.
+	 * @param array<string, mixed> $patch   The fields to set.
+	 *
+	 * @return bool Whether the usage was saved.
+	 */
+	private function writePatch(object $objects, array $target, array $usage, string $uuid, array $patch): bool {
+		try {
+			unset($usage['@self']);
+			$objects->saveObject(
+				object: array_merge($usage, $patch),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $uuid, extend: []),
+				_rbac: false,
+				_multitenancy: false
+			);
+
+			return true;
+		} catch (Throwable $exception) {
+			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
+
+			return false;
+		}//end try
+	}//end writePatch()
 
 	/**
 	 * A search result as a plain record: an entity is serialised, anything

@@ -71,7 +71,6 @@ final class SettingsBuilders {
 		return new SettingsService(
 			catalogue: $container->get(CatalogueLocator::class),
 			config: $container->get(IAppConfig::class),
-			request: $container->get('OCP\IRequest'),
 			roleGroupSettings: $container->get(RoleGroupSettings::class),
 			container: $container,
 			appManager: $container->get('OCP\App\IAppManager'),

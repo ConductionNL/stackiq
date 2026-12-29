@@ -2886,24 +2886,13 @@ XML;
 		$usage = $this->organizationUsage(parts: $parts, sourcePropDefId: $sourcePropDefId);
 
 		// Step 4: copy and enrich views with all elements.
-		$viewCopies = $this->copyAndEnrichViews(parts: [
-			'baseObjects'     => $baseObjects,
-			'orgName'         => $parts['orgName'],
-			'appElements'     => $usage['appElements'],
-			'relationships'   => $usage['relationships'],
-			'sourcePropDefId' => $sourcePropDefId,
-		]);
+		$viewCopies = $this->viewCopiesFor(parts: $parts, baseObjects: $baseObjects, usage: $usage, sourcePropDefId: $sourcePropDefId);
 
 		// Step 4b: the organisation's connections as flows (REQ-CDX-004), in the model only.
 		$flows = $this->connectionFlowsFor(parts: $parts, baseObjects: $baseObjects, appElements: $usage['appElements'], sourcePropDefId: $sourcePropDefId);
 
 		// Step 5: SWC organization folders with typed structure.
-		$swcFolders = $this->buildSwcOrganizationFolders(parts: [
-			'gebruiktAppElements'  => $usage['gebruiktAppElements'],
-			'deelnamesAppElements' => $usage['deelnamesAppElements'],
-			'relationships'        => $usage['relationships'],
-			'viewCopies'           => $viewCopies,
-		]);
+		$swcFolders = $this->swcFoldersFor(usage: $usage, viewCopies: $viewCopies);
 
 		// Step 6: assemble into XML.
 		$xml = $this->assembleOrganizationXml(parts: [
@@ -2920,6 +2909,45 @@ XML;
 
 		return $xml;
 	}//end exportOrganization()
+
+	/**
+	 * The base views copied for the organisation and enriched with all its elements.
+	 *
+	 * @param array  $parts           The export inputs.
+	 * @param array  $baseObjects     The base GEMMA objects.
+	 * @param array  $usage           The organisation's elements and relationships per usage kind.
+	 * @param string $sourcePropDefId The Bron property definition id.
+	 *
+	 * @return array The view copies.
+	 */
+	private function viewCopiesFor(array $parts, array $baseObjects, array $usage, string $sourcePropDefId): array
+	{
+		return $this->copyAndEnrichViews(parts: [
+			'baseObjects'     => $baseObjects,
+			'orgName'         => $parts['orgName'],
+			'appElements'     => $usage['appElements'],
+			'relationships'   => $usage['relationships'],
+			'sourcePropDefId' => $sourcePropDefId,
+		]);
+	}//end viewCopiesFor()
+
+	/**
+	 * The SWC organization folders with their typed structure.
+	 *
+	 * @param array $usage      The organisation's elements and relationships per usage kind.
+	 * @param array $viewCopies The enriched view copies.
+	 *
+	 * @return array The folders.
+	 */
+	private function swcFoldersFor(array $usage, array $viewCopies): array
+	{
+		return $this->buildSwcOrganizationFolders(parts: [
+			'gebruiktAppElements'  => $usage['gebruiktAppElements'],
+			'deelnamesAppElements' => $usage['deelnamesAppElements'],
+			'relationships'        => $usage['relationships'],
+			'viewCopies'           => $viewCopies,
+		]);
+	}//end swcFoldersFor()
 
 	/**
 	 * Log the counts an organization export starts from.

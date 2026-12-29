@@ -49,11 +49,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class FederationServiceTest extends TestCase {
 
 	private const PEER = 'https://peer.example.org';

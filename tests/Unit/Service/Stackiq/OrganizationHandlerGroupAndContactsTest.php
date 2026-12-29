@@ -48,7 +48,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
+#[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]
 #[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
+#[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]
 class OrganizationHandlerGroupAndContactsTest extends TestCase {
 	/**
 	 * The group manager.

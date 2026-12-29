@@ -910,7 +910,21 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @return array Extended query with additional filters
 	 */
 	private function addQueryFilters(array $baseQuery, array $options): array {
-		// Pagination: cast to int, first non-null spelling wins (handle both 'limit' and '_limit').
+		return $this->withPassThroughFilters(
+			baseQuery: $this->withPaginationFilters(baseQuery: $baseQuery, options: $options),
+			options: $options
+		);
+	}//end addQueryFilters()
+
+	/**
+	 * Add the pagination filters: cast to int, the first non-null spelling wins ('limit' and '_limit').
+	 *
+	 * @param array $baseQuery The query to extend
+	 * @param array $options   Filter options to apply
+	 *
+	 * @return array The query with the numeric pagination values
+	 */
+	private function withPaginationFilters(array $baseQuery, array $options): array {
 		foreach (self::PAGINATION_FILTERS as $queryKey => $optionKeys) {
 			$value = $this->firstNonNullOption(options: $options, keys: $optionKeys);
 			if ($value !== null && is_numeric(value: $value) === true) {
@@ -918,7 +932,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			}
 		}
 
-		// Source (for forcing database access), status, suite and date filters: copied when non-empty.
+		return $baseQuery;
+	}//end withPaginationFilters()
+
+	/**
+	 * Add the source, status, suite and date filters, copied when non-empty.
+	 *
+	 * @param array $baseQuery The query to extend
+	 * @param array $options   Filter options to apply
+	 *
+	 * @return array The query with the non-empty pass-through filters
+	 */
+	private function withPassThroughFilters(array $baseQuery, array $options): array {
 		foreach (self::PASS_THROUGH_FILTERS as $key) {
 			if (isset($options[$key]) === true && empty($options[$key]) === false) {
 				$baseQuery[$key] = $options[$key];
@@ -926,7 +951,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		}
 
 		return $baseQuery;
-	}//end addQueryFilters()
+	}//end withPassThroughFilters()
 
 	/**
 	 * The value of the first option key that is set and not null.
