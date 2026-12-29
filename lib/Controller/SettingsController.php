@@ -3624,21 +3624,42 @@ class SettingsController extends Controller {
 			return null;
 		}
 
-		$path = 'migration-packs/' . $packId;
-		try {
-			$url = $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
-		} catch (\Throwable $e) {
-			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
-			return null;
-		}
+		return $this->openRegisterPageLink(path: 'migration-packs/' . $packId);
+	}//end packEditUrl()
+
+	/**
+	 * The absolute link to a path under OpenRegister's catch-all page route, checked to end in that path.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the link cannot be built.
+	 */
+	private function openRegisterPageLink(string $path): ?string {
+		$url = $this->openRegisterPageUrl(path: $path);
 
 		// Nextcloud's router answers an unknown route with an empty path, which would link to the instance's front page.
-		if (str_ends_with($url, '/' . $path) === false) {
+		if ($url === null || str_ends_with($url, '/' . $path) === false) {
 			return null;
 		}
 
 		return $url;
-	}//end packEditUrl()
+	}//end openRegisterPageLink()
+
+	/**
+	 * The absolute URL of a path under OpenRegister's catch-all page route.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the route cannot be generated.
+	 */
+	private function openRegisterPageUrl(string $path): ?string {
+		try {
+			return $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
+		} catch (\Throwable $e) {
+			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
+			return null;
+		}
+	}//end openRegisterPageUrl()
 
 	/**
 	 * A loader message as the mapping endpoint answers it: its first line, at most REASON_MAX_LENGTH characters.
