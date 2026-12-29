@@ -61,9 +61,7 @@ final class SavedEntityUuid {
 	 * @spec openspec/specs/catalog-ratings/spec.md
 	 */
 	public function read(mixed $entity): ?string {
-		if (is_object($entity) === true
-			&& (property_exists($entity, 'uuid') === true || method_exists($entity, 'getUuid') === true)
-		) {
+		if (is_object($entity) === true && self::hasUuidAccessor(entity: $entity) === true) {
 			return $this->fromObject(entity: $entity);
 		}
 
@@ -73,6 +71,17 @@ final class SavedEntityUuid {
 
 		return null;
 	}//end read()
+
+	/**
+	 * Whether an object can serve a uuid: through its `uuid` property or a concrete `getUuid()`.
+	 *
+	 * @param object $entity The saveObject result.
+	 *
+	 * @return bool
+	 */
+	private static function hasUuidAccessor(object $entity): bool {
+		return property_exists($entity, 'uuid') === true || method_exists($entity, 'getUuid') === true;
+	}//end hasUuidAccessor()
 
 	/**
 	 * The uuid of a saved entity, read through its getUuid().
