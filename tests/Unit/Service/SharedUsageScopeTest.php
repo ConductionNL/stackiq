@@ -44,7 +44,7 @@ class SharedUsageScopeTest extends TestCase {
 			'id' => 'u-mozard',
 			'consumer' => ['id' => 'org-zd'],
 			'participants' => ['org-alb', ['id' => 'org-pap']],
-			'koppelingen' => ['c-iburger', ['uuid' => 'c-zaak']],
+			'connections' => ['c-iburger', ['uuid' => 'c-zaak']],
 		];
 	}//end mozard()
 
@@ -143,7 +143,7 @@ class SharedUsageScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testConnectionsCombineSeveralUsages(): void {
-		$second = ['id' => 'u-2', 'consumer' => 'org-zd', 'participants' => ['org-hen'], 'koppelingen' => ['c-iburger']];
+		$second = ['id' => 'u-2', 'consumer' => 'org-zd', 'participants' => ['org-hen'], 'connections' => ['c-iburger']];
 
 		$result = SharedUsageScope::connections(usages: [self::mozard(), $second, self::mozard()], organisation: 'org-zd');
 
@@ -157,7 +157,7 @@ class SharedUsageScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnsharedAndForeignUsagesGiveNoConnections(): void {
-		$unshared = ['id' => 'u-3', 'consumer' => 'org-zd', 'participants' => [], 'koppelingen' => ['c-x']];
+		$unshared = ['id' => 'u-3', 'consumer' => 'org-zd', 'participants' => [], 'connections' => ['c-x']];
 
 		$this->assertSame(expected: [], actual: SharedUsageScope::connections(usages: [$unshared], organisation: 'org-zd'));
 		$this->assertSame(expected: [], actual: SharedUsageScope::connections(usages: [self::mozard()], organisation: 'org-oostmaas'));

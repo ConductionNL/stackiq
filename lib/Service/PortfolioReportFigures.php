@@ -112,7 +112,7 @@ final class PortfolioReportFigures {
 	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
 	 */
 	public function hostingModelOf(array $usage): array {
-		$hostingModel = $usage['cloudDienstverleningsmodel'] ?? [];
+		$hostingModel = $usage['cloudServiceModel'] ?? [];
 		if (is_array($hostingModel) === false) {
 			// A scalar (non-array) stored value — normalise to a one-element
 			// list so the row/aggregate code always iterates an array.

@@ -26,7 +26,7 @@ describe('openDataProjection.projectOpenData', () => {
 		},
 		name: 'Petstore',
 		shortDescription: 'Demo app',
-		interneAnnotation: 'secret internal note',
+		internalAnnotation: 'secret internal note',
 		contactPerson: { voornaam: 'Jan', email: 'jan@example.org' },
 		contactPersonProvider: { name: 'Aanbieder' },
 		registeredBy: 'someuser',
@@ -34,7 +34,7 @@ describe('openDataProjection.projectOpenData', () => {
 
 	it('strips PII and internal fields', () => {
 		const p = projectOpenData(entry)
-		expect(p.interneAnnotation).toBeUndefined()
+		expect(p.internalAnnotation).toBeUndefined()
 		expect(p.contactPerson).toBeUndefined()
 		expect(p.contactPersonProvider).toBeUndefined()
 		expect(p.registeredBy).toBeUndefined()

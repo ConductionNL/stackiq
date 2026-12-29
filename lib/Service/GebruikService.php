@@ -187,7 +187,7 @@ class GebruikService implements GebruikServiceInterface {
 					$object = $object->getObject();
 				}
 
-				unset($object['interneAnnotation']);
+				unset($object['internalAnnotation']);
 
 				return $object;
 			},
