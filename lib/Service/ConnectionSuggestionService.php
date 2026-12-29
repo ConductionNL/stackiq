@@ -338,35 +338,60 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	private function carryOverSuggestions(array $parts): array {
-		$version = RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
 		$suggestions = [];
 		foreach ($parts['others'] as $other) {
-			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $parts['module']
-				&& RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== $version);
-			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $parts['module']);
-			if ($sameApplication === false && $replaced === false) {
+			$carry = self::carryFrom(other: $other, parts: $parts);
+			if ($carry === null) {
 				continue;
 			}
 
-			$replacedModule = (string)RelationRefs::ref(value: ($other['module'] ?? null));
-			$successor = $parts['module'];
-			if ($sameApplication === true) {
-				$successor = null;
-			}
-
 			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['koppelingen'] ?? []))) as $connection) {
-				$carried = $this->carried(
-					connection: $connection,
-					carry: ['replaced' => $replacedModule, 'successor' => $successor, 'from' => (string)($other['id'] ?? '')]
-				);
-				if ($carried !== null) {
-					$suggestions[] = $carried;
-				}
+				$suggestions[] = $this->carried(connection: $connection, carry: $carry);
 			}
 		}
 
-		return $suggestions;
+		return array_values(array_filter($suggestions, static fn (?array $suggestion): bool => $suggestion !== null));
 	}//end carryOverSuggestions()
+
+	/**
+	 * What carries over from another usage: its application, the successor (null for a new version of the same
+	 * application) and its id. Null when the other usage is not replaced by this one.
+	 *
+	 * @param array<string, mixed> $other The organisation's other usage.
+	 * @param array                $parts Keyed by usage and module: the usage and its application.
+	 *
+	 * @return array{replaced: string, successor: ?string, from: string}|null
+	 */
+	private static function carryFrom(array $other, array $parts): ?array {
+		$sameApplication = self::isNewVersion(other: $other, parts: $parts);
+		if ($sameApplication === false && RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) !== $parts['module']) {
+			return null;
+		}
+
+		$successor = $parts['module'];
+		if ($sameApplication === true) {
+			$successor = null;
+		}
+
+		$replaced = (string)RelationRefs::ref(value: ($other['module'] ?? null));
+		return ['replaced' => $replaced, 'successor' => $successor, 'from' => (string)($other['id'] ?? '')];
+	}//end carryFrom()
+
+	/**
+	 * Whether another usage is the same application as this usage, at another version.
+	 *
+	 * @param array<string, mixed> $other The organisation's other usage.
+	 * @param array                $parts Keyed by usage and module: the usage and its application.
+	 *
+	 * @return bool
+	 */
+	private static function isNewVersion(array $other, array $parts): bool {
+		if (RelationRefs::ref(value: ($other['module'] ?? null)) !== $parts['module']) {
+			return false;
+		}
+
+		return RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
+	}//end isNewVersion()
 
 	/**
 	 * One carried-over connection: as it is for a new version of the same
