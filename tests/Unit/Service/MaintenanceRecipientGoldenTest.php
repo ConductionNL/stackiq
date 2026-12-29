@@ -30,6 +30,7 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\RelationReference;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
@@ -480,7 +481,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			[['name' => 'x'], null],
 		];
 		foreach ($cases as [$value, $expected]) {
-			$this->assertSame($expected, MaintenanceRecipientService::referenceId($value), var_export($value, true));
+			$this->assertSame($expected, (new RelationReference())->idOf(value: $value), var_export($value, true));
 		}
 
 	}//end testReferenceIdReadsPlainAndObjectRelations()
