@@ -98,7 +98,7 @@ class GebruikServiceGetGebruikenTest extends TestCase {
 		$this->configured();
 
 		$entity = $this->createMock(ObjectEntity::class);
-		$entity->method('getObject')->willReturn(['id' => 'b', 'interneAnnotation' => 'secret']);
+		$entity->method('getObject')->willReturn(['id' => 'b', 'internalAnnotation' => 'secret']);
 
 		$this->objectService->expects($this->once())->method('searchObjectsPaginated')
 			->with(
@@ -112,7 +112,7 @@ class GebruikServiceGetGebruikenTest extends TestCase {
 			)
 			->willReturn(
 				[
-					'results' => [['id' => 'a', 'interneAnnotation' => 'x', 'naam' => 'A'], $entity],
+					'results' => [['id' => 'a', 'internalAnnotation' => 'x', 'naam' => 'A'], $entity],
 					'total' => 2,
 				]
 			);

@@ -22,7 +22,6 @@ namespace OCA\Stackiq\Tests\Unit\Dashboard;
 
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -41,7 +40,7 @@ final class ConceptOrganisatiesWidgetPanelTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->expects($this->once())->method('t')->with('Draft organisations')->willReturn('Concept organisaties');
 
-		$widget = new ConceptOrganisatiesWidget($l10n, $this->createMock(IURLGenerator::class));
+		$widget = new ConceptOrganisatiesWidget($l10n);
 
 		self::assertSame(expected: 'Concept organisaties', actual: $widget->getTitle());
 	}//end testTheTitleIsTranslated()
@@ -52,9 +51,7 @@ final class ConceptOrganisatiesWidgetPanelTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePanelPlacementAndIcon(): void {
-		$urls = $this->createMock(IURLGenerator::class);
-		$urls->expects($this->never())->method($this->anything());
-		$widget = new ConceptOrganisatiesWidget($this->createMock(IL10N::class), $urls);
+		$widget = new ConceptOrganisatiesWidget($this->createMock(IL10N::class));
 
 		self::assertSame(10, $widget->getOrder());
 		self::assertSame('icon-stackiq-widget', $widget->getIconClass());

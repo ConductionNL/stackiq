@@ -97,6 +97,21 @@ class AskControllerTest extends TestCase {
 	}//end testTheAnswerIsReturned()
 
 	/**
+	 * A blank session id starts a new conversation, and a padded one is trimmed.
+	 *
+	 * @return void
+	 */
+	public function testABlankSessionStartsANewConversation(): void {
+		$this->ask = $this->createMock(originalClassName: AskServiceInterface::class);
+		$this->ask->expects($this->exactly(count: 2))->method('ask')->willReturnCallback(
+			static fn (string $question, ?string $sessionId, string $userId): array => ['sessionId' => $sessionId]
+		);
+
+		$this->assertSame(expected: ['sessionId' => null], actual: $this->controller()->ask(question: 'zaak', sessionId: '   ')->getData());
+		$this->assertSame(expected: ['sessionId' => 's-2'], actual: $this->controller()->ask(question: 'zaak', sessionId: ' s-2 ')->getData());
+	}//end testABlankSessionStartsANewConversation()
+
+	/**
 	 * An empty or overlong question is a bad request and nothing is asked.
 	 *
 	 * @return void

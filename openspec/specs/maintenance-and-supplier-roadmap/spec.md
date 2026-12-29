@@ -94,6 +94,7 @@ An environment window SHALL hold the date its test environment received the same
 An environment window SHALL hold an agreement state (`not-asked`, `awaiting`, `agreed`, `move-requested`), who agreed and when, and the pipelinq ticket that carries the answer. The window's date SHALL change only by staff. The usage-owner notifications of REQ-MSR-003 SHALL NOT fire for an environment window. Board: commonground/PtEnvironment (Akkoord, Verplaatsen), conduction/PtEnvironment (Verzet).
 
 #### Scenario: Sanne asks to move the update
+@e2e exclude needs pipelinq and portaliq in one stack; unit tests MaintenanceAgreementServiceTest::testAMoveRequestMakesTheWindowReadMoveRequestedAndKeepsItsDate and MaintenanceAgreementTicketTest cover it
 - **GIVEN** Noorderwaard's window on Saturday 20 December 02.00 awaits agreement
 - **WHEN** a ticket from Sanne asking to move it is linked to the window
 - **THEN** the window reads `move-requested` with that ticket, and keeps 20 December until staff change it

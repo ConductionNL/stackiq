@@ -265,12 +265,23 @@ class EnvironmentEventWriter {
 
 		$appId = ($module->getObject()['nextcloudAppId'] ?? null);
 		$uuid  = $module->getUuid();
-		if (is_string($appId) === true && $appId !== '' && is_string($uuid) === true) {
+		if (self::isPresent(value: $appId) === true && is_string($uuid) === true) {
 			return [$appId, $uuid];
 		}
 
 		return null;
 	}//end moduleEntry()
+
+	/**
+	 * Whether a value is a non-empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool True when it is.
+	 */
+	private static function isPresent(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isPresent()
 
 	/**
 	 * The catalogue applications as OpenRegister answers them, or null when they cannot be read.

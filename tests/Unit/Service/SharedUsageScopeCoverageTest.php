@@ -43,7 +43,7 @@ final class SharedUsageScopeCoverageTest extends TestCase {
 	 */
 	public function testConnectionsSkipNonArrayUsages(): void {
 		$connections = SharedUsageScope::connections(
-			['junk', ['id' => 'u-1', 'consumer' => 'org-a', 'participants' => ['org-b'], 'koppelingen' => ['k-1']]],
+			['junk', ['id' => 'u-1', 'consumer' => 'org-a', 'participants' => ['org-b'], 'connections' => ['k-1']]],
 			'org-b'
 		);
 

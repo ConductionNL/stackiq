@@ -24,7 +24,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -68,7 +67,7 @@ final class SymfonyEmailServiceTestEmailTest extends TestCase {
 			}
 		);
 
-		return new SymfonyEmailService($this->createMock(IAppConfig::class), $logger, $emailSettings);
+		return new SymfonyEmailService($logger, $emailSettings);
 	}//end service()
 
 	/**
