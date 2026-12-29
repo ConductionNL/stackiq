@@ -134,34 +134,51 @@ class ViewTransformer {
 		$transformedNodes = [];
 
 		foreach ($viewNodes as $node) {
-			// Keep all existing fields.
-			$transformedNode = $node;
-			// Add critical API fields.
-			$transformedNode['identifier'] = $node['viewNodeId'] ?? null;
-			$transformedNode['documentation'] = $node['description'] ?? null;
-
-			// Add position with width and height.
-			$transformedNode['position'] = [
-				'x' => $node['x'] ?? null,
-				'y' => $node['y'] ?? null,
-				'w' => $node['width'] ?? null,
-				'h' => $node['height'] ?? null,
-			];
-
-			// Add style information.
-			if (isset($node['color']) === true || isset($node['borderColor']) === true || isset($node['font']) === true) {
-				$transformedNode['style'] = [
-					'fillColor' => $this->parseColor(colorString: $node['color'] ?? null),
-					'lineColor' => $this->parseColor(colorString: $node['borderColor'] ?? null),
-					'font' => $node['font'] ?? null,
-				];
-			}
-
-			$transformedNodes[] = $transformedNode;
-		}//end foreach
+			$transformedNodes[] = $this->transformViewNode(node: $node);
+		}
 
 		return $transformedNodes;
 	}//end transformViewNodes()
+
+	/**
+	 * Transform one viewNode: keep its fields and add the identifier, documentation, position and style.
+	 *
+	 * @param array $node The viewNode.
+	 *
+	 * @return array The transformed viewNode.
+	 */
+	private function transformViewNode(array $node): array {
+		$transformedNode = $node;
+		$transformedNode['identifier'] = $node['viewNodeId'] ?? null;
+		$transformedNode['documentation'] = $node['description'] ?? null;
+		$transformedNode['position'] = [
+			'x' => $node['x'] ?? null,
+			'y' => $node['y'] ?? null,
+			'w' => $node['width'] ?? null,
+			'h' => $node['height'] ?? null,
+		];
+
+		if (isset($node['color']) === true || isset($node['borderColor']) === true || isset($node['font']) === true) {
+			$transformedNode['style'] = $this->nodeStyle(node: $node);
+		}
+
+		return $transformedNode;
+	}//end transformViewNode()
+
+	/**
+	 * The style of a viewNode: parsed fill and line colours and the font.
+	 *
+	 * @param array $node The viewNode.
+	 *
+	 * @return array The style.
+	 */
+	private function nodeStyle(array $node): array {
+		return [
+			'fillColor' => $this->parseColor(colorString: $node['color'] ?? null),
+			'lineColor' => $this->parseColor(colorString: $node['borderColor'] ?? null),
+			'font' => $node['font'] ?? null,
+		];
+	}//end nodeStyle()
 
 	/**
 	 * Transform viewRelationships to include critical API fields.
@@ -174,34 +191,51 @@ class ViewTransformer {
 		$relsOut = [];
 
 		foreach ($viewRelationships as $relationship) {
-			// Keep all existing fields.
-			$relOut = $relationship;
-			// Add critical API fields.
-			$relOut['identifier'] = $relationship['viewRelationshipId'] ?? null;
-
-			// Add properties if available (check for relationship properties).
-			// Default: create properties array with relationship name if available.
-			$properties = [];
-			if (isset($relationship['label']) === true) {
-				$properties[] = [
-					'propertyDefinitionRef' => 'propid-62',
-					'value' => $relationship['label'],
-				];
-			}
-
-			$relOut['properties'] = $properties;
-			if (isset($relationship['properties']) === true) {
-				$relOut['properties'] = $relationship['properties'];
-			}
-
-			// Ensure bendpoints are properly formatted.
-			$relOut['bendpoints'] = $relationship['bendpoints'] ?? [];
-
-			$relsOut[] = $relOut;
-		}//end foreach
+			$relsOut[] = $this->transformViewRelationship(relationship: $relationship);
+		}
 
 		return $relsOut;
 	}//end transformViewRelationships()
+
+	/**
+	 * Transform one viewRelationship: keep its fields and add the identifier, properties and bendpoints.
+	 *
+	 * @param array $relationship The viewRelationship.
+	 *
+	 * @return array The transformed viewRelationship.
+	 */
+	private function transformViewRelationship(array $relationship): array {
+		$relOut = $relationship;
+		$relOut['identifier'] = $relationship['viewRelationshipId'] ?? null;
+
+		$relOut['properties'] = $this->relationshipProperties(relationship: $relationship);
+		$relOut['bendpoints'] = $relationship['bendpoints'] ?? [];
+
+		return $relOut;
+	}//end transformViewRelationship()
+
+	/**
+	 * The properties of a viewRelationship: its own, else a list holding its label when it has one.
+	 *
+	 * @param array $relationship The viewRelationship.
+	 *
+	 * @return array The properties.
+	 */
+	private function relationshipProperties(array $relationship): array {
+		if (isset($relationship['properties']) === true) {
+			return $relationship['properties'];
+		}
+
+		$properties = [];
+		if (isset($relationship['label']) === true) {
+			$properties[] = [
+				'propertyDefinitionRef' => 'propid-62',
+				'value' => $relationship['label'],
+			];
+		}
+
+		return $properties;
+	}//end relationshipProperties()
 
 	/**
 	 * Parse color string to extract RGB values.
