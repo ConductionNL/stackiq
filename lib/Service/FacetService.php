@@ -1376,10 +1376,6 @@ class FacetService implements FacetServiceInterface {
 	 */
 	private function extractRelatedIdentifiers(array $object, string $field): array {
 		$value = $object[$field] ?? null;
-		if ($value === null) {
-			return [];
-		}
-
 		if (is_string($value) === true) {
 			return [$value];
 		}
@@ -1388,20 +1384,34 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
-		$identifiers = [];
-		foreach ($value as $entry) {
-			if (is_string($entry) === true) {
-				$identifiers[] = $entry;
-			} elseif (is_array($entry) === true) {
-				$id = $entry['id'] ?? $entry['identifier'] ?? $entry['@self']['id'] ?? null;
-				if (is_string($id) === true || is_int($id) === true) {
-					$identifiers[] = (string)$id;
-				}
-			}
+		$identifiers = array_map(fn (mixed $entry): ?string => $this->relationEntryIdentifier(entry: $entry), $value);
+		return array_values(array_filter($identifiers, static fn (?string $identifier): bool => $identifier !== null));
+	}//end extractRelatedIdentifiers()
+
+	/**
+	 * The identifier of one relation entry: the string itself, or an object's id, identifier
+	 * or @self id when that is a string or an integer.
+	 *
+	 * @param mixed $entry The relation entry.
+	 *
+	 * @return string|null The identifier, or null when the entry has none.
+	 */
+	private function relationEntryIdentifier(mixed $entry): string|null {
+		if (is_string($entry) === true) {
+			return $entry;
 		}
 
-		return $identifiers;
-	}//end extractRelatedIdentifiers()
+		$id = null;
+		if (is_array($entry) === true) {
+			$id = $entry['id'] ?? $entry['identifier'] ?? $entry['@self']['id'] ?? null;
+		}
+
+		if (is_string($id) === true || is_int($id) === true) {
+			return (string)$id;
+		}
+
+		return null;
+	}//end relationEntryIdentifier()
 
 	/**
 	 * Extract related-object display names (falling back to the identifier)

@@ -2423,7 +2423,7 @@
         ],
         [
             "container.get",
-            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted organisation, sync fails": [
@@ -2495,7 +2495,7 @@
         ],
         [
             "container.get",
-            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted contact person": [

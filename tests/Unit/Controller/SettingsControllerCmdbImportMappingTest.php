@@ -269,7 +269,7 @@ class SettingsControllerCmdbImportMappingTest extends TestCase {
 		$this->assertSame(['type' => 'Application'], $byTarget['module']['createOnlyDefaults']);
 		$this->assertSame([], $byTarget['module']['createOnlyFields'], 'type is a create-only default, not a mapped field');
 		$this->assertSame(['publicationDate', 'depublicationDate'], $byTarget['module']['neverWritten']);
-		$this->assertSame(['interneAnnotation', 'timeClassification'], $byTarget['usage']['createOnlyFields']);
+		$this->assertSame(['internalAnnotation', 'timeClassification'], $byTarget['usage']['createOnlyFields']);
 		$this->assertSame([], $byTarget['usage']['createOnlyDefaults']);
 		$this->assertSame([], $byTarget['usage']['neverWritten']);
 		$this->assertSame(['type' => 'Supplier', 'status' => 'Active', 'registeredBy' => 'Supplier'], $byTarget['manufacturer']['defaults']);

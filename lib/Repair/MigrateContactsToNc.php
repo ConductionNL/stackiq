@@ -362,12 +362,12 @@ class MigrateContactsToNc implements IRepairStep {
 			// denies the write as 'Anonymous'. The guard keeps compatibility
 			// with released OR versions that do not ship runAsSystem() yet.
 			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
-				return (new ObjectSaver())->save(
+				$saver = new ObjectSaver();
+
+				return $saver->save(
 					objectService: $objectService,
 					object: $data,
-					register: $registerId,
-					schema: $schemaId,
-					uuid: $uuid,
+					target: $saver->target(place: ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]),
 					checks: ['rbac' => false, 'multitenancy' => false]
 				);
 			};

@@ -33,6 +33,7 @@ use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\Stackiq\Service\Stackiq\OrganisationAccountAccess;
 use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -659,6 +660,8 @@ class StackiqEventListener implements IEventListener {
 			$oldStatus = strtolower($ctx['oldObject']->getObject()['status'] ?? '');
 		}
 
+		$this->switchContactAccounts(ctx: $ctx, status: $status, oldStatus: $oldStatus);
+
 		$becameActive = $this->isActiveStatus(status: $status) === true && $status !== $oldStatus;
 		$ctx['logger']->debug(
 			'Organization status check',
@@ -691,6 +694,47 @@ class StackiqEventListener implements IEventListener {
 			$this->runOrganizationSync(object: $orgWithContacts, phase: 'update', logger: $ctx['logger']);
 		}
 	}//end onOrganisationUpdated()
+
+	/**
+	 * An organisation that leaves active blocks its contact persons' accounts; one that returns restores them.
+	 *
+	 * Beheerders keep their access. Accounts are disabled, never deleted. A failure is logged and never stops the update.
+	 *
+	 * @param array<string, mixed> $ctx       The object context.
+	 * @param string               $status    The organisation's status now.
+	 * @param string               $oldStatus The organisation's status before the update; empty when unknown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-gebruiker-lifecycle-events-and-manage-account-access-req-003
+	 */
+	private function switchContactAccounts(array $ctx, string $status, string $oldStatus): void {
+		$isActive  = $this->isActiveStatus(status: $status);
+		$wasActive = $this->isActiveStatus(status: $oldStatus);
+		if ($oldStatus === '' || $isActive === $wasActive) {
+			return;
+		}
+
+		try {
+			$organisation = $this->refetchOrganizationWithContactpersonen(
+				parts: ['objectId' => $ctx['objectId'], 'settingsService' => $ctx['settings'], 'logger' => $ctx['logger']]
+			);
+			if ($organisation === null) {
+				return;
+			}
+
+			$beheerders = $this->container->get(OrganizationHandler::class)->getOrganizationBeheerders(
+				organizationUuid: (string) $ctx['objectId']
+			);
+			$this->container->get(OrganisationAccountAccess::class)->switchAccounts(
+				contactPersons: ($organisation->getObject()['contactpersonen'] ?? []),
+				beheerders: $beheerders,
+				enabled: $isActive
+			);
+		} catch (\Throwable $e) {
+			$ctx['logger']->error('Stackiq: switching contact person accounts failed', ['objectId' => $ctx['objectId'], 'exception' => $e->getMessage()]);
+		}
+	}//end switchContactAccounts()
 
 	/**
 	 * Hand an updated or deleted contact person (or contactgegevens) to the contact person service.

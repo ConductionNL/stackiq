@@ -31,6 +31,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EolVersionWriter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use OCA\Stackiq\Service\ConnectionOutcome;
 use PHPUnit\Framework\Attributes\UsesClass;
 use DateTime;
 use OCA\Stackiq\Service\ConnectionReportService;
@@ -54,6 +55,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(EolVersionWriter::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
 #[CoversClass(\OCA\Stackiq\Service\EolSyncService::class)]
+#[UsesClass(ConnectionOutcome::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

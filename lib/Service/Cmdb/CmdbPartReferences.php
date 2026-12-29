@@ -78,20 +78,31 @@ class CmdbPartReferences {
 				continue;
 			}
 
-			$details = ['maxPartBytes' => $workbook['limit'], 'part' => $part, 'size' => $size];
-			if ($verdict['sheet'] !== null) {
-				$details['sheet'] = $verdict['sheet'];
-			}
-
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::WORKBOOK_TOO_LARGE,
-				message: 'A part of the workbook the import reads unpacks to more bytes than the profile allows',
-				details: $details
-			);
+			throw self::tooLarge(details: ['maxPartBytes' => $workbook['limit'], 'part' => $part, 'size' => $size], sheet: $verdict['sheet']);
 		}
 
 		return $blank;
 	}//end assertPartSizes()
+
+	/**
+	 * The refusal of a part the import may parse, naming its sheet when it has one.
+	 *
+	 * @param array{maxPartBytes: int, part: int|string, size: int} $details The limit, the part and its unpacked size.
+	 * @param string|null                                          $sheet   The sheet the part belongs to, or null.
+	 *
+	 * @return CmdbImportException
+	 */
+	private static function tooLarge(array $details, ?string $sheet): CmdbImportException {
+		if ($sheet !== null) {
+			$details['sheet'] = $sheet;
+		}
+
+		return new CmdbImportException(
+			errorCode: CmdbImportException::WORKBOOK_TOO_LARGE,
+			message: 'A part of the workbook the import reads unpacks to more bytes than the profile allows',
+			details: $details
+		);
+	}//end tooLarge()
 
 	/**
 	 * Whether only unread sheets may name a part, and the sheet the refusal names.
@@ -171,24 +182,32 @@ class CmdbPartReferences {
 				$names = $sheets[$relationship['owner']][$relationship['id']] ?? [];
 			}
 
-			$unread = ($names !== []);
-			$sheet = ($names[0] ?? null);
-			foreach ($names as $sheetName) {
-				if (in_array(mb_strtolower(trim($sheetName)), $read, true) === true) {
-					$unread = false;
-					$sheet = $sheetName;
-				}
-			}
-
-			$references[] = [
-				'keys'   => self::keys(target: $relationship['target']),
-				'sheet'  => $sheet,
-				'unread' => $unread,
-			];
+			$references[] = ['keys' => self::keys(target: $relationship['target'])] + self::sheetOf(names: $names, read: $read);
 		}
 
 		return $references;
 	}//end references()
+
+	/**
+	 * The sheet a relationship belongs to, and whether only unread sheets refer to it.
+	 *
+	 * The last sheet the import reads wins; with none read, the first name is kept and the relationship is unread.
+	 *
+	 * @param array<int, string> $names The names of the sheets that refer to the relationship.
+	 * @param array<int, string> $read  The sheet names the import reads, lowercased and trimmed.
+	 *
+	 * @return array{sheet: ?string, unread: bool}
+	 */
+	private static function sheetOf(array $names, array $read): array {
+		$found = ['sheet' => ($names[0] ?? null), 'unread' => ($names !== [])];
+		foreach ($names as $sheetName) {
+			if (in_array(mb_strtolower(trim($sheetName)), $read, true) === true) {
+				$found = ['sheet' => $sheetName, 'unread' => false];
+			}
+		}
+
+		return $found;
+	}//end sheetOf()
 
 	/**
 	 * Collect the relationships and the sheet elements of one part.
@@ -204,17 +223,33 @@ class CmdbPartReferences {
 		$owner = self::owner(relsPart: $name);
 		$self = mb_strtolower($name);
 		while ($xml->read() === true) {
-			if ($xml->nodeType !== XMLReader::ELEMENT) {
+			if ($xml->nodeType === XMLReader::ELEMENT && $xml->localName === 'Relationship') {
+				$relationships[] = self::relationship(xml: $xml, owner: $owner);
 				continue;
 			}
 
-			if ($xml->localName === 'Relationship') {
-				$relationships[] = self::relationship(xml: $xml, owner: $owner);
-			} elseif ($xml->localName === 'sheet' && $xml->getAttribute('name') !== null) {
-				$sheets[$self][self::idAttribute(xml: $xml)][] = (string)$xml->getAttribute('name');
+			$sheet = self::sheetElement(xml: $xml);
+			if ($sheet !== null) {
+				$sheets[$self][$sheet['id']][] = $sheet['name'];
 			}
 		}
 	}//end collect()
+
+	/**
+	 * The id and name of the `sheet` element the reader is on, or null for any other node or a sheet without a name.
+	 *
+	 * @param XMLReader $xml The reader, on any node.
+	 *
+	 * @return array{id: string, name: string}|null
+	 */
+	private static function sheetElement(XMLReader $xml): ?array {
+		$name = $xml->getAttribute('name');
+		if ($xml->nodeType !== XMLReader::ELEMENT || $xml->localName !== 'sheet' || $name === null) {
+			return null;
+		}
+
+		return ['id' => self::idAttribute(xml: $xml), 'name' => $name];
+	}//end sheetElement()
 
 	/**
 	 * Read the Relationship element the reader is positioned on.

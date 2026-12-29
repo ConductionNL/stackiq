@@ -34,7 +34,7 @@ Coordinates the cross-service reactions to contact-person, organisation, and geb
 - THEN the organisation's group MUST be provisioned and, only when its assessment is active, its contact persons MUST be processed
 
 #### Scenario: REQ-002 case 2
-@e2e exclude covered by tests/Unit/Service/Stackiq/OrganizationHandlerDeletionTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event), testAGroupSharedWithAnotherOrganisationIsKept and testAGroupIsKeptWhenSharingCannotBeChecked (a shared group stays); seen failing with the removal replaced
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationGroupCleanupTest.php testTheGroupOfTheDeletedOrganisationIsRemoved (the group the deleted organisation names is removed, users stay) and testAFailingRemovalIsReportedNotThrown (a failing removal never breaks the event), testAGroupSharedWithAnotherOrganisationIsKept and testAGroupIsKeptWhenSharingCannotBeChecked (a shared group stays); seen failing with the removal replaced
 - WHEN `OrganisationGroupCleanup::handle(obj)` fires
 - THEN the organisation's Nextcloud group MUST be removed, unless another organisation still names it or that cannot be checked, and no user account is deleted
 
@@ -51,6 +51,16 @@ A gebruiker has no account of its own in Stackiq: the Nextcloud account belongs 
 @e2e exclude covered by tests/Unit/Service/ContactpersoonServiceUserAccountTest.php testContactDeletionDisablesTheUser and testContactDeletionWithoutAUserOnlyWarns (a deleted contact person's account is disabled, never deleted, and a missing account only warns)
 - WHEN a contact person is deleted and `handleContactDeletion(obj)` fires
 - THEN the linked account MUST be disabled and MUST NOT be deleted
+
+#### Scenario: REQ-003 case 3
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testBlockingDisablesTheContactAccounts and testABeheerderStaysActive, and tests/Unit/EventListener/StackiqEventListenerContactAccountsTest.php testLeavingActiefDisablesTheContactAccounts (the organisation update event hands its contact persons to `OrganisationAccountAccess`)
+- WHEN an organisation's status changes from `actief` to anything else
+- THEN the Nextcloud accounts of its contact persons MUST be disabled, never deleted, and the accounts of its beheerders MUST stay enabled
+
+#### Scenario: REQ-003 case 4
+@e2e exclude covered by tests/Unit/Service/Stackiq/OrganisationAccountAccessTest.php testRestoringEnablesTheContactAccounts and tests/Unit/EventListener/StackiqEventListenerContactAccountsTest.php testReturningToActiefEnablesTheContactAccounts
+- WHEN an organisation's status changes back to `actief`
+- THEN the Nextcloud accounts of its contact persons MUST be enabled again
 
 ### Requirement: The system SHALL expose user-group, hierarchy and structure helpers (REQ-004)
 

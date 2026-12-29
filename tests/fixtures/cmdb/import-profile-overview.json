@@ -374,7 +374,7 @@
                     },
                     {
                         "source": "Beheer",
-                        "target": "interneAnnotation",
+                        "target": "internalAnnotation",
                         "required": false,
                         "transform": {
                             "type": "concat",
@@ -389,7 +389,7 @@
                 "defaults": [],
                 "createOnlyDefaults": [],
                 "createOnlyFields": [
-                    "interneAnnotation",
+                    "internalAnnotation",
                     "timeClassification"
                 ],
                 "neverWritten": [],
@@ -837,7 +837,7 @@
                     },
                     {
                         "source": "Beheer",
-                        "target": "interneAnnotation",
+                        "target": "internalAnnotation",
                         "required": false,
                         "transform": {
                             "type": "concat",
@@ -852,7 +852,7 @@
                 "defaults": [],
                 "createOnlyDefaults": [],
                 "createOnlyFields": [
-                    "interneAnnotation",
+                    "internalAnnotation",
                     "timeClassification"
                 ],
                 "neverWritten": [],
@@ -1300,7 +1300,7 @@
                     },
                     {
                         "source": "Beheer",
-                        "target": "interneAnnotation",
+                        "target": "internalAnnotation",
                         "required": false,
                         "transform": {
                             "type": "concat",
@@ -1315,7 +1315,7 @@
                 "defaults": [],
                 "createOnlyDefaults": [],
                 "createOnlyFields": [
-                    "interneAnnotation",
+                    "internalAnnotation",
                     "timeClassification"
                 ],
                 "neverWritten": [],

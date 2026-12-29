@@ -345,20 +345,47 @@ class BackupReport {
 	 * @return DateTimeImmutable|null
 	 */
 	private static function moment(mixed $value, ?DateTimeImmutable $after, DateTimeImmutable $now): ?DateTimeImmutable {
-		if (is_string($value) === false || preg_match(self::DATE_TIME, $value) !== 1) {
+		$moment = self::parsedMoment(value: $value);
+		// A moment in the future or before the earliest allowed one is out of range.
+		if ($moment === null || $moment > $now) {
 			return null;
 		}
 
-		try {
-			$moment = new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($moment > $now || ($after !== null && $moment < $after)) {
+		if (self::isBefore(moment: $moment, after: $after) === true) {
 			return null;
 		}
 
 		return $moment;
 	}//end moment()
+
+	/**
+	 * Whether a moment lies before the earliest allowed one; with no earliest it never does.
+	 *
+	 * @param DateTimeImmutable      $moment The moment.
+	 * @param DateTimeImmutable|null $after  The earliest allowed moment, or null.
+	 *
+	 * @return bool True when the moment is too early.
+	 */
+	private static function isBefore(DateTimeImmutable $moment, ?DateTimeImmutable $after): bool {
+		return $after !== null && $moment < $after;
+	}//end isBefore()
+
+	/**
+	 * A date-time with an offset parsed from a value, or null when it is not one.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private static function parsedMoment(mixed $value): ?DateTimeImmutable {
+		if (is_string($value) === false || preg_match(self::DATE_TIME, $value) !== 1) {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($value);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end parsedMoment()
 }//end class

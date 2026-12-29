@@ -40,6 +40,7 @@ use SimpleXMLElement;
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 #[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateExportServiceCoverageTest extends TestCase {
 
 	/**
@@ -441,4 +442,47 @@ class ArchiMateExportServiceCoverageTest extends TestCase {
 		$this->assertCount(1, $doc->organizations->item);
 		$this->assertSame('Enige map', (string) $doc->organizations->item->label);
 	}//end testOrganisationXmlReplacesNameAndReadsEntitiesAndSingleFolder()
+
+	/**
+	 * An organisation export lists its folders in the schema order, and each view copy
+	 * becomes a view in the diagrams folder after the base views.
+	 *
+	 * @return void
+	 */
+	public function testOrganisationXmlKeepsFolderOrderAndAppendsViewCopies(): void {
+		$reflection = new ReflectionMethod(ArchiMateExportService::class, 'assembleOrganizationXml');
+		$reflection->setAccessible(true);
+		$xml = $reflection->invokeArgs(
+			new ArchiMateExportService(logger: new NullLogger()),
+			[
+				[
+					'baseObjects'     => [self::entity(['section' => 'model', 'identifier' => 'model-1'])],
+					'orgName'         => 'Gemeente Test',
+					'appElements'     => [],
+					'relationships'   => [],
+					'viewCopies'      => [
+						['xml' => ['_identifier' => 'view-copy-1', 'name' => 'Kopie een']],
+						['xml' => ['_identifier' => 'view-copy-2', 'name' => 'Kopie twee']],
+					],
+					'swcFolders'      => [],
+					'sourcePropDefId' => 'propid-bron',
+				],
+			]
+		);
+
+		$doc   = new SimpleXMLElement($xml);
+		$names = [];
+		foreach ($doc->children() as $child) {
+			$names[] = $child->getName();
+		}
+
+		$this->assertSame(
+			['elements', 'relationships', 'propertyDefinitions', 'organizations', 'views'],
+			array_values(array_intersect($names, ['elements', 'relationships', 'propertyDefinitions', 'organizations', 'views']))
+		);
+		$views = $doc->views->diagrams->view;
+		$this->assertCount(2, $views);
+		$this->assertSame('view-copy-1', (string) $views[0]['identifier']);
+		$this->assertSame('view-copy-2', (string) $views[1]['identifier']);
+	}//end testOrganisationXmlKeepsFolderOrderAndAppendsViewCopies()
 }//end class

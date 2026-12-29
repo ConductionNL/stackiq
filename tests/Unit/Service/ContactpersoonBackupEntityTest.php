@@ -26,11 +26,9 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -136,12 +134,10 @@ class ContactpersoonBackupEntityTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->createMock(ContactPersonHandler::class),
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->createMock(HierarchyHandler::class),
 			logger: new NullLogger(),
 			container: $container,
 			appManager: $this->createMock(IAppManager::class),
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $settings
 		);
 	}//end service()

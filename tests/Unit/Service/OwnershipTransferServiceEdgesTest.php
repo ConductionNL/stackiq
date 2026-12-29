@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\OwnershipTransferService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\Organisation\OwnershipMove;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -40,6 +41,7 @@ use RuntimeException;
  */
 #[CoversClass(OwnershipTransferService::class)]
 #[UsesClass(OwnershipMap::class)]
+#[UsesClass(OwnershipMove::class)]
 class OwnershipTransferServiceEdgesTest extends TestCase {
 
 	/**
@@ -153,7 +155,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testAUsageThatCannotBeReadAgainLeavesNothingBehind(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => ['con-1']]), null],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => ['con-1']]), null],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 
@@ -171,7 +173,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testOddAndRepeatedLinksAreListedOnce(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 

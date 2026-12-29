@@ -198,6 +198,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 - THEN two are published, and the bar says one was refused because the user may not publish it
 
 #### Scenario: Locking for editing
+<!-- @e2e exclude covered in part by tests/vitest/publicationSelectionBar.spec.js::opens the withdraw and lock dialogs and tests/vitest/massObjectActions.spec.js::mass object dialogs (vitest): the selection bar opens the lock dialog and the dialog locks each selected object through the store. Not asserted: that others see the objects as locked until the hour has passed, which OpenRegister's lock decides -->
 - GIVEN three selected applications
 - WHEN the user chooses Lock for 1 hour
 - THEN the three objects are locked and others see them as locked until it expires
