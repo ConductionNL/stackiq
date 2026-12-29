@@ -73,4 +73,12 @@ final class MaintenanceAgreementListenerTest extends TestCase {
 		$message = ['ticketType' => 'interaction', 'channel' => 'portal', 'direction' => 'inbound', 'description' => 'Kan het later?', 'parentTicket' => 'ticket-1'];
 		$this->listener($jobs)->handle(new ObjectCreatedEvent($this->entity('7', 'message-1', $message)));
 	}
+
+	public function testANewTicketLinkedToAWindowQueuesTheMoveCheck(): void {
+		$jobs = $this->createMock(IJobList::class);
+		$jobs->expects(self::once())->method('add')->with(MaintenanceAgreementJob::class, ['kind' => 'move', 'ticket' => 'ticket-2']);
+
+		$ticket = ['ticketType' => 'request', 'channel' => 'portal', 'externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'];
+		$this->listener($jobs)->handle(new ObjectCreatedEvent($this->entity('7', 'ticket-2', $ticket)));
+	}
 }

@@ -165,22 +165,41 @@ class SharedOrganisationSchema {
 	 * @spec   openspec/specs/shared-organisation/spec.md#requirement-a-register-import-keeps-a-migrated-instance-on-the-shared-organisation-req-sso-105
 	 */
 	public function resolve(?int $configured): ?int {
-		$retired = $this->isRetired();
-		$shared  = null;
-		if ($retired === true) {
-			$shared = $this->schemaId();
-		}
-
+		$shared = $this->retiredSchemaId();
 		if ($shared !== null) {
 			return $shared;
 		}
 
+		return $this->keepOrAdopt(configured: $configured);
+	}//end resolve()
+
+	/**
+	 * The configured schema id, or the shared organisation schema when the configured one is gone.
+	 *
+	 * @param int|null $configured The configured schema id.
+	 *
+	 * @return int|null The schema id to use.
+	 */
+	private function keepOrAdopt(?int $configured): ?int {
 		if ($configured === null || $this->isGone(schemaId: $configured) === false) {
 			return $configured;
 		}
 
 		return $this->adoptSharedOrganisation(gone: $configured);
-	}//end resolve()
+	}//end keepOrAdopt()
+
+	/**
+	 * The shared organisation schema id once the app's own organisation schema is retired, else null.
+	 *
+	 * @return int|null The schema id, or null.
+	 */
+	private function retiredSchemaId(): ?int {
+		if ($this->isRetired() === true) {
+			return $this->schemaId();
+		}
+
+		return null;
+	}//end retiredSchemaId()
 
 	/**
 	 * Fall back to the shared organisation schema after the configured one is gone.
@@ -226,14 +245,30 @@ class SharedOrganisationSchema {
 			return true;
 		}
 
-		$schemaId = ($amefSchemaId ?? $this->configuredId(voorzieningenConfig: $voorzieningenConfig));
-		if ($schemaId === null || $this->isGone(schemaId: $schemaId) === false || $this->schemaId() === null) {
+		if ($this->canRetire(amefSchemaId: $amefSchemaId, voorzieningenConfig: $voorzieningenConfig) === false) {
 			return false;
 		}
 
 		$this->markRetired();
 		return true;
 	}//end retired()
+
+	/**
+	 * Whether the configured organisation schema is gone and a shared one can take its place.
+	 *
+	 * @param int|null             $amefSchemaId        The AMEF organisation schema id, or null.
+	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen configuration.
+	 *
+	 * @return bool True when the schema is gone and a shared schema exists.
+	 */
+	private function canRetire(?int $amefSchemaId, array $voorzieningenConfig): bool {
+		$schemaId = ($amefSchemaId ?? $this->configuredId(voorzieningenConfig: $voorzieningenConfig));
+		if ($schemaId === null || $this->isGone(schemaId: $schemaId) === false) {
+			return false;
+		}
+
+		return $this->schemaId() !== null;
+	}//end canRetire()
 
 	/**
 	 * Whether the retired marker is set.

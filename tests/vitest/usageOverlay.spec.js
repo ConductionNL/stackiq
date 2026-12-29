@@ -158,11 +158,15 @@ describe('usageOverlayNodes placement (module-overlay-rendering)', () => {
 			moduleName: 'App ' + i,
 		}))
 	const place = (n, height = 200, width = 240) =>
-		usageOverlayNodes({ id: 'R1', usage: usages(n) }, ownOnly, {
-			width,
-			height,
-			t,
-		})
+		usageOverlayNodes(
+			{ id: 'R1', usage: usages(n) },
+			{
+				show: ownOnly,
+				width,
+				height,
+				t,
+			},
+		)
 
 	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-three-modules-stacked-vertically-inside-referentiecomponent
 	it('stacks three applications 28 px apart, the last 6 px above the bottom edge', () => {
@@ -200,11 +204,15 @@ describe('usageOverlayNodes placement (module-overlay-rendering)', () => {
 			{ '@self': { id: 'u-1' }, module: 'm-1', moduleName: 'Topdesk' },
 		]
 		const ids = ['R1', 'R2', 'R3'].flatMap((id) =>
-			usageOverlayNodes({ id, usage }, ownOnly, {
-				width: 200,
-				height: 120,
-				t,
-			}),
+			usageOverlayNodes(
+				{ id, usage },
+				{
+					show: ownOnly,
+					width: 200,
+					height: 120,
+					t,
+				},
+			),
 		)
 		expect(ids.map((node) => node.id)).toEqual([
 			'R1::usage::u-1',
@@ -226,7 +234,8 @@ describe('overlayRows', () => {
 
 	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
 	it('lists the shared applications apart from the own ones, each naming its partner', () => {
-		const nodes = usageOverlayNodes(component, both, {
+		const nodes = usageOverlayNodes(component, {
+			show: both,
 			width: 200,
 			height: 120,
 			t,

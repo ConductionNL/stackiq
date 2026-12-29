@@ -213,6 +213,7 @@ The facet aggregation endpoint SHALL cache computed facet results per unique com
 All facet dimension labels, facet value display strings sourced from the UI layer (not raw data values), empty-state text, and the "Save as view" action SHALL be available in Dutch and English, with translation keys written in English per ADR-005.
 
 #### Scenario: Facet panel renders in the user's selected language
+<!-- @e2e exclude covered by tests/vitest/facetPanelL10nKeys.spec.js 'renders the dimension labels and the Save as view action in Dutch for an nl user' (vitest) — the panel renders each label through t('stackiq', …), so the nl catalogue value is what an nl user sees; the test reads the catalogue and goes red when one of the four labels or the action loses its Dutch value -->
 
 - GIVEN a user's Nextcloud locale is set to `nl_NL`
 - WHEN the facet panel renders

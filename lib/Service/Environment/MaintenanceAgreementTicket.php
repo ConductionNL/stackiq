@@ -186,6 +186,34 @@ final class MaintenanceAgreementTicket {
 	}//end approvedRequest()
 
 	/**
+	 * The window patch for a ticket that asks to move it: only the answer changes, the date stays with staff.
+	 *
+	 * @param string $ticketUuid The ticket that asks to move the window.
+	 *
+	 * @return array<string, string> The patch.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public static function moveRequestedPatch(string $ticketUuid): array {
+		return ['agreement' => 'move-requested', 'ticket' => $ticketUuid];
+	}//end moveRequestedPatch()
+
+	/**
+	 * Whether a ticket linked to the window is a client's ask to move it, not the agreement request itself.
+	 *
+	 * @param array<string, mixed> $window     The window's data.
+	 * @param string               $ticketUuid The ticket linked to the window.
+	 *
+	 * @return bool True while the window awaits the answer and the ticket is another one than its own.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public static function asksToMove(array $window, string $ticketUuid): bool {
+		$own = self::text(value: ($window['ticket'] ?? null));
+		return ($window['agreement'] ?? null) === 'awaiting' && $own !== '' && $own !== $ticketUuid;
+	}//end asksToMove()
+
+	/**
 	 * The window patch for an approval: agreed, when, and by whom when the message names a person.
 	 *
 	 * @param array<string, mixed> $message The approval message's data.

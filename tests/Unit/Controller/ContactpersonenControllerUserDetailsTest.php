@@ -38,7 +38,9 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use OCA\Stackiq\Service\ContactPersonUserDetailsAnswer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -49,6 +51,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/contactpersonen-api/spec.md
  */
 #[CoversClass(ContactpersonenController::class)]
+#[UsesClass(ContactPersonUserDetailsAnswer::class)]
 class ContactpersonenControllerUserDetailsTest extends TestCase {
 
 	/**
@@ -99,13 +102,11 @@ class ContactpersonenControllerUserDetailsTest extends TestCase {
 		return new ContactpersonenController(
 			'stackiq',
 			$this->createMock(IRequest::class),
-			$this->createMock(SettingsService::class),
 			$this->createMock(ContactPersonHandler::class),
 			$this->contactSvc,
 			$this->createMock(IUserManager::class),
 			$this->groupManager,
 			$this->userSession,
-			$this->createMock(ISecureRandom::class),
 			$this->logger,
 			objectService: $this->objectService,
 			organisationService: $this->createMock(OrganisationService::class),

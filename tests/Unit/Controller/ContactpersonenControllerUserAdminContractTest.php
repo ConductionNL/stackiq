@@ -47,6 +47,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -115,13 +116,11 @@ class ContactpersonenControllerUserAdminContractTest extends TestCase {
 		return new ContactpersonenController(
 			'stackiq',
 			$request,
-			$this->createMock(SettingsService::class),
 			$this->createMock(ContactPersonHandler::class),
 			$this->contactSvc,
 			$this->userManager,
 			$this->groupManager,
 			$this->userSession,
-			$this->createMock(ISecureRandom::class),
 			$this->createMock(LoggerInterface::class),
 			objectService: $this->objectService,
 			organisationService: $this->createMock(OrganisationService::class),
@@ -171,9 +170,8 @@ class ContactpersonenControllerUserAdminContractTest extends TestCase {
 	 * @param array<int,mixed> $args Positional arguments for the call.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider anonymousEndpointProvider
 	 */
+	#[DataProvider('anonymousEndpointProvider')]
 	public function testAnonymousCallerIsRejectedWith401(string $method, array $args): void {
 		$controller = $this->makeController();
 		$this->userSession->method('getUser')->willReturn(null);

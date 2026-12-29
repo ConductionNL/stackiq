@@ -32,9 +32,9 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -98,9 +98,8 @@ class AanbodServiceOpenRegisterLookupGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testListingMatchesTheRecording(array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];
@@ -155,7 +154,6 @@ class AanbodServiceOpenRegisterLookupGoldenTest extends TestCase {
 		$userSession->method('getUser')->willReturn(isset($this->plan['noUser']) === true ? null : $user);
 
 		return new AanbodService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger(),

@@ -20,26 +20,10 @@ namespace OCA\Stackiq\Settings;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
-use OCP\IAppConfig;
-use OCP\IL10N;
 use OCP\Settings\IDelegatedSettings;
 use Override;
 
 class StackiqAdmin implements IDelegatedSettings {
-
-	/**
-	 * The localization service.
-	 *
-	 * @var IL10N
-	 */
-	private IL10N $l10n;
-
-	/**
-	 * The application configuration service.
-	 *
-	 * @var IAppConfig
-	 */
-	private IAppConfig $config;
 
 	/**
 	 * The app manager service.
@@ -58,14 +42,10 @@ class StackiqAdmin implements IDelegatedSettings {
 	/**
 	 * Constructor for StackiqAdmin settings.
 	 *
-	 * @param IAppConfig $config The application configuration service
-	 * @param IL10N $l10n The localization service
 	 * @param IAppManager $appManager The app manager service
 	 * @param IInitialState $initialState The initial state service
 	 */
-	public function __construct(IAppConfig $config, IL10N $l10n, IAppManager $appManager, IInitialState $initialState) {
-		$this->config = $config;
-		$this->l10n = $l10n;
+	public function __construct(IAppManager $appManager, IInitialState $initialState) {
 		$this->appManager = $appManager;
 		$this->initialState = $initialState;
 	}//end __construct()

@@ -80,4 +80,19 @@ final class MaintenanceAgreementTicketTest extends TestCase {
 
 		self::assertSame(['agreement' => 'agreed', 'agreedAt' => '2026-12-18T09:13:00+01:00'], $patch);
 	}
+
+	public function testAnotherTicketLinkedToAWaitingWindowAsksToMoveIt(): void {
+		$window = ['agreement' => 'awaiting', 'ticket' => 'ticket-1'];
+
+		self::assertTrue(MaintenanceAgreementTicket::asksToMove(window: $window, ticketUuid: 'ticket-2'));
+		self::assertFalse(MaintenanceAgreementTicket::asksToMove(window: $window, ticketUuid: 'ticket-1'));
+		self::assertFalse(MaintenanceAgreementTicket::asksToMove(window: ['agreement' => 'agreed'] + $window, ticketUuid: 'ticket-2'));
+		self::assertFalse(MaintenanceAgreementTicket::asksToMove(window: ['agreement' => 'awaiting'], ticketUuid: 'ticket-2'));
+	}
+
+	public function testAMoveRequestChangesTheAnswerAndLinksTheTicketButNotTheDate(): void {
+		$patch = MaintenanceAgreementTicket::moveRequestedPatch(ticketUuid: 'ticket-2');
+
+		self::assertSame(['agreement' => 'move-requested', 'ticket' => 'ticket-2'], $patch);
+	}
 }

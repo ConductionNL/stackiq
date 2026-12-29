@@ -254,13 +254,13 @@ class CatalogueMergeRelinkerTest extends TestCase {
 	public function testAServiceMergeWalksTheServiceReferences(): void {
 		$this->object(schema: 'catalogService', uuid: 'keep', data: []);
 		$this->object(schema: 'catalogService', uuid: 'gone', data: []);
-		$this->object(schema: 'usage', uuid: 'u1', data: ['diensten' => ['gone'], 'module' => 'gone']);
+		$this->object(schema: 'usage', uuid: 'u1', data: ['services' => ['gone'], 'module' => 'gone']);
 		$this->object(schema: 'connection', uuid: 'k1', data: ['service' => 'gone']);
 
 		$this->relinker()->handle(new ObjectsMergedEvent(survivorUuid: 'keep', mergedFromUuids: ['gone', 'keep', ''], mergeOperationId: 'op-3'));
 
 		// `usage.module` is an application reference, not a service one: it stays.
-		$this->assertSame([['diensten' => ['keep'], 'module' => 'gone']], $this->savesOf(uuid: 'u1'));
+		$this->assertSame([['services' => ['keep'], 'module' => 'gone']], $this->savesOf(uuid: 'u1'));
 		$this->assertSame([['service' => 'keep']], $this->savesOf(uuid: 'k1'));
 		$this->assertSame([[ 'mergedInto' => 'keep']], $this->savesOf(uuid: 'gone'));
 	}//end testAServiceMergeWalksTheServiceReferences()

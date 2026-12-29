@@ -25,15 +25,15 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionMethod;
 
 /**
  * Covers Application::registerObservabilityControllers(), the routes and the manifest block.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ObservabilityAdoptionTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,14 +41,15 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for matching and projecting a concluded decision outcome.
  *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
- * @uses   \OCA\Stackiq\Service\SearchBounds
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
- * @covers \OCA\Stackiq\Service\ContractRecordStore
- * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
 #[UsesClass(ObjectSaver::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

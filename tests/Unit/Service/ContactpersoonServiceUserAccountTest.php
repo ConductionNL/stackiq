@@ -30,18 +30,18 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
+use OCA\Stackiq\Service\Contactpersoon\ContactNameSync;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -55,6 +55,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[CoversClass(ContactpersoonService::class)]
 #[CoversClass(BulkUserInfo::class)]
+#[UsesClass(ContactNameSync::class)]
 class ContactpersoonServiceUserAccountTest extends TestCase {
 
 	/**
@@ -225,12 +226,10 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->contactPersonHandler,
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->hierarchyHandler,
 			logger: $logger,
 			container: $container,
 			appManager: $appManager,
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $this->settings
 		);
 	}//end service()

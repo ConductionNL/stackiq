@@ -30,6 +30,7 @@ require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbImportPackRules;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -144,9 +145,8 @@ class CmdbImportPackRulesTest extends TestCase {
 	 * @param string $rule The broken rule.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedMappings
 	 */
+	#[DataProvider('refusedMappings')]
 	public function testARefusedFieldCannotBeMapped(string $target, string $field, string $rule): void {
 		$profile = $this->shipped(file: 'topdesk-profile.json');
 		$pack = $this->shipped(file: $profile['packs'][$target]);
@@ -216,7 +216,7 @@ class CmdbImportPackRulesTest extends TestCase {
 			'module' => ['licentietype', 'website', 'licence', 'hostingLocation', 'dpiaStatus'],
 			'manufacturer' => ['name', 'oin', 'website', 'summary'],
 			'municipality' => ['name', 'tooi', 'description'],
-			'usage' => ['status', 'interneAnnotation', 'riskScore', 'startDatePlanned'],
+			'usage' => ['status', 'internalAnnotation', 'riskScore', 'startDatePlanned'],
 			'businessOwner' => ['name', 'role'],
 		];
 
@@ -301,12 +301,12 @@ class CmdbImportPackRulesTest extends TestCase {
 	public function testAPlainFieldThatBecameARelationIsRefused(): void {
 		$directory = sys_get_temp_dir() . '/stackiq-pack-rules-' . bin2hex(random_bytes(4));
 		mkdir($directory . '/register.d', 0700, true);
-		$register = ['components' => ['schemas' => ['usage' => ['properties' => ['status' => ['type' => 'string'], 'interneAnnotation' => ['type' => 'string']]]]]];
+		$register = ['components' => ['schemas' => ['usage' => ['properties' => ['status' => ['type' => 'string'], 'internalAnnotation' => ['type' => 'string']]]]]];
 		file_put_contents($directory . '/softwarecatalogus_register.json', json_encode($register));
-		$fragment = ['components' => ['schemas' => ['usage' => ['properties' => ['interneAnnotation' => ['items' => ['$ref' => '#/components/schemas/organization']]]]]]];
+		$fragment = ['components' => ['schemas' => ['usage' => ['properties' => ['internalAnnotation' => ['items' => ['$ref' => '#/components/schemas/organization']]]]]]];
 		file_put_contents($directory . '/register.d/relation.json', json_encode($fragment));
 
-		$pack = ['fieldMappings' => [['source' => 'Status', 'target' => 'status'], ['source' => 'Cluster', 'target' => 'interneAnnotation']]];
+		$pack = ['fieldMappings' => [['source' => 'Status', 'target' => 'status'], ['source' => 'Cluster', 'target' => 'internalAnnotation']]];
 
 		try {
 			$violations = (new CmdbImportPackRules(settingsDirectory: $directory))->violations(target: 'usage', pack: $pack, profile: []);
@@ -317,7 +317,7 @@ class CmdbImportPackRulesTest extends TestCase {
 			rmdir($directory);
 		}
 
-		$this->assertSame(['"interneAnnotation" is a relation or a file and cannot be mapped'], $violations);
+		$this->assertSame(['"internalAnnotation" is a relation or a file and cannot be mapped'], $violations);
 	}//end testAPlainFieldThatBecameARelationIsRefused()
 
 	/**

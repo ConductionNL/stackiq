@@ -182,8 +182,8 @@ class PortalContributionProviderTest extends TestCase {
 		$participant = $this->collectionsById($this->provider->getContribution(['audience' => 'participant-org']));
 
 		// Staff-only internal note never leaves either gebruik projection.
-		$this->assertNotContains('interneAnnotation', $vendor['vendorGebruik']['fields']);
-		$this->assertNotContains('interneAnnotation', $participant['participantGebruik']['fields']);
+		$this->assertNotContains('internalAnnotation', $vendor['vendorGebruik']['fields']);
+		$this->assertNotContains('internalAnnotation', $participant['participantGebruik']['fields']);
 
 		// Internal contract remarks are always dropped.
 		$this->assertNotContains('opmerkingen', $vendor['vendorContracts']['fields']);

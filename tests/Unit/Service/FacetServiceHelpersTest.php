@@ -31,16 +31,17 @@ use OCA\Stackiq\Service\ViewQueryBuilder;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the helper behaviour behind the facet counts.
- *
- * @covers \OCA\Stackiq\Service\FacetService
- * @uses   \OCA\Stackiq\Service\SearchSelection
  */
+#[CoversClass(\OCA\Stackiq\Service\FacetService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 final class FacetServiceHelpersTest extends TestCase {
 
 	/**
@@ -352,6 +353,21 @@ final class FacetServiceHelpersTest extends TestCase {
 			)
 		);
 	}//end testRelatedIdentifiersAcceptEveryShape()
+
+	/**
+	 * Entries without an identifier between others leave no gaps: the answer is a list.
+	 *
+	 * @return void
+	 */
+	public function testRelatedIdentifiersAreAList(): void {
+		$related = $this->call(
+			service: $this->service(),
+			method: 'extractRelatedIdentifiers',
+			args: ['object' => ['modules' => [['name' => 'x'], 'a', 3.5, ['id' => 'b']]], 'field' => 'modules']
+		);
+
+		$this->assertSame(expected: [0 => 'a', 1 => 'b'], actual: $related);
+	}//end testRelatedIdentifiersAreAList()
 
 	/**
 	 * Related names take plain strings as they are and the first name-like key of an entry.

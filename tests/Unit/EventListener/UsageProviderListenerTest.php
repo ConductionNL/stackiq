@@ -25,17 +25,18 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\UsageProviderListener;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\UsageProviderSync;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers UsageProviderListener with the OpenRegister pre-save events.
- *
- * @covers \OCA\Stackiq\EventListener\UsageProviderListener
- * @uses   \OCA\Stackiq\Service\UsageProviderSync
- * @uses   \OCA\Stackiq\Service\RelationRefs
  */
+#[CoversClass(\OCA\Stackiq\EventListener\UsageProviderListener::class)]
+#[UsesClass(\OCA\Stackiq\Service\UsageProviderSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 final class UsageProviderListenerTest extends TestCase {
 
 	/**

@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -42,14 +44,14 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Golden cases for resolving and recording the owners of a product's usages.
  *
- * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
- * @uses \OCA\Stackiq\Service\SearchSelection
- * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
- * @covers \OCA\Stackiq\Service\RelationReference
- * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
+#[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
+#[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
+#[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 class MaintenanceRecipientGoldenTest extends TestCase {
 
 	/**

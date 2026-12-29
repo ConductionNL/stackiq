@@ -30,6 +30,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EolVersionWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
+use OCA\Stackiq\Service\ConnectionOutcome;
 use PHPUnit\Framework\Attributes\UsesClass;
 use DateTime;
 use OCA\Stackiq\Service\ConnectionReportService;
@@ -49,11 +51,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the report call sites.
- *
- * @covers \OCA\Stackiq\Service\Federation\FederationService
- * @covers \OCA\Stackiq\Service\EolSyncService
  */
 #[UsesClass(EolVersionWriter::class)]
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
+#[CoversClass(\OCA\Stackiq\Service\EolSyncService::class)]
+#[UsesClass(ConnectionOutcome::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**

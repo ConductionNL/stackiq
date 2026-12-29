@@ -87,13 +87,23 @@ class EnvironmentFreshness {
 			return $reported;
 		}
 
-		$kind = ($environment['kind'] ?? null);
+		return $this->sourceOfKind(kind: ($environment['kind'] ?? null));
+	}//end sourceOf()
+
+	/**
+	 * The source an environment kind is read from, or null when the kind is unknown.
+	 *
+	 * @param mixed $kind The environment kind.
+	 *
+	 * @return string|null The source, or null.
+	 */
+	private function sourceOfKind(mixed $kind): ?string {
 		if (is_string($kind) === true && isset(self::SOURCE_BY_KIND[$kind]) === true) {
 			return self::SOURCE_BY_KIND[$kind];
 		}
 
 		return null;
-	}//end sourceOf()
+	}//end sourceOfKind()
 
 	/**
 	 * Read the freshness of a row: {stale, lastReportedAt, source, staleAfterMinutes}.
@@ -109,11 +119,7 @@ class EnvironmentFreshness {
 	 * @spec openspec/changes/environment-status-feed/specs/environment-status-feed/spec.md#requirement-req-esf-003-every-source-has-an-interval-and-late-data-reads-as-stale
 	 */
 	public function read(?string $lastReportedAt, ?string $source, DateTimeImmutable $now): array {
-		$limit = null;
-		if ($source !== null && isset(self::LIMITS[$source]) === true) {
-			$limit = self::LIMITS[$source];
-		}
-
+		$limit = self::LIMITS[$source ?? ''] ?? null;
 		$read = ['stale' => false, 'lastReportedAt' => $lastReportedAt, 'source' => $source, 'staleAfterMinutes' => $limit];
 		if ($limit === null) {
 			return $read;

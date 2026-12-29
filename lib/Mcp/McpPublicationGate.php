@@ -75,35 +75,76 @@ class McpPublicationGate {
 			return McpArgumentValidator::error(code: 'unauthenticated', message: 'This tool needs a signed-in user.');
 		}
 
-		if ($this->publications->isPublishableType($objectType) === false) {
-			return McpArgumentValidator::error(code: 'validation_error', message: 'Object type is not publishable.');
+		[$refusal, $data] = $this->loadEntry(objectType: $objectType, uuid: $uuid);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$entry = $this->publications->resolveEntry($objectType, $uuid);
-		if ($entry === null) {
-			return McpArgumentValidator::error(code: 'not_found', message: 'Entry not found.');
-		}
-
-		$data = ($entry['data'] ?? []);
-		if (is_array($data) === false) {
-			$data = [];
-		}
-
-		if (self::isPeerSourced(data: $data) === true) {
-			return McpArgumentValidator::error(code: 'forbidden', message: 'Peer-sourced entries cannot be published locally.');
-		}
-
-		$groups = $this->groupNamesOf(user: $user);
-		if (in_array('admin', $groups, true) === true) {
-			return null;
-		}
-
-		if (in_array('aanbod-beheerder', $groups, true) === false || $this->ownsEntry(user: $user, data: $data) === false) {
+		if ($this->mayPublish(user: $user, data: $data) === false) {
 			return McpArgumentValidator::error(code: 'forbidden', message: 'You do not have permission to publish this entry.');
 		}
 
 		return null;
 	}//end authorise()
+
+	/**
+	 * The entry's data, or the refusal when it cannot be published locally.
+	 *
+	 * @param string $objectType The catalogue type.
+	 * @param string $uuid       The entry.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: array<string, mixed>} The refusal (or null) and the entry data.
+	 */
+	private function loadEntry(string $objectType, string $uuid): array {
+		if ($this->publications->isPublishableType($objectType) === false) {
+			return [McpArgumentValidator::error(code: 'validation_error', message: 'Object type is not publishable.'), []];
+		}
+
+		$entry = $this->publications->resolveEntry($objectType, $uuid);
+		if ($entry === null) {
+			return [McpArgumentValidator::error(code: 'not_found', message: 'Entry not found.'), []];
+		}
+
+		$data = self::dataOf(entry: $entry);
+		if (self::isPeerSourced(data: $data) === true) {
+			return [McpArgumentValidator::error(code: 'forbidden', message: 'Peer-sourced entries cannot be published locally.'), []];
+		}
+
+		return [null, $data];
+	}//end loadEntry()
+
+	/**
+	 * The entry's data block, empty when it is not an array.
+	 *
+	 * @param array<string, mixed> $entry The resolved entry.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function dataOf(array $entry): array {
+		$data = ($entry['data'] ?? []);
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end dataOf()
+
+	/**
+	 * Whether the caller is an administrator, or a beheerder whose organisation owns the entry.
+	 *
+	 * @param IUser                $user The caller.
+	 * @param array<string, mixed> $data The entry data.
+	 *
+	 * @return bool
+	 */
+	private function mayPublish(IUser $user, array $data): bool {
+		$groups = $this->groupNamesOf(user: $user);
+		if (in_array('admin', $groups, true) === true) {
+			return true;
+		}
+
+		return in_array('aanbod-beheerder', $groups, true) === true && $this->ownsEntry(user: $user, data: $data) === true;
+	}//end mayPublish()
 
 	/**
 	 * Whether the entry came from a federation peer.

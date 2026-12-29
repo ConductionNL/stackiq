@@ -23,13 +23,10 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 use OCA\Stackiq\Settings\StackiqAdmin;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Services\IInitialState;
-use OCP\IAppConfig;
-use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Settings\StackiqAdmin
- */
+#[CoversClass(\OCA\Stackiq\Settings\StackiqAdmin::class)]
 class StackiqAdminTest extends TestCase {
 	/**
 	 * The form provides the installed version as initial state and renders
@@ -44,8 +41,6 @@ class StackiqAdminTest extends TestCase {
 		$initialState->expects($this->once())->method('provideInitialState')->with('version', '2.4.0');
 
 		$form = (new StackiqAdmin(
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
 			appManager: $appManager,
 			initialState: $initialState
 		))->getForm();
@@ -63,8 +58,6 @@ class StackiqAdminTest extends TestCase {
 	 */
 	public function testThePageRegistersInTheStackiqSectionWithNothingDelegated(): void {
 		$admin = new StackiqAdmin(
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
 			appManager: $this->createMock(originalClassName: IAppManager::class),
 			initialState: $this->createMock(originalClassName: IInitialState::class)
 		);
