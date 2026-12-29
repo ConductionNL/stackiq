@@ -79,23 +79,33 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * The mapped pack columns that are not among the present ones.
 	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<int, string> $mapped  The sheet-mapped pack sources.
+	 * @param array<int, string> $present The sheet's resolved columns, its required columns and the columns it is known to lack.
+	 *
+	 * @return array<int, string> The mapped columns that are missing, in mapped order.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function absentFrom(array $mapped, array $present): array {
+		return array_values(array_diff($mapped, $present));
+	}//end absentFrom()
+
+	/**
+	 * One import warning per optional pack column a sheet lacks.
+	 *
+	 * @param string             $sheetName The sheet name.
+	 * @param array<int, string> $absent    The optional columns the sheet lacks.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
+	public function missingOptionalColumns(string $sheetName, array $absent): array {
 		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
+		foreach ($absent as $column) {
+			$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 		}
 
 		return $warnings;
