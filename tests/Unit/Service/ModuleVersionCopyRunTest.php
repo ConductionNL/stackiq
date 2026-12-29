@@ -34,8 +34,10 @@ final class ModuleVersionCopyRunTest extends TestCase
         $this->assertSame(['module' => 'm-1', '_limit' => 50, '_offset' => 100], $run->pageQuery());
     }
 
-    public function testQueryOffsetDoesNotOverrideTheRunOffset(): void
+    public function testAnOffsetInTheVersionQueryWinsOverTheRunOffset(): void
     {
+        // The page query is `versionQuery + ['_offset' => offset]`, so a key the query already holds is kept.
+        // Callers therefore never put `_offset` in the version query, or every page would read the same rows.
         $run = new ModuleVersionCopyRun(['_offset' => 7], []);
         $run->offset = 3;
         $this->assertSame(['_offset' => 7], $run->pageQuery());
