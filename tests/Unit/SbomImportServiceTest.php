@@ -245,6 +245,39 @@ class SbomImportServiceTest extends TestCase {
 	}//end testImportCreatesOneComponentPerParsedEntry()
 
 	/**
+	 * Every saved component carries the parsed version, purl, type, bom-ref and hashes beside its name and licenses.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sbom-import/spec.md#scenario-a-parsed-component-persists-with-its-moduleversie-relation
+	 */
+	public function testSavedComponentsCarryVersionPurlTypeBomRefAndHashes(): void {
+		$service = $this->makeService();
+
+		$service->importForModuleVersie(
+			'mv-uuid-1',
+			$this->fixture(name: 'cyclonedx-1.6-valid.json'),
+			'cyclonedx-json',
+			'sbom.json'
+		);
+
+		$saved = $this->savedBatches[0];
+		$this->assertSame(expected: '4.17.21', actual: $saved[0]['version']);
+		$this->assertSame(expected: 'pkg:npm/lodash@4.17.21', actual: $saved[0]['purl']);
+		$this->assertSame(expected: 'library', actual: $saved[0]['type']);
+		$this->assertSame(expected: 'pkg:npm/lodash@4.17.21', actual: $saved[0]['bomRef']);
+		$this->assertNotEmpty(actual: $saved[0]['hashes']);
+
+		$this->assertSame(expected: '2.14.1', actual: $saved[1]['version']);
+		$this->assertSame(expected: 'pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1', actual: $saved[1]['purl']);
+		$this->assertSame(expected: ['Apache-2.0'], actual: $saved[1]['licenses']);
+		$this->assertSame(expected: [], actual: $saved[1]['hashes']);
+
+		$this->assertSame(expected: '3.0.2', actual: $saved[2]['version']);
+		$this->assertSame(expected: 'pkg:generic/openssl@3.0.2', actual: $saved[2]['purl']);
+	}//end testSavedComponentsCarryVersionPurlTypeBomRefAndHashes()
+
+	/**
 	 * A VEX vulnerabilities[] block's cveId is attached to the matching
 	 * component's `vexCveIds` (raw fact, keyed by bom-ref) — a component
 	 * with no VEX entry gets an empty array, never null/undefined.
