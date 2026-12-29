@@ -215,7 +215,7 @@ class CmdbWorkbookReader {
 		$limit = $profile->maxRowsPerSheet();
 		$this->assertRowSpan(path: $path, sheetNames: $loaded, lastRow: self::lastReadableRow(limit: $limit), limit: $limit);
 
-		$headers = $this->readHeaders(path: $path, loaded: $loaded, present: $sheets['present'], profile: $profile);
+		$headers = $this->readHeaders(parts: ['path' => $path, 'loaded' => $loaded, 'present' => $sheets['present'], 'profile' => $profile]);
 		$values = $this->readValues(parts: ['path' => $path, 'present' => $sheets['present'], 'profile' => $profile] + $headers);
 		// A sheet without the key column is not read; the import reports it as missing its key column.
 		$values['archive']['keyColumnMissing'] = ($loaded !== $sheets['present'] && $headers['archiveColumns'] === []);
@@ -270,10 +270,8 @@ class CmdbWorkbookReader {
 	/**
 	 * Read the header row of every loaded sheet and resolve the columns to read.
 	 *
-	 * @param string $path The xlsx file.
-	 * @param array<int, string> $loaded The source sheets, plus the archive sheet when the workbook has it.
-	 * @param array<int, string> $present The source sheets the workbook has.
-	 * @param CmdbImportProfile $profile The import profile.
+	 * @param array<string, mixed> $parts The xlsx file (path), the source sheets plus the archive sheet when the workbook
+	 *                                    has it (loaded), the source sheets the workbook has (present) and the import profile (profile).
 	 *
 	 * @return array{resolved: array<string, mixed>, archiveColumns: array<string, string>}
 	 *
@@ -281,24 +279,43 @@ class CmdbWorkbookReader {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
-		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
+	private function readHeaders(array $parts): array {
+		$profile = $parts['profile'];
+		$headers = $this->load(path: $parts['path'], sheetNames: $parts['loaded'], filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$resolved = $this->resolveSheets(worksheets: (new CmdbCellReader())->worksheetsByName(book: $headers, names: $present), profile: $profile);
-			$archiveColumns = [];
-			if ($loaded !== $present) {
-				// Only the key column of the archive sheet is read; the allowlist does not grow.
-				$archiveColumns = $this->resolveColumns(
-					worksheet: $headers->getSheetByName((string)$profile->archiveSheetName()),
-					referenced: [$profile->keyColumn()]
-				);
-			}
+			$sheets   = (new CmdbCellReader())->worksheetsByName(book: $headers, names: $parts['present']);
+			$resolved = $this->resolveSheets(worksheets: $sheets, profile: $profile);
+			$archiveColumns = $this->archiveColumns(headers: $headers, parts: $parts);
 		} finally {
 			$headers->disconnectWorksheets();
 		}
 
 		return ['resolved' => $resolved, 'archiveColumns' => $archiveColumns];
 	}//end readHeaders()
+
+	/**
+	 * Resolve the archive sheet's key column when the archive sheet was loaded.
+	 * Only the key column of the archive sheet is read; the allowlist does not grow.
+	 *
+	 * @param object $headers The header rows of the loaded sheets.
+	 * @param array<string, mixed> $parts See readHeaders().
+	 *
+	 * @return array<string, string> The archive sheet's key column, or none when no archive sheet was loaded.
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
+	 */
+	private function archiveColumns(object $headers, array $parts): array {
+		if ($parts['loaded'] === $parts['present']) {
+			return [];
+		}
+
+		return $this->resolveColumns(
+			worksheet: $headers->getSheetByName((string)$parts['profile']->archiveSheetName()),
+			referenced: [$parts['profile']->keyColumn()]
+		);
+	}//end archiveColumns()
 
 	/**
 	 * Read the resolved columns of the source sheets, and the archive sheet's key column.
