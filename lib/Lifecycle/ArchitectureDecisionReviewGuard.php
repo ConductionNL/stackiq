@@ -185,6 +185,17 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 			return '';
 		}
 
+		return $this->fetchedStatus(uuid: $uuid);
+	}//end statusOf()
+
+	/**
+	 * The status of the decision fetched by uuid, or '' when it cannot be read.
+	 *
+	 * @param string $uuid The uuid of the decision.
+	 *
+	 * @return string The status, or '' when unknown.
+	 */
+	private function fetchedStatus(string $uuid): string {
 		try {
 			$found = $this->objectService()->find(
 				id: $uuid,
@@ -198,6 +209,17 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 			return '';
 		}
 
+		return $this->statusOfObject(found: $found);
+	}//end fetchedStatus()
+
+	/**
+	 * The status stored on a fetched decision, or '' when there is none.
+	 *
+	 * @param object|null $found The fetched decision.
+	 *
+	 * @return string The status, or '' when unknown.
+	 */
+	private function statusOfObject(?object $found): string {
 		if ($found === null) {
 			return '';
 		}
@@ -208,7 +230,7 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 		}
 
 		return $status;
-	}//end statusOf()
+	}//end statusOfObject()
 
 	/**
 	 * OpenRegister's object service, resolved when a superseding decision must be read.
