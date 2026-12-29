@@ -93,14 +93,7 @@ class ViewService implements ViewServiceInterface {
 		$this->logger->info('Getting all views', ['options' => $options]);
 
 		try {
-			$views = $this->enrichedViews(options: $options);
-
-			return [
-				'success' => true,
-				'views' => $views,
-				'count' => count($views),
-				'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-			];
+			return $this->viewsAnswer(options: $options);
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get all views', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -112,6 +105,24 @@ class ViewService implements ViewServiceInterface {
 			];
 		}//end try
 	}//end getAllViews()
+
+	/**
+	 * The successful answer of getAllViews: the enriched views, their count and the enrichments applied.
+	 *
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The answer.
+	 */
+	private function viewsAnswer(array $options): array {
+		$views = $this->enrichedViews(options: $options);
+
+		return [
+			'success' => true,
+			'views' => $views,
+			'count' => count($views),
+			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
+		];
+	}//end viewsAnswer()
 
 	/**
 	 * Every view from OpenRegister with the API fields and the enrichments the options ask for.
