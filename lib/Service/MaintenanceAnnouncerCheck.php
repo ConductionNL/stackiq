@@ -92,8 +92,29 @@ class MaintenanceAnnouncerCheck {
 			return false;
 		}
 
+		$module = $this->findModule(objectService: $objectService, moduleId: $moduleId);
+		if ($module === null) {
+			return false;
+		}
+
+		$provider = $this->providerOf(module: $module);
+
+		return $provider !== '' && $organisation === $provider;
+	}//end mayAnnounce()
+
+	/**
+	 * The product, or null when it no longer exists; any other read failure is thrown.
+	 *
+	 * @param ObjectServiceInterface $objectService OpenRegister's object service.
+	 * @param string                 $moduleId      The product's id.
+	 *
+	 * @return ObjectEntityInterface|null The product.
+	 *
+	 * @throws \Throwable When the product cannot be read for a reason other than that it does not exist.
+	 */
+	private function findModule(ObjectServiceInterface $objectService, string $moduleId): ?ObjectEntityInterface {
 		try {
-			$module = $objectService->find(
+			return $objectService->find(
 				id: $moduleId,
 				options: new ObjectFindOptions(
 					register: $this->settingsService->getRegisterIdForObjectType('module'),
@@ -103,24 +124,29 @@ class MaintenanceAnnouncerCheck {
 				_multitenancy: false
 			);
 		} catch (DoesNotExistException $e) {
-			return false;
+			return null;
 		}
+	}//end findModule()
 
-		if ($module === null) {
-			return false;
-		}
-
+	/**
+	 * The id of the product's supplier, or '' when it names none.
+	 *
+	 * @param ObjectEntityInterface $module The product.
+	 *
+	 * @return string The provider id.
+	 */
+	private function providerOf(ObjectEntityInterface $module): string {
 		$provider = ($module->getObject()['provider'] ?? null);
 		if (is_array($provider) === true) {
 			$provider = ($provider['id'] ?? ($provider['uuid'] ?? null));
 		}
 
-		if (is_string($provider) === false || $provider === '') {
-			return false;
+		if (is_string($provider) === false) {
+			return '';
 		}
 
-		return $organisation === $provider;
-	}//end mayAnnounce()
+		return $provider;
+	}//end providerOf()
 
 	/**
 	 * Whether a user is a Nextcloud or catalogue administrator.

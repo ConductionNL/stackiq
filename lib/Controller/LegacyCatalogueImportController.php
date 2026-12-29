@@ -147,26 +147,51 @@ class LegacyCatalogueImportController extends Controller {
 	public function apply(): JSONResponse {
 		try {
 			$this->service->assertMayImport();
-			$leftOut = $this->leftOut();
-			if ($leftOut instanceof JSONResponse) {
-				return $leftOut;
+			$input = $this->applyInput();
+			if ($input instanceof JSONResponse) {
+				return $input;
 			}
 
-			$upload = $this->upload();
-			if ($upload instanceof JSONResponse) {
-				return $upload;
-			}
-
-			$result = $this->service->apply(path: $upload['tmp_name'], fileName: $upload['name'], leftOut: $leftOut);
+			$result = $this->service->apply(path: $input[1]['tmp_name'], fileName: $input[1]['name'], leftOut: $input[0]);
 		} catch (CmdbImportException $e) {
 			return self::error(code: $e->getErrorCode(), status: $e->getHttpStatus(), details: $e->getDetails());
 		} catch (Throwable $e) {
-			$this->logger->error('LegacyCatalogueImportController: apply failed', ['exception' => get_class($e), 'line' => $e->getLine()]);
-			return self::error(code: 'APPLY_FAILED', status: Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->applyFailure(error: $e);
 		}
 
 		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
 	}//end apply()
+
+	/**
+	 * The left-out ids and the stored upload of an apply request, or the error for the first one that is not valid.
+	 *
+	 * @return array{0: array<int, string>, 1: array{tmp_name: string, name: string}}|JSONResponse
+	 */
+	private function applyInput(): array|JSONResponse {
+		$leftOut = $this->leftOut();
+		if ($leftOut instanceof JSONResponse) {
+			return $leftOut;
+		}
+
+		$upload = $this->upload();
+		if ($upload instanceof JSONResponse) {
+			return $upload;
+		}
+
+		return [$leftOut, $upload];
+	}//end applyInput()
+
+	/**
+	 * Log an unexpected apply failure and answer with a generic error.
+	 *
+	 * @param Throwable $error The failure
+	 *
+	 * @return JSONResponse The error response
+	 */
+	private function applyFailure(Throwable $error): JSONResponse {
+		$this->logger->error('LegacyCatalogueImportController: apply failed', ['exception' => get_class($error), 'line' => $error->getLine()]);
+		return self::error(code: 'APPLY_FAILED', status: Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end applyFailure()
 
 	/**
 	 * The ids the user left out, from the `leftOut` field: a JSON array of strings, empty when the field is absent.
@@ -186,12 +211,28 @@ class LegacyCatalogueImportController extends Controller {
 			$ids = json_decode($raw, true);
 		}
 
-		if (is_array($ids) === false || array_filter($ids, static fn (mixed $id): bool => is_string($id) === false) !== []) {
+		$valid = self::stringIds(ids: $ids);
+		if ($valid === null) {
 			return self::error(code: 'INVALID_LEFT_OUT', status: Http::STATUS_BAD_REQUEST);
 		}
 
-		return array_values($ids);
+		return $valid;
 	}//end leftOut()
+
+	/**
+	 * The ids as a list when they are an array of strings.
+	 *
+	 * @param mixed $ids The decoded `leftOut` field.
+	 *
+	 * @return array<int, string>|null The ids, or null when they are not an array of strings.
+	 */
+	private static function stringIds(mixed $ids): array|null {
+		if (is_array($ids) === false || array_filter($ids, static fn (mixed $id): bool => is_string($id) === false) !== []) {
+			return null;
+		}
+
+		return array_values($ids);
+	}//end stringIds()
 
 	/**
 	 * The stored upload, or the error for a missing, failed or too large one.
@@ -203,12 +244,7 @@ class LegacyCatalogueImportController extends Controller {
 	private function upload(): array|JSONResponse {
 		$file = $this->request->getUploadedFile(self::FILE_FIELD);
 		if (is_array($file) === false || is_string($file['tmp_name'] ?? null) === false || ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-			$maxBytes = $this->service->maxFileBytes();
-			if (in_array(($file['error'] ?? null), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) === true) {
-				return self::error(code: 'FILE_TOO_LARGE', status: Http::STATUS_REQUEST_ENTITY_TOO_LARGE, details: ['maxBytes' => $maxBytes]);
-			}
-
-			return self::error(code: 'FILE_REQUIRED', status: Http::STATUS_BAD_REQUEST);
+			return $this->failedUpload(file: $file);
 		}
 
 		$maxBytes = $this->service->maxFileBytes();
@@ -218,6 +254,22 @@ class LegacyCatalogueImportController extends Controller {
 
 		return ['tmp_name' => $file['tmp_name'], 'name' => (string)($file['name'] ?? '')];
 	}//end upload()
+
+	/**
+	 * The error for a missing or failed upload: 413 when PHP refused it for its size, 400 otherwise.
+	 *
+	 * @param mixed $file The uploaded file entry, if any.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function failedUpload(mixed $file): JSONResponse {
+		$maxBytes = $this->service->maxFileBytes();
+		if (in_array(($file['error'] ?? null), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) === true) {
+			return self::error(code: 'FILE_TOO_LARGE', status: Http::STATUS_REQUEST_ENTITY_TOO_LARGE, details: ['maxBytes' => $maxBytes]);
+		}
+
+		return self::error(code: 'FILE_REQUIRED', status: Http::STATUS_BAD_REQUEST);
+	}//end failedUpload()
 
 	/**
 	 * An error envelope.

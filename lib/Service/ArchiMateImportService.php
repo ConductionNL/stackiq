@@ -1595,12 +1595,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// This ensures each batch has a single schema so UnifiedObjectMapper can route to the correct magic table.
 		$batchStartTime = microtime(true);
 
-		// Group objects by schema.
-		$schemaGroups = [];
-		foreach ($objects as $obj) {
-			$schemaId = $obj['@self']['schema'] ?? 'unknown';
-			$schemaGroups[$schemaId][] = $obj;
-		}
+		$schemaGroups = $this->groupBySchema(objects: $objects);
 
 		$this->logger->info(
 			'ArchiMate import: Grouped objects by schema for magic mapping',
@@ -1630,29 +1625,63 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		$totalSaveTime = microtime(true) - $saveStartTime;
 
-		// Database save completed.
-		// Store timing breakdown for performance metrics.
-		// FIX: Use aggregatedStats counts instead of $result which may be empty from bulk operations.
-		$savedCount = count($aggregatedStats['saved'] ?? []);
-		$updatedCount = count($aggregatedStats['updated'] ?? []);
-		$unchangedCount = count($aggregatedStats['unchanged'] ?? []);
-		$totalSavedCount = $savedCount + $updatedCount + $unchangedCount;
-		$objectsSavedValue = count($objects);
+		$this->lastSaveTiming = $this->saveTiming(
+			objectCount: count($objects),
+			savedCounts: $aggregatedStats,
+			seconds: [
+				'total' => $totalSaveTime,
+				'serviceInit' => $serviceInitTime,
+				'gemma' => $gemmaProcessingTime,
+				'batch' => $batchProcessingTime,
+			]
+		);
+
+		return $result;
+	}//end saveObjectsToDatabase()
+
+	/**
+	 * Group objects by the schema id of their @self block.
+	 *
+	 * @param array $objects The objects to save
+	 *
+	 * @return array<int|string, array<int, array>> The objects keyed by schema id, "unknown" when absent
+	 */
+	private function groupBySchema(array $objects): array {
+		$schemaGroups = [];
+		foreach ($objects as $obj) {
+			$schemaId = $obj['@self']['schema'] ?? 'unknown';
+			$schemaGroups[$schemaId][] = $obj;
+		}
+
+		return $schemaGroups;
+	}//end groupBySchema()
+
+	/**
+	 * The timing breakdown of one database save, for the performance metrics.
+	 *
+	 * @param int                  $objectCount The number of objects sent to the save
+	 * @param array                $savedCounts The aggregated statistics (saved, updated, unchanged lists)
+	 * @param array<string, float> $seconds     Seconds spent: total, serviceInit, gemma and batch
+	 *
+	 * @return array<string, int|float> The timing breakdown
+	 */
+	private function saveTiming(int $objectCount, array $savedCounts, array $seconds): array {
+		// Count from the aggregated statistics: the result list may be empty after bulk operations.
+		$totalSavedCount = count($savedCounts['saved'] ?? []) + count($savedCounts['updated'] ?? []) + count($savedCounts['unchanged'] ?? []);
+		$objectsSavedValue = $objectCount;
 		if ($totalSavedCount > 0) {
 			$objectsSavedValue = $totalSavedCount;
 		}
 
-		$this->lastSaveTiming = [
-			'total_save_seconds' => round($totalSaveTime, 3),
-			'service_init_seconds' => round($serviceInitTime, 3),
-			'gemma_processing_seconds' => round($gemmaProcessingTime, 3),
-			'batch_processing_seconds' => round($batchProcessingTime, 3),
+		return [
+			'total_save_seconds' => round($seconds['total'], 3),
+			'service_init_seconds' => round($seconds['serviceInit'], 3),
+			'gemma_processing_seconds' => round($seconds['gemma'], 3),
+			'batch_processing_seconds' => round($seconds['batch'], 3),
 			'objects_saved' => $objectsSavedValue,
-			'save_rate_objects_per_second' => round((float) count($objects) / max($totalSaveTime, 0.001), 1),
+			'save_rate_objects_per_second' => round((float) $objectCount / max($seconds['total'], 0.001), 1),
 		];
-
-		return $result;
-	}//end saveObjectsToDatabase()
+	}//end saveTiming()
 
 	/**
 	 * Save the objects one schema group at a time, recording progress and honouring a cancel.

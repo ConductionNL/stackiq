@@ -32,7 +32,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -79,7 +78,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 		$service = new SettingsService(
 			$catalogue,
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
@@ -207,7 +205,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),
@@ -256,7 +253,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),

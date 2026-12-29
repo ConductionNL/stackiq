@@ -66,25 +66,49 @@ class LandscapeComparisonController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function index(): JSONResponse {
-		$refusal = $this->reportRequest->refusal();
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		return ($this->reportRequest->refusal() ?? $this->compared());
+	}//end index()
 
+	/**
+	 * The comparison for the request, or the error its failure maps to.
+	 *
+	 * @return JSONResponse The comparison, or an error.
+	 *
+	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
+	 */
+	private function compared(): JSONResponse {
 		try {
 			return new JSONResponse($this->comparison->compare(
 				organisationUuid: $this->reportRequest->organisation(),
 				date: (string)$this->request->getParam('date', ''),
 				scenarioId: (string)$this->request->getParam('scenario', '')
 			));
-		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
-		} catch (DomainException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_FORBIDDEN);
-		} catch (OutOfBoundsException $e) {
-			return new JSONResponse(['message' => $e->getMessage()], Http::STATUS_NOT_FOUND);
 		} catch (Exception $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return $this->failure(failure: $e);
 		}
-	}//end index()
+	}//end compared()
+
+	/**
+	 * The error response for a failed comparison: a bad request, a refused read, a missing scenario, or a server error.
+	 *
+	 * @param Exception $failure What the comparison threw.
+	 *
+	 * @return JSONResponse The error.
+	 *
+	 * @spec openspec/specs/future-state-scenarios/spec.md#requirement-req-fss-002-an-information-manager-shall-compare-todays-landscape-with-the-plan-on-a-date
+	 */
+	private function failure(Exception $failure): JSONResponse {
+		$statuses = [
+			InvalidArgumentException::class => Http::STATUS_BAD_REQUEST,
+			DomainException::class          => Http::STATUS_FORBIDDEN,
+			OutOfBoundsException::class     => Http::STATUS_NOT_FOUND,
+		];
+		foreach ($statuses as $class => $status) {
+			if ($failure instanceof $class) {
+				return new JSONResponse(['message' => $failure->getMessage()], $status);
+			}
+		}
+
+		return new JSONResponse(['error' => $failure->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end failure()
 }//end class

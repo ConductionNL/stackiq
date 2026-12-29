@@ -2334,23 +2334,33 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			// Redaction lives in SettingsService so this route and /api/email/config share
-			// one secret list — they had drifted, and the other one was returning the
-			// secrets in the clear.
-			$emailSettings = $this->emailSettings->redactEmailSecrets(
-				$this->emailSettings->getEmailSettings()
-			);
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'emailSettings' => $emailSettings,
-				]
-			);
+			return $this->redactedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get email settings', exception: $e);
 		}//end try
 	}//end getEmailSettings()
+
+	/**
+	 * The email settings with their secrets redacted, as the success response.
+	 *
+	 * Redaction lives in SettingsService so this route and /api/email/config share
+	 * one secret list: they had drifted, and the other one was returning the
+	 * secrets in the clear.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function redactedEmailSettingsResponse(): JSONResponse {
+		$emailSettings = $this->emailSettings->redactEmailSecrets(
+			$this->emailSettings->getEmailSettings()
+		);
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'emailSettings' => $emailSettings,
+			]
+		);
+	}//end redactedEmailSettingsResponse()
 
 	/**
 	 * Update email settings
@@ -2370,23 +2380,32 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$emailSettings = $data['emailSettings'] ?? $data;
-
-			$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
-			$this->connectionReports?->emailSettingsSaved();
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'Email settings updated successfully',
-					'emailSettings' => $updatedSettings,
-				]
-			);
+			return $this->savedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'update email settings', exception: $e);
 		}//end try
 	}//end updateEmailSettings()
+
+	/**
+	 * Save the posted email settings, tell integriq to look again, and answer with the saved settings.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function savedEmailSettingsResponse(): JSONResponse {
+		$data = $this->request->getParams();
+		$emailSettings = $data['emailSettings'] ?? $data;
+
+		$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
+		$this->connectionReports?->emailSettingsSaved();
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => 'Email settings updated successfully',
+				'emailSettings' => $updatedSettings,
+			]
+		);
+	}//end savedEmailSettingsResponse()
 
 	// ===.
 	// EMAIL TEMPLATE METHODS.
@@ -3624,21 +3643,42 @@ class SettingsController extends Controller {
 			return null;
 		}
 
-		$path = 'migration-packs/' . $packId;
-		try {
-			$url = $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
-		} catch (\Throwable $e) {
-			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
-			return null;
-		}
+		return $this->openRegisterPageLink(path: 'migration-packs/' . $packId);
+	}//end packEditUrl()
+
+	/**
+	 * The absolute link to a path under OpenRegister's catch-all page route, checked to end in that path.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the link cannot be built.
+	 */
+	private function openRegisterPageLink(string $path): ?string {
+		$url = $this->openRegisterPageUrl(path: $path);
 
 		// Nextcloud's router answers an unknown route with an empty path, which would link to the instance's front page.
-		if (str_ends_with($url, '/' . $path) === false) {
+		if ($url === null || str_ends_with($url, '/' . $path) === false) {
 			return null;
 		}
 
 		return $url;
-	}//end packEditUrl()
+	}//end openRegisterPageLink()
+
+	/**
+	 * The absolute URL of a path under OpenRegister's catch-all page route.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the route cannot be generated.
+	 */
+	private function openRegisterPageUrl(string $path): ?string {
+		try {
+			return $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
+		} catch (\Throwable $e) {
+			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
+			return null;
+		}
+	}//end openRegisterPageUrl()
 
 	/**
 	 * A loader message as the mapping endpoint answers it: its first line, at most REASON_MAX_LENGTH characters.
