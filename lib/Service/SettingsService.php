@@ -528,9 +528,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				}
 
 				// Handle arrays and objects by converting to JSON.
-				if (is_array($value) === true || is_object($value) === true) {
+				$isStructured = (is_array($value) === true || is_object($value) === true);
+				if ($isStructured === true) {
 					$stringValue = json_encode($value);
-				} else {
+				}
+
+				if ($isStructured === false) {
 					// Ensure value is converted to string as required by setValueString.
 					$stringValue = (string)$value;
 					if (is_string($value) === true) {
@@ -718,13 +721,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$configured = $this->storeThemeConfiguration(registerId: $registerId, themeSchemaId: $themeSchemaId);
 
+			$result['message'] = 'No page/menu/theme schemas with data found';
 			if (empty($configured) === false) {
 				$result['success'] = true;
 				$result['configured'] = $configured;
 				$result['message'] = 'OpenCatalogi configured successfully';
 				$this->logger->info('OpenCatalogi configuration set', $configured);
-			} else {
-				$result['message'] = 'No page/menu/theme schemas with data found';
 			}
 		} catch (\Exception $e) {
 			$result['message'] = 'Failed to configure OpenCatalogi: ' . $e->getMessage();
@@ -1062,13 +1064,16 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// Load settings from file if needed (do this first).
 		$loadStart = microtime(true);
 		try {
-			if ($this->shouldLoadSettings() === true) {
+			$needsLoad = $this->shouldLoadSettings();
+			if ($needsLoad === true) {
 				$this->logger->info('SettingsService: Loading settings from file');
 				$loadResult = $this->loadSettings();
 				$results['settingsLoaded'] = true;
 				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
 				$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
-			} else {
+			}
+
+			if ($needsLoad === false) {
 				$results['settingsLoaded'] = true;
 				// Already up to date.
 				$this->logger->info('SettingsService: Settings already up to date');
@@ -1097,7 +1102,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function initializeAutoConfigure(array &$results): void {
 		// Try auto-configuration after import if not already configured.
 		$autoConfigStart = microtime(true);
-		if ($this->isFullyConfigured() === false) {
+		$fullyConfigured = $this->isFullyConfigured();
+		if ($fullyConfigured === true) {
+			$this->logger->info('SettingsService: App is already fully configured');
+		}
+
+		if ($fullyConfigured === false) {
 			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
 
 			try {
@@ -1112,8 +1122,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					]
 				);
 			}//end try
-		} else {
-			$this->logger->info('SettingsService: App is already fully configured');
 		}//end if
 
 		$results['timing']['auto_config'] = (string) round((microtime(true) - $autoConfigStart) * 1000.0, 2) . 'ms';
@@ -2403,12 +2411,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array The settings to test
 	 */
 	private function resolveConnectionTestSettings(array $emailSettings): array {
-		if (empty($emailSettings) === true) {
-			$emailSettings = $this->emailSettings->getEmailSettings();
-			$this->logger->info('Stackiq: Loaded email settings from storage');
-		} else {
+		if (empty($emailSettings) === false) {
 			$this->logger->info('Stackiq: Using provided email settings');
+			$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
+
+			return $emailSettings;
 		}
+
+		$emailSettings = $this->emailSettings->getEmailSettings();
+		$this->logger->info('Stackiq: Loaded email settings from storage');
 
 		$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
 
@@ -2665,10 +2676,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$dsn .= '?encryption=' . $encryption;
 		}
 
+		$encSuffix = '';
 		if (empty($encryption) === false && $encryption !== 'none') {
 			$encSuffix = '?encryption=' . $encryption;
-		} else {
-			$encSuffix = '';
 		}
 
 		$dsnPattern = sprintf('smtp://***:***@%s:%d%s', $host, $port, $encSuffix);
@@ -3100,12 +3110,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$this->logger->info('SettingsService: Starting auto-configuration after import');
 			$autoConfigResult = $this->autoConfigureAfterImport();
+			if (empty($autoConfigResult) === true) {
+				$this->logger->info('SettingsService: Auto-configuration yielded no results');
+			}
+
 			if (empty($autoConfigResult) === false) {
 				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
 				$this->updateSettings(data: $autoConfigResult);
 				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
-			} else {
-				$this->logger->info('SettingsService: Auto-configuration yielded no results');
 			}
 		} catch (\Exception $e) {
 			$this->logger->warning(
@@ -3734,17 +3746,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return void
 	 */
 	private function addStepResult(array &$results, array $stepResult, string $stepName): void {
-		if ($stepResult['success'] === false) {
-			$results['errors'][] = $stepName . ' failed: ' . ($stepResult['message'] ?? 'Unknown error');
-			$this->logger->warning(
-				"SettingsService: {$stepName} failed",
-				[
-					'error' => $stepResult['message'] ?? 'Unknown error',
-				]
-			);
-		} else {
+		if ($stepResult['success'] !== false) {
 			$this->logger->info("SettingsService: {$stepName} successful");
+			return;
 		}
+
+		$results['errors'][] = $stepName . ' failed: ' . ($stepResult['message'] ?? 'Unknown error');
+		$this->logger->warning(
+			"SettingsService: {$stepName} failed",
+			[
+				'error' => $stepResult['message'] ?? 'Unknown error',
+			]
+		);
 	}//end addStepResult()
 
 	/**
@@ -4982,10 +4995,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		if (strpos($name, 'ministerie') !== false) {
 			return 'Ministerie';
-		} else {
-			return 'Supplier';
-			// Default.
 		}
+
+		// Default.
+		return 'Supplier';
 	}//end determineOrganisationType()
 
 	// ======================================================.
