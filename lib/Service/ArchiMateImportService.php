@@ -1384,9 +1384,11 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				foreach ($normalizedData[$section] as $data) {
 					$objects[] = $this->createSectionObject(section: $section, data: $data);
 				}
-			} else {
-				$sectionCounts[$section] = 0;
+
+				continue;
 			}
+
+			$sectionCounts[$section] = 0;
 		}
 
 		// Single consolidated log entry.
@@ -1502,39 +1504,57 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function createSectionObject(string $section, array $data): array {
 		$identifier = $data['identifier'];
 
-		// OPTIMIZATION: Use cached configuration values.
-		$registerId = $this->registerId();
-		$schemaId = $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section);
-
-		$slug = $identifier;
-		if (isset($data['objectId']) === true) {
-			$objectId = $data['objectId'];
-		} elseif (isset($data['_slug']) === true) {
-			// The temporary _slug field (legacy support) is removed once read.
-			$objectId = $data['_slug'];
-			unset($data['_slug']);
-		} elseif (isset($data['Object ID']) === true) {
-			$objectId = $data['Object ID'];
-		} else {
-			$objectId = $identifier;
-			$slug = $this->slugFromIdentifier(identifier: $identifier);
+		$identity = ['id' => $this->declaredObjectId(data: $data), 'slug' => $identifier];
+		if ($identity['id'] === null) {
+			$identity = ['id' => $identifier, 'slug' => $this->slugFromIdentifier(identifier: $identifier)];
 		}
 
-		$object = [
-			'@self' => [
-				'register' => $registerId,
-				'schema' => $schemaId,
-				'id' => $objectId,
-				'slug' => $slug,
-				'owner' => $this->getCurrentUserId(),
-				'organisation' => $this->getCurrentOrganisation(),
-				'published' => date('Y-m-d\TH:i:s\Z'),
-			],
-		];
-
 		// Merge XML data directly at root level (data already contains identifier, section, model_identifier).
-		return array_merge($object, $data);
+		return array_merge(['@self' => $this->sectionSelf(section: $section, identity: $identity)], $data);
 	}//end createSectionObject()
+
+	/**
+	 * The object id an item declares: its objectId, the legacy temporary _slug (removed once read) or its
+	 * flattened "Object ID", in that order.
+	 *
+	 * @param array $data Item data, without its _slug afterwards.
+	 *
+	 * @return mixed The declared id, or null when the item declares none.
+	 */
+	private function declaredObjectId(array &$data): mixed {
+		if (isset($data['objectId']) === true) {
+			return $data['objectId'];
+		}
+
+		if (isset($data['_slug']) === true) {
+			$objectId = $data['_slug'];
+			unset($data['_slug']);
+			return $objectId;
+		}
+
+		return ($data['Object ID'] ?? null);
+	}//end declaredObjectId()
+
+	/**
+	 * The @self block of a section object.
+	 *
+	 * @param string $section  Section name
+	 * @param array  $identity The object's id and slug.
+	 *
+	 * @return array The @self block
+	 */
+	private function sectionSelf(string $section, array $identity): array {
+		// OPTIMIZATION: Use cached configuration values.
+		return [
+			'register' => $this->registerId(),
+			'schema' => $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section),
+			'id' => $identity['id'],
+			'slug' => $identity['slug'],
+			'owner' => $this->getCurrentUserId(),
+			'organisation' => $this->getCurrentOrganisation(),
+			'published' => date('Y-m-d\TH:i:s\Z'),
+		];
+	}//end sectionSelf()
 
 	/**
 	 * Save objects to database using ObjectService::saveObjects
@@ -1617,10 +1637,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$updatedCount = count($aggregatedStats['updated'] ?? []);
 		$unchangedCount = count($aggregatedStats['unchanged'] ?? []);
 		$totalSavedCount = $savedCount + $updatedCount + $unchangedCount;
+		$objectsSavedValue = count($objects);
 		if ($totalSavedCount > 0) {
 			$objectsSavedValue = $totalSavedCount;
-		} else {
-			$objectsSavedValue = count($objects);
 		}
 
 		$this->lastSaveTiming = [
@@ -2673,18 +2692,20 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$patterns[] = ['path' => ['item'], 'type' => 'array_search'];
 			$patterns[] = ['path' => ['label'], 'type' => 'value'];
 			$patterns[] = ['path' => ['label'], 'type' => 'direct'];
-		} else {
-			// Standard patterns for other sections (ordered by frequency in ArchiMate).
-			$patterns[] = ['path' => ['_attributes', 'identifier'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['_attributes', 'id'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['identifier'], 'type' => 'value'];
-			$patterns[] = ['path' => ['identifier'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['id'], 'type' => 'value'];
-			$patterns[] = ['path' => ['id'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['_attributes', 'name'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['name'], 'type' => 'value'];
-			$patterns[] = ['path' => ['name'], 'type' => 'direct'];
+
+			return $patterns;
 		}
+
+		// Standard patterns for other sections (ordered by frequency in ArchiMate).
+		$patterns[] = ['path' => ['_attributes', 'identifier'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['_attributes', 'id'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['identifier'], 'type' => 'value'];
+		$patterns[] = ['path' => ['identifier'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['id'], 'type' => 'value'];
+		$patterns[] = ['path' => ['id'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['_attributes', 'name'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['name'], 'type' => 'value'];
+		$patterns[] = ['path' => ['name'], 'type' => 'direct'];
 
 		return $patterns;
 	}//end buildIdentifierPatternsForSection()
@@ -3318,10 +3339,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		if (isset($style['font']) === true) {
 			if (isset($style['font']['_attributes']) === true) {
 				$markup['style']['fontFamily'] = $style['font']['_attributes']['name'] ?? 'Segoe UI, Arial';
+				$markup['style']['fontSize'] = 11;
 				if (isset($style['font']['_attributes']['size']) === true) {
 					$markup['style']['fontSize'] = (int)$style['font']['_attributes']['size'];
-				} else {
-					$markup['style']['fontSize'] = 11;
 				}
 			}
 
@@ -4194,11 +4214,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			// Fast ID/slug update: a flattened "Object ID" becomes the id, the identifier its slug.
+			$object['@self']['slug'] = $this->slugFromIdentifier(identifier: $identifier);
 			if (isset($object['objectId']) === true) {
 				$object['@self']['id'] = $object['objectId'];
 				$object['@self']['slug'] = $identifier;
-			} else {
-				$object['@self']['slug'] = $this->slugFromIdentifier(identifier: $identifier);
 			}
 
 			$objects[] = $object;
@@ -4364,7 +4383,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// If we have access to the actual save results from ObjectService, use those.
 		if ($this->lastSaveResult !== null) {
 			$this->countSaveResult(statistics: $statistics, saveResult: $this->lastSaveResult);
-		} else {
+		}
+
+		if ($this->lastSaveResult === null) {
 			// Fallback to old method if no save result is available.
 			$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
 			foreach ($sections as $section) {

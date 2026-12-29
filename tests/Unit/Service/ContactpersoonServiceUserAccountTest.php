@@ -33,11 +33,9 @@ use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
 use OCA\Stackiq\Service\Contactpersoon\ContactNameSync;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -228,12 +226,10 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->contactPersonHandler,
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->hierarchyHandler,
 			logger: $logger,
 			container: $container,
 			appManager: $appManager,
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $this->settings
 		);
 	}//end service()

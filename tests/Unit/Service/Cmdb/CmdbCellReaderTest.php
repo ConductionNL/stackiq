@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
+use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
+use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -121,5 +123,47 @@ class CmdbCellReaderTest extends TestCase {
 		$this->assertSame('Naam', $reader->headerAt(worksheet: $sheet, letters: 'A'));
 		$this->assertSame('5', $reader->headerAt(worksheet: $sheet, letters: 'B'));
 		$this->assertNull($reader->headerAt(worksheet: $sheet, letters: 'C'));
+	}
+
+	public function testASourceRowIsUnseenOnlyWhenItIsEmptyForAnUncachedKeyFormula(): void {
+		$sheet = $this->worksheet(['A2' => ['f', '=B2', null], 'A3' => ['s', 'app-3'], 'B4' => ['f', '=C4', null]]);
+		$source = new SheetRowSource(
+			worksheet: $sheet,
+			columns: ['A' => 'id', 'B' => 'note'],
+			plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'id')
+		);
+		$reader = new CmdbCellReader();
+
+		$uncachedKey = $reader->readSourceRow(source: $source, rowNumber: 2);
+		$filled = $reader->readSourceRow(source: $source, rowNumber: 3);
+		$uncachedOther = $reader->readSourceRow(source: $source, rowNumber: 4);
+
+		$this->assertTrue($uncachedKey['empty']);
+		$this->assertTrue($uncachedKey['unseen']);
+		$this->assertFalse($filled['empty']);
+		$this->assertFalse($filled['unseen']);
+		$this->assertSame(['id' => 'app-3', 'note' => null], $filled['cells']);
+		$this->assertTrue($uncachedOther['empty']);
+		$this->assertFalse($uncachedOther['unseen']);
+	}
+
+	public function testWorksheetsAreKeyedBySheetNameInTheGivenOrder(): void {
+		$apps = $this->worksheet([]);
+		$links = $this->worksheet([]);
+		$book = new class(['Apps' => $apps, 'Links' => $links]) {
+			public function __construct(private readonly array $sheets) {
+			}
+
+			public function getSheetByName(string $name): ?object {
+				return ($this->sheets[$name] ?? null);
+			}
+		};
+
+		$worksheets = (new CmdbCellReader())->worksheetsByName(book: $book, names: ['Links', 'Apps', 'Gone']);
+
+		$this->assertSame(['Links', 'Apps', 'Gone'], array_keys($worksheets));
+		$this->assertSame($links, $worksheets['Links']);
+		$this->assertSame($apps, $worksheets['Apps']);
+		$this->assertNull($worksheets['Gone']);
 	}
 }
