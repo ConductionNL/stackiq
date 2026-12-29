@@ -142,7 +142,7 @@ class MaintenanceAgreementService {
 		$windowUuid = MaintenanceAgreementTicket::windowOf(request: (array) $ticket?->getObject());
 		$window	 = $this->find(id: (string) $windowUuid, where: self::WINDOW);
 		$data	   = (array) $window?->getObject();
-		$moves  = $this->movesWindow(window: $data, ticketUuid: $ticketUuid, ticket: (array) $ticket?->getObject());
+		$moves  = $this->movesWindow(window: $data, ticket: ['uuid' => $ticketUuid] + (array) $ticket?->getObject());
 		if ($windowUuid === null || $window === null || $moves === false) {
 			return null;
 		}
@@ -155,16 +155,15 @@ class MaintenanceAgreementService {
 	/**
 	 * Whether the ticket is the window's own client asking to move a window that still awaits the answer.
 	 *
-	 * @param array<string, mixed> $window     The window's data.
-	 * @param string               $ticketUuid The ticket.
-	 * @param array<string, mixed> $ticket     The ticket's data.
+	 * @param array<string, mixed> $window The window's data.
+	 * @param array<string, mixed> $ticket The ticket's data, with its own uuid under `uuid`.
 	 *
 	 * @return bool
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
 	 */
-	private function movesWindow(array $window, string $ticketUuid, array $ticket): bool {
-		return MaintenanceAgreementTicket::asksToMove(window: $window, ticketUuid: $ticketUuid)
+	private function movesWindow(array $window, array $ticket): bool {
+		return MaintenanceAgreementTicket::asksToMove(window: $window, ticketUuid: (string) $ticket['uuid'])
 			&& MaintenanceAgreementTicket::sameClient(window: $window, ticket: $ticket);
 	}//end movesWindow()
 
