@@ -1,25 +1,2 @@
 parameters:
-	ignoreErrors:
-		-
-			message: '#^Property OCA\\Stackiq\\Service\\ContactpersoonService\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/ContactpersoonService.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Service\\ContactpersoonService\:\:\$groupHandler is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/ContactpersoonService.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Settings\\StackiqAdmin\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Settings/StackiqAdmin.php
-
-		-
-			message: '#^Property OCA\\Stackiq\\Settings\\StackiqAdmin\:\:\$l10n is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Settings/StackiqAdmin.php
+	ignoreErrors: []

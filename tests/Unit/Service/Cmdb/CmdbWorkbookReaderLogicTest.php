@@ -43,6 +43,9 @@ use RuntimeException;
 /**
  * The reader with READER_CLASS pointed at the in-memory reader.
  */
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
 class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 	public const READER_CLASS = FakeXlsxReader::class;
 }//end class
@@ -66,6 +69,9 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbCellReader::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookArchive::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowAddress::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowSource::class)]
 class CmdbWorkbookReaderLogicTest extends TestCase {
 	private const MANAGED = 'Beheerde Applicaties CMDB';
 	private const UNMANAGED = 'Onbeh Applicaties CMDB';
