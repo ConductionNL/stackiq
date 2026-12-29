@@ -170,8 +170,7 @@ class EolSyncService implements EolSyncServiceInterface {
 
 		$mappedModules = $this->findMappedModules(
 			objectService: $scope['objectService'],
-			moduleRegisterId: $scope['moduleRegisterId'],
-			moduleSchemaId: $prepared['moduleSchemaId']
+			self: ['schema' => $prepared['moduleSchemaId'], 'register' => $scope['moduleRegisterId']]
 		);
 
 		$scope['fetchedAt'] = $this->timeFactory->getDateTime()->format(\DateTimeInterface::ATOM);
@@ -378,21 +377,12 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * performance note).
 	 *
 	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param int $moduleRegisterId The module register id.
-	 * @param int $moduleSchemaId The module schema id.
+	 * @param array                  $self          The register and schema the modules are listed from.
 	 *
 	 * @return array The mapped module rows (normalised arrays).
 	 */
-	private function findMappedModules(ObjectServiceInterface $objectService, int $moduleRegisterId, int $moduleSchemaId): array {
-		$query = [
-			'@self' => [
-				'schema' => $moduleSchemaId,
-				'register' => $moduleRegisterId,
-			],
-			'_limit' => 1000,
-		];
-
-		$modules = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+	private function findMappedModules(ObjectServiceInterface $objectService, array $self): array {
+		$modules = $objectService->searchObjects(query: ['@self' => $self, '_limit' => 1000], _rbac: false, _multitenancy: false);
 		if (is_array($modules) === false) {
 			return [];
 		}

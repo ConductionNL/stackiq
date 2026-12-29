@@ -114,7 +114,7 @@ class ProbeCheck {
 	 * @spec openspec/changes/environment-uptime-probe/specs/environment-uptime-probe/spec.md#requirement-req-eup-002-due-probes-run-in-the-background-and-write-the-workplace-check
 	 */
 	public function isDue(array $probe, ?string $checkedAt, DateTimeImmutable $now): bool {
-		if (($probe['paused'] ?? false) === true || is_string($probe['url'] ?? null) === false) {
+		if (self::isActive(probe: $probe) === false) {
 			return false;
 		}
 
@@ -124,6 +124,17 @@ class ProbeCheck {
 
 		return ($now->getTimestamp() - strtotime($checkedAt)) >= $this->interval(interval: ($probe['intervalSeconds'] ?? null));
 	}//end isDue()
+
+	/**
+	 * Whether a probe is active: not paused and with a URL to check.
+	 *
+	 * @param array<string, mixed> $probe The probe.
+	 *
+	 * @return bool True for an active probe.
+	 */
+	private static function isActive(array $probe): bool {
+		return ($probe['paused'] ?? false) !== true && is_string($probe['url'] ?? null) === true;
+	}//end isActive()
 
 	/**
 	 * The fixed uuid of an environment's probed workplace check.

@@ -27,6 +27,7 @@ use OCA\Stackiq\Service\OwnershipTransferService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -40,6 +41,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[CoversClass(\OCA\Stackiq\Service\OwnershipTransferService::class)]
 #[CoversClass(\OCA\Stackiq\Service\Organisation\OwnershipMap::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OwnershipMove::class)]
 class OwnershipTransferServiceTest extends TestCase {
 
 	/**

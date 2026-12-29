@@ -117,13 +117,40 @@ final class SharedUsageScope {
 	 * @spec openspec/changes/archive/2026-11-24-shared-usage-visible-to-participants/specs/deelnames-gebruik/spec.md#requirement-a-participant-reads-the-usages-shared-with-it-and-their-connections-req-dlg-010
 	 */
 	public static function merge(array $own, array $shared): array {
-		$results = [];
-		if (is_array($own['results'] ?? null) === true) {
-			$results = array_values($own['results']);
+		$results = self::resultsOf(own: $own);
+		[$results, $added] = self::appendUnseen(results: $results, shared: $shared);
+
+		$own['results'] = $results;
+		$own['total']   = (int) ($own['total'] ?? 0) + $added;
+
+		return $own;
+	}//end merge()
+
+	/**
+	 * The usages of a paginated result, re-indexed; empty when there is no list.
+	 *
+	 * @param array<string, mixed> $own The paginated result.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function resultsOf(array $own): array {
+		if (is_array($own['results'] ?? null) === false) {
+			return [];
 		}
 
+		return array_values($own['results']);
+	}//end resultsOf()
+
+	/**
+	 * The ids of the usages, as the keys of a set.
+	 *
+	 * @param array<int, mixed> $usages The usages; entries that are not records are skipped.
+	 *
+	 * @return array<string, true>
+	 */
+	private static function idsOf(array $usages): array {
 		$seen = [];
-		foreach ($results as $usage) {
+		foreach ($usages as $usage) {
 			if (is_array($usage) === false) {
 				continue;
 			}
@@ -134,7 +161,20 @@ final class SharedUsageScope {
 			}
 		}
 
-		$added = 0;
+		return $seen;
+	}//end idsOf()
+
+	/**
+	 * The results with every shared usage whose id is not yet in them added, and how many were added.
+	 *
+	 * @param array<int, mixed>          $results The usages already on the page.
+	 * @param list<array<string, mixed>> $shared  The shared usages.
+	 *
+	 * @return array{0: array<int, mixed>, 1: int} The merged results and the number added.
+	 */
+	private static function appendUnseen(array $results, array $shared): array {
+		$seen   = self::idsOf(usages: $results);
+		$before = count($results);
 		foreach ($shared as $usage) {
 			$id = self::idOf(usage: $usage);
 			if ($id !== null && isset($seen[$id]) === true) {
@@ -146,14 +186,10 @@ final class SharedUsageScope {
 			}
 
 			$results[] = $usage;
-			$added++;
 		}
 
-		$own['results'] = $results;
-		$own['total']   = (int) ($own['total'] ?? 0) + $added;
-
-		return $own;
-	}//end merge()
+		return [$results, count($results) - $before];
+	}//end appendUnseen()
 
 	/**
 	 * The connections held by usages the organisation owns or takes part in,

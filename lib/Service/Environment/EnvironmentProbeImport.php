@@ -175,20 +175,33 @@ class EnvironmentProbeImport {
 	 * @return array<string, mixed>|null
 	 */
 	private function match(array $known, array $probe): ?array {
-		$host = (string) parse_url($probe['url'], PHP_URL_HOST);
 		$byHost = null;
 		foreach ($known as $environment) {
 			if (self::normalise(url: (string) ($environment['probe']['url'] ?? '')) === $probe['url']) {
 				return $environment;
 			}
 
-			if (strtolower((string) ($environment['host'] ?? '')) === $host && str_ends_with($probe['url'], '/status.php') === true) {
+			if (self::servesStatusOf(environment: $environment, probe: $probe) === true) {
 				$byHost = $environment;
 			}
 		}
 
 		return $byHost;
 	}//end match()
+
+	/**
+	 * Whether a status.php probe checks this environment's host.
+	 *
+	 * @param array<string, mixed> $environment The known environment.
+	 * @param array<string, mixed> $probe       The probe, with a normalised `url`.
+	 *
+	 * @return bool True when the probe is the status check of the environment's host.
+	 */
+	private static function servesStatusOf(array $environment, array $probe): bool {
+		$host = (string) parse_url($probe['url'], PHP_URL_HOST);
+
+		return strtolower((string) ($environment['host'] ?? '')) === $host && str_ends_with($probe['url'], '/status.php') === true;
+	}//end servesStatusOf()
 
 	/**
 	 * Whether the monitor creates, updates or leaves an environment as it is.

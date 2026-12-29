@@ -27,7 +27,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Mailer\Envelope;
@@ -134,7 +133,7 @@ class SymfonyEmailNoticeGoldenTest extends TestCase {
 		$settingsService = $this->createMock(EmailSettings::class);
 		$settingsService->method('getEmailSettings')->willReturn($settings);
 		$log = new EmailNoticeLogRecorder();
-		$service = new SymfonyEmailService($this->createMock(IAppConfig::class), $log, $settingsService);
+		$service = new SymfonyEmailService($log, $settingsService);
 		$transport = new EmailNoticeTransport($fail);
 		$ref = new \ReflectionProperty(SymfonyEmailService::class, 'mailer');
 		$ref->setAccessible(true);

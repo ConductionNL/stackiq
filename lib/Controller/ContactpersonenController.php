@@ -33,7 +33,7 @@ use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersonenControllerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\ContactPersonUserDetailsAnswer;
 use OCA\Stackiq\Service\SyncAccessPolicy;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -44,7 +44,6 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use OCP\Security\ISecureRandom;
 use Override;
 use Psr\Log\LoggerInterface;
 
@@ -77,13 +76,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	use SwitchesContactUser;
 
 	/**
-	 * Settings service for configuration access.
-	 *
-	 * @var RegisterConfigReaderInterface
-	 */
-	private RegisterConfigReaderInterface $settingsService;
-
-	/**
 	 * Contact person handler for user operations.
 	 *
 	 * @var ContactPersonHandlerInterface
@@ -103,13 +95,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @var IGroupManager
 	 */
 	private IGroupManager $groupManager;
-
-	/**
-	 * Secure random generator for passwords.
-	 *
-	 * @var ISecureRandom
-	 */
-	private ISecureRandom $secureRandom;
 
 	/**
 	 * Logger instance.
@@ -137,13 +122,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 *
 	 * @param string $appName The app name
 	 * @param IRequest $request The request object
-	 * @param RegisterConfigReaderInterface $settingsService Settings service
 	 * @param ContactPersonHandlerInterface $contactPersonHandler Contact person handler
 	 * @param ContactpersoonServiceInterface $contactSvc Contactpersoon service
 	 * @param IUserManager $userManager User manager
 	 * @param IGroupManager $groupManager Group manager
 	 * @param IUserSession $userSession User session
-	 * @param ISecureRandom $secureRandom Secure random generator
 	 * @param LoggerInterface $logger Logger instance
 	 * @param ObjectServiceInterface $objectService OpenRegister object access (ADR-022/ADR-084 —
 	 *                                              the published contract, not the concrete service)
@@ -156,13 +139,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		RegisterConfigReaderInterface $settingsService,
 		ContactPersonHandlerInterface $contactPersonHandler,
 		ContactpersoonServiceInterface $contactSvc,
 		IUserManager $userManager,
 		IGroupManager $groupManager,
 		IUserSession $userSession,
-		ISecureRandom $secureRandom,
 		LoggerInterface $logger,
 		private readonly ObjectServiceInterface $objectService,
 		private readonly OrganisationService $organisationService,
@@ -170,13 +151,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		private readonly ?ContactPersonEmailInterface $contactPersonEmail = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
-		$this->settingsService = $settingsService;
 		$this->contactPersonHandler = $contactPersonHandler;
 		$this->contactSvc = $contactSvc;
 		$this->userManager = $userManager;
 		$this->groupManager = $groupManager;
 		$this->userSession = $userSession;
-		$this->secureRandom = $secureRandom;
 		$this->logger = $logger;
 	}//end __construct()
 
@@ -1041,18 +1020,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization($organizationUuid);
 
 			// Convert objects to arrays for JSON response.
-			$contactPersonsData = [];
-			foreach ($contactPersons as $contactPerson) {
-				$contactPersonsData[] = [
-					'id' => $contactPerson->getId(),
-					'uuid' => $contactPerson->getUuid(),
-					'object' => $contactPerson->getObject(),
-					'register' => $contactPerson->getRegister(),
-					'schema' => $contactPerson->getSchema(),
-					'created' => $contactPerson->getCreated(),
-					'modified' => $contactPerson->getModified(),
-				];
-			}
+			$contactPersonsData = (new ContactPersonUserDetailsAnswer(logger: $this->logger))->rows(contactPersons: $contactPersons);
 
 			$this->logger->info(
 				'ContactpersonenController: Successfully retrieved contact persons with user details',
@@ -1071,22 +1039,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersonenController: Failed to get contact persons with user details for organization',
-				[
-					'organizationUuid' => $organizationUuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to get contact persons with user details: ' . $e->getMessage(),
-				],
-				500
-			);
+			return (new ContactPersonUserDetailsAnswer(logger: $this->logger))->failure(exception: $e, organizationUuid: $organizationUuid);
 		}//end try
 	}//end getContactPersonsWithUserDetailsForOrganization()
 

@@ -135,19 +135,41 @@ class AvailabilityRollup {
 	 * @return string|null Y-m-d.
 	 */
 	private function newResultDate(array $old, array $new): ?string {
-		if (($new['service'] ?? null) !== IncidentTransition::SERVICE
-			|| in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === false
-		) {
+		if ($this->isRecordedResult(new: $new) === false) {
 			return null;
 		}
 
 		$checkedAt = ($new['checkedAt'] ?? null);
-		if (is_string($checkedAt) === false || $checkedAt === '' || $checkedAt === ($old['checkedAt'] ?? null)) {
+		if ($this->isNewTime(checkedAt: $checkedAt, previous: ($old['checkedAt'] ?? null)) === false) {
 			return null;
 		}
 
 		return $this->dateOf(time: $checkedAt);
 	}//end newResultDate()
+
+	/**
+	 * Whether a check time is a non-empty string that differs from the stored one.
+	 *
+	 * @param mixed $checkedAt The new check time.
+	 * @param mixed $previous  The stored check time.
+	 *
+	 * @return bool
+	 */
+	private function isNewTime(mixed $checkedAt, mixed $previous): bool {
+		return is_string($checkedAt) === true && $checkedAt !== '' && $checkedAt !== $previous;
+	}//end isNewTime()
+
+	/**
+	 * Whether a check is the availability service holding a result state.
+	 *
+	 * @param array<string, mixed> $new The new check.
+	 *
+	 * @return bool
+	 */
+	private function isRecordedResult(array $new): bool {
+		return ($new['service'] ?? null) === IncidentTransition::SERVICE
+			&& in_array(($new['state'] ?? null), ['ok', 'warning', 'failed'], true) === true;
+	}//end isRecordedResult()
 
 	/**
 	 * The day a check still counts when no result came in on a later date.
@@ -165,12 +187,24 @@ class AvailabilityRollup {
 		}
 
 		$counted = $this->counters(check: $check);
-		if ($counted['dayDate'] === '' || $counted['daySamples'] === 0 || $counted['dayDate'] >= $today) {
+		if ($this->dayIsOpen(counted: $counted, today: $today) === true) {
 			return null;
 		}
 
 		return $this->closed(check: $check, counters: $counted);
 	}//end stale()
+
+	/**
+	 * Whether the counted day is empty, absent or today, so nothing is closed.
+	 *
+	 * @param array<string, mixed> $counted The check's counters.
+	 * @param string               $today   Today's date (Y-m-d, UTC).
+	 *
+	 * @return bool
+	 */
+	private function dayIsOpen(array $counted, string $today): bool {
+		return $counted['dayDate'] === '' || $counted['daySamples'] === 0 || $counted['dayDate'] >= $today;
+	}//end dayIsOpen()
 
 	/**
 	 * The availabilityDay row of a closed day.

@@ -26,6 +26,7 @@ namespace OCA\Stackiq\Service\EntryType;
 use OCA\OpenRegister\Service\Object\MoveAddress;
 use OCA\OpenRegister\Service\Object\ObjectMove;
 use OCA\OpenRegister\Service\Object\PermissionAsk;
+use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\EntryTypeService;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
@@ -124,4 +125,26 @@ final class EntryMove {
 		);
 
 	}//end perform()
+
+	/**
+	 * Save the entry's data at its current address.
+	 *
+	 * @param array<string, mixed> $context The change, with under checks the checks to set (one left out keeps the service default).
+	 * @param array<string, mixed> $data    The data to store.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-landscape-change-entry-type/specs/entry-type-change/spec.md#requirement-req-etc-001-an-entry-changes-type-and-keeps-its-identity
+	 */
+	public function saveInPlace(array $context, array $data): void {
+		$saver = new ObjectSaver();
+		$place = ['register' => $context['registerId'], 'schema' => $context['sourceSchemaId'], 'uuid' => $context['preview']['uuid']];
+		$saver->save(
+			objectService: $context['objects'],
+			object: $data,
+			target: $saver->target(place: $place),
+			checks: ($context['checks'] ?? [])
+		);
+
+	}//end saveInPlace()
 }//end class

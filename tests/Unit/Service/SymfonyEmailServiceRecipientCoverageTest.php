@@ -11,7 +11,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,7 +32,6 @@ final class SymfonyEmailServiceRecipientCoverageTest extends TestCase {
 		$settings->method('getEmailSettings')->willReturn([]);
 
 		$service = new SymfonyEmailService(
-			$this->createMock(IAppConfig::class),
 			$this->createMock(LoggerInterface::class),
 			$settings,
 		);
