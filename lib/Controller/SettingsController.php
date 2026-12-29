@@ -2334,23 +2334,33 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			// Redaction lives in SettingsService so this route and /api/email/config share
-			// one secret list — they had drifted, and the other one was returning the
-			// secrets in the clear.
-			$emailSettings = $this->emailSettings->redactEmailSecrets(
-				$this->emailSettings->getEmailSettings()
-			);
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'emailSettings' => $emailSettings,
-				]
-			);
+			return $this->redactedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get email settings', exception: $e);
 		}//end try
 	}//end getEmailSettings()
+
+	/**
+	 * The email settings with their secrets redacted, as the success response.
+	 *
+	 * Redaction lives in SettingsService so this route and /api/email/config share
+	 * one secret list: they had drifted, and the other one was returning the
+	 * secrets in the clear.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function redactedEmailSettingsResponse(): JSONResponse {
+		$emailSettings = $this->emailSettings->redactEmailSecrets(
+			$this->emailSettings->getEmailSettings()
+		);
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'emailSettings' => $emailSettings,
+			]
+		);
+	}//end redactedEmailSettingsResponse()
 
 	/**
 	 * Update email settings
@@ -2370,23 +2380,32 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$emailSettings = $data['emailSettings'] ?? $data;
-
-			$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
-			$this->connectionReports?->emailSettingsSaved();
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'Email settings updated successfully',
-					'emailSettings' => $updatedSettings,
-				]
-			);
+			return $this->savedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'update email settings', exception: $e);
 		}//end try
 	}//end updateEmailSettings()
+
+	/**
+	 * Save the posted email settings, tell integriq to look again, and answer with the saved settings.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function savedEmailSettingsResponse(): JSONResponse {
+		$data = $this->request->getParams();
+		$emailSettings = $data['emailSettings'] ?? $data;
+
+		$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
+		$this->connectionReports?->emailSettingsSaved();
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => 'Email settings updated successfully',
+				'emailSettings' => $updatedSettings,
+			]
+		);
+	}//end savedEmailSettingsResponse()
 
 	// ===.
 	// EMAIL TEMPLATE METHODS.
