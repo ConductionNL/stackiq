@@ -222,28 +222,42 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	public function updateContractStatuses(?DateTimeImmutable $now = null): array {
 		$now = ($now ?? new DateTimeImmutable());
 		$counts = ['expiring' => 0, 'expired' => 0, 'active' => 0];
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			$this->logger->info('ContractStatusService: ObjectService unavailable, skipping run');
-			return $counts;
-		}
-
-		$registerId = $this->settingsService->getRegisterIdForObjectType('catalogContract');
-		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
-		if ($registerId === null || $schemaId === null) {
-			$this->logger->info('ContractStatusService: contract register/schema not configured, skipping run');
+		$context = $this->runContext();
+		if ($context === null) {
 			return $counts;
 		}
 
 		foreach ([self::STATUS_ACTIVE, self::STATUS_EXPIRING] as $status) {
-			$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status];
-			foreach ($this->moveContracts(contracts: $this->fetchContracts(objects: $objectService, query: $query), now: $now) as $moved) {
+			$query = ($context['query'] + ['status' => $status]);
+			foreach ($this->moveContracts(contracts: $this->fetchContracts(objects: $context['objects'], query: $query), now: $now) as $moved) {
 				$counts[$moved]++;
 			}
 		}
 
 		return $counts;
 	}//end updateContractStatuses()
+
+	/**
+	 * The object service and the register and schema to query, or null (logged) when the run cannot start.
+	 *
+	 * @return array{objects: ObjectServiceInterface, query: array{register: mixed, schema: mixed}}|null
+	 */
+	private function runContext(): ?array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			$this->logger->info('ContractStatusService: ObjectService unavailable, skipping run');
+			return null;
+		}
+
+		$registerId = $this->settingsService->getRegisterIdForObjectType('catalogContract');
+		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
+		if ($registerId === null || $schemaId === null) {
+			$this->logger->info('ContractStatusService: contract register/schema not configured, skipping run');
+			return null;
+		}
+
+		return ['objects' => $objectService, 'query' => ['register' => $registerId, 'schema' => $schemaId]];
+	}//end runContext()
 
 	/**
 	 * Fetch the contracts matching one status query, or none when the query fails.
