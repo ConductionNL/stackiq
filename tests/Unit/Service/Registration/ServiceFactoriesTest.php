@@ -22,6 +22,10 @@ namespace OCA\Stackiq\Tests\Unit\Service\Registration;
 
 use OCA\Stackiq\Service\EolVersionWriter;
 use Closure;
+use OCA\Stackiq\Service\Registration\ArchiMateBuilders;
+use OCA\Stackiq\Service\Registration\CatalogueServiceBuilders;
+use OCA\Stackiq\Service\Registration\HandlerBuilders;
+use OCA\Stackiq\Service\Registration\SettingsBuilders;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Service\ArchiMateImportService;
@@ -87,6 +91,10 @@ use OCA\Stackiq\Service\ViewRegisterReader;
  */
 #[CoversClass(ServiceFactories::class)]
 #[CoversClass(EolServiceFactories::class)]
+#[CoversClass(HandlerBuilders::class)]
+#[CoversClass(ArchiMateBuilders::class)]
+#[CoversClass(CatalogueServiceBuilders::class)]
+#[CoversClass(SettingsBuilders::class)]
 #[UsesClass(ArchiMateExportService::class)]
 #[UsesClass(ArchiMateImportService::class)]
 #[UsesClass(ArchiMateService::class)]
@@ -565,4 +573,151 @@ class ServiceFactoriesTest extends TestCase {
 		$this->assertSame($this->stub(id: 'OCA\Stackiq\Service\Settings\CatalogueLocator'), $this->property($service, 'catalogue'));
 
 	}//end testFacetServiceIsWiredToArchiMateAndTheQueryBuilder()
+
+	/**
+	 * The ArchiMate facade is built on the registered import and export services and progress tracker.
+	 *
+	 * @return void
+	 */
+	public function testArchiMateServiceIsWiredToTheRegisteredImportAndExport(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ArchiMateService::class);
+
+		$this->assertContains(ArchiMateImportService::class, $this->requested);
+		$this->assertContains(ArchiMateExportService::class, $this->requested);
+		$this->assertSame($this->stub(id: ArchiMateImportService::class), $this->property($service, 'importService'));
+		$this->assertSame($this->stub(id: ArchiMateExportService::class), $this->property($service, 'exportService'));
+		$this->assertSame($this->stub(id: ProgressTracker::class), $this->property($service, 'progressTracker'));
+
+	}//end testArchiMateServiceIsWiredToTheRegisteredImportAndExport()
+
+	/**
+	 * The ArchiMate import is built on the registered progress tracker and asks only for its own dependencies.
+	 *
+	 * @return void
+	 */
+	public function testArchiMateImportServiceIsWiredToTheProgressTracker(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ArchiMateImportService::class);
+
+		$this->assertNotContains(ArchiMateExportService::class, $this->requested);
+		$this->assertSame($this->stub(id: ProgressTracker::class), $this->property($service, 'progressTracker'));
+
+	}//end testArchiMateImportServiceIsWiredToTheProgressTracker()
+
+	/**
+	 * The progress tracker asks the container for its cache factory, session, logger and both configs, in that order.
+	 *
+	 * @return void
+	 */
+	public function testProgressTrackerIsWiredToItsSessionAndLogger(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ProgressTracker::class);
+
+		$this->assertSame(
+			['OCP\ICacheFactory', 'OCP\IUserSession', 'Psr\Log\LoggerInterface', 'OCP\IConfig', 'OCP\IAppConfig'],
+			$this->requested
+		);
+		$this->assertSame($this->stub(id: 'OCP\IUserSession'), $this->property($service, 'userSession'));
+		$this->assertSame($this->stub(id: 'Psr\Log\LoggerInterface'), $this->property($service, 'logger'));
+
+	}//end testProgressTrackerIsWiredToItsSessionAndLogger()
+
+	/**
+	 * The review submission takes its author from the registered user session, never from the request.
+	 *
+	 * @return void
+	 */
+	public function testReviewServiceIsWiredToTheUserSession(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ReviewService::class);
+
+		$this->assertSame([SettingsService::class, 'OCP\IUserSession', 'Psr\Log\LoggerInterface'], $this->requested);
+		$this->assertSame($this->stub(id: 'OCP\IUserSession'), $this->property($service, 'userSession'));
+		$this->assertSame($this->stub(id: SettingsService::class), $this->property($service, 'settingsService'));
+
+	}//end testReviewServiceIsWiredToTheUserSession()
+
+	/**
+	 * The moderation queue gets the container, the settings service and the logger, and nothing else.
+	 *
+	 * @return void
+	 */
+	public function testModerationServiceIsBuiltOnSettingsAndLogger(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: ModerationService::class);
+
+		$this->assertInstanceOf(ModerationService::class, $service);
+		$this->assertSame([SettingsService::class, 'Psr\Log\LoggerInterface'], $this->requested);
+		$this->assertSame($this->stub(id: SettingsService::class), $this->property($service, 'settingsService'));
+		$this->assertSame($this->stub(id: 'Psr\Log\LoggerInterface'), $this->property($service, 'logger'));
+
+	}//end testModerationServiceIsBuiltOnSettingsAndLogger()
+
+	/**
+	 * The publication service also gets the organisation profile writer.
+	 *
+	 * @return void
+	 */
+	public function testPublicationServiceIsWiredToTheProfileWriter(): void {
+		$registrations = $this->register(method: 'registerDomainServices');
+		$service       = $this->build(registrations: $registrations, name: PublicationService::class);
+
+		$this->assertSame(
+			[SettingsService::class, 'Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Organisation\OrganisationProfileWriter'],
+			$this->requested
+		);
+
+	}//end testPublicationServiceIsWiredToTheProfileWriter()
+
+	/**
+	 * The group handler gets the registered role grant sync, so it never builds its own.
+	 *
+	 * @return void
+	 */
+	public function testGroupHandlerIsWiredToTheRegisteredRoleGrantSync(): void {
+		$registrations = $this->register(method: 'registerHandlerServices');
+		$handler       = $this->build(registrations: $registrations, name: 'OCA\Stackiq\Service\Stackiq\GroupHandler');
+
+		$this->assertInstanceOf(GroupHandler::class, $handler);
+		$this->assertSame(
+			$this->stub(id: 'OCA\Stackiq\Service\RoleGrantSync'),
+			$this->property($handler, '_roleGrantSync')
+		);
+
+	}//end testGroupHandlerIsWiredToTheRegisteredRoleGrantSync()
+
+	/**
+	 * Each builder makes its own class straight from the container, without going through a registration.
+	 *
+	 * @return void
+	 */
+	public function testTheBuildersMakeTheirServicesDirectly(): void {
+		$container = $this->container();
+
+		$this->assertInstanceOf(GroupHandler::class, (new HandlerBuilders())->groupHandler(c: $container));
+		$this->assertInstanceOf(ArchiMateExportService::class, (new ArchiMateBuilders())->archiMateExportService(container: $container));
+		$this->assertSame(['Psr\Log\LoggerInterface'], array_slice($this->requested, -1));
+
+		$moderation = (new CatalogueServiceBuilders())->storeService(class: ModerationService::class, container: $container);
+		$this->assertInstanceOf(ModerationService::class, $moderation);
+		$this->assertSame($container, $this->property($moderation, 'container'));
+
+	}//end testTheBuildersMakeTheirServicesDirectly()
+
+	/**
+	 * The settings builder makes the mail service on the registered mail settings and portal sign-in.
+	 *
+	 * @return void
+	 */
+	public function testSettingsBuilderMakesTheMailService(): void {
+		$service = (new SettingsBuilders())->emailService(container: $this->container());
+
+		$this->assertInstanceOf(SymfonyEmailService::class, $service);
+		$this->assertSame(
+			['Psr\Log\LoggerInterface', 'OCA\Stackiq\Service\Settings\EmailSettings', 'OCA\Stackiq\Portal\PortalSignIn'],
+			$this->requested
+		);
+
+	}//end testSettingsBuilderMakesTheMailService()
 }//end class

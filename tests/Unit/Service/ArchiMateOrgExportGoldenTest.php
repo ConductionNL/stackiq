@@ -27,7 +27,6 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -191,7 +190,6 @@ class ArchiMateOrgExportGoldenTest extends TestCase {
 
 		return new ArchiMateService(
 			config: $config,
-			userSession: $this->createMock(IUserSession::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger(),

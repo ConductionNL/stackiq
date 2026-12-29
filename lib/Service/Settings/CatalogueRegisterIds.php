@@ -242,12 +242,7 @@ class CatalogueRegisterIds {
 	 */
 	private function voorzieningenRegisterId(string $objectType): ?int {
 		$voorzieningenConfig = $this->locator->getVoorzieningenConfig();
-		$isVoorzieningenType = in_array($objectType, ['organization', 'contactPerson', 'contact'], true);
-		if ($isVoorzieningenType === false) {
-			$isVoorzieningenType = isset($voorzieningenConfig[$this->locator->voorzieningenSchemaKey(objectType: $objectType)]);
-		}
-
-		if ($isVoorzieningenType === false) {
+		if ($this->isVoorzieningenType(objectType: $objectType, voorzieningenConfig: $voorzieningenConfig) === false) {
 			return null;
 		}
 
@@ -257,4 +252,20 @@ class CatalogueRegisterIds {
 
 		return null;
 	}//end voorzieningenRegisterId()
+
+	/**
+	 * Whether an object type lives in the voorzieningen register.
+	 *
+	 * @param string               $objectType          The object type.
+	 * @param array<string, mixed> $voorzieningenConfig The voorzieningen configuration.
+	 *
+	 * @return bool True when the type is one of the fixed voorzieningen types or has a configured schema.
+	 */
+	private function isVoorzieningenType(string $objectType, array $voorzieningenConfig): bool {
+		if (in_array($objectType, ['organization', 'contactPerson', 'contact'], true) === true) {
+			return true;
+		}
+
+		return isset($voorzieningenConfig[$this->locator->voorzieningenSchemaKey(objectType: $objectType)]);
+	}//end isVoorzieningenType()
 }//end class

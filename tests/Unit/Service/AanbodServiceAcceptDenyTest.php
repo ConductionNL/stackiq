@@ -25,7 +25,6 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -120,7 +119,6 @@ class AanbodServiceAcceptDenyTest extends TestCase {
 		);
 
 		$this->service = new AanbodService(
-			$this->createMock(IAppConfig::class),
 			$appManager,
 			$container,
 			$this->createMock(LoggerInterface::class),

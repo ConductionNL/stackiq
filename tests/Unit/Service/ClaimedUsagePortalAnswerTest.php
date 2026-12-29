@@ -46,6 +46,7 @@ use RuntimeException;
 #[CoversClass(\OCA\Stackiq\Service\ClaimedUsageService::class)]
 #[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ClaimedUsagePortalAnswerTest extends TestCase {
 
 	private const SUPPLIER = 'org-centric';

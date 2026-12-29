@@ -25,7 +25,6 @@ use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCA\Stackiq\Repair\RepointDashboardWidgetId;
 use OCP\IConfig;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
@@ -127,8 +126,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 */
 	public function testFrozenIdMatchesTheWidget(): void {
 		$widget = new ConceptOrganisatiesWidget(
-			l10n: $this->createMock(type: IL10N::class),
-			url: $this->createMock(type: IURLGenerator::class)
+			l10n: $this->createMock(type: IL10N::class)
 		);
 
 		$this->assertSame(expected: $widget->getId(), actual: self::FROZEN);

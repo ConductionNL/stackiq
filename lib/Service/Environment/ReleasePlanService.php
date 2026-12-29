@@ -198,16 +198,26 @@ class ReleasePlanService {
 		$ids = [];
 		foreach ($windows as $window) {
 			$environment = ($window['environment'] ?? null);
-			if (is_string($environment) === true && $environment !== ''
-				&& ($window['release'] ?? null) === $release
-				&& in_array(($window['status'] ?? 'planned'), self::COUNTING, true) === true
-			) {
+			if (is_string($environment) === true && $environment !== '' && self::isCountingWindow(window: $window, release: $release) === true) {
 				$ids[] = $environment;
 			}
 		}
 
 		return array_values(array_unique($ids));
 	}//end environmentsWithWindow()
+
+	/**
+	 * Whether a window is of the release and in a status that counts as planned.
+	 *
+	 * @param array<string, mixed> $window  The window.
+	 * @param string               $release The release.
+	 *
+	 * @return bool True when the window counts.
+	 */
+	private static function isCountingWindow(array $window, string $release): bool {
+		return ($window['release'] ?? null) === $release
+			&& in_array(($window['status'] ?? 'planned'), self::COUNTING, true) === true;
+	}//end isCountingWindow()
 
 	/**
 	 * The id of a row as the objects API gives it.

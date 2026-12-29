@@ -23,7 +23,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -107,7 +106,6 @@ class SymfonyEmailSignInLinksTest extends TestCase {
 		$signIn->method('loginUrl')->willReturn(self::LOGIN);
 
 		$service = new SymfonyEmailService(
-			config: $this->createMock(type: IAppConfig::class),
 			logger: $this->createMock(type: LoggerInterface::class),
 			emailSettings: $settings,
 			portalSignIn: $signIn

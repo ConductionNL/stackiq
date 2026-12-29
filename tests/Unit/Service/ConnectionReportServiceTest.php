@@ -49,6 +49,7 @@ use RuntimeException;
 #[CoversClass(\OCA\Stackiq\Service\ConnectionReportService::class)]
 #[CoversClass(\OCA\Stackiq\Service\FederationPullDescription::class)]
 #[CoversClass(\OCA\Stackiq\Service\ReportText::class)]
+#[CoversClass(\OCA\Stackiq\Service\ConnectionOutcome::class)]
 class ConnectionReportServiceTest extends TestCase {
 
 	/**

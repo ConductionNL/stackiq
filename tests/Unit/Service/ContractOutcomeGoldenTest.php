@@ -48,6 +48,7 @@ use Psr\Log\AbstractLogger;
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**
