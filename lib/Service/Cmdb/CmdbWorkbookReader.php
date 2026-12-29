@@ -637,8 +637,7 @@ class CmdbWorkbookReader {
 		$mapped = $this->packSources(profile: $profile);
 		$required = $profile->requiredColumns();
 		$matcher = new CmdbColumnMatcher();
-		$columnsPerSheet = [];
-		$warnings = [];
+		$columnsPerSheet = $warnings = [];
 		foreach ($worksheets as $sheetName => $worksheet) {
 			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $profile->referencedColumns());
 			$this->assertRequiredColumns(sheetName: (string)$sheetName, missing: array_values(array_diff($required, $columns)));
