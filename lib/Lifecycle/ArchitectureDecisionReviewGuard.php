@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Lifecycle;
 
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Lifecycle\GuardResult;
@@ -215,11 +216,11 @@ class ArchitectureDecisionReviewGuard implements LifecycleGuardInterface {
 	/**
 	 * The status stored on a fetched decision, or '' when there is none.
 	 *
-	 * @param object|null $found The fetched decision.
+	 * @param ObjectEntityInterface|null $found The fetched decision.
 	 *
 	 * @return string The status, or '' when unknown.
 	 */
-	private function statusOfObject(?object $found): string {
+	private function statusOfObject(?ObjectEntityInterface $found): string {
 		if ($found === null) {
 			return '';
 		}
