@@ -42,7 +42,7 @@ final class SheetResolvePlanTest extends TestCase {
 	 */
 	public function testKeepsWorkbookSheetsAndProfile(): void {
 		$workbook = new stdClass();
-		$profile = $this->createStub(CmdbImportProfile::class);
+		$profile = $this->createStub(originalClassName: CmdbImportProfile::class);
 
 		$plan = new SheetResolvePlan(spreadsheet: $workbook, sheetNames: ['Applicaties'], profile: $profile);
 
