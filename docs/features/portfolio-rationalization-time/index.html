@@ -5,8 +5,8 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">portfolio-rationalization-time | Stackiq</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" property="og:image" content="https://stackiq.conduction.nl/img/og-stackiq.png"><meta data-rh="true" name="twitter:image" content="https://stackiq.conduction.nl/img/og-stackiq.png"><meta data-rh="true" property="og:url" content="https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" property="og:locale:alternate" content="nl"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="twitter:site" content="@ConductionNL"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:type" content="website"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="portfolio-rationalization-time | Stackiq"><meta data-rh="true" name="description" content="&lt;!--"><meta data-rh="true" property="og:description" content="&lt;!--"><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time/"><link data-rh="true" rel="alternate" href="https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time/" hreflang="en"><link data-rh="true" rel="alternate" href="https://stackiq.conduction.nl/nl/docs/features/portfolio-rationalization-time/" hreflang="nl"><link data-rh="true" rel="alternate" href="https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Software Catalogus Features","item":"https://stackiq.conduction.nl/docs/features/"},{"@type":"ListItem","position":2,"name":"portfolio-rationalization-time","item":"https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time"}]}</script><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","@id":"https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time#article","mainEntityOfPage":"https://stackiq.conduction.nl/docs/features/portfolio-rationalization-time","headline":"portfolio-rationalization-time","inLanguage":"en","publisher":{"@id":"https://www.conduction.nl/#org"},"description":"<!--","author":{"@type":"Organization","name":"Conduction","@id":"https://www.conduction.nl/#org"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://www.conduction.nl/#org","name":"Conduction B.V.","alternateName":"Conduction","url":"https://www.conduction.nl/","logo":"https://www.conduction.nl/img/brand/avatar-conduction-gold-on-white.svg","foundingDate":"2019","description":"Dutch open-source software company building EUPL-1.2 apps for the Nextcloud workspace.","address":{"@type":"PostalAddress","streetAddress":"Lauriergracht 14h","postalCode":"1016 RR","addressLocality":"Amsterdam","addressCountry":"NL"},"email":"info@conduction.nl","telephone":"+31-85-303-6840","taxID":"NL860784241B01","vatID":"NL860784241B01","identifier":{"@type":"PropertyValue","propertyID":"KvK","value":"76741850"},"sameAs":["https://github.com/ConductionNL","https://www.linkedin.com/company/conduction/"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://stackiq.conduction.nl/#website","url":"https://stackiq.conduction.nl/","name":"Stackiq","publisher":{"@id":"https://www.conduction.nl/#org"},"inLanguage":["en","nl"]}</script><link rel="stylesheet" href="/assets/css/styles.9e577ea2.css">
-<script src="/assets/js/runtime~main.250f5f30.js" defer="defer"></script>
-<script src="/assets/js/main.242d02db.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.29488168.js" defer="defer"></script>
+<script src="/assets/js/main.8c46a6e1.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -18,7 +18,7 @@
 per-organisation <strong>portfolio rationalization report</strong> that combines TIME
 quadrant counts with existing end-of-support exposure
 (<code>application-lifecycle-tracking</code>), cloud-transition share (the existing
-<code>cloudDienstverleningsmodel</code> field), and annualised cost overlay
+<code>cloudServiceModel</code> field), and annualised cost overlay
 (<code>contract-administration</code>). See
 <a href="https://github.com/VNG-Realisatie/Softwarecatalogus/issues/54" target="_blank" rel="noopener noreferrer" class="">VNG Softwarecatalogus issue #54</a>.</p>
 <p>Specification:
@@ -48,7 +48,7 @@ field forward unchanged — OpenRegister&#x27;s <code>saveObject</code> is PUT-s
 omitted fields would otherwise be nulled out.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="cloud-transition-share-reuses-the-existing-hosting-field">Cloud-transition share reuses the existing Hosting field<a href="#cloud-transition-share-reuses-the-existing-hosting-field" class="hash-link" aria-label="Direct link to Cloud-transition share reuses the existing Hosting field" title="Direct link to Cloud-transition share reuses the existing Hosting field" translate="no">​</a></h2>
 <p>No new deployment-model field is introduced. <code>gebruik</code> already carries
-<code>cloudDienstverleningsmodel</code> (&quot;Hosting&quot;: On-premises (self-managed) / IaaS
+<code>cloudServiceModel</code> (&quot;Hosting&quot;: On-premises (self-managed) / IaaS
 / PaaS / SaaS, <code>facetable: true</code>) — the report&#x27;s cloud-transition metric
 reads that field directly, so the existing Hosting column and this report
 never fork into two competing sources of the same fact.</p>
@@ -65,7 +65,7 @@ forking a second implementation:</p>
 <li class=""><strong>EOL exposure</strong> — reusing the <code>application-lifecycle-tracking</code>
 end-of-support rule (a moduleVersie&#x27;s <code>datumEindeOndersteuning</code> passed, or
 within the 180-day approaching window).</li>
-<li class=""><strong>Cloud-transition share</strong> — from <code>cloudDienstverleningsmodel</code>.</li>
+<li class=""><strong>Cloud-transition share</strong> — from <code>cloudServiceModel</code>.</li>
 <li class=""><strong>Annualised cost overlay</strong> — reusing the <code>contract-administration</code> cost
 derivation (<code>kosten</code> × <code>kostenPeriode</code>) over each gebruik&#x27;s linked
 contracts.</li>
