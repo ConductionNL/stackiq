@@ -464,13 +464,24 @@ class CmdbWorkbookReader {
 		try {
 			return $this->newReader(sheetNames: null)->listWorksheetNames($path);
 		} catch (Throwable $e) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::NOT_XLSX,
-				message: 'The workbook cannot be read: ' . get_class($e),
-				previous: $e
-			);
+			throw self::notReadable(error: $e);
 		}
 	}//end availableSheetNames()
+
+	/**
+	 * The refusal for a workbook the reader cannot read.
+	 *
+	 * @param Throwable $error What the reader threw.
+	 *
+	 * @return CmdbImportException NOT_XLSX naming the kind of error.
+	 */
+	private static function notReadable(Throwable $error): CmdbImportException {
+		return new CmdbImportException(
+			errorCode: CmdbImportException::NOT_XLSX,
+			message: 'The workbook cannot be read: ' . get_class($error),
+			previous: $error
+		);
+	}//end notReadable()
 
 	/**
 	 * The data rows of the source sheets, in sheet order.
