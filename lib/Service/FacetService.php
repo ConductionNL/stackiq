@@ -1382,6 +1382,18 @@ class FacetService implements FacetServiceInterface {
 			return $names;
 		}
 
+		return $this->namesFromResults(names: $names, results: $results);
+	}//end organisationNames()
+
+	/**
+	 * Replace the identifier fallback of each requested supplier with its organisation's display name.
+	 *
+	 * @param array<string, string> $names   The names by identifier, each starting as the identifier itself.
+	 * @param array                 $results The organisation objects the lookup returned.
+	 *
+	 * @return array<string, string> The names; an identifier nobody returned keeps its fallback.
+	 */
+	private function namesFromResults(array $names, array $results): array {
 		foreach ($results as $entry) {
 			$organisation = $this->normalizeObject(object: $entry);
 			$id = $this->objectIdentifier(object: $organisation);
@@ -1391,7 +1403,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		return $names;
-	}//end organisationNames()
+	}//end namesFromResults()
 
 	/**
 	 * Extract related-object identifiers from an array/relation field, tolerant
