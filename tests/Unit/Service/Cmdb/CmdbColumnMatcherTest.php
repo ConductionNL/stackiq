@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
 use PHPUnit\Framework\TestCase;
 
@@ -54,18 +55,34 @@ class CmdbColumnMatcherTest extends TestCase {
 	}
 
 	/**
-	 * Only mapped columns that are neither resolved nor skipped produce a warning.
+	 * One warning per absent column, naming the sheet.
 	 *
 	 * @return void
 	 */
-	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
+	public function testMissingOptionalColumnsWarnsPerAbsentColumn(): void {
 		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
 			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
+			absent: ['B']
 		);
 
 		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+	}
+
+	/**
+	 * The first missing required column stops the import and names its sheet.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRequiredColumnStopsTheImportWithItsSheet(): void {
+		try {
+			(new CmdbColumnMatcher())->assertNoneMissing(sheetName: 'Apps', missing: ['Naam', 'Id']);
+			$this->fail('A missing required column must stop the import');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(CmdbImportException::MISSING_COLUMN, $exception->getErrorCode());
+			$this->assertSame(['sheet' => 'Apps', 'column' => 'Naam'], $exception->getDetails());
+		}
+
+		(new CmdbColumnMatcher())->assertNoneMissing(sheetName: 'Apps', missing: []);
+		$this->addToAssertionCount(1);
 	}
 }

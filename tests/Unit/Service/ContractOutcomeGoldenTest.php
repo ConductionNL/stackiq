@@ -44,6 +44,7 @@ use Psr\Log\AbstractLogger;
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]

@@ -225,4 +225,26 @@ class CmdbCellReader {
 	public function uncachedAt(array $uncached, ?string $keyColumn): bool {
 		return $uncached !== [] && ($keyColumn === null || in_array($keyColumn, $uncached, true) === true);
 	}//end uncachedAt()
+
+	/**
+	 * Read one data row of a sheet.
+	 *
+	 * @param SheetRowSource $source The worksheet, its resolved columns and how it is read.
+	 * @param int $rowNumber The row number.
+	 *
+	 * @return array{row: array<string, mixed>|null, unseen: bool}
+	 *         The row, or null when it read as empty; and whether it read as empty only because a formula
+	 *         in it has no cached value.
+	 */
+	public function entryAt(SheetRowSource $source, int $rowNumber): array {
+		$read = $this->readRow(address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber));
+		if ($read['empty'] === true) {
+			return ['row' => null, 'unseen' => $this->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true];
+		}
+
+		return [
+			'row' => ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']],
+			'unseen' => false,
+		];
+	}//end entryAt()
 }//end class

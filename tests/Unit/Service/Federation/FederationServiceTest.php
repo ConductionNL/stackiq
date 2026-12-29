@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]

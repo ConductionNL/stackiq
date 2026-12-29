@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
+use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
+use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -94,6 +96,30 @@ class CmdbCellReaderTest extends TestCase {
 
 		$this->assertSame(['id'], $row['uncached']);
 		$this->assertTrue($row['empty']);
+	}
+
+	public function testAnEntryCarriesTheRowItsPlanAndItsCells(): void {
+		$sheet = $this->worksheet(['A3' => ['s', 'app-1']]);
+		$source = new SheetRowSource(worksheet: $sheet, columns: ['A' => 'id'], plan: new SheetReadPlan(sheetName: 'Apps', limit: 10));
+
+		$entry = (new CmdbCellReader())->entryAt(source: $source, rowNumber: 3);
+
+		$this->assertSame(['sheet' => 'Apps', 'row' => 3, 'cells' => ['id' => 'app-1'], 'uncached' => []], $entry['row']);
+		$this->assertFalse($entry['unseen']);
+	}
+
+	public function testAnEmptyEntryIsUnseenOnlyWhenItsKeyColumnHasNoCachedFormula(): void {
+		$sheet = $this->worksheet(['A2' => ['f', '=B2', null]]);
+		$columns = ['A' => 'id'];
+		$reader = new CmdbCellReader();
+
+		$keyed = $reader->entryAt(source: new SheetRowSource(worksheet: $sheet, columns: $columns, plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'id')), rowNumber: 2);
+		$other = $reader->entryAt(source: new SheetRowSource(worksheet: $sheet, columns: $columns, plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'name')), rowNumber: 2);
+
+		$this->assertNull($keyed['row']);
+		$this->assertTrue($keyed['unseen']);
+		$this->assertNull($other['row']);
+		$this->assertFalse($other['unseen']);
 	}
 
 	public function testAnUncachedFormulaCountsOnlyInTheKeyColumnWhenOneIsGiven(): void {
