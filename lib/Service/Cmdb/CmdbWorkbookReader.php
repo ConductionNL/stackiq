@@ -284,11 +284,11 @@ class CmdbWorkbookReader {
 	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$resolved = $this->resolveSheets(worksheets: self::worksheetsByName(spreadsheet: $headers, sheetNames: $present), profile: $profile);
+			$resolved = $this->resolveSheets(worksheets: CmdbHeaderColumns::worksheetsByName(spreadsheet: $headers, sheetNames: $present), profile: $profile);
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
-				$archiveColumns = $this->resolveColumns(
+				$archiveColumns = (new CmdbHeaderColumns())->resolveColumns(
 					worksheet: $headers->getSheetByName((string)$profile->archiveSheetName()),
 					referenced: [$profile->keyColumn()]
 				);
@@ -603,23 +603,6 @@ class CmdbWorkbookReader {
 	}//end normaliseHeader()
 
 	/**
-	 * The worksheets of the named sheets, keyed by sheet name, in the given order.
-	 *
-	 * @param object $spreadsheet The workbook.
-	 * @param array<int, string> $sheetNames The sheet names.
-	 *
-	 * @return array<string, object> Sheet name => worksheet.
-	 */
-	private static function worksheetsByName(object $spreadsheet, array $sheetNames): array {
-		$worksheets = [];
-		foreach ($sheetNames as $sheetName) {
-			$worksheets[$sheetName] = $spreadsheet->getSheetByName($sheetName);
-		}
-
-		return $worksheets;
-	}//end worksheetsByName()
-
-	/**
 	 * Resolve the columns of every present source sheet from its header row.
 	 *
 	 * Every sheet is resolved before a single data row is read, so a missing
@@ -640,8 +623,8 @@ class CmdbWorkbookReader {
 		$columnsPerSheet = [];
 		$warnings = [];
 		foreach ($worksheets as $sheetName => $worksheet) {
-			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
-			self::refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
+			$columns = (new CmdbHeaderColumns())->resolveColumns(worksheet: $worksheet, referenced: $referenced);
+			CmdbHeaderColumns::refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
 			$optional = array_diff($mapped, $columns, $required, $profile->absentColumns(sheetName: $sheetName));
 			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, missing: $optional));
 			$columnsPerSheet[$sheetName] = $columns;
@@ -649,53 +632,6 @@ class CmdbWorkbookReader {
 
 		return ['columns' => $columnsPerSheet, 'warnings' => $warnings];
 	}//end resolveSheets()
-
-	/**
-	 * Refuse a sheet that lacks a required column, naming the first one it lacks.
-	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $missing The required columns the sheet lacks, in profile order.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException MISSING_COLUMN.
-	 */
-	private static function refuseMissingRequired(string $sheetName, array $missing): void {
-		if ($missing === []) {
-			return;
-		}
-
-		throw new CmdbImportException(
-			errorCode: CmdbImportException::MISSING_COLUMN,
-			message: 'A source sheet lacks a required column',
-			details: ['sheet' => $sheetName, 'column' => reset($missing)]
-		);
-	}//end refuseMissingRequired()
-
-	/**
-	 * Map the header row to the referenced column names.
-	 *
-	 * @param object $worksheet The worksheet.
-	 * @param array<int, string> $referenced The allowlisted column names.
-	 *
-	 * @return array<string, string> Column letter => referenced column name.
-	 */
-	private function resolveColumns(object $worksheet, array $referenced): array {
-		$wanted = (new CmdbColumnMatcher())->wantedHeaders(referenced: $referenced);
-		$reader = new CmdbCellReader();
-		$columns = [];
-		$lastColumn = $reader->columnIndex(letters: (string)$worksheet->getHighestDataColumn(1));
-		for ($index = 1; $index <= $lastColumn; $index++) {
-			$letters = $reader->columnLetters(index: $index);
-			$name = (new CmdbColumnMatcher())->wantedName(wanted: $wanted, header: $reader->headerAt(worksheet: $worksheet, letters: $letters));
-			// The first column with a matching header wins.
-			if ($name !== null && in_array($name, $columns, true) === false) {
-				$columns[$letters] = $name;
-			}
-		}
-
-		return $columns;
-	}//end resolveColumns()
 
 	/**
 	 * Read the non-empty data rows of one sheet.
