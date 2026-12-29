@@ -27,6 +27,8 @@ use Psr\Log\LoggerInterface;
 
 #[CoversClass(\OCA\Stackiq\Service\ModuleStandardsPreview::class)]
 #[UsesClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter::class)]
 #[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector::class)]
 final class ModuleStandardsPreviewTest extends TestCase {
 

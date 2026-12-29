@@ -35,6 +35,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * their standard versions on the module only when the set changed.
  */
 #[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter::class)]
 #[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector::class)]
 final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 

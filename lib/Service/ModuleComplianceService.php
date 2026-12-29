@@ -26,9 +26,9 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ModuleComplianceServiceInterface;
+use OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults;
+use OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter;
 use OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Override;
@@ -70,6 +70,13 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	private readonly StandardVersionCollector $standardVersions;
 
 	/**
+	 * Saves a module's standaardversie UUIDs
+	 *
+	 * @var ModuleStandardsWriter
+	 */
+	private readonly ModuleStandardsWriter $standardsWriter;
+
+	/**
 	 * Constructor for ModuleComplianceService
 	 *
 	 * @param ContainerInterface $container The container interface
@@ -82,6 +89,10 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 		private readonly LoggerInterface $logger,
 	) {
 		$this->standardVersions = new StandardVersionCollector(logger: $logger);
+		$this->standardsWriter  = new ModuleStandardsWriter(
+			logger: $logger,
+			objectService: fn (): ObjectServiceInterface => $this->requireObjectService()
+		);
 	}//end __construct()
 
 	/**
@@ -110,7 +121,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 				$this->logUpdateCompleted(moduleObject: $moduleObject, startTime: $startTime);
 			}
 		} catch (\Exception $e) {
-			$this->logUpdateFailed(moduleId: $moduleId, exception: $e);
+			$this->logUpdateFailed(moduleId: $moduleId, error: [$e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString()]);
 			throw $e;
 		}
 	}//end handleModuleComplianceUpdate()
@@ -162,21 +173,15 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	/**
 	 * Log that a module compliance update failed
 	 *
-	 * @param mixed      $moduleId  The module's internal id
-	 * @param \Exception $exception The exception caught
+	 * @param mixed                     $moduleId The module's internal id
+	 * @param array{string,string,int,string} $error    The exception's message, file, line and trace
 	 *
 	 * @return void
 	 */
-	private function logUpdateFailed(mixed $moduleId, \Exception $exception): void {
+	private function logUpdateFailed(mixed $moduleId, array $error): void {
 		$this->logger->error(
 			'ModuleComplianceService: Failed to handle module compliance update',
-			[
-				'moduleId'  => $moduleId,
-				'exception' => $exception->getMessage(),
-				'file'      => $exception->getFile(),
-				'line'      => $exception->getLine(),
-				'trace'     => $exception->getTraceAsString(),
-			]
+			['moduleId' => $moduleId, 'exception' => $error[0], 'file' => $error[1], 'line' => $error[2], 'trace' => $error[3]]
 		);
 	}//end logUpdateFailed()
 
@@ -381,57 +386,8 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @throws \Exception If update fails
 	 */
 	protected function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
-		try {
-			$objectService = $this->requireObjectService();
-
-			// Get current module data.
-			$moduleData = $moduleObject->getObject();
-
-			// Read every value needed BEFORE the write below. Assigning a key
-			// narrows the inferred array shape to just that key, after which
-			// phpstan reports every other offset as non-existent. A /* @var */
-			// annotation does not help: a single-asterisk comment is not a
-			// docblock, so phpstan ignores it — which is what happened when the
-			// /** */ form was changed to satisfy phpcs.
-			$moduleUuid = $moduleData['uuid'] ?? null;
-
-			// Update the standards property.
-			$moduleData['standardVersions'] = $standaardversieUuids;
-
-			// Get register ID from module object.
-			$registerId = $moduleObject->getRegister();
-
-			// Save the updated module.
-			$savedObject = $objectService->saveObject(
-				object: $moduleData,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $registerId, schema: $moduleObject->getSchema()),
-					uuid: $moduleObject->getUuid()
-				)
-			);
-
-			$this->logger->info(
-				'ModuleComplianceService: Updated module standaarden',
-				[
-					'moduleId' => $moduleObject->getId(),
-					'moduleUuid' => $moduleUuid,
-					'standards' => $standaardversieUuids,
-				]
-			);
-		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleComplianceService: Failed to update module standaarden',
-				[
-					'moduleId' => $moduleObject->getId(),
-					'standaardversieUuids' => $standaardversieUuids,
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-				]
-			);
-			throw $e;
-		}//end try
-	}//end updateModuleStandaarden()
+		$this->standardsWriter->write(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
+	}//end updateModuleStandards()
 
 	/**
 	 * Perform bulk sync of module standards from all compliance objects
@@ -445,48 +401,45 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	#[Override]
 	public function bulkSyncModuleStandards(): array {
 		$startTime = microtime(true);
-
 		$this->logger->info('ModuleComplianceService: Starting bulk sync of module standards');
-
-		$results = $this->emptyBulkSyncResults();
+		$results = new BulkSyncResults();
 
 		try {
-			$target = $this->bulkSyncTarget();
-
-			$complianceObjects = $this->findAllComplianceObjects(target: $target);
-
-			$this->logger->info('ModuleComplianceService: Found compliance objects for bulk sync', ['count' => count($complianceObjects)]);
-
-			$results['totalProcessed'] = count($complianceObjects);
-
-			$complianceByModule = $this->groupComplianceByModule(complianceObjects: $complianceObjects, results: $results);
-
-			$results['modulesFound'] = count($complianceByModule);
-
-			foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
-				$this->syncModuleInBulk(
-					job: ['moduleUuid' => $moduleUuid, 'complianceObjects' => $moduleComplianceObjects, 'target' => $target],
-					results: $results
-				);
-			}
-
-			$endTime = microtime(true);
-			$executionTime = round(($endTime - $startTime) * 1000.0, 2);
-
-			$this->logger->info(
-				'ModuleComplianceService: Completed bulk sync of module standards',
-				[
-					'results' => $results,
-					'executionTimeMs' => $executionTime,
-				]
-			);
-
-			return $results;
+			$this->runBulkSync(results: $results);
+			$context = ['results' => $results->toArray(), 'executionTimeMs' => round((microtime(true) - $startTime) * 1000.0, 2)];
+			$this->logger->info('ModuleComplianceService: Completed bulk sync of module standards', $context);
+			return $results->toArray();
 		} catch (\Exception $e) {
 			$this->logger->error('ModuleComplianceService: Bulk sync failed', ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 			throw $e;
-		}//end try
+		}
 	}//end bulkSyncModuleStandards()
+
+	/**
+	 * Group every compliance object by module and sync each module's standards
+	 *
+	 * @param BulkSyncResults $results The bulk sync results, updated in place
+	 *
+	 * @return void
+	 *
+	 * @throws \RuntimeException When a schema, the register or the object service is missing
+	 */
+	private function runBulkSync(BulkSyncResults $results): void {
+		$target            = $this->bulkSyncTarget();
+		$complianceObjects = $this->findAllComplianceObjects(target: $target);
+		$this->logger->info('ModuleComplianceService: Found compliance objects for bulk sync', ['count' => count($complianceObjects)]);
+		$results->setCount(counter: 'totalProcessed', value: count($complianceObjects));
+
+		$complianceByModule = $this->groupComplianceByModule(complianceObjects: $complianceObjects, results: $results);
+		$results->setCount(counter: 'modulesFound', value: count($complianceByModule));
+
+		foreach ($complianceByModule as $moduleUuid => $moduleComplianceObjects) {
+			$this->syncModuleInBulk(
+				job: ['moduleUuid' => $moduleUuid, 'complianceObjects' => $moduleComplianceObjects, 'target' => $target],
+				results: $results
+			);
+		}
+	}//end runBulkSync()
 
 	/**
 	 * Every compliance object of the configured register and schema, for a bulk sync.
@@ -509,34 +462,6 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 
 		return $target['objectService']->searchObjects($query);
 	}//end findAllComplianceObjects()
-
-	/**
-	 * The empty result of a bulk sync
-	 *
-	 * @return array The counters, errors, samples and module list, all empty
-	 */
-	private function emptyBulkSyncResults(): array {
-		return [
-			'totalProcessed' => 0,
-			'complianceMissingModule' => 0,
-			'complianceMissingStandaardversie' => 0,
-			'modulesFound' => 0,
-			'modulesNotFound' => 0,
-			'modulesWithNoStandards' => 0,
-			'modulesAlreadyUpToDate' => 0,
-			'modulesUpdated' => 0,
-			'standardsAdded' => 0,
-			'errors' => [],
-			'samples' => [
-				'complianceWithStandaardversie' => [],
-				'complianceWithoutStandaardversie' => [],
-				'modulesUpdated' => [],
-				'modulesSkipped' => [],
-			],
-			// Full list of all processed modules.
-			'modules' => [],
-		];
-	}//end emptyBulkSyncResults()
 
 	/**
 	 * The schemas, register and object service a bulk sync works on
@@ -578,73 +503,53 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * Samples the first five compliance objects and records the ones without a
 	 * usable module reference in the results.
 	 *
-	 * @param array $complianceObjects The compliance objects
-	 * @param array $results           The bulk sync results, updated in place
+	 * @param array           $complianceObjects The compliance objects
+	 * @param BulkSyncResults $results           The bulk sync results, updated in place
 	 *
 	 * @return array<string, array> The compliance objects per module UUID
 	 */
-	private function groupComplianceByModule(array $complianceObjects, array &$results): array {
+	private function groupComplianceByModule(array $complianceObjects, BulkSyncResults $results): array {
 		$complianceByModule = [];
-		$sampleCount = 0;
-
-		foreach ($complianceObjects as $complianceObject) {
-			$complianceData = $complianceObject->getObject();
-			$moduleUuid = $complianceData['module'] ?? null;
-
+		foreach (array_values($complianceObjects) as $index => $complianceObject) {
 			// Track compliance objects with/without standaardversie (first 5 samples).
-			if ($sampleCount < 5) {
-				$this->sampleComplianceObject(complianceObject: $complianceObject, results: $results);
-				$sampleCount++;
+			if ($index < 5) {
+				$results->sampleComplianceObject(complianceObject: $complianceObject);
 			}
 
-			if ($moduleUuid === null) {
-				$results['complianceMissingModule']++;
-				$results['errors'][] = 'Compliance object has no module reference: ' . $complianceObject->getId();
-				continue;
+			$moduleUuid = $this->moduleReference(complianceObject: $complianceObject, results: $results);
+			if ($moduleUuid !== null) {
+				$complianceByModule[$moduleUuid][] = $complianceObject;
 			}
-
-			// Handle both string UUID and object with UUID property.
-			$moduleUuidValue = $moduleUuid;
-			if (is_string($moduleUuid) === false) {
-				$moduleUuidValue = $this->standardVersions->nestedStandardVersionUuid(standardVersion: $moduleUuid);
-			}
-
-			if ($moduleUuidValue === null) {
-				$results['errors'][] = 'Invalid module reference in compliance object: ' . $complianceObject->getId();
-				continue;
-			}
-
-			$complianceByModule[$moduleUuidValue][] = $complianceObject;
-		}//end foreach
+		}
 
 		return $complianceByModule;
 	}//end groupComplianceByModule()
 
 	/**
-	 * Add one compliance object to the with or without standaardversie samples
+	 * The UUID of the module a compliance object references, as a string or inside an array or object
 	 *
-	 * @param object $complianceObject The compliance object
-	 * @param array  $results          The bulk sync results, updated in place
+	 * @param object          $complianceObject The compliance object
+	 * @param BulkSyncResults $results          The bulk sync results, which record a missing or invalid reference
 	 *
-	 * @return void
+	 * @return mixed The module UUID, or null when the reference is missing or invalid
 	 */
-	private function sampleComplianceObject(object $complianceObject, array &$results): void {
-		$complianceData = $complianceObject->getObject();
-		$standardVersion = $complianceData['standardVersion'] ?? null;
-		$sample = [
-			'id' => $complianceObject->getId(),
-			'uuid' => $complianceData['uuid'] ?? 'unknown',
-			'module' => $complianceData['module'] ?? null,
-		];
-
-		if ($standardVersion === null) {
-			$results['samples']['complianceWithoutStandaardversie'][] = $sample;
-			return;
+	private function moduleReference(object $complianceObject, BulkSyncResults $results): mixed {
+		$moduleUuid = $complianceObject->getObject()['module'] ?? null;
+		if ($moduleUuid === null) {
+			$results->complianceMissingModule(complianceId: $complianceObject->getId());
+			return null;
 		}
 
-		$sample['standardVersion'] = $standardVersion;
-		$results['samples']['complianceWithStandaardversie'][] = $sample;
-	}//end sampleComplianceObject()
+		if (is_string($moduleUuid) === false) {
+			$moduleUuid = $this->standardVersions->nestedStandardVersionUuid(standardVersion: $moduleUuid);
+		}
+
+		if ($moduleUuid === null) {
+			$results->addError(message: 'Invalid module reference in compliance object: ' . $complianceObject->getId());
+		}
+
+		return $moduleUuid;
+	}//end moduleReference()
 
 	/**
 	 * Sync the standards of one module in a bulk sync and record the outcome
@@ -655,192 +560,71 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * objects) and `target` (the schemas, register and object service of the bulk sync).
 	 *
 	 * @param array{moduleUuid: string|int, complianceObjects: array, target: array} $job     The module to sync
-	 * @param array                                                                  $results The bulk sync results, updated in place
+	 * @param BulkSyncResults                                                        $results The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function syncModuleInBulk(array $job, array &$results): void {
-		['moduleUuid' => $moduleUuid, 'complianceObjects' => $complianceObjects, 'target' => $target] = $job;
+	private function syncModuleInBulk(array $job, BulkSyncResults $results): void {
 		try {
 			// Register and schema are both needed for the magic table lookup.
-			$options      = new ObjectFindOptions(register: (int)$target['registerId'], schema: (int)$target['moduleSchemaId']);
-			$moduleObject = $target['objectService']->find(id: $moduleUuid, options: $options);
+			$options      = new ObjectFindOptions(register: (int)$job['target']['registerId'], schema: (int)$job['target']['moduleSchemaId']);
+			$moduleObject = $job['target']['objectService']->find(id: $job['moduleUuid'], options: $options);
 			if ($moduleObject === null) {
-				$this->recordModuleNotFound(moduleUuid: $moduleUuid, complianceCount: count($complianceObjects), results: $results);
+				$results->moduleNotFound(module: ['uuid' => $job['moduleUuid'], 'complianceCount' => count($job['complianceObjects'])]);
 				return;
 			}
 
-			$moduleData = $moduleObject->getObject();
-			$module = [
-				'uuid' => $moduleUuid,
-				'name' => $moduleData['name'] ?? $moduleData['title'] ?? 'Unknown',
-				'complianceCount' => count($complianceObjects),
-			];
-
-			$standaardversieUuids = $this->extractStandaardversieUuids(complianceObjects: $complianceObjects);
-			if (empty($standaardversieUuids) === true) {
-				$this->recordModuleWithoutStandards(module: $module, results: $results);
-				return;
-			}
-
-			$currentStandards = $this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []);
-			if ($this->arraysAreDifferent(array1: $currentStandards, array2: $standaardversieUuids) === false) {
-				$this->recordModuleUpToDate(module: $module + ['standards' => [$currentStandards, $standaardversieUuids]], results: $results);
-				return;
-			}
-
-			$this->updateModuleStandards(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
-			$this->recordModuleUpdated(module: $module + ['standards' => [$currentStandards, $standaardversieUuids]], results: $results);
+			$this->syncFoundModule(job: $job + ['moduleObject' => $moduleObject], results: $results);
 		} catch (\Exception $e) {
-			$results['errors'][] = 'Failed to process module ' . $moduleUuid . ': ' . $e->getMessage();
-			$this->logger->error(
-				'ModuleComplianceService: Error processing module in bulk sync',
-				[
-					'moduleUuid' => $moduleUuid,
-					'exception' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-		}//end try
+			$results->addError(message: 'Failed to process module ' . $job['moduleUuid'] . ': ' . $e->getMessage());
+			$context = ['moduleUuid' => $job['moduleUuid'], 'exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()];
+			$this->logger->error('ModuleComplianceService: Error processing module in bulk sync', $context);
+		}
 	}//end syncModuleInBulk()
 
 	/**
-	 * Record a module that a compliance object references but that does not exist
+	 * Sync the standards of a module that exists and record the outcome
 	 *
-	 * @param string|int $moduleUuid    The module UUID
-	 * @param int    $complianceCount The number of compliance objects referencing it
-	 * @param array  $results         The bulk sync results, updated in place
-	 *
-	 * @return void
-	 */
-	private function recordModuleNotFound(string|int $moduleUuid, int $complianceCount, array &$results): void {
-		$results['modulesNotFound']++;
-		$results['errors'][] = 'Module not found for UUID: ' . $moduleUuid;
-
-		$results['modules'][] = [
-			'uuid' => $moduleUuid,
-			'name' => 'Not Found',
-			'status' => 'error',
-			'reason' => 'Module not found in database',
-			'complianceCount' => $complianceCount,
-			'currentStandaarden' => [],
-			'newStandaarden' => [],
-			'standardsCount' => 0,
-		];
-	}//end recordModuleNotFound()
-
-	/**
-	 * Record a module whose compliance objects carry no standaardversie
-	 *
-	 * @param array $module  The module's uuid, name and compliance count
-	 * @param array $results The bulk sync results, updated in place
+	 * @param array           $job     The module to sync, with its `moduleObject`
+	 * @param BulkSyncResults $results The bulk sync results, updated in place
 	 *
 	 * @return void
 	 */
-	private function recordModuleWithoutStandards(array $module, array &$results): void {
-		$results['modulesWithNoStandards']++;
-		$results['complianceMissingStandaardversie'] += $module['complianceCount'];
-
-		$results['modules'][] = [
-			'uuid' => $module['uuid'],
-			'name' => $module['name'],
-			'status' => 'skipped',
-			'reason' => 'No standaardversie found',
-			'complianceCount' => $module['complianceCount'],
-			'currentStandaarden' => [],
-			'newStandaarden' => [],
-			'standardsCount' => 0,
-		];
-
-		if (count($results['samples']['modulesSkipped']) < 5) {
-			$results['samples']['modulesSkipped'][] = [
-				'uuid' => $module['uuid'],
-				'name' => $module['name'],
-				'reason' => 'No standaardversie found in ' . $module['complianceCount'] . ' compliance object(s)',
-				'complianceCount' => $module['complianceCount'],
-			];
-		}
-	}//end recordModuleWithoutStandards()
-
-	/**
-	 * Record a module whose standards were updated
-	 *
-	 * @param array $module  The module's uuid, name, compliance count and standards (its current and new standaardversie UUIDs)
-	 * @param array $results The bulk sync results, updated in place
-	 *
-	 * @return void
-	 */
-	private function recordModuleUpdated(array $module, array &$results): void {
-		[$currentStandards, $newStandards] = $module['standards'];
-		$results['modulesUpdated']++;
-		$results['standardsAdded'] += count($newStandards);
-
-		$results['modules'][] = [
-			'uuid' => $module['uuid'],
-			'name' => $module['name'],
-			'status' => 'updated',
-			'reason' => 'Standards updated',
-			'complianceCount' => $module['complianceCount'],
-			'currentStandaarden' => $currentStandards,
-			'newStandaarden' => $newStandards,
-			'standardsCount' => count($newStandards),
-		];
-
-		if (count($results['samples']['modulesUpdated']) < 5) {
-			$results['samples']['modulesUpdated'][] = [
-				'uuid' => $module['uuid'],
-				'name' => $module['name'],
-				'oldStandaarden' => $currentStandards,
-				'newStandaarden' => $newStandards,
-				'complianceCount' => $module['complianceCount'],
-			];
+	private function syncFoundModule(array $job, BulkSyncResults $results): void {
+		$module = $this->bulkModule(job: $job);
+		if ($module['standards'][1] === []) {
+			$results->moduleWithoutStandards(module: $module);
+			return;
 		}
 
-		$this->logger->info(
-			'ModuleComplianceService: Updated module in bulk sync',
-			[
-				'moduleUuid' => $module['uuid'],
-				'moduleName' => $module['name'],
-				'standards' => $newStandards,
-				'count' => count($newStandards),
-			]
-		);
-	}//end recordModuleUpdated()
+		if ($this->arraysAreDifferent(array1: $module['standards'][0], array2: $module['standards'][1]) === false) {
+			$results->moduleUpToDate(module: $module);
+			return;
+		}
+
+		$this->updateModuleStandards(moduleObject: $job['moduleObject'], standaardversieUuids: $module['standards'][1]);
+		$results->moduleUpdated(module: $module);
+		$context = ['moduleUuid' => $module['uuid'], 'moduleName' => $module['name'], 'standards' => $module['standards'][1]];
+		$this->logger->info('ModuleComplianceService: Updated module in bulk sync', $context + ['count' => count($module['standards'][1])]);
+	}//end syncFoundModule()
 
 	/**
-	 * Record a module whose standards already match its compliance objects
+	 * The uuid, name, compliance count and standards (current and extracted) of a module in a bulk sync
 	 *
-	 * @param array $module  The module's uuid, name, compliance count and standards (its current and extracted standaardversie UUIDs)
-	 * @param array $results The bulk sync results, updated in place
+	 * @param array $job The module to sync, with its `moduleObject`
 	 *
-	 * @return void
+	 * @return array{uuid: mixed, name: mixed, complianceCount: int, standards: array{0: array, 1: array}} The module
 	 */
-	private function recordModuleUpToDate(array $module, array &$results): void {
-		[$currentStandards, $extractedStandards] = $module['standards'];
-		$results['modulesAlreadyUpToDate']++;
-
-		$results['modules'][] = [
-			'uuid' => $module['uuid'],
-			'name' => $module['name'],
-			'status' => 'up-to-date',
-			'reason' => 'Already up-to-date',
-			'complianceCount' => $module['complianceCount'],
-			'currentStandaarden' => $currentStandards,
-			'newStandaarden' => $extractedStandards,
-			'standardsCount' => count($currentStandards),
+	private function bulkModule(array $job): array {
+		$moduleData = $job['moduleObject']->getObject();
+		$extracted  = $this->extractStandaardversieUuids(complianceObjects: $job['complianceObjects']);
+		return [
+			'uuid'            => $job['moduleUuid'],
+			'name'            => $moduleData['name'] ?? $moduleData['title'] ?? 'Unknown',
+			'complianceCount' => count($job['complianceObjects']),
+			'standards'       => [$this->normaliseCurrentStandards(rawStandards: $moduleData['standardVersions'] ?? []), $extracted],
 		];
-
-		if (count($results['samples']['modulesSkipped']) < 5) {
-			$results['samples']['modulesSkipped'][] = [
-				'uuid' => $module['uuid'],
-				'name' => $module['name'],
-				'reason' => 'Already up-to-date',
-				'currentStandaarden' => $currentStandards,
-				'extractedStandaarden' => $extractedStandards,
-				'complianceCount' => $module['complianceCount'],
-			];
-		}
-	}//end recordModuleUpToDate()
+	}//end bulkModule()
 
 	/**
 	 * Get the object service
