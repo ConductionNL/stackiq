@@ -235,6 +235,8 @@ class CmdbCellReader {
 	 * @return array{row: array<string, mixed>|null, unseen: bool}
 	 *         The row, or null when it read as empty; and whether it read as empty only because a formula
 	 *         in it has no cached value.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function entryAt(SheetRowSource $source, int $rowNumber): array {
 		$read = $this->readRow(address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber));

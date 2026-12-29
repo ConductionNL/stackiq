@@ -108,6 +108,8 @@ class CmdbColumnMatcher {
 	 * @return void
 	 *
 	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
 	public function assertNoneMissing(string $sheetName, array $missing): void {
 		if ($missing !== []) {
