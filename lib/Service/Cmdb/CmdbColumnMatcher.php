@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
+
 /**
  * Header and column matching for the CMDB workbook reader.
  *
@@ -79,25 +81,43 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * One import warning per optional pack column a sheet lacks.
 	 *
 	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<int, string> $absent The sheet-mapped pack columns the sheet lacks, less the required and known-absent ones.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
-		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
+	public function optionalColumnWarnings(string $sheetName, array $absent): array {
+		return array_map(
+			static fn (string $column): array => ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)],
+			$absent
+		);
+	}//end optionalColumnWarnings()
+
+	/**
+	 * Refuse a sheet that lacks a required column.
+	 *
+	 * @param string $sheetName The sheet name.
+	 * @param array<int, string> $missing The required columns the sheet lacks; the first is named.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function assertRequired(string $sheetName, array $missing): void {
+		if ($missing === []) {
+			return;
 		}
 
-		return $warnings;
-	}//end missingOptionalColumns()
+		throw new CmdbImportException(
+			errorCode: CmdbImportException::MISSING_COLUMN,
+			message: 'A source sheet lacks a required column',
+			details: ['sheet' => $sheetName, 'column' => $missing[0]]
+		);
+	}//end assertRequired()
 }

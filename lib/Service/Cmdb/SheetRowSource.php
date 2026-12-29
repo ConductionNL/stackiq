@@ -43,4 +43,26 @@ final class SheetRowSource {
 		public readonly SheetReadPlan $plan,
 	) {
 	}//end __construct()
+
+	/**
+	 * Read one data row: the row as it is kept, whether it is empty, and whether it only reads as empty
+	 * because a formula in it has no cached value.
+	 *
+	 * @param int $rowNumber The worksheet row.
+	 *
+	 * @return array{empty: bool, unseen: bool, row: array<string, mixed>}
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function entry(int $rowNumber): array {
+		$reader = new CmdbCellReader();
+		$read = $reader->readRow(address: new SheetRowAddress(worksheet: $this->worksheet, columns: $this->columns, rowNumber: $rowNumber));
+		$unseen = $read['empty'] === true && $reader->uncachedAt(uncached: $read['uncached'], keyColumn: $this->plan->keyColumn) === true;
+
+		return [
+			'empty'  => $read['empty'],
+			'unseen' => $unseen,
+			'row'    => ['sheet' => $this->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']],
+		];
+	}//end entry()
 }//end class
