@@ -24,6 +24,7 @@ use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\SettingsService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,6 +39,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/method-decomposition/spec.md
  */
 #[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector::class)]
 class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 
 	/**
