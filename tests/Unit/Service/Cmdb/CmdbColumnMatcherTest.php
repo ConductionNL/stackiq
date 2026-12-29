@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
 use PHPUnit\Framework\TestCase;
 
@@ -69,4 +70,31 @@ class CmdbColumnMatcherTest extends TestCase {
 			actual: $warnings
 		);
 	}
+
+	/**
+	 * A sheet that lacks no required column passes.
+	 *
+	 * @return void
+	 */
+	public function testNoMissingRequiredColumnPasses(): void {
+		(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: 'Apps', missing: []);
+
+		$this->addToAssertionCount(count: 1);
+	}//end testNoMissingRequiredColumnPasses()
+
+	/**
+	 * A sheet that lacks required columns is refused, naming the first one it lacks.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRequiredColumnIsRefusedNamingTheFirst(): void {
+		try {
+			(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: 'Apps', missing: [2 => 'Naam', 5 => 'ID']);
+			$this->fail(message: 'A missing required column must be refused.');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(expected: CmdbImportException::MISSING_COLUMN, actual: $exception->getErrorCode());
+			$this->assertSame(expected: ['sheet' => 'Apps', 'column' => 'Naam'], actual: $exception->getDetails());
+		}
+	}//end testAMissingRequiredColumnIsRefusedNamingTheFirst()
+
 }

@@ -641,7 +641,7 @@ class CmdbWorkbookReader {
 		$warnings = [];
 		foreach ($worksheets as $sheetName => $worksheet) {
 			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
-			self::refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
+			(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
 			$optional = array_diff($mapped, $columns, $required, $profile->absentColumns(sheetName: $sheetName));
 			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, missing: $optional));
 			$columnsPerSheet[$sheetName] = $columns;
@@ -649,28 +649,6 @@ class CmdbWorkbookReader {
 
 		return ['columns' => $columnsPerSheet, 'warnings' => $warnings];
 	}//end resolveSheets()
-
-	/**
-	 * Refuse a sheet that lacks a required column, naming the first one it lacks.
-	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $missing The required columns the sheet lacks, in profile order.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException MISSING_COLUMN.
-	 */
-	private static function refuseMissingRequired(string $sheetName, array $missing): void {
-		if ($missing === []) {
-			return;
-		}
-
-		throw new CmdbImportException(
-			errorCode: CmdbImportException::MISSING_COLUMN,
-			message: 'A source sheet lacks a required column',
-			details: ['sheet' => $sheetName, 'column' => reset($missing)]
-		);
-	}//end refuseMissingRequired()
 
 	/**
 	 * Map the header row to the referenced column names.
@@ -713,9 +691,9 @@ class CmdbWorkbookReader {
 		$unseen = [];
 		$lastRow = (int)$source->worksheet->getHighestDataRow();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$read = self::readSourceRow(source: $source, rowNumber: $rowNumber);
+			$read = (new CmdbCellReader())->readSourceRow(source: $source, rowNumber: $rowNumber);
 			if ($read['empty'] === false) {
-				self::assertRowRoom(count: count($rows), plan: $source->plan);
+				$source->plan->assertRoom(count: count($rows));
 				$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
 			} else if ($read['unseen'] === true) {
 				$unseen[] = $rowNumber;
@@ -724,49 +702,6 @@ class CmdbWorkbookReader {
 
 		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()
-
-	/**
-	 * Read one data row of a sheet.
-	 *
-	 * @param SheetRowSource $source The worksheet, its resolved columns and how it is read.
-	 * @param int $rowNumber The row number.
-	 *
-	 * @return array{empty: bool, cells: array<string, mixed>, uncached: array<int, string>, unseen: bool}
-	 *         The row as CmdbCellReader::readRow() reads it, plus whether it reads as empty only because
-	 *         a formula in its key column has no cached value.
-	 */
-	private static function readSourceRow(SheetRowSource $source, int $rowNumber): array {
-		$cellReader = new CmdbCellReader();
-		$read = $cellReader->readRow(
-			address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
-		);
-		$read['unseen'] = $read['empty'] === true
-			&& $cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true;
-
-		return $read;
-	}//end readSourceRow()
-
-	/**
-	 * Refuse another row when the sheet already holds the most rows the profile allows.
-	 *
-	 * @param int $count The rows collected so far.
-	 * @param SheetReadPlan $plan The sheet name and the most rows a sheet may hold.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException TOO_MANY_ROWS.
-	 */
-	private static function assertRowRoom(int $count, SheetReadPlan $plan): void {
-		if ($count < $plan->limit) {
-			return;
-		}
-
-		throw new CmdbImportException(
-			errorCode: CmdbImportException::TOO_MANY_ROWS,
-			message: 'A source sheet has more rows than the profile allows',
-			details: ['sheet' => $plan->sheetName, 'limit' => $plan->limit]
-		);
-	}//end assertRowRoom()
 
 	/**
 	 * The sources of every sheet-mapped pack field.

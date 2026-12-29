@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbCellReader;
+use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use OCA\Stackiq\Service\Cmdb\SheetRowAddress;
+use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -122,4 +124,30 @@ class CmdbCellReaderTest extends TestCase {
 		$this->assertSame('5', $reader->headerAt(worksheet: $sheet, letters: 'B'));
 		$this->assertNull($reader->headerAt(worksheet: $sheet, letters: 'C'));
 	}
+
+	/**
+	 * A source row reads its cells and counts as unseen only when its key column holds an uncached formula.
+	 *
+	 * @return void
+	 */
+	public function testASourceRowIsUnseenOnlyForAnUncachedKeyColumn(): void {
+		$sheet = $this->worksheet(['A2' => ['f', '=B2', null], 'A3' => ['s', 'app-3'], 'B4' => ['f', '=C4', null]]);
+		$columns = ['A' => 'id', 'B' => 'note'];
+		$source = new SheetRowSource(worksheet: $sheet, columns: $columns, plan: new SheetReadPlan(sheetName: 'Apps', limit: 10, keyColumn: 'id'));
+		$reader = new CmdbCellReader();
+
+		$uncachedKey = $reader->readSourceRow(source: $source, rowNumber: 2);
+		$this->assertTrue(condition: $uncachedKey['empty']);
+		$this->assertTrue(condition: $uncachedKey['unseen']);
+
+		$filled = $reader->readSourceRow(source: $source, rowNumber: 3);
+		$this->assertFalse(condition: $filled['empty']);
+		$this->assertFalse(condition: $filled['unseen']);
+		$this->assertSame(expected: ['id' => 'app-3', 'note' => null], actual: $filled['cells']);
+
+		$uncachedOther = $reader->readSourceRow(source: $source, rowNumber: 4);
+		$this->assertTrue(condition: $uncachedOther['empty']);
+		$this->assertFalse(condition: $uncachedOther['unseen']);
+	}//end testASourceRowIsUnseenOnlyForAnUncachedKeyColumn()
+
 }

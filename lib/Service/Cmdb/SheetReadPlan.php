@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
+
 /**
  * The sheet name, the row limit and the key column of one sheet read.
  *
@@ -44,4 +46,27 @@ final class SheetReadPlan {
 		public readonly ?string $keyColumn=null,
 	) {
 	}//end __construct()
+
+	/**
+	 * Refuse another row when the sheet already holds the most rows the profile allows.
+	 *
+	 * @param int $count The rows collected so far.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function assertRoom(int $count): void {
+		if ($count < $this->limit) {
+			return;
+		}
+
+		throw new CmdbImportException(
+			errorCode: CmdbImportException::TOO_MANY_ROWS,
+			message: 'A source sheet has more rows than the profile allows',
+			details: ['sheet' => $this->sheetName, 'limit' => $this->limit]
+		);
+	}//end assertRoom()
 }//end class
