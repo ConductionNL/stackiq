@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader;
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueMatcher;
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueOpenRegister;
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueRowMapper;
+use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueWriter;
 use OCP\IUserSession;
 
 /**
@@ -150,20 +151,49 @@ class LegacyCatalogueMigrationService {
 		foreach ($rows as $row) {
 			$reason = self::skipReason(row: $row, leftOut: $leftOut, seen: $seen);
 			$seen[$row['legacyId']] = true;
-			$outcome = ['outcome' => 'skipped', 'reason' => $reason];
-			if ($reason === null) {
-				$outcome = $writer->write(row: $row, consumer: $consumer);
-			}
-
-			$counter = (string) $outcome['outcome'];
-			$result[$counter] = ((int) $result[$counter]) + 1;
-			if ($outcome['outcome'] === 'skipped') {
-				$result['skippedRows'][] = ['row' => $row['row'], 'legacyId' => $row['legacyId'], 'reason' => $outcome['reason'], 'errors' => $row['errors']];
-			}
+			$outcome = self::written(writer: $writer, row: $row, consumer: $consumer, reason: $reason);
+			$result  = self::tally(result: $result, row: $row, outcome: $outcome);
 		}
 
 		return $result;
 	}//end apply()
+
+	/**
+	 * What became of a row: written by the writer, or skipped with its reason.
+	 *
+	 * @param LegacyCatalogueWriter $writer The writer.
+	 * @param array<string, mixed> $row The previewed row.
+	 * @param string $consumer The caller's active organisation.
+	 * @param string|null $reason Why the row is not written, or null when it is.
+	 *
+	 * @return array<string, mixed> `outcome` and, when skipped, `reason`.
+	 */
+	private static function written(LegacyCatalogueWriter $writer, array $row, string $consumer, ?string $reason): array {
+		if ($reason !== null) {
+			return ['outcome' => 'skipped', 'reason' => $reason];
+		}
+
+		return $writer->write(row: $row, consumer: $consumer);
+	}//end written()
+
+	/**
+	 * The running counts with one row's outcome added; a skipped row is listed with its reason.
+	 *
+	 * @param array<string, mixed> $result The counts so far.
+	 * @param array<string, mixed> $row The previewed row.
+	 * @param array<string, mixed> $outcome What became of the row: `outcome` and, when skipped, `reason`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function tally(array $result, array $row, array $outcome): array {
+		$counter          = (string) $outcome['outcome'];
+		$result[$counter] = ((int) $result[$counter]) + 1;
+		if ($counter === 'skipped') {
+			$result['skippedRows'][] = ['row' => $row['row'], 'legacyId' => $row['legacyId'], 'reason' => $outcome['reason'], 'errors' => $row['errors']];
+		}
+
+		return $result;
+	}//end tally()
 
 	/**
 	 * Why a row is not written, or null when it is.
@@ -253,19 +283,8 @@ class LegacyCatalogueMigrationService {
 	 * @spec openspec/changes/archive/2026-11-24-landscape-migrate-from-previous-catalogue/tasks.md#task-2
 	 */
 	private static function decided(array $row, LegacyCatalogueMatcher $matcher): array {
-		$match = $row['match'];
-		$decisions = [
-			'supplier' => ['decision' => self::NONE, 'id' => null],
-			'product' => ['decision' => self::NONE, 'id' => null],
-			'version' => ['decision' => self::NONE, 'id' => null],
-		];
-		if ($row['skipped'] === false) {
-			$decisions = $matcher->decide(row: $match);
-		}
-
-		if ($match['version'] === '') {
-			$decisions['version'] = ['decision' => self::NONE, 'id' => null];
-		}
+		$match     = $row['match'];
+		$decisions = self::decisionsOf(row: $row, matcher: $matcher);
 
 		return [
 			'sheet' => $row['sheet'],
@@ -279,6 +298,28 @@ class LegacyCatalogueMigrationService {
 			'skipped' => $row['skipped'],
 		];
 	}//end decided()
+
+	/**
+	 * The matcher's decision per supplier, product and version of a row; none for a skipped row, and none for a missing version.
+	 *
+	 * @param array<string, mixed> $row The mapped row.
+	 * @param LegacyCatalogueMatcher $matcher The matcher.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function decisionsOf(array $row, LegacyCatalogueMatcher $matcher): array {
+		$none      = ['decision' => self::NONE, 'id' => null];
+		$decisions = ['supplier' => $none, 'product' => $none, 'version' => $none];
+		if ($row['skipped'] === false) {
+			$decisions = $matcher->decide(row: $row['match']);
+		}
+
+		if ($row['match']['version'] === '') {
+			$decisions['version'] = $none;
+		}
+
+		return $decisions;
+	}//end decisionsOf()
 
 	/**
 	 * The counts of a preview: rows, skipped rows, and per object the matched and created ones.
