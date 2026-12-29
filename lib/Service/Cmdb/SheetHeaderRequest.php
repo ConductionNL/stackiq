@@ -41,4 +41,21 @@ final class SheetHeaderRequest {
 		public readonly CmdbImportProfile $profile,
 	) {
 	}//end __construct()
+
+	/**
+	 * One request per sheet, in the order given, all against the same profile.
+	 *
+	 * @param array<int, string> $sheetNames The sheet names.
+	 * @param CmdbImportProfile  $profile    The import profile.
+	 *
+	 * @return array<int, SheetHeaderRequest>
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public static function forSheets(array $sheetNames, CmdbImportProfile $profile): array {
+		return array_map(
+			static fn (string $sheetName): self => new self(sheetName: $sheetName, profile: $profile),
+			array_values($sheetNames)
+		);
+	}//end forSheets()
 }//end class

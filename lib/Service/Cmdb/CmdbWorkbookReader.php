@@ -284,11 +284,7 @@ class CmdbWorkbookReader {
 	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$requests = array_map(
-				static fn (string $sheetName): SheetHeaderRequest => new SheetHeaderRequest(sheetName: $sheetName, profile: $profile),
-				$present
-			);
-			$resolved = $this->resolveSheets(spreadsheet: $headers, requests: $requests);
+			$resolved = $this->resolveSheets(spreadsheet: $headers, requests: SheetHeaderRequest::forSheets(sheetNames: $present, profile: $profile));
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
@@ -646,14 +642,7 @@ class CmdbWorkbookReader {
 		$profile = $request->profile;
 		$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $profile->referencedColumns());
 		$required = $profile->requiredColumns();
-		$lacking = array_values(array_diff($required, $columns));
-		if ($lacking !== []) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::MISSING_COLUMN,
-				message: 'A source sheet lacks a required column',
-				details: ['sheet' => $request->sheetName, 'column' => $lacking[0]]
-			);
-		}
+		self::assertRequiredColumns(sheetName: $request->sheetName, lacking: array_values(array_diff($required, $columns)));
 
 		$skip = array_merge($required, $profile->absentColumns(sheetName: $request->sheetName));
 		$missing = array_diff($this->packSources(profile: $profile), $columns, $skip);
@@ -663,6 +652,26 @@ class CmdbWorkbookReader {
 			'warnings' => (new CmdbColumnMatcher())->optionalColumnWarnings(sheetName: $request->sheetName, missing: $missing),
 		];
 	}//end resolveSheet()
+
+	/**
+	 * Refuse a sheet that lacks a required column, naming the first one in profile order.
+	 *
+	 * @param string $sheetName The sheet name.
+	 * @param array<int, string> $lacking The required columns the sheet lacks, in profile order.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 */
+	private static function assertRequiredColumns(string $sheetName, array $lacking): void {
+		if ($lacking !== []) {
+			throw new CmdbImportException(
+				errorCode: CmdbImportException::MISSING_COLUMN,
+				message: 'A source sheet lacks a required column',
+				details: ['sheet' => $sheetName, 'column' => $lacking[0]]
+			);
+		}
+	}//end assertRequiredColumns()
 
 	/**
 	 * Map the header row to the referenced column names.
@@ -732,10 +741,7 @@ class CmdbWorkbookReader {
 			address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
 		);
 		if ($read['empty'] === true) {
-			return [
-				'row' => null,
-				'unseen' => $cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn),
-			];
+			return ['row' => null, 'unseen' => $cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn)];
 		}
 
 		return [

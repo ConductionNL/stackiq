@@ -46,4 +46,21 @@ final class SheetHeaderRequestTest extends TestCase {
 		$this->assertSame('Applicaties', $request->sheetName);
 		$this->assertSame($profile, $request->profile);
 	}//end testKeepsSheetNameAndProfile()
+
+	/**
+	 * forSheets gives one request per sheet, in order, sharing the profile.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function testForSheetsKeepsOrderAndProfile(): void {
+		$profile  = $this->createStub(CmdbImportProfile::class);
+		$requests = SheetHeaderRequest::forSheets(sheetNames: [3 => 'Applicaties', 7 => 'Koppelingen'], profile: $profile);
+
+		$this->assertSame(['Applicaties', 'Koppelingen'], array_map(static fn (SheetHeaderRequest $request): string => $request->sheetName, $requests));
+		$this->assertSame([0, 1], array_keys($requests));
+		$this->assertSame($profile, $requests[1]->profile);
+		$this->assertSame([], SheetHeaderRequest::forSheets(sheetNames: [], profile: $profile));
+	}//end testForSheetsKeepsOrderAndProfile()
 }//end class
