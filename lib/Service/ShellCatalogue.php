@@ -69,19 +69,7 @@ final class ShellCatalogue {
 	public function describe(): ?array {
 		try {
 			$register = $this->container->get(EntryType\EntryReferences::REGISTER_MAPPER)->find(self::REGISTER_SLUG);
-			$ids      = array_values(array_filter(array_map('intval', (array) $register->getSchemas())));
-			if ($ids === []) {
-				return null;
-			}
-
-			$schemas = [];
-			foreach ($this->container->get(EntryType\EntryReferences::SCHEMA_MAPPER)->findMultipleOptimized($ids) as $schema) {
-				$schemas[] = [
-					'id'    => (int) $schema->getId(),
-					'slug'  => (string) $schema->getSlug(),
-					'title' => (string) $schema->getTitle(),
-				];
-			}
+			$schemas  = $this->schemasOf(register: $register);
 		} catch (\Throwable $e) {
 			$this->logger->debug('ShellCatalogue: the catalogue register could not be read', ['error' => $e->getMessage()]);
 			return null;
@@ -98,4 +86,29 @@ final class ShellCatalogue {
 			'schemas' => $schemas,
 		];
 	}//end describe()
+
+	/**
+	 * The id, slug and title of each schema the register holds.
+	 *
+	 * @param object $register The register entity.
+	 *
+	 * @return list<array{id: int, slug: string, title: string}>
+	 */
+	private function schemasOf(object $register): array {
+		$ids = array_values(array_filter(array_map('intval', (array) $register->getSchemas())));
+		if ($ids === []) {
+			return [];
+		}
+
+		$schemas = [];
+		foreach ($this->container->get(EntryType\EntryReferences::SCHEMA_MAPPER)->findMultipleOptimized($ids) as $schema) {
+			$schemas[] = [
+				'id'    => (int) $schema->getId(),
+				'slug'  => (string) $schema->getSlug(),
+				'title' => (string) $schema->getTitle(),
+			];
+		}
+
+		return $schemas;
+	}//end schemasOf()
 }//end class
