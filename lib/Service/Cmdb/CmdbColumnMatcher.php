@@ -79,23 +79,39 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * The first required column a sheet's resolved columns lack, or null when it has them all.
 	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<string, string> $columns  The sheet's resolved columns.
+	 * @param array<int, string>    $required The required column names.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function firstMissing(array $columns, array $required): ?string {
+		foreach ($required as $column) {
+			if (in_array($column, $columns, true) === false) {
+				return $column;
+			}
+		}
+
+		return null;
+	}//end firstMissing()
+
+	/**
+	 * One import warning per absent optional column of a sheet.
+	 *
+	 * @param string             $sheetName The sheet name.
+	 * @param array<int, string> $absent    The pack columns the sheet lacks and is not known or required to lack.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
+	public function missingOptionalColumns(string $sheetName, array $absent): array {
 		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
+		foreach ($absent as $column) {
+			$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 		}
 
 		return $warnings;

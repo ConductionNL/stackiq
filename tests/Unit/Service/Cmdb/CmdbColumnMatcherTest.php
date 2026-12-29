@@ -54,18 +54,32 @@ class CmdbColumnMatcherTest extends TestCase {
 	}
 
 	/**
-	 * Only mapped columns that are neither resolved nor skipped produce a warning.
+	 * One warning per absent column, in the order given.
 	 *
 	 * @return void
 	 */
-	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
-		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
-		);
+	public function testMissingOptionalColumnsWarnsOncePerAbsentColumn(): void {
+		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(sheetName: 'Apps', absent: ['B', 'D']);
 
-		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+		$this->assertSame(
+			[
+				['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found'],
+				['sheet' => 'Apps', 'column' => 'D', 'message' => 'Optional column "D" not found'],
+			],
+			$warnings
+		);
+		$this->assertSame([], (new CmdbColumnMatcher())->missingOptionalColumns(sheetName: 'Apps', absent: []));
+	}
+
+	/**
+	 * The first required column the sheet lacks is named, and null means none is lacking.
+	 *
+	 * @return void
+	 */
+	public function testFirstMissingNamesTheFirstLackingRequiredColumn(): void {
+		$matcher = new CmdbColumnMatcher();
+
+		$this->assertSame('B', $matcher->firstMissing(columns: ['A' => 'A', 'C' => 'C'], required: ['A', 'B', 'D']));
+		$this->assertNull($matcher->firstMissing(columns: ['A' => 'A', 'B' => 'B'], required: ['A', 'B']));
 	}
 }
