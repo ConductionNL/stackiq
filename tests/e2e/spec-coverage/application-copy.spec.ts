@@ -112,7 +112,7 @@ test.afterAll(async () => {
 
 test.describe('applications-copy-with-links', () => {
 	/**
-	 * @e2e application-copy::an-application-is-copied-with-the-links-the-user-picks
+	 * @e2e application-copy::copying-an-application-with-its-connections
 	 */
 	test('a copy with its connections ticked holds the same connections, unpublished', async ({
 		page,
@@ -169,7 +169,7 @@ test.describe('applications-copy-with-links', () => {
 	})
 
 	/**
-	 * @e2e application-copy::without-the-copy-endpoint-the-links-show-read-only
+	 * @e2e application-copy::the-copy-endpoint-is-not-available
 	 */
 	test('without the copy endpoint the links show read only with the note', async ({
 		page,

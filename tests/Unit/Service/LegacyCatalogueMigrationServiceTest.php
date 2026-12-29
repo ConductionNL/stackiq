@@ -228,6 +228,32 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	}//end testThePreviewReadsTheUploadAndDecidesItsRows()
 
 	/**
+	 * A spreadsheet without the expected columns stops the preview and names the missing column.
+	 *
+	 * @return void
+	 */
+	public function testAFileWithoutTheExpectedColumnsStopsThePreview(): void {
+		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader->expects($this->once())->method('assertXlsx');
+		$reader->expects($this->once())->method('read')->willThrowException(
+			new CmdbImportException(
+				errorCode: CmdbImportException::MISSING_COLUMN,
+				message: 'Sheet "Applicaties" has no column "Leverancier"',
+				details: ['sheet' => 'Applicaties', 'column' => 'Leverancier']
+			)
+		);
+
+		try {
+			$this->service(options: ['reader' => $reader])->preview(path: '/tmp/upload-2', fileName: 'not-an-export.xlsx');
+			$this->fail(message: 'a file without the expected columns must stop the preview');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(expected: CmdbImportException::MISSING_COLUMN, actual: $exception->getErrorCode());
+			$this->assertSame(expected: 422, actual: $exception->getHttpStatus());
+			$this->assertSame(expected: ['sheet' => 'Applicaties', 'column' => 'Leverancier'], actual: $exception->getDetails());
+		}
+	}//end testAFileWithoutTheExpectedColumnsStopsThePreview()
+
+	/**
 	 * The upload limit is the previous catalogue's profile limit.
 	 *
 	 * @return void

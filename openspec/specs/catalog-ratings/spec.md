@@ -144,12 +144,16 @@ explicit admin approval decision MAY transition it to `status: "approved"`.
 - **AND** it is not returned to unauthenticated readers
 
 #### Scenario: Admin approval makes the review public
+
+<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testAnApprovedReviewIsNotGivenAnOrganisationStatus and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (phpunit) — the first approves a pending review and asserts it is saved as approved, the second asserts the public read rule of the review schema is gated on approved, and each goes red when its half is broken -->
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin approves it through the moderation queue
 - **THEN** the review's `status` becomes `"approved"`
 - **AND** it is now returned to unauthenticated readers
 
 #### Scenario: Admin rejection keeps the review hidden
+
+<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testARejectedReviewIsSavedAsRejected and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) — the first rejects a pending review and asserts it is saved as rejected, the second asserts that no group outside the admins reads a review that is not approved, and each goes red when its half is broken -->
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin rejects it through the moderation queue
 - **THEN** the review's `status` becomes `"rejected"`
@@ -204,8 +208,8 @@ properties actually declared on the `beoordeeling` schema (`src/manifest.json`).
 
 #### Scenario: Every configured column resolves to a real schema property
 - **GIVEN** the `Reviews` index page's `config.columns` array
-- **WHEN** each column name is checked against `beoordeeling`'s declared properties
-- **THEN** every column name (`naam`, `auteur`, `waardering`, `status`) is a real property
+- **WHEN** each column name is checked against the review schema's declared properties
+- **THEN** every column name (`name`, `auteur`, `rating`, `status`) is a real property
 - **AND** none of the previously dead column names (`titel`, `score`, `datum`) remain
 
 ### Requirement: A register fragment MUST overlay a schema the register declares (REQ-CR-020)

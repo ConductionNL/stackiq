@@ -80,7 +80,7 @@ A suite detail page MUST render the suite's own data (name, descriptions, websit
 A module's own detail page MUST show which suite(s), if any, include that module among their attached applications, using the platform's existing generic relation index rather than a bespoke per-schema lookup.
 
 #### Scenario: A module's detail page shows the suite it belongs to
-- GIVEN a suite exists whose `applicaties` array includes module M
+- GIVEN a suite exists whose `applications` array includes module M
 - WHEN the user opens module M's detail page
 - THEN the suite that includes M MUST appear among M's related objects
 
