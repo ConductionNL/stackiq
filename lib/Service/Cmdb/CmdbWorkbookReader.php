@@ -284,9 +284,7 @@ class CmdbWorkbookReader {
 	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			// The present sheets' worksheets, keyed by sheet name, in profile order.
-			$worksheets = array_combine($present, array_map(static fn (string $name): ?object => $headers->getSheetByName($name), $present));
-			$resolved = $this->resolveSheets(worksheets: $worksheets, profile: $profile);
+			$resolved = $this->resolveSheets(worksheets: (new CmdbCellReader())->worksheetsByName(book: $headers, names: $present), profile: $profile);
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
@@ -624,12 +622,11 @@ class CmdbWorkbookReader {
 		$required = $profile->requiredColumns();
 		$columnsPerSheet = [];
 		$warnings = [];
-		$matcher = new CmdbColumnMatcher();
 		foreach ($worksheets as $sheetName => $worksheet) {
 			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
-			$matcher->refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
+			(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
 			$optional = array_diff($mapped, $columns, $required, $profile->absentColumns(sheetName: $sheetName));
-			array_push($warnings, ...$matcher->missingOptionalColumns(sheetName: $sheetName, missing: $optional));
+			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, missing: $optional));
 			$columnsPerSheet[$sheetName] = $columns;
 		}
 
@@ -676,9 +673,8 @@ class CmdbWorkbookReader {
 		$rows = [];
 		$unseen = [];
 		$lastRow = (int)$source->worksheet->getHighestDataRow();
-		$cellReader = new CmdbCellReader();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$read = $cellReader->readSourceRow(source: $source, rowNumber: $rowNumber);
+			$read = (new CmdbCellReader())->readSourceRow(source: $source, rowNumber: $rowNumber);
 			if ($read['empty'] === false) {
 				self::assertRowRoom(count: count($rows), plan: $source->plan);
 				$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];

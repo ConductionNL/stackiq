@@ -247,4 +247,23 @@ class CmdbCellReader {
 
 		return $read;
 	}//end readSourceRow()
+
+	/**
+	 * The worksheets of the named sheets, keyed by sheet name, in the given order.
+	 *
+	 * @param object $book The workbook.
+	 * @param array<int, string> $names The sheet names.
+	 *
+	 * @return array<string, object|null> Sheet name => worksheet, null for a sheet the workbook lacks.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function worksheetsByName(object $book, array $names): array {
+		$worksheets = [];
+		foreach ($names as $name) {
+			$worksheets[$name] = $book->getSheetByName($name);
+		}
+
+		return $worksheets;
+	}//end worksheetsByName()
 }//end class

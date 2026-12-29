@@ -146,4 +146,24 @@ class CmdbCellReaderTest extends TestCase {
 		$this->assertTrue($uncachedOther['empty']);
 		$this->assertFalse($uncachedOther['unseen']);
 	}
+
+	public function testWorksheetsAreKeyedBySheetNameInTheGivenOrder(): void {
+		$apps = $this->worksheet([]);
+		$links = $this->worksheet([]);
+		$book = new class(['Apps' => $apps, 'Links' => $links]) {
+			public function __construct(private readonly array $sheets) {
+			}
+
+			public function getSheetByName(string $name): ?object {
+				return ($this->sheets[$name] ?? null);
+			}
+		};
+
+		$worksheets = (new CmdbCellReader())->worksheetsByName(book: $book, names: ['Links', 'Apps', 'Gone']);
+
+		$this->assertSame(['Links', 'Apps', 'Gone'], array_keys($worksheets));
+		$this->assertSame($links, $worksheets['Links']);
+		$this->assertSame($apps, $worksheets['Apps']);
+		$this->assertNull($worksheets['Gone']);
+	}
 }
