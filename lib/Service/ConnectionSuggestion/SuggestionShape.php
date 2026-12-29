@@ -95,39 +95,48 @@ final class SuggestionShape {
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	public function carried(array $connection, array $carry): ?array {
-		$suggestion = $this->suggestion(
-			connection: $connection,
-			context: [
-				'otherModule' => $this->otherEnd(connection: $connection, module: $carry['replaced']),
-				'reason'      => self::REASON_CARRY_OVER,
-				'from'        => $carry['from'],
-			]
-		);
 		if ($carry['successor'] === null) {
-			return $suggestion;
+			return $this->carriedAsIs(connection: $connection, carry: $carry);
 		}
 
-		return $this->asDraft(suggestion: $suggestion, connection: $connection, carry: $carry);
+		return $this->asDraft(connection: $connection, carry: $carry);
 	}//end carried()
 
 	/**
-	 * The suggestion as a draft that moves the replaced application's end to the successor, or null when the
-	 * connection does not touch the replaced application.
+	 * The carried-over suggestion as it is: the connection, with the carry-over reason and the usage it comes from.
 	 *
-	 * @param array<string, mixed>                                       $suggestion The suggestion as it is.
-	 * @param array<string, mixed>                                       $connection The original connection.
-	 * @param array{replaced: string, successor: string, from: string}   $carry      What carries over, with a successor.
+	 * @param array<string, mixed>                                      $connection The original connection.
+	 * @param array{replaced: string, successor: ?string, from: string} $carry      What carries over.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function carriedAsIs(array $connection, array $carry): array {
+		$context = [
+			'otherModule' => $this->otherEnd(connection: $connection, module: $carry['replaced']),
+			'reason'      => self::REASON_CARRY_OVER,
+			'from'        => $carry['from'],
+		];
+		return $this->suggestion(connection: $connection, context: $context);
+	}//end carriedAsIs()
+
+	/**
+	 * The carried-over suggestion as a draft that moves the replaced application's end to the successor, or null
+	 * when the connection does not touch the replaced application.
+	 *
+	 * @param array<string, mixed>                                     $connection The original connection.
+	 * @param array{replaced: string, successor: string, from: string} $carry      What carries over, with a successor.
 	 *
 	 * @return array<string, mixed>|null
 	 *
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
-	public function asDraft(array $suggestion, array $connection, array $carry): ?array {
+	public function asDraft(array $connection, array $carry): ?array {
 		$end = $this->endOf(connection: $connection, module: $carry['replaced']);
 		if ($end === null) {
 			return null;
 		}
 
+		$suggestion = $this->carriedAsIs(connection: $connection, carry: $carry);
 		$suggestion['id'] = self::DRAFT_PREFIX . (string)($connection['id'] ?? '');
 		$suggestion['connection'] = null;
 		$suggestion['draft'] = true;

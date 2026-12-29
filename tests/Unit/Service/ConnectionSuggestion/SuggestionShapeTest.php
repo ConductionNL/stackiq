@@ -172,4 +172,30 @@ class SuggestionShapeTest extends TestCase {
 			)
 		);
 	}//end testCarriedForASuccessorRefusesAConnectionOffTheReplacedApplication()
+
+	/**
+	 * Called directly, asDraft moves the replaced end to the successor, and refuses a connection off that application.
+	 *
+	 * @return void
+	 */
+	public function testAsDraftMovesTheReplacedEnd(): void {
+		$draft = $this->shape->asDraft(
+			connection: self::CONNECTION,
+			carry: ['replaced' => 'app-a', 'successor' => 'app-new', 'from' => 'usage-old']
+		);
+
+		self::assertNotNull($draft);
+		self::assertSame('draft:c-1', $draft['id']);
+		self::assertSame('app-b', $draft['otherModule']);
+		self::assertSame('usage-old', $draft['from']);
+		self::assertSame('app-new', $draft['draftObject']['moduleA']);
+		self::assertSame('app-b', $draft['draftObject']['moduleB']);
+
+		self::assertNull(
+			$this->shape->asDraft(
+				connection: self::CONNECTION,
+				carry: ['replaced' => 'app-x', 'successor' => 'app-new', 'from' => 'usage-old']
+			)
+		);
+	}//end testAsDraftMovesTheReplacedEnd()
 }//end class
