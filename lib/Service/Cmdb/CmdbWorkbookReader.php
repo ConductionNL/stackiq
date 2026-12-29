@@ -284,7 +284,7 @@ class CmdbWorkbookReader {
 	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
 		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$resolved = $this->resolveSheets(spreadsheet: $headers, sheetNames: $present, profile: $profile);
+			$resolved = $this->resolveSheets(plan: new SheetResolvePlan(spreadsheet: $headers, sheetNames: $present, profile: $profile));
 			$archiveColumns = [];
 			if ($loaded !== $present) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
@@ -608,46 +608,70 @@ class CmdbWorkbookReader {
 	 * Every sheet is resolved before a single data row is read, so a missing
 	 * required column stops the import first.
 	 *
-	 * @param object $spreadsheet The workbook, loaded with the header row only.
-	 * @param array<int, string> $sheetNames The present source sheets, in profile order.
-	 * @param CmdbImportProfile $profile The import profile.
+	 * @param SheetResolvePlan $plan The header-only workbook, the present source sheets and the profile.
 	 *
 	 * @return array{columns: array<string, array<string, string>>, warnings: array<int, array{sheet: string, column: string, message: string}>}
 	 *         Per sheet, column letter => referenced column name; and the import warnings.
 	 *
 	 * @throws CmdbImportException MISSING_COLUMN.
 	 */
-	private function resolveSheets(object $spreadsheet, array $sheetNames, CmdbImportProfile $profile): array {
-		$referenced = $profile->referencedColumns();
-		$mapped = $this->packSources(profile: $profile);
-		$required = $profile->requiredColumns();
-
+	private function resolveSheets(SheetResolvePlan $plan): array {
 		$columnsPerSheet = [];
 		$warnings = [];
-		foreach ($sheetNames as $sheetName) {
-			$worksheet = $spreadsheet->getSheetByName($sheetName);
-			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
-
-			foreach ($required as $column) {
-				if (in_array($column, $columns, true) === false) {
-					throw new CmdbImportException(
-						errorCode: CmdbImportException::MISSING_COLUMN,
-						message: 'A source sheet lacks a required column',
-						details: ['sheet' => $sheetName, 'column' => $column]
-					);
-				}
-			}
-
-			$skip = array_merge($required, $profile->absentColumns(sheetName: $sheetName));
-			array_push(
-				$warnings,
-				...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, mapped: $mapped, columns: $columns, skip: $skip)
-			);
-			$columnsPerSheet[$sheetName] = $columns;
+		foreach ($plan->sheetNames as $sheetName) {
+			$check = $this->checkSheet(plan: $plan, sheetName: $sheetName);
+			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(check: $check));
+			$columnsPerSheet[$sheetName] = $check->columns;
 		}
 
 		return ['columns' => $columnsPerSheet, 'warnings' => $warnings];
 	}//end resolveSheets()
+
+	/**
+	 * Resolve one sheet's columns and refuse the sheet when it lacks a required one.
+	 *
+	 * @param SheetResolvePlan $plan      The header-only workbook, the present source sheets and the profile.
+	 * @param string           $sheetName The sheet to resolve.
+	 *
+	 * @return OptionalColumnCheck The sheet's resolved columns, with what its optional-column check needs.
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 */
+	private function checkSheet(SheetResolvePlan $plan, string $sheetName): OptionalColumnCheck {
+		$profile = $plan->profile;
+		$columns = $this->resolveColumns(worksheet: $plan->spreadsheet->getSheetByName($sheetName), referenced: $profile->referencedColumns());
+		$check = new OptionalColumnCheck(
+			sheetName: $sheetName,
+			mapped: $this->packSources(profile: $profile),
+			columns: $columns,
+			skip: array_merge($profile->requiredColumns(), $profile->absentColumns(sheetName: $sheetName))
+		);
+		self::assertRequiredColumns(check: $check, profile: $profile);
+
+		return $check;
+	}//end checkSheet()
+
+	/**
+	 * Refuse a sheet that lacks a column the profile requires.
+	 *
+	 * @param OptionalColumnCheck $check   The sheet and its resolved columns.
+	 * @param CmdbImportProfile   $profile The import profile.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 */
+	private static function assertRequiredColumns(OptionalColumnCheck $check, CmdbImportProfile $profile): void {
+		foreach ($profile->requiredColumns() as $column) {
+			if (in_array($column, $check->columns, true) === false) {
+				throw new CmdbImportException(
+					errorCode: CmdbImportException::MISSING_COLUMN,
+					message: 'A source sheet lacks a required column',
+					details: ['sheet' => $check->sheetName, 'column' => $column]
+				);
+			}
+		}
+	}//end assertRequiredColumns()
 
 	/**
 	 * Map the header row to the referenced column names.
@@ -686,25 +710,18 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException TOO_MANY_ROWS.
 	 */
 	private function readRows(SheetRowSource $source): array {
-		$rows = [];
-		$unseen = [];
-		$lastRow = (int)$source->worksheet->getHighestDataRow();
+		$rows = $unseen = [];
 		$cellReader = new CmdbCellReader();
+		$lastRow = (int)$source->worksheet->getHighestDataRow();
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
-			$read = $cellReader->readRow(
-				address: new SheetRowAddress(worksheet: $source->worksheet, columns: $source->columns, rowNumber: $rowNumber)
-			);
-			if ($read['empty'] === true) {
-				if ($cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
-					$unseen[] = $rowNumber;
-				}
-
-				continue;
+			$read = $cellReader->readRow(address: $source->addressOf(rowNumber: $rowNumber));
+			if ($read['empty'] === false) {
+				self::assertRowRoom(count: count($rows), plan: $source->plan);
+				$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
+			} elseif ($cellReader->uncachedAt(uncached: $read['uncached'], keyColumn: $source->plan->keyColumn) === true) {
+				$unseen[] = $rowNumber;
 			}
-
-			self::assertRowRoom(count: count($rows), plan: $source->plan);
-			$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
-		}//end for
+		}
 
 		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()
@@ -744,22 +761,28 @@ class CmdbWorkbookReader {
 		$constants = $profile->constantColumns();
 		$sources = [];
 		foreach ($profile->targets() as $target) {
-			if ($target === 'municipality') {
-				continue;
-			}
-
-			foreach (($profile->pack(target: $target)['fieldMappings'] ?? []) as $mapping) {
-				$sources[] = (string)($mapping['source'] ?? '');
+			if ($target !== 'municipality') {
+				array_push($sources, ...$this->targetSources(profile: $profile, target: $target));
 			}
 		}
 
-		return array_values(
-			array_unique(
-				array_filter(
-					$sources,
-					fn (string $source): bool => $source !== '' && in_array($source, $constants, true) === false
-				)
-			)
-		);
+		$sources = array_filter($sources, fn (string $source): bool => $source !== '' && in_array($source, $constants, true) === false);
+
+		return array_values(array_unique($sources));
 	}//end packSources()
+
+	/**
+	 * The sources of one target's pack field mappings, an empty string for a mapping without one.
+	 *
+	 * @param CmdbImportProfile $profile The import profile.
+	 * @param string            $target  The pack target.
+	 *
+	 * @return array<int, string>
+	 */
+	private function targetSources(CmdbImportProfile $profile, string $target): array {
+		return array_map(
+			static fn ($mapping): string => (string)($mapping['source'] ?? ''),
+			array_values(($profile->pack(target: $target)['fieldMappings'] ?? []))
+		);
+	}//end targetSources()
 }
