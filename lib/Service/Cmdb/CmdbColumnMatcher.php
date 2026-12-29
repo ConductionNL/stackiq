@@ -79,25 +79,19 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * One import warning per optional pack column a sheet lacks.
 	 *
 	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<int, string> $absent The sheet-mapped pack columns the sheet lacks and is not known to lack.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
-		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
-		}
-
-		return $warnings;
+	public function missingOptionalColumns(string $sheetName, array $absent): array {
+		return array_map(
+			static fn (string $column): array => ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)],
+			array_values($absent)
+		);
 	}//end missingOptionalColumns()
 }
