@@ -44,13 +44,20 @@ final class ViewOriginTest extends TestCase
 
     public function testJsonSerializableObjectIsReadThroughItsSerialisation(): void
     {
-        $object = new class implements \JsonSerializable {
+        $imported = new class implements \JsonSerializable {
+            public function jsonSerialize(): array
+            {
+                return ['origin' => ViewOrigin::IMPORTED];
+            }
+        };
+        $manual = new class implements \JsonSerializable {
             public function jsonSerialize(): array
             {
                 return ['origin' => 'manual'];
             }
         };
-        $this->assertFalse((new ViewOrigin())->isImported($object));
+        $this->assertTrue((new ViewOrigin())->isImported($imported));
+        $this->assertFalse((new ViewOrigin())->isImported($manual));
     }
 
     public function testImportedOnlyKeepsImportedObjectsAndReindexes(): void
