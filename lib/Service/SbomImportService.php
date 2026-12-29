@@ -129,14 +129,7 @@ class SbomImportService implements SbomImportServiceInterface {
 			throw new RuntimeException('moduleVersie not found: ' . $moduleVersieUuid);
 		}
 
-		$import = [
-			'moduleVersieUuid' => $moduleVersieUuid,
-			'components'       => $parsed['components'],
-			'vexPairs'         => $parsed['vulnerabilities'],
-			'trackProgress'    => count($parsed['components']) > self::PROGRESS_THRESHOLD,
-			'format'           => $format,
-			'fileName'         => $fileName,
-		];
+		$import = $this->describeImport(parsed: $parsed, upload: ['moduleVersieUuid' => $moduleVersieUuid, 'format' => $format, 'fileName' => $fileName]);
 		$import['operationId'] = $this->startProgress(import: $import);
 
 		$previousUuids = $this->replacePreviousComponentSet(parts: [
@@ -152,15 +145,47 @@ class SbomImportService implements SbomImportServiceInterface {
 			import: $import
 		);
 
-		$this->store->recordProvenance(
-			objectService: $objectService,
-			target: ['register' => $coordinates['registerId'], 'schema' => $coordinates['moduleVersieSchemaId']],
-			moduleVersion: $moduleVersion,
-			file: ['format' => $format, 'fileName' => $fileName]
-		);
+		$this->recordProvenance(coordinates: $coordinates, moduleVersion: $moduleVersion, import: $import);
 
 		return $this->completeImport(import: $import, counts: ['created' => $createdCount, 'previous' => count($previousUuids)]);
 	}//end importForModuleVersie()
+
+	/**
+	 * The import to run: what was parsed and what was uploaded.
+	 *
+	 * @param array<string, mixed>  $parsed The parsed document: components and vulnerabilities.
+	 * @param array<string, string> $upload The target moduleVersie uuid, the format and the file name.
+	 *
+	 * @return array<string, mixed> The import, with progress tracked above the threshold.
+	 */
+	private function describeImport(array $parsed, array $upload): array {
+		return [
+			'moduleVersieUuid' => $upload['moduleVersieUuid'],
+			'components'       => $parsed['components'],
+			'vexPairs'         => $parsed['vulnerabilities'],
+			'trackProgress'    => count($parsed['components']) > self::PROGRESS_THRESHOLD,
+			'format'           => $upload['format'],
+			'fileName'         => $upload['fileName'],
+		];
+	}//end describeImport()
+
+	/**
+	 * Record on the moduleVersie which file its components came from.
+	 *
+	 * @param array<string, mixed> $coordinates   The resolved object service, register and schema ids.
+	 * @param object               $moduleVersion The moduleVersie object.
+	 * @param array<string, mixed> $import        The import: format and file name.
+	 *
+	 * @return void
+	 */
+	private function recordProvenance(array $coordinates, object $moduleVersion, array $import): void {
+		$this->store->recordProvenance(
+			objectService: $coordinates['objectService'],
+			target: ['register' => $coordinates['registerId'], 'schema' => $coordinates['moduleVersieSchemaId']],
+			moduleVersion: $moduleVersion,
+			file: ['format' => $import['format'], 'fileName' => $import['fileName']]
+		);
+	}//end recordProvenance()
 
 	/**
 	 * A moduleVersie, read without RBAC or organisation scoping.
