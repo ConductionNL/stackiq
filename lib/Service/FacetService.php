@@ -752,14 +752,24 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
+		return $this->indexByIdentifier(results: $results);
+	}//end fetchModulesByIdentifiers()
+
+	/**
+	 * Normalise search results and key them by their object identifier.
+	 *
+	 * @param array $results The search results, arrays or serialisable objects.
+	 *
+	 * @return array<string,array> Identifier => normalised object.
+	 */
+	private function indexByIdentifier(array $results): array {
 		$byId = [];
-		foreach (array_map(fn (mixed $entry): array => $this->normalizeObject(object: $entry), $results) as $module) {
-			$key = $this->objectIdentifier(object: $module);
-			$byId[$key] = $module;
+		foreach (array_map(fn (mixed $entry): array => $this->normalizeObject(object: $entry), $results) as $object) {
+			$byId[$this->objectIdentifier(object: $object)] = $object;
 		}
 
 		return $byId;
-	}//end fetchModulesByIdentifiers()
+	}//end indexByIdentifier()
 
 	/**
 	 * Build the per-object GEMMA dimension value map: for every base object,
