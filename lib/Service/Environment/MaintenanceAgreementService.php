@@ -142,7 +142,13 @@ class MaintenanceAgreementService {
 		$windowUuid = MaintenanceAgreementTicket::windowOf(request: (array) $ticket?->getObject());
 		$window	 = $this->find(id: (string) $windowUuid, where: self::WINDOW);
 		$data	   = (array) $window?->getObject();
-		if ($windowUuid === null || $window === null || MaintenanceAgreementTicket::asksToMove(window: $data, ticketUuid: $ticketUuid) === false) {
+		if ($windowUuid === null || $window === null) {
+			return null;
+		}
+
+		$asks = MaintenanceAgreementTicket::asksToMove(window: $data, ticketUuid: $ticketUuid);
+		$own  = MaintenanceAgreementTicket::sameClient(window: $data, ticket: (array) $ticket?->getObject());
+		if ($asks === false || $own === false) {
 			return null;
 		}
 

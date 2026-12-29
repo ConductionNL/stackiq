@@ -214,6 +214,21 @@ final class MaintenanceAgreementTicket {
 	}//end asksToMove()
 
 	/**
+	 * Whether a ticket belongs to the same client as the window, so only the window's own client can move it.
+	 *
+	 * @param array<string, mixed> $window The window's data.
+	 * @param array<string, mixed> $ticket The ticket's data.
+	 *
+	 * @return bool True when both name the same, non-empty client.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public static function sameClient(array $window, array $ticket): bool {
+		$client = self::text(value: ($window['client'] ?? null));
+		return $client !== '' && $client === self::text(value: ($ticket['client'] ?? null));
+	}//end sameClient()
+
+	/**
 	 * The window patch for an approval: agreed, when, and by whom when the message names a person.
 	 *
 	 * @param array<string, mixed> $message The approval message's data.

@@ -95,4 +95,13 @@ final class MaintenanceAgreementTicketTest extends TestCase {
 
 		self::assertSame(['agreement' => 'move-requested', 'ticket' => 'ticket-2'], $patch);
 	}
+
+	public function testOnlyATicketOfTheWindowsOwnClientMayMoveIt(): void {
+		$window = ['client' => 'client-a'];
+
+		self::assertTrue(MaintenanceAgreementTicket::sameClient(window: $window, ticket: ['client' => 'client-a']));
+		self::assertFalse(MaintenanceAgreementTicket::sameClient(window: $window, ticket: ['client' => 'client-b']));
+		self::assertFalse(MaintenanceAgreementTicket::sameClient(window: $window, ticket: []));
+		self::assertFalse(MaintenanceAgreementTicket::sameClient(window: [], ticket: []));
+	}
 }
