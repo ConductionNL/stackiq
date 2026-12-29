@@ -389,6 +389,7 @@ class EntryTypeFakeMove {
  * Tests for EntryTypeService.
  */
 #[CoversClass(\OCA\Stackiq\Service\EntryTypeService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryReferences::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryTypeRefusal::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryShape::class)]

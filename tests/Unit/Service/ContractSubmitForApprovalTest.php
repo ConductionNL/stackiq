@@ -46,6 +46,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
 #[RunTestsInSeparateProcesses]

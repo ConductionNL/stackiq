@@ -49,6 +49,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
 #[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
 #[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]

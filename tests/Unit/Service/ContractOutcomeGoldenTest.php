@@ -46,6 +46,7 @@ use Psr\Log\AbstractLogger;
  */
 #[UsesClass(ObjectSaver::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]

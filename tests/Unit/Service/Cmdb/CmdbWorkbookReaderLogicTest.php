@@ -54,6 +54,10 @@ class FakeBackedWorkbookReader extends CmdbWorkbookReader {
  * Drives CmdbWorkbookReader::read() through FakeXlsxReader.
  */
 #[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbWorkbookReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\HeaderSheets::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowAddress::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowSource::class)]
 #[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackRules::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStore::class)]
