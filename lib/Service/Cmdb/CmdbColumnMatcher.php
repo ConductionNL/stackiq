@@ -79,25 +79,33 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * The pack columns a sheet lacks, except the ones to skip.
+	 *
+	 * @param array<int, string> $mapped The sheet-mapped pack sources.
+	 * @param array<int, string> $known The columns the sheet has, the required ones and those it is known to lack.
+	 *
+	 * @return array<int, string> The missing optional columns, in pack order.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function missingOptionalColumns(array $mapped, array $known): array {
+		return array_values(array_filter($mapped, static fn (string $column): bool => in_array($column, $known, true) === false));
+	}//end missingOptionalColumns()
+
+	/**
+	 * One import warning per missing optional column.
 	 *
 	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param array<int, string> $missing The missing optional columns.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
-		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
-			}
-		}
-
-		return $warnings;
-	}//end missingOptionalColumns()
+	public function optionalColumnWarnings(string $sheetName, array $missing): array {
+		return array_map(
+			static fn (string $column): array => ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)],
+			$missing
+		);
+	}//end optionalColumnWarnings()
 }

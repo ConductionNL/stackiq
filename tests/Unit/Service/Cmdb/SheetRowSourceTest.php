@@ -50,4 +50,22 @@ final class SheetRowSourceTest extends TestCase {
 		$this->assertSame(expected: ['A' => 'App ID'], actual: $source->columns);
 		$this->assertSame(expected: $plan, actual: $source->plan);
 	}//end testKeepsWorksheetColumnsAndPlan()
+
+	/**
+	 * A row address carries the source's worksheet and columns and the given row.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testAddressOfCarriesTheWorksheetColumnsAndRow(): void {
+		$worksheet = new stdClass();
+		$source = new SheetRowSource(worksheet: $worksheet, columns: ['A' => 'App ID'], plan: new SheetReadPlan(sheetName: 'Applicaties', limit: 10));
+
+		$address = $source->addressOf(rowNumber: 7);
+
+		$this->assertSame(expected: $worksheet, actual: $address->worksheet);
+		$this->assertSame(expected: ['A' => 'App ID'], actual: $address->columns);
+		$this->assertSame(expected: 7, actual: $address->rowNumber);
+	}//end testAddressOfCarriesTheWorksheetColumnsAndRow()
 }//end class
