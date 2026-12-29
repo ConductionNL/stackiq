@@ -693,7 +693,7 @@ class CmdbWorkbookReader {
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
 			$read = (new CmdbCellReader())->readSourceRow(source: $source, rowNumber: $rowNumber);
 			if ($read['empty'] === false) {
-				self::assertRowRoom(count: count($rows), plan: $source->plan);
+				$source->plan->assertRoomFor(count: count($rows));
 				$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
 			} else if ($read['unseen'] === true) {
 				$unseen[] = $rowNumber;
@@ -702,28 +702,6 @@ class CmdbWorkbookReader {
 
 		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()
-
-	/**
-	 * Refuse another row when the sheet already holds the most rows the profile allows.
-	 *
-	 * @param int $count The rows collected so far.
-	 * @param SheetReadPlan $plan The sheet name and the most rows a sheet may hold.
-	 *
-	 * @return void
-	 *
-	 * @throws CmdbImportException TOO_MANY_ROWS.
-	 */
-	private static function assertRowRoom(int $count, SheetReadPlan $plan): void {
-		if ($count < $plan->limit) {
-			return;
-		}
-
-		throw new CmdbImportException(
-			errorCode: CmdbImportException::TOO_MANY_ROWS,
-			message: 'A source sheet has more rows than the profile allows',
-			details: ['sheet' => $plan->sheetName, 'limit' => $plan->limit]
-		);
-	}//end assertRowRoom()
 
 	/**
 	 * The sources of every sheet-mapped pack field.
