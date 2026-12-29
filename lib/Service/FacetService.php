@@ -261,12 +261,11 @@ class FacetService implements FacetServiceInterface {
 
 		$supplierIds = $this->addSupplierDimension(baseObjects: $baseObjects, dimValsByObjId: $dimValsByObjId);
 
-		$facets = $this->computeFacets(
-			dimValsByObjId: $dimValsByObjId,
-			selectedFilters: $request['filters'],
-			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $supplierIds)]
+		$facets = $this->definedFacets(
+			objectService: $objectService,
+			request: $request,
+			dimensions: ['values' => $dimValsByObjId, 'supplierIds' => $supplierIds, 'definitions' => $definitions]
 		);
-		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $definitions);
 
 		$matchedObjectIds = $this->filterObjectIds(dimValsByObjId: $dimValsByObjId, selectedFilters: $request['filters'], excludeDimension: null);
 
@@ -279,18 +278,51 @@ class FacetService implements FacetServiceInterface {
 			truncated: $fetched['truncated']
 		);
 
+		$this->logComputed(schema: $schema, candidateObjects: count($baseObjects), meta: $result['_meta']);
+
+		return $result;
+	}//end computeFacetsForRequest()
+
+	/**
+	 * The disjunctive facet counts, with the reference component buckets carrying their definitions.
+	 *
+	 * @param ObjectServiceInterface $objectService OpenRegister object service.
+	 * @param array                  $request       The normalized request: its `filters` are the selected ones.
+	 * @param array                  $dimensions    `values` (dimension values by object id), `supplierIds` and `definitions`.
+	 *
+	 * @return array The facets by dimension.
+	 */
+	private function definedFacets(ObjectServiceInterface $objectService, array $request, array $dimensions): array {
+		$facets = $this->computeFacets(
+			dimValsByObjId: $dimensions['values'],
+			selectedFilters: $request['filters'],
+			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $dimensions['supplierIds'])]
+		);
+		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $dimensions['definitions']);
+
+		return $facets;
+	}//end definedFacets()
+
+	/**
+	 * Log a computed facet response.
+	 *
+	 * @param string $schema           The requested schema.
+	 * @param int    $candidateObjects The size of the base object set.
+	 * @param array  $meta             The response's `_meta` block.
+	 *
+	 * @return void
+	 */
+	private function logComputed(string $schema, int $candidateObjects, array $meta): void {
 		$this->logger->debug(
 			message: 'FacetService: computed facets',
 			context: [
 				'schema' => $schema,
-				'candidateObjects' => count($baseObjects),
-				'totalMatched' => $result['_meta']['totalMatched'],
-				'processingTimeMs' => $processingTimeMs,
+				'candidateObjects' => $candidateObjects,
+				'totalMatched' => $meta['totalMatched'],
+				'processingTimeMs' => $meta['processingTimeMs'],
 			]
 		);
-
-		return $result;
-	}//end computeFacetsForRequest()
+	}//end logComputed()
 
 	/**
 	 * The `_meta` block of a computed facet response.
