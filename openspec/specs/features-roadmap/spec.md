@@ -21,23 +21,22 @@ The Features and roadmap page SHALL list the features from `openspec/features.ov
 - WHEN the page loads
 - THEN each feature shows its `title_nl` and `summary_nl`
 
-### Requirement: The Uitbreidingen tab lists the extensions from the store (REQ-FRM-002)
+### Requirement: The Store page lists the extensions from the store (REQ-FRM-002)
 
-The page SHALL have a second tab, Uitbreidingen, with a count, that lists the store items for stackiq (configuration sets and flows) with name, publisher, what it does and status (installed or install). An administrator SHALL be able to install an item from the tab; other users SHALL see the list without the install action. The footer Store entry SHALL open this tab.
+The Store page, a declarative store page at /store, SHALL list the store items for stackiq (configuration sets and flows) with name, publisher, what it does and status (installed or install). An administrator SHALL be able to install an item from the page; other users SHALL see the list without the install action. The footer Store entry SHALL open this page. Features and roadmap has no tabs.
 
 #### Scenario: An administrator installs an extension
 - GIVEN the store offers a stackiq flow that is not installed
-- WHEN an administrator opens Uitbreidingen and chooses Install on it
+- WHEN an administrator opens the Store page and chooses Install on it
 - THEN the item shows as installed and the flow appears on the Flows page
 
 #### Scenario: A user without admin rights
-<!-- @e2e exclude covered by tests/vitest/featuresRoadmapTabs.spec.js 'hides Install from a user who is not an administrator' (vitest) — the store list is rendered with canInstall false for a non-admin -->
+<!-- @e2e exclude covered by the library's own test, nextcloud-vue tests/components/CnStorePage.spec.js 'hides Install from a non-administrator' (vitest): the store page leaves canInstall unset, so the library shows Install to administrators only, and the manifest store page sets no canInstall -->
 - GIVEN a signed-in user who is not an administrator
-- WHEN they open Uitbreidingen
+- WHEN they open the Store page
 - THEN the items are listed and no install action is offered
 
 #### Scenario: The footer Store entry
-<!-- @e2e exclude covered by tests/vitest/featuresRoadmapTabs.spec.js 'reaches the Extensions tab from the footer Store entry' (vitest) — the footer menu item routes to the Store page, which redirects to Features and roadmap on the extensions tab; mutation-checked -->
 - GIVEN the footer menu
 - WHEN a user chooses Store
-- THEN Features and roadmap opens on the Uitbreidingen tab
+- THEN the Store page opens
