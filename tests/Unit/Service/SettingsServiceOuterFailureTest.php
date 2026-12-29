@@ -29,7 +29,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -109,7 +108,6 @@ final class SettingsServiceOuterFailureTest extends TestCase {
 		return new SettingsService(
 			catalogue: $catalogue,
 			config: $this->createMock(IAppConfig::class),
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $container,
 			appManager: $this->createMock(IAppManager::class),
