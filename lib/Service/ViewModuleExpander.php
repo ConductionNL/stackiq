@@ -141,9 +141,40 @@ class ViewModuleExpander {
 
 		// Update the view with expanded nodes.
 		$view['viewNodes'] = $this->expandNodesWithModules(nodes: $originalNodes, modulesData: $modulesData);
+		$view = $this->withSpecializations(view: $view, addedNodes: array_slice($view['viewNodes'], count($originalNodes)));
 		$this->logAddedModuleNodes(view: $view, originalNodes: $originalNodes);
 		return $view;
 	}//end expandViewModules()
+
+	/**
+	 * Tie every added module node to its referentiecomponent node by a synthetic specialization relationship.
+	 *
+	 * @param array $view       The view, with the module nodes already in its viewNodes.
+	 * @param array $addedNodes The module nodes the expansion added.
+	 *
+	 * @return array The view with one extra viewRelationship per added module node; unchanged when none were added.
+	 */
+	private function withSpecializations(array $view, array $addedNodes): array {
+		if ($addedNodes === []) {
+			return $view;
+		}
+
+		$relationships = (array)($view['viewRelationships'] ?? []);
+		foreach ($addedNodes as $node) {
+			$relationships[] = [
+				'viewRelationshipId' => 'module-rel-' . $node['viewNodeId'],
+				'modelRelationshipId' => null,
+				'sourceId' => $node['viewNodeId'],
+				'targetId' => $node['parent'],
+				'type' => 'Specialization',
+				'bendpoints' => [],
+				'_isModuleExpansion' => true,
+			];
+		}
+
+		$view['viewRelationships'] = $relationships;
+		return $view;
+	}//end withSpecializations()
 
 	/**
 	 * Append a node for every module under its referentiecomponent nodes.
