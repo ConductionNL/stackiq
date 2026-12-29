@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceOwnerLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceWindowRecorder::class)]
 final class MaintenanceRecipientContactUserIdsTest extends TestCase {
 
 	/**

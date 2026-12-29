@@ -53,6 +53,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceOwnerLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceWindowRecorder::class)]
 class MaintenanceRecipientGoldenTest extends TestCase {
 
 	/**

@@ -17,6 +17,7 @@ require_once __DIR__ . '/ConnectionSuggestionStore.php';
 
 use OCA\Stackiq\Service\ConnectionSuggestionService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(ConnectionSuggestionService::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape::class)]
 class ConnectionSuggestionServiceTest extends TestCase {
 	/**
 	 * The store.

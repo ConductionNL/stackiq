@@ -29,6 +29,8 @@ use RuntimeException;
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceOwnerLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\MaintenanceWindowRecorder::class)]
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {
 
 	/**

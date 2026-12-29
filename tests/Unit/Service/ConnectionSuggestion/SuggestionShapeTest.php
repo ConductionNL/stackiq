@@ -21,12 +21,14 @@ namespace OCA\Stackiq\Tests\Unit\Service\ConnectionSuggestion;
 
 use OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for SuggestionShape.
  */
 #[CoversClass(SuggestionShape::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 class SuggestionShapeTest extends TestCase {
 
 	/**

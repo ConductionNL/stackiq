@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
 #[CoversClass(SheetReadPlan::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class SheetReadPlanTest extends TestCase {
 	/**
 	 * The archive sheet has no key column; a source sheet has one.

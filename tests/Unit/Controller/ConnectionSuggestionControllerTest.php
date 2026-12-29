@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ConnectionSuggestionService::class)]
 #[UsesClass(OpenRegisterLookup::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape::class)]
 class ConnectionSuggestionControllerTest extends TestCase {
 	/**
 	 * The store.
