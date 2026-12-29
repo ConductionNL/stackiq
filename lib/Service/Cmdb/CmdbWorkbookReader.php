@@ -215,7 +215,7 @@ class CmdbWorkbookReader {
 		$limit = $profile->maxRowsPerSheet();
 		$this->assertRowSpan(path: $path, sheetNames: $loaded, lastRow: self::lastReadableRow(limit: $limit), limit: $limit);
 
-		$headers = $this->readHeaders(path: $path, loaded: $loaded, present: $sheets['present'], profile: $profile);
+		$headers = $this->readHeaders(parts: ['path' => $path, 'loaded' => $loaded, 'present' => $sheets['present'], 'profile' => $profile]);
 		$values = $this->readValues(parts: ['path' => $path, 'present' => $sheets['present'], 'profile' => $profile] + $headers);
 		// A sheet without the key column is not read; the import reports it as missing its key column.
 		$values['archive']['keyColumnMissing'] = ($loaded !== $sheets['present'] && $headers['archiveColumns'] === []);
@@ -270,10 +270,8 @@ class CmdbWorkbookReader {
 	/**
 	 * Read the header row of every loaded sheet and resolve the columns to read.
 	 *
-	 * @param string $path The xlsx file.
-	 * @param array<int, string> $loaded The source sheets, plus the archive sheet when the workbook has it.
-	 * @param array<int, string> $present The source sheets the workbook has.
-	 * @param CmdbImportProfile $profile The import profile.
+	 * @param array<string, mixed> $parts The xlsx path, the loaded sheets (the source sheets plus the archive
+	 *        sheet when the workbook has it), the present source sheets and the import profile.
 	 *
 	 * @return array{resolved: array<string, mixed>, archiveColumns: array<string, string>}
 	 *
@@ -281,17 +279,17 @@ class CmdbWorkbookReader {
 	 *
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
-	private function readHeaders(string $path, array $loaded, array $present, CmdbImportProfile $profile): array {
-		$headers = $this->load(path: $path, sheetNames: $loaded, filter: new CmdbReadFilter(lastRow: 1));
+	private function readHeaders(array $parts): array {
+		$headers = $this->load(path: $parts['path'], sheetNames: $parts['loaded'], filter: new CmdbReadFilter(lastRow: 1));
 		try {
-			$resolved = $this->resolveSheets(worksheets: (new CmdbCellReader())->worksheetsByName(book: $headers, names: $present), profile: $profile);
+			// The present sheets' worksheets, keyed by sheet name, in profile order.
+			$worksheets = array_combine($parts['present'], array_map(static fn (string $name): ?object => $headers->getSheetByName($name), $parts['present']));
+			$resolved = $this->resolveSheets(worksheets: $worksheets, profile: $parts['profile']);
 			$archiveColumns = [];
-			if ($loaded !== $present) {
+			if ($parts['loaded'] !== $parts['present']) {
 				// Only the key column of the archive sheet is read; the allowlist does not grow.
-				$archiveColumns = $this->resolveColumns(
-					worksheet: $headers->getSheetByName((string)$profile->archiveSheetName()),
-					referenced: [$profile->keyColumn()]
-				);
+				$archiveSheet = $headers->getSheetByName((string)$parts['profile']->archiveSheetName());
+				$archiveColumns = $this->resolveColumns(worksheet: $archiveSheet, referenced: [$parts['profile']->keyColumn()]);
 			}
 		} finally {
 			$headers->disconnectWorksheets();
