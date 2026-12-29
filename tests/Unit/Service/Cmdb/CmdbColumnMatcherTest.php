@@ -54,18 +54,20 @@ class CmdbColumnMatcherTest extends TestCase {
 	}
 
 	/**
-	 * Only mapped columns that are neither resolved nor skipped produce a warning.
+	 * Each missing column produces one warning naming the sheet and the column.
 	 *
 	 * @return void
 	 */
-	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
-		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
-		);
+	public function testOptionalColumnWarningsNameSheetAndColumn(): void {
+		$warnings = (new CmdbColumnMatcher())->optionalColumnWarnings(sheetName: 'Apps', missing: [2 => 'B', 5 => 'D']);
 
-		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+		$this->assertSame(
+			[
+				['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found'],
+				['sheet' => 'Apps', 'column' => 'D', 'message' => 'Optional column "D" not found'],
+			],
+			$warnings
+		);
+		$this->assertSame([], (new CmdbColumnMatcher())->optionalColumnWarnings(sheetName: 'Apps', missing: []));
 	}
 }
