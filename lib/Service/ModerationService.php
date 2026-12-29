@@ -119,7 +119,6 @@ class ModerationService implements ModerationServiceInterface {
 	 */
 	#[Override]
 	public function listPending(string $type = self::MODERATED_TYPE): array {
-		$config = $this->typeConfig(type: $type);
 		$target = $this->resolveTarget(type: $type);
 		if ($target === null) {
 			return ['ok' => false, 'reason' => 'register/schema not configured', 'items' => []];
@@ -130,33 +129,54 @@ class ModerationService implements ModerationServiceInterface {
 			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'items' => []];
 		}
 
-		try {
-			$objects = $objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-					$config['statusField'] => self::STATUS_PENDING,
-					'_limit' => 500,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('ModerationService: listPending failed', ['type' => $type, 'error' => $e->getMessage()]);
+		$query   = $this->pendingQuery(target: $target, statusField: $this->typeConfig(type: $type)['statusField']);
+		$objects = $this->searchPending(objectService: $objectService, query: $query, type: $type);
+		if ($objects === null) {
 			return ['ok' => false, 'reason' => 'query failed', 'items' => []];
 		}
 
-		$items = [];
-		$objectList = [];
-		if (is_array($objects) === true) {
-			$objectList = $objects;
-		}
-
-		foreach ($objectList as $object) {
-			$items[] = $this->toDataBag(object: $object);
-		}
-
-		return ['ok' => true, 'reason' => 'ok', 'items' => $items];
+		return ['ok' => true, 'reason' => 'ok', 'items' => array_map(fn ($object): array => $this->toDataBag(object: $object), array_values($objects))];
 	}//end listPending()
+
+	/**
+	 * The search query for the pending entries of a target.
+	 *
+	 * @param array<string, mixed> $target      The register and schema ids.
+	 * @param string               $statusField The field that holds the moderation status.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function pendingQuery(array $target, string $statusField): array {
+		return [
+			'@self'      => ['register' => $target['register'], 'schema' => $target['schema']],
+			$statusField => self::STATUS_PENDING,
+			'_limit'     => 500,
+		];
+	}//end pendingQuery()
+
+	/**
+	 * Search the pending objects; null (and a logged error) when the search fails.
+	 *
+	 * @param object               $objectService The object service.
+	 * @param array<string, mixed> $query         The search query.
+	 * @param string               $type          The moderated object type, for the log.
+	 *
+	 * @return array<int|string, mixed>|null The matching objects.
+	 */
+	private function searchPending(object $objectService, array $query, string $type): ?array {
+		try {
+			$objects = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->error('ModerationService: listPending failed', ['type' => $type, 'error' => $e->getMessage()]);
+			return null;
+		}
+
+		if (is_array($objects) === false) {
+			return [];
+		}
+
+		return $objects;
+	}//end searchPending()
 
 	/**
 	 * Approve a pending entry: set it to the type's "approved" value and, for
