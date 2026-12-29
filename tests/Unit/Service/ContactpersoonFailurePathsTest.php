@@ -26,10 +26,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -72,12 +70,10 @@ final class ContactpersoonFailurePathsTest extends TestCase {
 
 		return new ContactpersoonService(
 			$this->createMock(ContactPersonHandler::class),
-			$this->createMock(GroupHandler::class),
 			$this->createMock(HierarchyHandler::class),
 			$logger,
 			$container,
 			$appManager,
-			$this->createMock(IAppConfig::class),
 			$settings,
 		);
 	}//end service()

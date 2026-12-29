@@ -127,16 +127,11 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 		$organisationUuid = ($this->values(contactData: $write->contactData, keys: self::ORGANISATION_KEYS)[0] ?? '');
 		$organisation     = $this->findOrganisation(uuid: $organisationUuid);
 		$account          = $this->namedAccount(write: $write);
-		// An existing account is named that is not a member of the organisation.
-		if ($account !== null && $organisation?->hasUser($account) !== true) {
-			return false;
-		}
+		// An existing account is named that is not a member of the organisation, or the organisation does not exist yet.
+		$refused = ($account !== null && $organisation?->hasUser($account) !== true)
+			|| ($organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true);
 
-		if ($organisation === null && $this->organisatieMayBecomeActive(uuid: $organisationUuid) === true) {
-			return false;
-		}
-
-		return $this->mayAddTo(organisation: $organisation, write: $write);
+		return $refused === false && $this->mayAddTo(organisation: $organisation, write: $write);
 	}//end allowsMember()
 
 	/**
@@ -150,7 +145,7 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	private function isAmbiguousOrForeign(array $contactData, ?string $caller): bool {
 		return count($this->values(contactData: $contactData, keys: self::ORGANISATION_KEYS)) > 1
 			|| count($this->values(contactData: $contactData, keys: self::EMAIL_KEYS)) > 1
-			|| $this->existingAccount(email: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: $caller) !== null;
+			|| $this->existingAccount(email: $this->values(contactData: $contactData, keys: [self::USERNAME_KEY])[0] ?? '', caller: (string)$caller) !== null;
 	}//end isAmbiguousOrForeign()
 
 	/**
@@ -347,25 +342,22 @@ class ContactPersonOrganisationGuard implements ContactPersonOrganisationGuardIn
 	 */
 	private function namedAccount(ContactPersonWrite $write): ?string {
 		$email = ($this->values(contactData: $write->contactData, keys: self::EMAIL_KEYS)[0] ?? '');
-		return $this->existingAccount(email: $email, caller: $write->caller);
+		return $this->existingAccount(email: $email, caller: (string)$write->caller);
 	}//end namedAccount()
 
 	/**
 	 * The uid of the existing account this e-mail address names, when it is not the caller's own.
 	 *
-	 * @param string      $email  The e-mail address the sync uses as the account name.
-	 * @param string|null $caller The caller's uid.
+	 * @param string $email  The e-mail address the sync uses as the account name.
+	 * @param string $caller The caller's uid, '' when there is none.
 	 *
 	 * @return string|null
 	 */
-	private function existingAccount(string $email, ?string $caller): ?string {
-		if ($email === '') {
-			return null;
-		}
-
-		$uid = $this->userManager->get($email)?->getUID();
+	private function existingAccount(string $email, string $caller): ?string {
+		// The user manager answers null for an empty name.
+		$uid = (string)$this->userManager->get($email)?->getUID();
 		// No account found, or the account is the caller's own (in any case).
-		if ($uid === null || strtolower($uid) === strtolower((string)$caller)) {
+		if ($uid === '' || strtolower($uid) === strtolower($caller)) {
 			return null;
 		}
 

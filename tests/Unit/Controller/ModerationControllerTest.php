@@ -51,6 +51,29 @@ final class ModerationControllerTest extends TestCase {
 	}//end controller()
 
 	/**
+	 * Every moderation endpoint is gated on the Stackiq admin setting, so a non-admin is refused before the body runs.
+	 *
+	 * @return void
+	 */
+	public function testEveryEndpointIsAdminGated(): void {
+		foreach (['pending', 'approve', 'reject'] as $method) {
+			$attributes = (new \ReflectionMethod(ModerationController::class, $method))
+				->getAttributes(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class);
+			$this->assertCount(expectedCount: 1, haystack: $attributes, message: $method);
+			$this->assertSame(
+				expected: \OCA\Stackiq\Settings\StackiqAdmin::class,
+				actual: $attributes[0]->getArguments()['settings'],
+				message: $method
+			);
+			$this->assertEmpty(
+				actual: (new \ReflectionMethod(ModerationController::class, $method))
+					->getAttributes(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class),
+				message: $method
+			);
+		}
+	}//end testEveryEndpointIsAdminGated()
+
+	/**
 	 * The pending list defaults to organisations and answers the service result.
 	 *
 	 * @return void

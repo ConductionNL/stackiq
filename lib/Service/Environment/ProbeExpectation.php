@@ -96,19 +96,33 @@ class ProbeExpectation {
 			return $refusal;
 		}
 
-		$verdict = ['state' => 'ok', 'text' => ''];
-		if ($expect['nextcloud'] === true) {
-			$verdict = $this->nextcloud(body: $body);
-		} else if ($expect['json'] !== null) {
-			$verdict = $this->jsonValue(body: $body, path: $expect['json']['path'], equals: $expect['json']['equals']);
-		}
-
+		$verdict = $this->bodyVerdict(expect: $expect, body: $body);
 		if ($verdict['state'] === 'ok') {
 			$verdict['text'] = 'HTTP ' . $status;
 		}
 
 		return $verdict;
 	}//end judge()
+
+	/**
+	 * The verdict on the body: the Nextcloud status check, the JSON value check, or ok when neither is expected.
+	 *
+	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
+	 * @param string               $body   The body.
+	 *
+	 * @return array{state: string, text: string} The verdict.
+	 */
+	private function bodyVerdict(array $expect, string $body): array {
+		if ($expect['nextcloud'] === true) {
+			return $this->nextcloud(body: $body);
+		}
+
+		if ($expect['json'] !== null) {
+			return $this->jsonValue(body: $body, path: $expect['json']['path'], equals: $expect['json']['equals']);
+		}
+
+		return ['state' => 'ok', 'text' => ''];
+	}//end bodyVerdict()
 
 	/**
 	 * The failed verdict when there is no answer, the status is wrong or the keyword is missing.
@@ -128,12 +142,24 @@ class ProbeExpectation {
 			return ['state' => 'failed', 'text' => 'HTTP ' . $status];
 		}
 
-		if ($expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false) {
+		if (self::keywordMissing(expect: $expect, body: $body) === true) {
 			return ['state' => 'failed', 'text' => "keyword '" . $expect['keyword'] . "' missing"];
 		}
 
 		return null;
 	}//end refusal()
+
+	/**
+	 * Whether the expected keyword is set and missing from the body.
+	 *
+	 * @param array<string, mixed> $expect The expectation as resolve() returns it.
+	 * @param string               $body   The body.
+	 *
+	 * @return bool True when the keyword is missing.
+	 */
+	private static function keywordMissing(array $expect, string $body): bool {
+		return $expect['keyword'] !== null && str_contains($body, $expect['keyword']) === false;
+	}//end keywordMissing()
 
 	/**
 	 * Judge a Nextcloud status.php answer.

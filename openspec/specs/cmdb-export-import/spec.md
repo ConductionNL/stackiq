@@ -37,6 +37,7 @@ and that matches rows on the TOPdesk APPID so that a repeated import
 creates no duplicates.
 
 #### Scenario: A repeated import adds no objects
+<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testReimportingTheSameExportChangesNothing (phpunit): importing the same export a second time creates 0 objects, reports every row unchanged, makes no save call and leaves the object count of every type and the single municipality as they were; the test goes red when the match no longer finds the first import's objects -->
 
 - GIVEN a TOPdesk export imported once for a municipality
 - WHEN the same export is imported again for that municipality
@@ -231,7 +232,7 @@ The service SHALL map each normalised row with OpenRegister's `MigrationPack\Map
 - **GIVEN** the usage pack in OpenRegister is edited to add a mapping from "In productie sinds" to `startDateInProduction` with a `date` transform, and its note separator is changed to ` | `
 - **WHEN** an export is imported whose row has "In productie sinds" = `45111` and "Cluster" = `B10`
 - **THEN** the usage SHALL have `startDateInProduction` = `2023-07-04`
-- **AND** its `interneAnnotation` SHALL be `Beheer geregeld: ja | B10`
+- **AND** its `internalAnnotation` SHALL be `Beheer geregeld: ja | B10`
 - **AND** no PHP code SHALL have changed
 
 #### Scenario: An unknown status value drops only that field
@@ -407,17 +408,18 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 
 ### Requirement: Each imported application SHALL have one usage that links it to the municipality (REQ-CMDB-009)
 
-For each imported module the service SHALL keep exactly one `usage` with `consumer` = the municipality and `module` = the module, found by those two references and created when missing. The usage pack SHALL map "Applicatie Status" to `status` and "Classificatie" to `timeClassification` through lookups, "End-of-Life Functioneel" to `startDateOutPhased`, and the sheet's `Beheer` constant, "Cluster" and "Applicatie Eigenaar (Afdeling)" to `interneAnnotation`, so the note records whether maintenance is arranged (`Beheer geregeld: nee` for "Onbeh Applicaties CMDB", `ja` for "Beheerde Applicaties CMDB"). Empty parts SHALL be left out of the note. `interneAnnotation` and `timeClassification` SHALL be written only when the usage is created or the field is empty, so a note or TIME classification an admin set in stackiq is never overwritten by a re-import; `status`, `startDateOutPhased`, `provider` and `businessOwner` follow the export on every update. A status that changed in the source SHALL reach the usage: the usage lifecycle SHALL declare, per state, a transition to it from every other state with `authorization` `["admin"]` (fragment `topdesk-cmdb-import.json`, usage 1.5.6), so the import follows TOPdesk while every other user keeps the regular transitions. The section's help text for "Update existing records" SHALL say which fields a re-import overwrites and which it only sets on create.
+For each imported module the service SHALL keep exactly one `usage` with `consumer` = the municipality and `module` = the module, found by those two references and created when missing. The usage pack SHALL map "Applicatie Status" to `status` and "Classificatie" to `timeClassification` through lookups, "End-of-Life Functioneel" to `startDateOutPhased`, and the sheet's `Beheer` constant, "Cluster" and "Applicatie Eigenaar (Afdeling)" to `internalAnnotation`, so the note records whether maintenance is arranged (`Beheer geregeld: nee` for "Onbeh Applicaties CMDB", `ja` for "Beheerde Applicaties CMDB"). Empty parts SHALL be left out of the note. `internalAnnotation` and `timeClassification` SHALL be written only when the usage is created or the field is empty, so a note or TIME classification an admin set in stackiq is never overwritten by a re-import; `status`, `startDateOutPhased`, `provider` and `businessOwner` follow the export on every update. A status that changed in the source SHALL reach the usage: the usage lifecycle SHALL declare, per state, a transition to it from every other state with `authorization` `["admin"]` (fragment `topdesk-cmdb-import.json`, usage 1.5.6), so the import follows TOPdesk while every other user keeps the regular transitions. The section's help text for "Update existing records" SHALL say which fields a re-import overwrites and which it only sets on create.
 
 #### Scenario: The usage records whether maintenance is arranged
 @e2e exclude Covered by the service test; tests/Unit/Service/CmdbExportImportServiceTest.php imports a row from each sheet.
 
 - **GIVEN** a row on "Onbeh Applicaties CMDB" with "Cluster" `H10` and "Applicatie Eigenaar (Afdeling)" `H10 Accounting`
 - **WHEN** it is imported
-- **THEN** its usage SHALL have `interneAnnotation` = `Beheer geregeld: nee / H10 / H10 Accounting`
+- **THEN** its usage SHALL have `internalAnnotation` = `Beheer geregeld: nee / H10 / H10 Accounting`
 - **AND** a row on "Beheerde Applicaties CMDB" without a cluster SHALL get `Beheer geregeld: ja / <department>`
 
 #### Scenario: Portaliq can show the application to the municipality
+<!-- @e2e exclude covered in part by tests/Unit/Service/CmdbExportImportServiceTest.php::testTheFixtureCreatesModulesUsagesAndSuppliers (phpunit): every imported module gets a usage whose consumer is the municipality and whose module is the module's uuid, and the names Aangetekend Mailen and naamtest123 are on the saved modules. Not asserted: the Portaliq account seeing them under Software we use, which needs the Portaliq app -->
 
 - **GIVEN** a Portaliq account with claim `stackiq.organisationId` = the uuid of "Gemeente Voorbeeldstad"
 - **WHEN** the anonymised export is imported for "Gemeente Voorbeeldstad"
@@ -659,6 +661,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** when the endpoint fails, it SHALL name the shipped sheets and the mapping block SHALL show the error
 
 #### Scenario: The archive sheet in the help comes from the server
+<!-- @e2e exclude covered by tests/vitest/CmdbImport.spec.js::names the profile's archive sheet in the info panel, and no archive sheet when the profile names none (vitest): the info text, the too-large hint and the missing-records note name the sheet Archief when the mapping answers it, and name no archive sheet and say the import only archives when it answers null -->
 
 - **GIVEN** the mapping endpoint answers `profile.archiveSheet` `Archief`
 - **WHEN** the section renders its information panel and a too-large error

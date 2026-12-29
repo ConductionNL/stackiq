@@ -80,6 +80,24 @@ use SimpleXMLElement;
 class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 	/**
+	 * The element fields a view node copies, by the name it stores them under: the object id,
+	 * the GEMMA-specific properties, the element section and the model identifier.
+	 *
+	 * @var array<string, string>
+	 */
+	private const VIEW_NODE_ELEMENT_FIELDS = [
+		'objectId' => 'objectId',
+		'gemmaType' => 'gemmaType',
+		'bivScoreBbn' => 'bivScoreBbn',
+		'belangrijksteReden' => 'belangrijksteReden',
+		'availability' => 'availability',
+		'integrity' => 'integrity',
+		'confidentiality' => 'confidentiality',
+		'section' => 'elementSection',
+		'model_identifier' => 'modelIdentifier',
+	];
+
+	/**
 	 * NOTE: Default schema IDs removed - all schema IDs must be configured via AMEF settings.
 	 * The system will fail gracefully with clear error messages if configuration is missing.
 	 */
@@ -153,6 +171,17 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		'view' => 'views',
 		'organization' => 'organizations',
 		'property_definition' => 'property_definitions',
+	];
+
+	/**
+	 * The import totals before any section is counted.
+	 */
+	private const EMPTY_TOTALS = [
+		'total_objects_created' => 0,
+		'total_objects_updated' => 0,
+		'total_objects_deleted' => 0,
+		'total_objects_unchanged' => 0,
+		'total_errors' => 0,
 	];
 
 	/**
@@ -344,6 +373,107 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end appendXmlChild()
 
 	/**
+	 * The result of an optimized import: file info, performance metrics, statistics and errors.
+	 *
+	 * @param array<string,mixed>                          $run     The options, file path, object count, timings in seconds and start memory.
+	 * @param array{statistics: array, detailedErrors: array} $outcome The statistics and the detailed errors of the save.
+	 *
+	 * @return array The import result.
+	 */
+	private function optimizedImportResult(array $run, array $outcome): array {
+		return [
+			'success' => true,
+			'file_info' => [
+				'name' => ($run['options']['fileName'] ?? basename($run['filePath'])),
+				'size' => filesize($run['filePath']),
+			],
+			'performance_metrics' => $this->performanceMetrics(run: $run),
+			'statistics' => $outcome['statistics'],
+			'detailed_errors' => $outcome['detailedErrors'],
+		];
+	}//end optimizedImportResult()
+
+	/**
+	 * The performance metrics of an optimized import: times, rates and memory.
+	 *
+	 * @param array<string,mixed> $run The object count, timings in seconds and start memory.
+	 *
+	 * @return array<string,mixed> The metrics.
+	 */
+	private function performanceMetrics(array $run): array {
+		$timings = $run['timings'];
+		return [
+			'total_time_seconds' => round($timings['total'], 3),
+			'items_per_second' => self::rate(run: $run, seconds: $timings['total']),
+			'objects_processed' => $run['objectCount'],
+			'timing_breakdown' => self::timingBreakdown(timings: $timings),
+			'save_operation_breakdown' => $this->lastSaveTiming,
+			'memory_usage' => self::memoryUsage(startMemory: $run['startMemory']),
+			'processing_rates' => self::processingRates(run: $run),
+		];
+	}//end performanceMetrics()
+
+	/**
+	 * The objects per second of the parse, transform and save phases.
+	 *
+	 * @param array<string,mixed> $run The object count and the timings in seconds.
+	 *
+	 * @return array<string,float> The rates.
+	 */
+	private static function processingRates(array $run): array {
+		return [
+			'xml_parse_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['parse']),
+			'transform_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['transform']),
+			'save_objects_per_second' => self::rate(run: $run, seconds: $run['timings']['save']),
+		];
+	}//end processingRates()
+
+	/**
+	 * Objects per second over a duration, at least a millisecond.
+	 *
+	 * @param array<string,mixed> $run     The run, with its object count.
+	 * @param float               $seconds The duration.
+	 *
+	 * @return float The rate, to one decimal.
+	 */
+	private static function rate(array $run, float $seconds): float {
+		return round(((float) $run['objectCount'] / max($seconds, 0.001)), 1);
+	}//end rate()
+
+	/**
+	 * The duration of each import phase, in seconds to three decimals.
+	 *
+	 * @param array<string,float> $timings The phase timings.
+	 *
+	 * @return array<string,float> The breakdown.
+	 */
+	private static function timingBreakdown(array $timings): array {
+		return [
+			'cache_initialization_seconds' => round($timings['cache'], 3),
+			'xml_parsing_seconds' => round($timings['parse'], 3),
+			'memory_cleanup_seconds' => round($timings['memoryCleanup'], 3),
+			'model_identifier_extraction_seconds' => round($timings['modelIdentifier'], 3),
+			'data_transformation_seconds' => round($timings['transform'], 3),
+			'database_save_seconds' => round($timings['save'], 3),
+		];
+	}//end timingBreakdown()
+
+	/**
+	 * The memory use at the start, now and at its peak, in MB to two decimals.
+	 *
+	 * @param int|float $startMemory The memory in use when the import started, in bytes.
+	 *
+	 * @return array<string,float> The memory usage.
+	 */
+	private static function memoryUsage(int|float $startMemory): array {
+		return [
+			'start_memory_mb' => round(((float) $startMemory / 1024.0 / 1024.0), 2),
+			'current_memory_mb' => round(((float) memory_get_usage(true) / 1024.0 / 1024.0), 2),
+			'peak_memory_mb' => round(((float) memory_get_peak_usage(true) / 1024.0 / 1024.0), 2),
+		];
+	}//end memoryUsage()
+
+	/**
 	 * OPTIMIZED: Import ArchiMate XML file using OpenRegister-style performance optimization
 	 *
 	 * This method follows the same pattern as OpenRegister ImportService:
@@ -387,17 +517,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			$allObjects = $converted['objects'];
-			$timings = $converted['timings'];
-			$parseTime = $timings['parse'];
-			$memoryCleanupTime = $timings['memoryCleanup'];
-			$modelIdentifierTime = $timings['modelIdentifier'];
-			$transformTime = $timings['transform'];
 
 			// Parsed and transformed all objects.
 			// STEP 4: Single saveObjects() call (like CSV import).
 			$saveStartTime = microtime(true);
 			$this->logger->info('GEMMA IMPORT DEBUG: About to save objects to database', ['object_count' => count($allObjects)]);
-			$savedObjects = $this->saveObjectsToDatabase(objects: $allObjects);
+			$this->saveObjectsToDatabase(objects: $allObjects);
 			$saveTime = microtime(true) - $saveStartTime;
 
 			if ($this->cancelled === true) {
@@ -405,12 +530,6 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			$this->trackPhase(phase: 'finalizing');
-
-			// Capture detailed save timing from internal tracking.
-			$saveBreakdown = $this->lastSaveTiming;
-
-			$totalTime = microtime(true) - $startTime;
-			$itemsPerSecond = (float) count($allObjects) / max($totalTime, 0.001);
 
 			// Use statistics directly from saveObjects result (stored in lastSaveResult).
 			// No need for custom calculation since ObjectService already provides accurate stats.
@@ -422,39 +541,16 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			// OPTIMIZED import completed successfully.
-			return [
-				'success' => true,
-				'file_info' => [
-					'name' => $options['fileName'] ?? basename($filePath),
-					'size' => filesize($filePath),
+			return $this->optimizedImportResult(
+				run: [
+					'options' => $options,
+					'filePath' => $filePath,
+					'objectCount' => count($allObjects),
+					'timings' => ($converted['timings'] + ['cache' => $cacheTime, 'save' => $saveTime, 'total' => (microtime(true) - $startTime)]),
+					'startMemory' => $startMemory,
 				],
-				'performance_metrics' => [
-					'total_time_seconds' => round($totalTime, 3),
-					'items_per_second' => round($itemsPerSecond, 1),
-					'objects_processed' => count($allObjects),
-					'timing_breakdown' => [
-						'cache_initialization_seconds' => round($cacheTime, 3),
-						'xml_parsing_seconds' => round($parseTime, 3),
-						'memory_cleanup_seconds' => round($memoryCleanupTime, 3),
-						'model_identifier_extraction_seconds' => round($modelIdentifierTime, 3),
-						'data_transformation_seconds' => round($transformTime, 3),
-						'database_save_seconds' => round($saveTime, 3),
-					],
-					'save_operation_breakdown' => $saveBreakdown,
-					'memory_usage' => [
-						'start_memory_mb' => round((float) $startMemory / 1024.0 / 1024.0, 2),
-						'current_memory_mb' => round((float) memory_get_usage(true) / 1024.0 / 1024.0, 2),
-						'peak_memory_mb' => round((float) memory_get_peak_usage(true) / 1024.0 / 1024.0, 2),
-					],
-					'processing_rates' => [
-						'xml_parse_objects_per_second' => round((float) count($allObjects) / max($parseTime, 0.001), 1),
-						'transform_objects_per_second' => round((float) count($allObjects) / max($transformTime, 0.001), 1),
-						'save_objects_per_second' => round((float) count($allObjects) / max($saveTime, 0.001), 1),
-					],
-				],
-				'statistics' => $statistics,
-				'detailed_errors' => $detailedErrors,
-			];
+				outcome: ['statistics' => $statistics, 'detailedErrors' => $detailedErrors]
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'OPTIMIZED ArchiMate import failed',
@@ -568,22 +664,14 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		// Starting ArchiMate XML import with model detection.
 		try {
-			// STEP 1: Parse XML to array using the specialized import service.
-			// This captures ALL possible XML values including attributes, text content, and nested elements.
-			$filePath = $this->validateArchiMateFile(options: $options);
-
-			$this->logger->info('Step 1: Parsing XML to array for complete data capture', ['filePath' => $filePath]);
-			$parseStartTime = microtime(true);
-			$xmlData = $this->parseArchiMateXml(filePath: $filePath);
-			$parseTime = microtime(true) - $parseStartTime;
-
-			// STEP 2: Extract model identifier and detect if model already exists.
-			// This is critical for determining whether to create new or update existing model.
-			$this->logger->info('Step 2: Extracting model identifier and checking for existing model');
-			$validationStartTime = microtime(true);
-			$modelIdentifier = $this->extractModelIdentifier(xmlData: $xmlData);
-			$modelExists = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
-			$validationTime = microtime(true) - $validationStartTime;
+			// STEPS 1 and 2: parse the XML and detect whether the model already exists.
+			$parsed          = $this->parseAndIdentifyModel(options: $options);
+			$filePath        = $parsed['filePath'];
+			$modelIdentifier = $parsed['modelIdentifier'];
+			$modelExists     = $parsed['modelExists'];
+			$parseTime       = $parsed['parseTime'];
+			$validationTime  = $parsed['validationTime'];
+			$xmlData         = $parsed['xmlData'];
 
 			// STEP 3: Normalize data structure for storage as JSON blob.
 			// Store complete raw XML data for exact round-trip fidelity during export.
@@ -602,29 +690,20 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$this->logger->info('Step 5: Saving objects to database using ObjectService::saveObjects');
 			$savedObjects = $this->saveObjectsToDatabase(objects: $objects);
 
-			// Calculate total time and memory usage.
-			$totalTime = microtime(true) - $startTime;
-			$endMemory = memory_get_usage(true);
-			$peakMemory = memory_get_peak_usage(true);
+			$run = $this->pathImportRun(
+				options: array_merge($options, ['filePath' => $filePath]),
+				measure: [
+					'timing' => ['validation' => $validationTime, 'parse' => $parseTime, 'convert' => $convertTime],
+					'start'  => ['time' => $startTime, 'memory' => $startMemory],
+				]
+			);
 
 			// Count objects by type for detailed statistics.
 			$statistics = $this->calculateObjectStatistics(normalizedData: $normalizedData);
 
 			$totalObjects = ($statistics['omschrijving']['total_objects_created'] + $statistics['omschrijving']['total_objects_updated']);
 
-			$result = $this->importResult(
-				statistics: $statistics,
-				run: [
-					'options' => array_merge($options, ['filePath' => $filePath]),
-					'timing' => [
-						'total' => $totalTime,
-						'validation' => $validationTime,
-						'parse' => $parseTime,
-						'convert' => $convertTime,
-					],
-					'memory' => ['start' => $startMemory, 'end' => $endMemory, 'peak' => $peakMemory],
-				]
-			);
+			$result = $this->importResult(statistics: $statistics, run: $run);
 
 			$this->logger->info(
 				'ArchiMate XML import completed successfully',
@@ -638,24 +717,74 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 			return $result;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ArchiMate XML import failed',
-				[
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-					'file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown',
-				]
-			);
-
-			return [
-				'success' => false,
-				'message' => 'Import failed: ' . $e->getMessage(),
-				'error' => $e->getMessage(),
-				'step_failed' => 'unknown',
-				// Will be refined with better error tracking.
-			];
+			return $this->importFailure(exception: $e, options: $options);
 		}//end try
 	}//end importArchiMateFileFromPath()
+
+	/**
+	 * Parses the ArchiMate file and detects whether its model already exists.
+	 *
+	 * Captures all XML values (attributes, text and nested elements), then
+	 * decides between creating a new model and updating the existing one.
+	 *
+	 * @param array $options The import options, naming the file.
+	 *
+	 * @return array The file path, parsed data, model identifier, existence flag and the two durations.
+	 */
+	private function parseAndIdentifyModel(array $options): array {
+		$filePath = $this->validateArchiMateFile(options: $options);
+
+		$this->logger->info('Step 1: Parsing XML to array for complete data capture', ['filePath' => $filePath]);
+		$parseStartTime = microtime(true);
+		$xmlData        = $this->parseArchiMateXml(filePath: $filePath);
+		$parseTime      = (microtime(true) - $parseStartTime);
+
+		$this->logger->info('Step 2: Extracting model identifier and checking for existing model');
+		$validationStartTime = microtime(true);
+		$modelIdentifier     = $this->extractModelIdentifier(xmlData: $xmlData);
+		$modelExists         = $this->checkIfModelExists(modelIdentifier: $modelIdentifier);
+		$validationTime      = (microtime(true) - $validationStartTime);
+
+		$parsed = ['filePath' => $filePath, 'xmlData' => $xmlData, 'modelIdentifier' => $modelIdentifier];
+		return $parsed + ['modelExists' => $modelExists, 'parseTime' => $parseTime, 'validationTime' => $validationTime];
+	}//end parseAndIdentifyModel()
+
+	/**
+	 * Describes one finished path import for the result: options, timings and memory.
+	 *
+	 * @param array $options The import options, with the file path.
+	 * @param array $measure The validation, parse and convert durations under `timing`, and the start `time` and `memory` of the run under `start`.
+	 *
+	 * @return array The run description importResult() reads.
+	 */
+	private function pathImportRun(array $options, array $measure): array {
+		return [
+			'options' => $options,
+			'timing'  => ($measure['timing'] + ['total' => (microtime(true) - $measure['start']['time'])]),
+			'memory'  => [
+				'start' => $measure['start']['memory'],
+				'end'   => memory_get_usage(true),
+				'peak'  => memory_get_peak_usage(true),
+			],
+		];
+	}//end pathImportRun()
+
+	/**
+	 * Log a failed ArchiMate import and build the failure result.
+	 *
+	 * @param \Exception $exception The failure.
+	 * @param array      $options   The import options, naming the file when given.
+	 *
+	 * @return array The failure result: `success` false, a `message` and the `error`.
+	 */
+	private function importFailure(\Exception $exception, array $options): array {
+		$message = $exception->getMessage();
+		$context = ['error' => $message, 'trace' => $exception->getTraceAsString()];
+		$this->logger->error('ArchiMate XML import failed', $context + ['file_path' => $options['filePath'] ?? $options['file_path'] ?? 'unknown']);
+
+		// The failed step will be refined with better error tracking.
+		return ['success' => false, 'message' => 'Import failed: ' . $message, 'error' => $message, 'step_failed' => 'unknown'];
+	}//end importFailure()
 
 	/**
 	 * The result of a successful import: file, timings, memory, statistics and errors.
@@ -934,6 +1063,52 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end checkIfModelExists()
 
 	/**
+	 * Log the property definitions extracted from an import, when there are any.
+	 *
+	 * @param array $propDefMap The property definition map.
+	 *
+	 * @return void
+	 */
+	private function logPropertyDefinitions(array $propDefMap): void {
+		if (empty($propDefMap) === true) {
+			return;
+		}
+
+		$this->logger->info(
+			'Property definitions extracted and mapped',
+			[
+				'total_properties' => count($propDefMap),
+				'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
+			]
+		);
+	}//end logPropertyDefinitions()
+
+	/**
+	 * Normalise one section of an import.
+	 *
+	 * Organizations are hierarchical folder trees, not flat objects with identifiers: the entire tree
+	 * is stored as one raw entry so a round-trip export can reconstruct it.
+	 *
+	 * @param mixed                $sectionData The raw section data.
+	 * @param ArchiMateImportScope $scope       The import scope, set to the section and carrying the model identifier.
+	 *
+	 * @return array The normalised section.
+	 */
+	private function normalizedSection(mixed $sectionData, ArchiMateImportScope $scope): array {
+		if ($scope->section() !== 'organizations') {
+			return $this->extractSectionDataWithProperties(sectionData: $sectionData, scope: $scope);
+		}
+
+		$modelIdentifier = $scope->modelIdentifier();
+		$syntheticId     = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
+
+		$entry = ['identifier' => $syntheticId, 'section' => 'organization', 'model_identifier' => $modelIdentifier, 'name' => 'Organizations'];
+
+		// Complete hierarchy preserved.
+		return [$syntheticId => $entry + ['xml' => $sectionData]];
+	}//end normalizedSection()
+
+	/**
 	 * Normalize ArchiMate data structure for storage as JSON blob
 	 *
 	 * This method processes the parsed XML data and prepares it for storage:
@@ -953,31 +1128,18 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// STEP 0: Extract propertyDefinition map and store in model metadata.
 		$propDefMap = $this->extractPropertyDefinitionMap(data: $data);
 
-		// Log property mapping for debugging.
-		if (empty($propDefMap) === false) {
-			$this->logger->info(
-				'Property definitions extracted and mapped',
-				[
-					'total_properties' => count($propDefMap),
-					'property_mapping' => $this->getPropertyNameMapping(propDefMap: $propDefMap),
-				]
-			);
-		}
+		$this->logPropertyDefinitions(propDefMap: $propDefMap);
 
 		// Initialize normalized structure with model metadata.
 		$normalized = [
-			'model_metadata' => [],
+			'model_metadata' => $this->modelMetadataOf(data: $data, propDefMap: $propDefMap),
 			'model_identifier' => $modelIdentifier,
-			// Add model identifier for linking.
 			'elements' => [],
 			'relationships' => [],
 			'organizations' => [],
 			'views' => [],
 			'property_definitions' => [],
 		];
-
-		// STEP 1: Extract and store model metadata.
-		$normalized['model_metadata'] = $this->modelMetadataOf(data: $data, propDefMap: $propDefMap);
 
 		$this->logger->debug(
 			'Extracted model metadata',
@@ -993,28 +1155,12 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
 		foreach ($sections as $section) {
 			$sectionData = $this->sectionDataOf(data: $data, section: $section);
+			if ($sectionData === null) {
+				continue;
+			}
 
-			if ($sectionData !== null) {
-				// Organizations are hierarchical folder trees, not flat objects with identifiers.
-				// Store the entire tree as one raw entry so round-trip export can reconstruct it.
-				if ($section === 'organizations') {
-					$syntheticId = 'org-' . preg_replace('/^id-/', '', $modelIdentifier);
-					$normalized[$section][$syntheticId] = [
-						'identifier' => $syntheticId,
-						'section' => 'organization',
-						'model_identifier' => $modelIdentifier,
-						'name' => 'Organizations',
-						// Complete hierarchy preserved.
-						'xml' => $sectionData,
-					];
-				} else {
-					$normalized[$section] = $this->extractSectionDataWithProperties(
-						sectionData: $sectionData,
-						scope: $scope->withSection(section: $section)
-					);
-				}
-			}//end if
-		}//end foreach
+			$normalized[$section] = $this->normalizedSection(sectionData: $sectionData, scope: $scope->withSection(section: $section));
+		}
 
 		$this->logger->info(
 			'Data normalization completed',
@@ -1238,9 +1384,11 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 				foreach ($normalizedData[$section] as $data) {
 					$objects[] = $this->createSectionObject(section: $section, data: $data);
 				}
-			} else {
-				$sectionCounts[$section] = 0;
+
+				continue;
 			}
+
+			$sectionCounts[$section] = 0;
 		}
 
 		// Single consolidated log entry.
@@ -1356,39 +1504,57 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	private function createSectionObject(string $section, array $data): array {
 		$identifier = $data['identifier'];
 
-		// OPTIMIZATION: Use cached configuration values.
-		$registerId = $this->registerId();
-		$schemaId = $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section);
-
-		$slug = $identifier;
-		if (isset($data['objectId']) === true) {
-			$objectId = $data['objectId'];
-		} elseif (isset($data['_slug']) === true) {
-			// The temporary _slug field (legacy support) is removed once read.
-			$objectId = $data['_slug'];
-			unset($data['_slug']);
-		} elseif (isset($data['Object ID']) === true) {
-			$objectId = $data['Object ID'];
-		} else {
-			$objectId = $identifier;
-			$slug = $this->slugFromIdentifier(identifier: $identifier);
+		$identity = ['id' => $this->declaredObjectId(data: $data), 'slug' => $identifier];
+		if ($identity['id'] === null) {
+			$identity = ['id' => $identifier, 'slug' => $this->slugFromIdentifier(identifier: $identifier)];
 		}
 
-		$object = [
-			'@self' => [
-				'register' => $registerId,
-				'schema' => $schemaId,
-				'id' => $objectId,
-				'slug' => $slug,
-				'owner' => $this->getCurrentUserId(),
-				'organisation' => $this->getCurrentOrganisation(),
-				'published' => date('Y-m-d\TH:i:s\Z'),
-			],
-		];
-
 		// Merge XML data directly at root level (data already contains identifier, section, model_identifier).
-		return array_merge($object, $data);
+		return array_merge(['@self' => $this->sectionSelf(section: $section, identity: $identity)], $data);
 	}//end createSectionObject()
+
+	/**
+	 * The object id an item declares: its objectId, the legacy temporary _slug (removed once read) or its
+	 * flattened "Object ID", in that order.
+	 *
+	 * @param array $data Item data, without its _slug afterwards.
+	 *
+	 * @return mixed The declared id, or null when the item declares none.
+	 */
+	private function declaredObjectId(array &$data): mixed {
+		if (isset($data['objectId']) === true) {
+			return $data['objectId'];
+		}
+
+		if (isset($data['_slug']) === true) {
+			$objectId = $data['_slug'];
+			unset($data['_slug']);
+			return $objectId;
+		}
+
+		return ($data['Object ID'] ?? null);
+	}//end declaredObjectId()
+
+	/**
+	 * The @self block of a section object.
+	 *
+	 * @param string $section  Section name
+	 * @param array  $identity The object's id and slug.
+	 *
+	 * @return array The @self block
+	 */
+	private function sectionSelf(string $section, array $identity): array {
+		// OPTIMIZATION: Use cached configuration values.
+		return [
+			'register' => $this->registerId(),
+			'schema' => $this->cachedConfig['schemaIds'][$section] ?? $this->getSchemaIdForSection(section: $section),
+			'id' => $identity['id'],
+			'slug' => $identity['slug'],
+			'owner' => $this->getCurrentUserId(),
+			'organisation' => $this->getCurrentOrganisation(),
+			'published' => date('Y-m-d\TH:i:s\Z'),
+		];
+	}//end sectionSelf()
 
 	/**
 	 * Save objects to database using ObjectService::saveObjects
@@ -1471,10 +1637,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$updatedCount = count($aggregatedStats['updated'] ?? []);
 		$unchangedCount = count($aggregatedStats['unchanged'] ?? []);
 		$totalSavedCount = $savedCount + $updatedCount + $unchangedCount;
+		$objectsSavedValue = count($objects);
 		if ($totalSavedCount > 0) {
 			$objectsSavedValue = $totalSavedCount;
-		} else {
-			$objectsSavedValue = count($objects);
 		}
 
 		$this->lastSaveTiming = [
@@ -2093,84 +2258,85 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Statistics with created, updated, unchanged counts and summary.
 	 */
 	private function buildStatisticsFromSaveResult(): array {
-		// Initialize empty statistics.
-		$statistics = [
-			'elements' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'relationships' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'organizations' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'views' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'property_definitions' => [
-				'created' => 0,
-				'updated' => 0,
-				'unchanged' => 0,
-				'errors' => [],
-			],
-			'omschrijving' => [
-				'total_objects_created' => 0,
-				'total_objects_updated' => 0,
-				'total_objects_deleted' => 0,
-				'total_objects_unchanged' => 0,
-				'total_errors' => 0,
-			],
-		];
+		$statistics = $this->emptyStatistics();
 
 		// If no save result available, return empty statistics.
 		if ($this->lastSaveResult === null) {
 			return $statistics;
 		}
 
-		$saveResult = $this->lastSaveResult;
-
 		// Use per-schema counts if available (reliable — objects are saved per-schema-group,.
 		// so we know which schema each count belongs to without inspecting serialized objects).
-		if (empty($saveResult['countsBySchema']) === false && $this->cachedConfig !== null) {
-			$sectionMap = [
-				'model' => 'elements',
-				'element' => 'elements',
-				'relationship' => 'relationships',
-				'organization' => 'organizations',
-				'view' => 'views',
-				'property_definition' => 'property_definitions',
-			];
+		if (empty($this->lastSaveResult['countsBySchema']) === false && $this->cachedConfig !== null) {
+			$statistics = $this->addCountsBySchema(statistics: $statistics, countsBySchema: $this->lastSaveResult['countsBySchema']);
+		}
 
-			// Build reverse map: schema ID → plural section name.
-			$schemaToSection = [];
-			foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
-				$schemaToSection[(int)$schemaId] = $sectionMap[$type] ?? 'elements';
-			}
+		return $this->addStatisticsSummary(statistics: $statistics);
+	}//end buildStatisticsFromSaveResult()
 
-			foreach ($saveResult['countsBySchema'] as $schemaId => $counts) {
-				$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
-				$statistics[$sectionKey]['created'] += $counts['saved'] ?? 0;
-				$statistics[$sectionKey]['updated'] += $counts['updated'] ?? 0;
-				$statistics[$sectionKey]['unchanged'] += $counts['unchanged'] ?? 0;
-				if (($counts['invalid'] ?? 0) > 0) {
-					$statistics[$sectionKey]['errors'][] = "{$counts['invalid']} validation error(s)";
-				}
-			}
-		}//end if
+	/**
+	 * The statistics structure with every count at zero.
+	 *
+	 * @return array One section per object type, plus the `omschrijving` summary.
+	 */
+	private function emptyStatistics(): array {
+		$section = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'errors' => []];
 
-		// Calculate summary totals.
+		$sections = array_fill_keys(['elements', 'relationships', 'organizations', 'views', 'property_definitions'], $section);
+
+		return $sections + ['omschrijving' => self::EMPTY_TOTALS];
+	}//end emptyStatistics()
+
+	/**
+	 * Add the save result's per-schema counts to the section each schema belongs to.
+	 *
+	 * @param array $statistics     The statistics so far.
+	 * @param array $countsBySchema Counts (`saved`, `updated`, `unchanged`, `invalid`) by schema id.
+	 *
+	 * @return array The statistics with the counts added.
+	 */
+	private function addCountsBySchema(array $statistics, array $countsBySchema): array {
+		// Build reverse map: schema ID → plural section name.
+		$schemaToSection = [];
+		foreach ($this->cachedConfig['schemaIds'] as $type => $schemaId) {
+			$schemaToSection[(int)$schemaId] = self::SECTION_OF_TYPE[$type] ?? 'elements';
+		}
+
+		foreach ($countsBySchema as $schemaId => $counts) {
+			$sectionKey = $schemaToSection[(int)$schemaId] ?? 'elements';
+			$statistics[$sectionKey] = self::withCounts(section: $statistics[$sectionKey], counts: $counts);
+		}
+
+		return $statistics;
+	}//end addCountsBySchema()
+
+	/**
+	 * One statistics section with a schema's saved, updated, unchanged and invalid counts added.
+	 *
+	 * @param array{created: int, updated: int, unchanged: int, errors: array<int, string>} $section The section so far.
+	 * @param array<string, int>                                                         $counts  The schema's counts.
+	 *
+	 * @return array{created: int, updated: int, unchanged: int, errors: array<int, string>} The section with the counts added.
+	 */
+	private static function withCounts(array $section, array $counts): array {
+		$section['created']   += $counts['saved'] ?? 0;
+		$section['updated']   += $counts['updated'] ?? 0;
+		$section['unchanged'] += $counts['unchanged'] ?? 0;
+		if (($counts['invalid'] ?? 0) > 0) {
+			$section['errors'][] = "{$counts['invalid']} validation error(s)";
+		}
+
+		return $section;
+	}//end withCounts()
+
+	/**
+	 * Add the summary totals of every section to `omschrijving`.
+	 *
+	 * @param array $statistics The statistics with their section counts.
+	 *
+	 * @return array The statistics with the summary totals set.
+	 */
+	private function addStatisticsSummary(array $statistics): array {
 		foreach ($statistics as $section => $sectionStats) {
 			if ($section === 'omschrijving') {
 				continue;
@@ -2183,7 +2349,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		}
 
 		return $statistics;
-	}//end buildStatisticsFromSaveResult()
+	}//end addStatisticsSummary()
 
 	/**
 	 * Get section structure configuration for XML parsing
@@ -2526,18 +2692,20 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			$patterns[] = ['path' => ['item'], 'type' => 'array_search'];
 			$patterns[] = ['path' => ['label'], 'type' => 'value'];
 			$patterns[] = ['path' => ['label'], 'type' => 'direct'];
-		} else {
-			// Standard patterns for other sections (ordered by frequency in ArchiMate).
-			$patterns[] = ['path' => ['_attributes', 'identifier'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['_attributes', 'id'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['identifier'], 'type' => 'value'];
-			$patterns[] = ['path' => ['identifier'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['id'], 'type' => 'value'];
-			$patterns[] = ['path' => ['id'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['_attributes', 'name'], 'type' => 'direct'];
-			$patterns[] = ['path' => ['name'], 'type' => 'value'];
-			$patterns[] = ['path' => ['name'], 'type' => 'direct'];
+
+			return $patterns;
 		}
+
+		// Standard patterns for other sections (ordered by frequency in ArchiMate).
+		$patterns[] = ['path' => ['_attributes', 'identifier'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['_attributes', 'id'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['identifier'], 'type' => 'value'];
+		$patterns[] = ['path' => ['identifier'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['id'], 'type' => 'value'];
+		$patterns[] = ['path' => ['id'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['_attributes', 'name'], 'type' => 'direct'];
+		$patterns[] = ['path' => ['name'], 'type' => 'value'];
+		$patterns[] = ['path' => ['name'], 'type' => 'direct'];
 
 		return $patterns;
 	}//end buildIdentifierPatternsForSection()
@@ -2751,17 +2919,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return void
 	 */
 	private function enrichViewNodeFromElement(array &$viewNode, array $element): void {
-		// Use element name if node doesn't have its own label.
-		if ($viewNode['name'] === null && isset($element['name']) === true) {
-			$viewNode['name'] = $element['name'];
-		}
-
-		// Set description from element documentation.
-		if (isset($element['omschrijving']) === true) {
-			$viewNode['description'] = $element['omschrijving'];
-		} elseif (isset($element['documentation']) === true) {
-			$viewNode['description'] = $element['documentation'];
-		}
+		$this->applyElementText(viewNode: $viewNode, element: $element);
 
 		// Enhance type with element data if node type wasn't fully extracted.
 		if ($viewNode['type'] === null || $viewNode['type'] === 'element') {
@@ -2770,26 +2928,45 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		// Add all element properties to view node for full data access.
 		$viewNode['elementProperties'] = $this->extractElementProperties(element: $element);
+		$this->copyElementFields(viewNode: $viewNode, element: $element);
+	}//end enrichViewNodeFromElement()
 
-		// Copy the object id, the GEMMA-specific properties, the element
-		// section and the model identifier when the element has them.
-		$copied = [
-			'objectId' => 'objectId',
-			'gemmaType' => 'gemmaType',
-			'bivScoreBbn' => 'bivScoreBbn',
-			'belangrijksteReden' => 'belangrijksteReden',
-			'availability' => 'availability',
-			'integrity' => 'integrity',
-			'confidentiality' => 'confidentiality',
-			'section' => 'elementSection',
-			'model_identifier' => 'modelIdentifier',
-		];
-		foreach ($copied as $from => $to) {
+	/**
+	 * Give a view node its element's name when the node has no label of its own, and the
+	 * element's omschrijving, else its documentation, as description.
+	 *
+	 * @param array $viewNode The view node, updated in place
+	 * @param array $element  The element the node shows
+	 *
+	 * @return void
+	 */
+	private function applyElementText(array &$viewNode, array $element): void {
+		if ($viewNode['name'] === null && isset($element['name']) === true) {
+			$viewNode['name'] = $element['name'];
+		}
+
+		$description = ($element['omschrijving'] ?? $element['documentation'] ?? null);
+		if ($description !== null) {
+			$viewNode['description'] = $description;
+		}
+	}//end applyElementText()
+
+	/**
+	 * Copy the object id, the GEMMA-specific properties, the element section and the model
+	 * identifier to a view node, when the element has them.
+	 *
+	 * @param array $viewNode The view node, updated in place
+	 * @param array $element  The element the node shows
+	 *
+	 * @return void
+	 */
+	private function copyElementFields(array &$viewNode, array $element): void {
+		foreach (self::VIEW_NODE_ELEMENT_FIELDS as $from => $to) {
 			if (isset($element[$from]) === true) {
 				$viewNode[$to] = $element[$from];
 			}
 		}
-	}//end enrichViewNodeFromElement()
+	}//end copyElementFields()
 
 	/**
 	 * The simplified view node type an element declares
@@ -2922,58 +3099,82 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return void
 	 */
 	private function applyNodeStyle(array &$viewNode, array $style): void {
-		// Extract fillColor.
 		if (isset($style['fillColor']['_attributes']) === true) {
-			$fillColor = $style['fillColor']['_attributes'];
-			$r = (int)($fillColor['r'] ?? 255);
-			$g = (int)($fillColor['g'] ?? 255);
-			$b = (int)($fillColor['b'] ?? 255);
+			$viewNode['color'] = $this->rgbColor(attributes: $style['fillColor']['_attributes'], default: 255);
+		}
 
-			$viewNode['color'] = "rgb($r, $g, $b)";
-		}//end if
-
-		// Extract lineColor (including alpha for border visibility).
+		// The line colour keeps its alpha, so a translucent border stays visible as such.
 		if (isset($style['lineColor']['_attributes']) === true) {
-			$lineColor = $style['lineColor']['_attributes'];
-			$r = (int)($lineColor['r'] ?? 0);
-			$g = (int)($lineColor['g'] ?? 0);
-			$b = (int)($lineColor['b'] ?? 0);
-			$a = (int)($lineColor['a'] ?? 100);
+			$viewNode['borderColor'] = $this->borderColor(attributes: $style['lineColor']['_attributes']);
+		}
 
-			if ($a < 100) {
-				$viewNode['borderColor'] = "rgba($r, $g, $b, " . (string) round($a / 100, 2) . ')';
-			} else {
-				$viewNode['borderColor'] = "rgb($r, $g, $b)";
-			}
-		}//end if
-
-		// Extract font information.
 		if (isset($style['font']) === true) {
-			$font = [];
-			if (isset($style['font']['_attributes']) === true) {
-				$font['name'] = $style['font']['_attributes']['name'] ?? 'Segoe UI, Arial';
-				if (isset($style['font']['_attributes']['size']) === true) {
-					$font['size'] = (int)$style['font']['_attributes']['size'];
-				} else {
-					$font['size'] = 12;
-				}
-
-				$font['style'] = 'normal';
-			}
-
-			if (isset($style['font']['color']['_attributes']) === true) {
-				$fontColor = $style['font']['color']['_attributes'];
-				$r = (int)($fontColor['r'] ?? 0);
-				$g = (int)($fontColor['g'] ?? 0);
-				$b = (int)($fontColor['b'] ?? 0);
-				$font['color'] = "rgb($r, $g, $b)";
-			}//end if
-
+			$font = $this->fontStyle(font: $style['font']);
 			if (empty($font) === false) {
 				$viewNode['font'] = array_merge($viewNode['font'], $font);
 			}
-		}//end if
+		}
 	}//end applyNodeStyle()
+
+	/**
+	 * An ArchiMate colour as a CSS rgb() value.
+	 *
+	 * @param array $attributes The colour's r, g and b attributes.
+	 * @param int   $default    The value of a missing channel.
+	 *
+	 * @return string The rgb() value.
+	 */
+	private function rgbColor(array $attributes, int $default): string {
+		$r = (int)($attributes['r'] ?? $default);
+		$g = (int)($attributes['g'] ?? $default);
+		$b = (int)($attributes['b'] ?? $default);
+
+		return "rgb($r, $g, $b)";
+	}//end rgbColor()
+
+	/**
+	 * A line colour as rgba() when its alpha is below 100, else as rgb().
+	 *
+	 * @param array $attributes The colour's r, g, b and a attributes.
+	 *
+	 * @return string The CSS colour.
+	 */
+	private function borderColor(array $attributes): string {
+		$a = (int)($attributes['a'] ?? 100);
+		if ($a >= 100) {
+			return $this->rgbColor(attributes: $attributes, default: 0);
+		}
+
+		$r = (int)($attributes['r'] ?? 0);
+		$g = (int)($attributes['g'] ?? 0);
+		$b = (int)($attributes['b'] ?? 0);
+
+		return "rgba($r, $g, $b, " . (string) round($a / 100, 2) . ')';
+	}//end borderColor()
+
+	/**
+	 * The font settings of a node style: name, size and style from its attributes, and its colour.
+	 *
+	 * @param array $font The style's font element.
+	 *
+	 * @return array The font settings, empty when the element has neither.
+	 */
+	private function fontStyle(array $font): array {
+		$settings = [];
+		if (isset($font['_attributes']) === true) {
+			$settings = [
+				'name' => ($font['_attributes']['name'] ?? 'Segoe UI, Arial'),
+				'size' => (int)($font['_attributes']['size'] ?? 12),
+				'style' => 'normal',
+			];
+		}
+
+		if (isset($font['color']['_attributes']) === true) {
+			$settings['color'] = $this->rgbColor(attributes: $font['color']['_attributes'], default: 0);
+		}
+
+		return $settings;
+	}//end fontStyle()
 
 	/**
 	 * Extract view relationships with proper JSON structure for frontend consumption
@@ -2986,59 +3187,87 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 * @return array Array of viewRelationships with standardized structure
 	 */
 	private function extractViewRelationshipsRecursively($connectionData): array {
-		$viewRelationships = [];
-
 		// Handle both single connection and array of connections.
 		if (isset($connectionData[0]) === false) {
-			// Single connection.
 			$connectionData = [$connectionData];
 		}
 
+		$viewRelationships = [];
 		foreach ($connectionData as $connection) {
-			if (isset($connection['_attributes']) === false) {
-				continue;
+			$viewRelationship = $this->viewRelationship(connection: $connection);
+			if ($viewRelationship !== null) {
+				$viewRelationships[] = $viewRelationship;
 			}
-
-			$connectionId = $connection['_attributes']['identifier'] ?? null;
-			$relationshipRef = $connection['_attributes']['relationshipRef'] ?? null;
-			$source = $connection['_attributes']['source'] ?? null;
-			$target = $connection['_attributes']['target'] ?? null;
-
-			if ($connectionId === null || $source === null || $target === false) {
-				continue;
-			}
-
-			// Create viewRelationship with standardized structure.
-			$viewRelationship = [
-				'modelRelationshipId' => $relationshipRef,
-				// Reference to the ArchiMate relationship.
-				'sourceId' => $source,
-				// Source node viewNodeId.
-				'targetId' => $target,
-				// Target node viewNodeId.
-				'viewRelationshipId' => $connectionId,
-				// Unique identifier within this view.
-				'type' => $this->extractConnectionType(connection: $connection),
-				// Extract type directly from connection XML.
-				'bendpoints' => [],
-				// Array of bend points.
-				'label' => [],
-				// Label information.
-			];
-
-			if (isset($connection['bendpoint']) === true) {
-				$viewRelationship['bendpoints'] = $this->connectionBendpoints(bendpoint: $connection['bendpoint']);
-			}
-
-			if (isset($connection['label']) === true) {
-				$viewRelationship['label'] = $this->connectionLabel(connection: $connection);
-			}
-
-			$viewRelationships[] = $viewRelationship;
-		}//end foreach
+		}
 
 		return $viewRelationships;
 	}//end extractViewRelationshipsRecursively()
+
+	/**
+	 * One connection as a viewRelationship, or null when it has no attributes, identifier or source.
+	 *
+	 * @param mixed $connection The connection from the view XML.
+	 *
+	 * @return array|null The viewRelationship.
+	 */
+	private function viewRelationship(mixed $connection): array|null {
+		$attributes = ($connection['_attributes'] ?? null);
+		if ($this->isDrawableConnection(attributes: $attributes) === false) {
+			return null;
+		}
+
+		return [
+			'modelRelationshipId' => ($attributes['relationshipRef'] ?? null),
+			'sourceId' => $attributes['source'],
+			'targetId' => ($attributes['target'] ?? null),
+			'viewRelationshipId' => $attributes['identifier'],
+			'type' => $this->extractConnectionType(connection: $connection),
+			'bendpoints' => $this->optionalBendpoints(connection: $connection),
+			'label' => $this->optionalLabel(connection: $connection),
+		];
+	}//end viewRelationship()
+
+	/**
+	 * Whether a connection's attributes name its identifier and source, and its target is not false.
+	 *
+	 * @param mixed $attributes The connection's `_attributes`.
+	 *
+	 * @return bool True when the connection becomes a viewRelationship.
+	 */
+	private function isDrawableConnection(mixed $attributes): bool {
+		return $attributes !== null && ($attributes['identifier'] ?? null) !== null && ($attributes['source'] ?? null) !== null
+			&& ($attributes['target'] ?? null) !== false;
+	}//end isDrawableConnection()
+
+	/**
+	 * A connection's bend points, or none when it has no bendpoint element.
+	 *
+	 * @param array $connection The connection.
+	 *
+	 * @return array The bend points.
+	 */
+	private function optionalBendpoints(array $connection): array {
+		if (isset($connection['bendpoint']) === false) {
+			return [];
+		}
+
+		return $this->connectionBendpoints(bendpoint: $connection['bendpoint']);
+	}//end optionalBendpoints()
+
+	/**
+	 * A connection's label, or none when it has no label element.
+	 *
+	 * @param array $connection The connection.
+	 *
+	 * @return array The label.
+	 */
+	private function optionalLabel(array $connection): array {
+		if (isset($connection['label']) === false) {
+			return [];
+		}
+
+		return $this->connectionLabel(connection: $connection);
+	}//end optionalLabel()
 
 	/**
 	 * The bend points of a connection
@@ -3110,10 +3339,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		if (isset($style['font']) === true) {
 			if (isset($style['font']['_attributes']) === true) {
 				$markup['style']['fontFamily'] = $style['font']['_attributes']['name'] ?? 'Segoe UI, Arial';
+				$markup['style']['fontSize'] = 11;
 				if (isset($style['font']['_attributes']['size']) === true) {
 					$markup['style']['fontSize'] = (int)$style['font']['_attributes']['size'];
-				} else {
-					$markup['style']['fontSize'] = 11;
 				}
 			}
 
@@ -3986,11 +4214,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 
 			// Fast ID/slug update: a flattened "Object ID" becomes the id, the identifier its slug.
+			$object['@self']['slug'] = $this->slugFromIdentifier(identifier: $identifier);
 			if (isset($object['objectId']) === true) {
 				$object['@self']['id'] = $object['objectId'];
 				$object['@self']['slug'] = $identifier;
-			} else {
-				$object['@self']['slug'] = $this->slugFromIdentifier(identifier: $identifier);
 			}
 
 			$objects[] = $object;
@@ -4156,7 +4383,9 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		// If we have access to the actual save results from ObjectService, use those.
 		if ($this->lastSaveResult !== null) {
 			$this->countSaveResult(statistics: $statistics, saveResult: $this->lastSaveResult);
-		} else {
+		}
+
+		if ($this->lastSaveResult === null) {
 			// Fallback to old method if no save result is available.
 			$sections = ['elements', 'relationships', 'organizations', 'views', 'property_definitions'];
 			foreach ($sections as $section) {
@@ -4167,27 +4396,10 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 			}
 		}
 
-		// Calculate summary totals from actual statistics.
-		$summary = [
-			'total_objects_created' => 0,
-			'total_objects_updated' => 0,
-			'total_objects_deleted' => 0,
-			'total_objects_unchanged' => 0,
-			'total_errors' => 0,
-		];
-
-		// No "skip the summary section" guard: `omschrijving` is written into
-		// $statistics on the line AFTER this loop, so the loop can never see it.
-		foreach ($statistics as $sectionStats) {
-			$summary['total_objects_created'] += $sectionStats['created'];
-			$summary['total_objects_updated'] += $sectionStats['updated'];
-			$summary['total_objects_unchanged'] += $sectionStats['unchanged'];
-			$summary['total_errors'] += count($sectionStats['errors']);
-		}
+		$summary = $this->summariseStatistics(statistics: $statistics);
 
 		$statistics['omschrijving'] = $summary;
 
-		// DEBUG: Log the summary statistics to help diagnose the issue.
 		$this->logger->info(
 			'[ArchiMate] Statistics summary calculated',
 			[
@@ -4206,6 +4418,25 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 
 		return $statistics;
 	}//end calculateObjectStatistics()
+
+	/**
+	 * Totals the per-section statistics into the `omschrijving` summary.
+	 *
+	 * @param array $statistics The statistics per section, without the summary.
+	 *
+	 * @return array The created, updated, deleted, unchanged and error totals.
+	 */
+	private function summariseStatistics(array $statistics): array {
+		$summary = self::EMPTY_TOTALS;
+		foreach ($statistics as $sectionStats) {
+			$summary['total_objects_created'] += $sectionStats['created'];
+			$summary['total_objects_updated'] += $sectionStats['updated'];
+			$summary['total_objects_unchanged'] += $sectionStats['unchanged'];
+			$summary['total_errors'] += count($sectionStats['errors']);
+		}
+
+		return $summary;
+	}//end summariseStatistics()
 
 	/**
 	 * Count every object of ObjectService's save result in its section's statistics

@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractSubmitForApprovalTest extends TestCase {
 
 	/**

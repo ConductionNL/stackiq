@@ -68,7 +68,7 @@ class PortfolioReportRowsTest extends TestCase {
 				'id' => 'g-1',
 				'module' => 'm-1',
 				'moduleVersion' => 'v-1',
-				'cloudDienstverleningsmodel' => 'SaaS',
+				'cloudServiceModel' => 'SaaS',
 				'timeClassification' => 'Invest',
 				'timeRationale' => 'Kernsysteem',
 				'timeReviewDate' => '2027-01-01',
@@ -76,7 +76,7 @@ class PortfolioReportRowsTest extends TestCase {
 			[
 				'@self' => ['id' => 'g-2'],
 				'module' => ['id' => 'm-2'],
-				'cloudDienstverleningsmodel' => ['IaaS', '', 5],
+				'cloudServiceModel' => ['IaaS', '', 5],
 				'timeClassification' => 'bogus',
 			],
 			[

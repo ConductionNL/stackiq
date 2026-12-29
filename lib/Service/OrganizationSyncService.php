@@ -91,6 +91,35 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private const NO_CONTACT_COLUMNS = 'the contact person table has no e-mail or username column';
 
 	/**
+	 * The totals of a manual sync before the first round, without its start time.
+	 */
+	private const EMPTY_MANUAL_SYNC_TOTALS = [
+		'totalRounds' => 0,
+		'organizationsProcessed' => 0,
+		'contactPersonsProcessed' => 0,
+		'entitiesCreated' => 0,
+		'entitiesUpdated' => 0,
+		'usersCreated' => 0,
+		'usersUpdated' => 0,
+		'totalExecutionTime' => 0,
+		'timeoutReached' => false,
+		'roundsCompleted' => [],
+		'errors' => [],
+	];
+
+	/**
+	 * Which results of a sync round each running total adds up: org or contact.
+	 */
+	private const SYNC_ROUND_TOTAL_SOURCES = [
+		'organizationsProcessed' => 'org',
+		'contactPersonsProcessed' => 'contact',
+		'entitiesCreated' => 'org',
+		'entitiesUpdated' => 'org',
+		'usersCreated' => 'contact',
+		'usersUpdated' => 'contact',
+	];
+
+	/**
 	 * OrganisatieService instance
 	 *
 	 * @var OrganisatieService The service for organization operations
@@ -329,14 +358,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$magicTableName = 'openregister_table_' . $registerIdOrg . '_' . $schemaIdOrg;
 
 		// Count total remaining orgs without entities for progress logging.
-		$countQb = $this->db->getQueryBuilder();
-		$totalRemaining = (int)$countQb->select($countQb->createFunction('COUNT(*) as cnt'))
-			->from($magicTableName, 'o')
-			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
-			->where('org.uuid IS NULL')
-			->andWhere('o._deleted IS NULL')
-			->andWhere($this->activeStatusCondition(qb: $countQb))
-			->executeQuery()->fetchOne();
+		$totalRemaining = $this->countOrganisationsWithoutEntity(table: $magicTableName);
 
 		$stats['totalRemaining'] = $totalRemaining;
 
@@ -348,17 +370,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$this->logger->info('OrganizationSync: ' . $totalRemaining . ' active orgs without entity, processing batch of ' . $batchSize);
 
 		// Query active orgs that don't have an OpenRegister organisation entity yet.
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('o._uuid as uuid', 'o.status')
-			->from($magicTableName, 'o')
-			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
-			->where('org.uuid IS NULL')
-			->andWhere('o._deleted IS NULL')
-			->andWhere($this->activeStatusCondition(qb: $qb))
-			->orderBy('o._updated', 'ASC')
-			->setMaxResults($batchSize);
-
-		$rows = $qb->executeQuery()->fetchAll();
+		$rows = $this->organisationsWithoutEntity(table: $magicTableName, batchSize: $batchSize);
 
 		// No resolution guard here any more. $objectService is a promoted,
 		// readonly, non-nullable ObjectServiceInterface, so it cannot be
@@ -368,33 +380,16 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		// class made it return $stats and log "could not resolve", silently
 		// skipping the whole batch rather than syncing it.
 
-		foreach ($rows as $row) {
-			if ((time() - $startTime) >= $maxExecutionSeconds) {
-				$stats['timeoutReached'] = true;
-				$this->logger->info(
-					'OrganizationSync: time limit reached',
-					[
-						'processed' => $stats['organizationsProcessed'],
-						'elapsed' => (time() - $startTime),
-					]
-				);
-				break;
-			}
-
-			try {
-				$object = $this->objectService->find(
-					id: $row['uuid'],
-					options: new ObjectFindOptions(register: $register, schema: $organizationSchema),
-					_rbac: false,
-					_multitenancy: false
-				);
-
-				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
-				$stats['organizationsProcessed']++;
-			} catch (\Exception $e) {
-				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
-			}
-		}//end foreach
+		$this->syncOrganisationRows(
+			run: [
+				'rows' => $rows,
+				'register' => $register,
+				'organizationSchema' => $organizationSchema,
+				'startTime' => $startTime,
+				'maxExecutionSeconds' => $maxExecutionSeconds,
+			],
+			stats: $stats
+		);
 
 		$stats['endTime'] = date('Y-m-d H:i:s');
 		$stats['duration'] = (time() - $startTime);
@@ -411,6 +406,92 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 
 		return $stats;
 	}//end performOrganizationsSync()
+
+	/**
+	 * Make an organisation entity for each row, until the time limit is reached.
+	 *
+	 * @param array $run   The run: the `rows` to sync (each with its `uuid`), `register` and `organizationSchema`
+	 *                     (the configured ids), `startTime` (a timestamp) and `maxExecutionSeconds` (the longest it may run).
+	 * @param array $stats The sync statistics, updated in place.
+	 *
+	 * @return void
+	 */
+	private function syncOrganisationRows(array $run, array &$stats): void {
+		foreach ($run['rows'] as $row) {
+			if ($this->timeLimitReached(run: $run, stats: $stats) === true) {
+				break;
+			}
+
+			try {
+				$options = new ObjectFindOptions(register: $run['register'], schema: $run['organizationSchema']);
+				$object  = $this->objectService->find(id: $row['uuid'], options: $options, _rbac: false, _multitenancy: false);
+
+				$this->ensureOrganisationEntityPublic(organisationObject: $object, stats: $stats, sendEmails: false);
+				$stats['organizationsProcessed']++;
+			} catch (\Exception $e) {
+				$this->handleSyncError(operation: 'OrganizationSync', identifier: (string)$row['uuid'], exception: $e, stats: $stats);
+			}
+		}//end foreach
+	}//end syncOrganisationRows()
+
+	/**
+	 * Whether the organisation sync has used its time; when it has, the stats and the log say so.
+	 *
+	 * @param array $run   The run, with its `startTime` and `maxExecutionSeconds`.
+	 * @param array $stats The sync statistics, updated in place.
+	 *
+	 * @return bool True when the sync must stop.
+	 */
+	private function timeLimitReached(array $run, array &$stats): bool {
+		$elapsed = (time() - $run['startTime']);
+		if ($elapsed < $run['maxExecutionSeconds']) {
+			return false;
+		}
+
+		$stats['timeoutReached'] = true;
+		$this->logger->info('OrganizationSync: time limit reached', ['processed' => $stats['organizationsProcessed'], 'elapsed' => $elapsed]);
+		return true;
+	}//end timeLimitReached()
+
+	/**
+	 * How many active organisations in the table have no OpenRegister organisation entity yet.
+	 *
+	 * @param string $table The per-schema organisation table.
+	 *
+	 * @return int The number of organisations still to sync.
+	 */
+	private function countOrganisationsWithoutEntity(string $table): int {
+		$countQb = $this->db->getQueryBuilder();
+		return (int)$countQb->select($countQb->createFunction('COUNT(*) as cnt'))
+			->from($table, 'o')
+			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
+			->where('org.uuid IS NULL')
+			->andWhere('o._deleted IS NULL')
+			->andWhere($this->activeStatusCondition(qb: $countQb))
+			->executeQuery()->fetchOne();
+	}//end countOrganisationsWithoutEntity()
+
+	/**
+	 * The next batch of active organisations that have no OpenRegister organisation entity yet, oldest first.
+	 *
+	 * @param string $table     The per-schema organisation table.
+	 * @param int    $batchSize The most rows to return.
+	 *
+	 * @return array The rows, each with its `uuid` and `status`.
+	 */
+	private function organisationsWithoutEntity(string $table, int $batchSize): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('o._uuid as uuid', 'o.status')
+			->from($table, 'o')
+			->leftJoin('o', 'openregister_organisations', 'org', 'o._uuid = org.uuid')
+			->where('org.uuid IS NULL')
+			->andWhere('o._deleted IS NULL')
+			->andWhere($this->activeStatusCondition(qb: $qb))
+			->orderBy('o._updated', 'ASC')
+			->setMaxResults($batchSize);
+
+		return $qb->executeQuery()->fetchAll();
+	}//end organisationsWithoutEntity()
 
 	/**
 	 * The condition "this organisation is active", for the batch queries.
@@ -451,39 +532,12 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
 
 		$startTime = time();
-		$stats = [
-			'contactPersonsProcessed' => 0,
-			'errors' => [],
-			'batchSize' => $batchSize,
-			'maxExecutionSeconds' => $maxExecutionSeconds,
-			'timeoutReached' => false,
-			'totalRemaining' => 0,
-			'startTime' => date('Y-m-d H:i:s'),
-			'endTime' => null,
-			'duration' => null,
-		];
+		$stats = $this->initialContactStats(batchSize: $batchSize, maxExecutionSeconds: $maxExecutionSeconds);
 
-		if (empty($register) === true || empty($contactSchema) === true) {
-			$this->logger->warning('ContactSync: voorzieningen config missing register or contactpersoon_schema');
+		$contactTableName = $this->contactTableName(register: $register, contactSchema: $contactSchema);
+		if ($contactTableName === null) {
 			return $stats;
 		}
-
-		// Cast config values to integers before using in a table name to prevent injection.
-		$registerIdContact = (int)$register;
-		$schemaIdContact = (int)$contactSchema;
-		if ($registerIdContact <= 0 || $schemaIdContact <= 0) {
-			$this->logger->warning(
-				'ContactSync: register or contactpersoon_schema is not a valid positive integer',
-				[
-					'register' => $register,
-					'contactSchema' => $contactSchema,
-				]
-			);
-			return $stats;
-		}
-
-		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
-		$contactTableName = 'openregister_table_' . $registerIdContact . '_' . $schemaIdContact;
 
 		$qb = $this->contactsWithAnAccountQuery(table: $contactTableName, batchSize: $batchSize);
 		$contacts = $this->contactRowsOrNull(qb: $qb, step: 'ContactSync', table: $contactTableName);
@@ -513,31 +567,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			}
 
 			try {
-				$contactEntity = $this->objectService->find(
-					id: $contact['uuid'],
-					options: new ObjectFindOptions(register: $register, schema: $contactSchema),
-					_rbac: false
-				);
-				$contactEntityObject = $contactEntity->getObject();
-				$contactEntityObject['username'] = $contact['uid'];
-
-				// Keep organisatie in the object so it is never temporarily absent from the
-				// persisted record. The schema validation warning for a UUID-string value is
-				// benign compared to a data-corruption window where the field is missing.
-				//
-				// The full PAYLOAD is what is sent. `setObject()` is not on the
-				// published ObjectEntityInterface (ADR-084) and the mutated entity
-				// was never read back; `saveObject()` is PUT-semantic, so
-				// $contactEntityObject already carries every unchanged field.
-				$this->objectService->saveObject(
-					object: $contactEntityObject,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $register, schema: $contactSchema),
-						uuid: $contactEntity->getUuid()
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+				$this->linkContactToAccount(contact: $contact, target: ['register' => $register, 'schema' => $contactSchema]);
 
 				$stats['contactPersonsProcessed']++;
 			} catch (\Exception $e) {
@@ -549,6 +579,82 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$stats['duration'] = (time() - $startTime);
 		return $stats;
 	}//end performContactSync()
+
+	/**
+	 * The contact sync statistics before anything was processed.
+	 *
+	 * @param int $batchSize           The batch size for processing.
+	 * @param int $maxExecutionSeconds The maximum execution time in seconds.
+	 *
+	 * @return array The zeroed statistics.
+	 */
+	private function initialContactStats(int $batchSize, int $maxExecutionSeconds): array {
+		return [
+			'contactPersonsProcessed' => 0,
+			'errors' => [],
+			'batchSize' => $batchSize,
+			'maxExecutionSeconds' => $maxExecutionSeconds,
+			'timeoutReached' => false,
+			'totalRemaining' => 0,
+			'startTime' => date('Y-m-d H:i:s'),
+			'endTime' => null,
+			'duration' => null,
+		];
+	}//end initialContactStats()
+
+	/**
+	 * The per-schema table that holds the contact persons, or null when the configuration cannot name one.
+	 *
+	 * @param mixed $register      The configured register id.
+	 * @param mixed $contactSchema The configured contact person schema id.
+	 *
+	 * @return string|null The table name, null (after a warning) when either id is missing or not a positive integer.
+	 */
+	private function contactTableName(mixed $register, mixed $contactSchema): ?string {
+		if (empty($register) === true || empty($contactSchema) === true) {
+			$this->logger->warning('ContactSync: voorzieningen config missing register or contactpersoon_schema');
+			return null;
+		}
+
+		// Cast config values to integers before using in a table name to prevent injection.
+		$registerIdContact = (int)$register;
+		$schemaIdContact = (int)$contactSchema;
+		if ($registerIdContact <= 0 || $schemaIdContact <= 0) {
+			$context = ['register' => $register, 'contactSchema' => $contactSchema];
+			$this->logger->warning('ContactSync: register or contactpersoon_schema is not a valid positive integer', $context);
+			return null;
+		}
+
+		// Query per-schema magic table directly (NOT the empty openregister_objects blob table).
+		return 'openregister_table_' . $registerIdContact . '_' . $schemaIdContact;
+	}//end contactTableName()
+
+	/**
+	 * Write a contact person's Nextcloud username onto its object.
+	 *
+	 * @param array                            $contact The contact row, with its `uuid` and `uid`.
+	 * @param array{register: mixed, schema: mixed} $target  The configured register and contact person schema ids.
+	 *
+	 * @return void
+	 */
+	private function linkContactToAccount(array $contact, array $target): void {
+		$options       = new ObjectFindOptions(register: $target['register'], schema: $target['schema']);
+		$contactEntity = $this->objectService->find(id: $contact['uuid'], options: $options, _rbac: false);
+		$contactEntityObject = $contactEntity->getObject();
+		$contactEntityObject['username'] = $contact['uid'];
+
+		// Keep organisatie in the object so it is never temporarily absent from the
+		// persisted record. The schema validation warning for a UUID-string value is
+		// benign compared to a data-corruption window where the field is missing.
+		//
+		// The full PAYLOAD is what is sent. `setObject()` is not on the
+		// published ObjectEntityInterface (ADR-084) and the mutated entity
+		// was never read back; `saveObject()` is PUT-semantic, so
+		// $contactEntityObject already carries every unchanged field.
+		$saveTarget = new ObjectFindTarget(register: $target['register'], schema: $target['schema']);
+		$save       = new ObjectSaveOptions(target: $saveTarget, uuid: $contactEntity->getUuid());
+		$this->objectService->saveObject(object: $contactEntityObject, options: $save, _rbac: false, _multitenancy: false);
+	}//end linkContactToAccount()
 
 	/**
 	 * Contacts without a username that DO have a matching Nextcloud account (by e-mail).
@@ -961,51 +1067,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	private function getOrganisationObjectsByTimeWindow(array $parts): array {
 		try {
-			// Build base query for register and schema. A sync tick may
-			// genuinely need "all objects" (minutesBack <= 0) — bounded at a
-			// documented safe ceiling rather than left unbounded.
-			$query = [
-				'@self' => [
-					'register' => (int)$parts['register'],
-					'schema' => (int)$parts['organizationSchema'],
-				],
-				'_limit' => 5000,
-			];
-
-			// Add time-based filtering if minutesBack > 0.
-			if ($parts['minutesBack'] > 0) {
-				$cutoffTime = new \DateTime();
-				$cutoffTime->sub(new \DateInterval('PT' . $parts['minutesBack'] . 'M'));
-				$cutoffTimeString = $cutoffTime->format('Y-m-d\TH:i:sP');
-
-				// Add time filtering to the query.
-				// Filter objects that were updated within the time window.
-				$query['@self']['updated'] = ['gte' => $cutoffTimeString];
-
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects with time-based filtering',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'minutesBack' => $parts['minutesBack'],
-						'cutoffTime' => $cutoffTimeString,
-						'currentTime' => (new \DateTime())->format('Y-m-d\TH:i:sP'),
-						'timeWindowStart' => $cutoffTimeString,
-						'query' => $query,
-					]
-				);
-			}//end if
-
-			if ($parts['minutesBack'] <= 0) {
-				$this->logger->debug(
-					'OrganizationSyncService: Using searchObjects for all objects',
-					[
-						'register' => $parts['register'],
-						'schema' => $parts['organizationSchema'],
-						'query' => $query,
-					]
-				);
-			}
+			// A sync tick may genuinely need "all objects" (minutesBack <= 0):
+			// bounded at a documented safe ceiling rather than left unbounded.
+			$query = array_merge($this->organisationTimeWindowQuery(parts: $parts), ['_limit' => 5000]);
 
 			// Use searchObjects method for filtering.
 			$objects = $this->objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
@@ -1037,6 +1101,76 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end getOrganisatieObjectsByTimeWindow()
+
+	/**
+	 * Builds the search query for the organisatie objects, limited to the time window when there is one.
+	 *
+	 * @param array $parts Keyed by register, organizationSchema, minutesBack: The register ID; The organization schema ID; Number of
+	 *                     minutes to look back (0 = all objects).
+	 *
+	 * @return array The search query.
+	 */
+	private function organisationTimeWindowQuery(array $parts): array {
+		// Build base query for register and schema.
+		$query = [
+			'@self' => [
+				'register' => (int)$parts['register'],
+				'schema' => (int)$parts['organizationSchema'],
+			],
+		];
+
+		$message = 'OrganizationSyncService: Using searchObjects for all objects';
+		if ($parts['minutesBack'] > 0) {
+			// Filter objects that were updated within the time window.
+			$query['@self']['updated'] = ['gte' => $this->cutoffTimeString(minutesBack: (int)$parts['minutesBack'])];
+			$message = 'OrganizationSyncService: Using searchObjects with time-based filtering';
+		}
+
+		$this->logger->debug($message, $this->timeWindowLogContext(parts: $parts, query: $query));
+
+		return $query;
+	}//end organisationTimeWindowQuery()
+
+	/**
+	 * The moment a number of minutes ago, as an ISO 8601 date-time with offset.
+	 *
+	 * @param int $minutesBack Number of minutes to look back.
+	 *
+	 * @return string The cutoff time.
+	 */
+	private function cutoffTimeString(int $minutesBack): string {
+		$cutoffTime = new \DateTime();
+		$cutoffTime->sub(new \DateInterval('PT' . $minutesBack . 'M'));
+
+		return $cutoffTime->format('Y-m-d\TH:i:sP');
+	}//end cutoffTimeString()
+
+	/**
+	 * The log context of an organisatie search query, with the time window when it has one.
+	 *
+	 * @param array $parts The register, organizationSchema and minutesBack.
+	 * @param array $query The search query.
+	 *
+	 * @return array The log context.
+	 */
+	private function timeWindowLogContext(array $parts, array $query): array {
+		$context = [
+			'register' => $parts['register'],
+			'schema' => $parts['organizationSchema'],
+		];
+
+		$cutoff = ($query['@self']['updated']['gte'] ?? null);
+		if ($cutoff !== null) {
+			$context['minutesBack']     = $parts['minutesBack'];
+			$context['cutoffTime']      = $cutoff;
+			$context['currentTime']     = (new \DateTime())->format('Y-m-d\TH:i:sP');
+			$context['timeWindowStart'] = $cutoff;
+		}
+
+		$context['query'] = $query;
+
+		return $context;
+	}//end timeWindowLogContext()
 
 	/**
 	 * Processes a single organisatie object
@@ -1861,11 +1995,10 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	private function mailOrganisation(string $kind, array $run): void {
 		$context = ['organisatieId' => $run['organisationId']];
 		$this->logger->info('[FLOW] Sending organization ' . $kind . ' email', $context);
-		if ($kind === 'activation') {
-			$emailSent = $this->sendOrganizationActivationEmail(organizationData: $run['objectData']);
-		} else {
-			$emailSent = $this->sendOrganizationRegistrationEmail(organizationData: $run['objectData']);
-		}
+		$emailSent = match ($kind) {
+			'activation' => $this->sendOrganizationActivationEmail(organizationData: $run['objectData']),
+			default => $this->sendOrganizationRegistrationEmail(organizationData: $run['objectData']),
+		};
 
 		if (empty($emailSent) === false) {
 			$this->logger->info('📧 Organization ' . $kind . ' email sent successfully', $context);
@@ -2185,37 +2318,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$adminUsers = $this->getAdminUsers();
 			$allUsernames = array_unique(array_merge($parts['usernames'], $adminUsers));
 
-			// Check if users list has changed.
 			$currentUsersSet = array_unique($currentUsers);
 			sort($currentUsersSet);
 			sort($allUsernames);
-
-			if ($currentUsersSet !== $allUsernames) {
-				$this->logger->info(
-					'OrganizationSyncService: Updating organisation entity users',
-					[
-						'organisationUuid' => $organisationUuid,
-						'currentUsers' => count($currentUsers),
-						'newUsers' => count($allUsernames),
-						'addedUsers' => array_diff($allUsernames, $currentUsers),
-						'removedUsers' => array_diff($currentUsers, $allUsernames),
-					]
-				);
-
-				$parts['organisationEntity']->setUsers($allUsernames);
-
-				$this->organisationMapper->save($parts['organisationEntity']);
-
-				$stats['entitiesUpdated']++;
-
-				$this->logger->info(
-					'OrganizationSyncService: Successfully updated organisation entity users',
-					[
-						'organisationUuid' => $organisationUuid,
-						'totalUsers' => count($allUsernames),
-					]
-				);
-			}//end if
 
 			if ($currentUsersSet === $allUsernames) {
 				$this->logger->debug(
@@ -2225,7 +2330,11 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 						'userCount' => count($allUsernames),
 					]
 				);
+				return;
 			}
+
+			$this->saveOrganisationEntityUsers(entity: $parts['organisationEntity'], users: ['current' => $currentUsers, 'new' => $allUsernames]);
+			$stats['entitiesUpdated']++;
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'OrganizationSyncService: Failed to update organisation entity users',
@@ -2237,6 +2346,28 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end updateOrganisationEntityUsers()
+
+	/**
+	 * Saves a changed user list on the organisation entity and logs what was added and removed.
+	 *
+	 * @param object                       $entity The organisation entity.
+	 * @param array{current: array, new: array} $users  The usernames it had, and the usernames it gets.
+	 *
+	 * @return void
+	 */
+	private function saveOrganisationEntityUsers(object $entity, array $users): void {
+		[$currentUsers, $newUsers] = [$users['current'], $users['new']];
+		$organisationUuid = $entity->getUuid();
+		$change = ['addedUsers' => array_diff($newUsers, $currentUsers), 'removedUsers' => array_diff($currentUsers, $newUsers)];
+		$counts = ['organisationUuid' => $organisationUuid, 'currentUsers' => count($currentUsers), 'newUsers' => count($newUsers)];
+		$this->logger->info('OrganizationSyncService: Updating organisation entity users', $counts + $change);
+
+		$entity->setUsers($newUsers);
+		$this->organisationMapper->save($entity);
+
+		$done = ['organisationUuid' => $organisationUuid, 'totalUsers' => count($newUsers)];
+		$this->logger->info('OrganizationSyncService: Successfully updated organisation entity users', $done);
+	}//end saveOrganisationEntityUsers()
 
 	/**
 	 * Gets admin users that should always be included in organizations
@@ -2805,36 +2936,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				]
 			);
 
-			// Get configuration for contact person creation.
-			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-			$register = ($voorzieningenConfig['register'] ?? '');
-			$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
-
-			if (empty($register) === true || empty($contactSchema) === true) {
-				$this->logger->warning(
-					'[FLOW] Contact person processing skipped - configuration missing',
-					[
-						'organizationId' => $organizationUuid,
-						'register' => $register,
-						'contactSchema' => $contactSchema,
-					]
-				);
+			$target = $this->contactPersonTarget(organizationUuid: $organizationUuid);
+			if ($target === null) {
 				return;
 			}
 
-			foreach ($contactPersons as $index => $contactData) {
-				$this->processNestedEntry(
-					contactData: $contactData,
-					run: [
-						'index' => $index,
-						'organizationUuid' => $organizationUuid,
-						'register' => $register,
-						'contactSchema' => $contactSchema,
-						'entity' => $parts['entity'],
-						'stats' => &$stats,
-					]
-				);
-			}//end foreach
+			$this->processNestedEntries(
+				run: ['organizationUuid' => $organizationUuid, 'target' => $target, 'entity' => $parts['entity'], 'contactPersons' => $contactPersons],
+				stats: $stats
+			);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'[FLOW] Failed to process nested contact persons',
@@ -2847,6 +2957,51 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		}//end try
 
 	}//end processNestedContactPersons()
+
+	/**
+	 * Reads the register and schema contact persons are created in.
+	 *
+	 * @param string $organizationUuid The organisation being processed, for the log.
+	 *
+	 * @return array|null The `register` and `contactSchema`, or null when either is not configured.
+	 */
+	private function contactPersonTarget(string $organizationUuid): ?array {
+		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+		$register            = ($voorzieningenConfig['register'] ?? '');
+		$contactSchema       = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+
+		if (empty($register) === true || empty($contactSchema) === true) {
+			$context = ['organizationId' => $organizationUuid, 'register' => $register, 'contactSchema' => $contactSchema];
+			$this->logger->warning('[FLOW] Contact person processing skipped - configuration missing', $context);
+			return null;
+		}
+
+		return ['register' => $register, 'contactSchema' => $contactSchema];
+	}//end contactPersonTarget()
+
+	/**
+	 * Processes each nested contact person of an organisation.
+	 *
+	 * @param array $run   The `organizationUuid`, `target` (register and schema), `entity` and the nested `contactPersons`.
+	 * @param array $stats The sync stats, updated in place.
+	 *
+	 * @return void
+	 */
+	private function processNestedEntries(array $run, array &$stats): void {
+		foreach ($run['contactPersons'] as $index => $contactData) {
+			$this->processNestedEntry(
+				contactData: $contactData,
+				run: [
+					'index' => $index,
+					'organizationUuid' => $run['organizationUuid'],
+					'register' => $run['target']['register'],
+					'contactSchema' => $run['target']['contactSchema'],
+					'entity' => $run['entity'],
+					'stats' => &$stats,
+				]
+			);
+		}
+	}//end processNestedEntries()
 
 	/**
 	 * Processes one nested contact person entry; a failure is logged and counted, not thrown.
@@ -3325,34 +3480,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactData = $contactObject->getObject();
 			$email = ($contactData['email'] ?? $contactData['e-mailadres'] ?? '');
 
-			// Ensure the contact has the organisatie field set before processing.
-			// (may be missing when contacts were linked via inversedBy from the org side).
-			if (empty($contactData['organization']) === true) {
-				$contactData['organization'] = $organizationUuid;
-				$contactObject->setObject($contactData);
-				// Published contract instead of OpenRegister's Db layer; see
-				// ContactpersonenController for the reasoning.
-				$this->objectService->saveObject(
-					object: $contactData,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(
-								register: $contactObject->getRegister(),
-								schema: $contactObject->getSchema()
-							),
-						uuid: $contactObject->getUuid(),
-						policy: new SavePolicy(silent: true, validation: false)
-					)
-				);
-				$this->logger->info(
-					'[FLOW] Set missing organisatie field on related contact',
-					[
-						'contactId' => $contactUuid,
-						'organizationUuid' => $organizationUuid,
-					]
-				);
-			}//end if
+			$this->ensureContactOrganization(contactObject: $contactObject, link: ['organizationUuid' => $organizationUuid, 'contactUuid' => $contactUuid]);
 
-			if ($email === false || $email === '' || $email === null) {
+			if ($email === false || $email === '') {
 				$email = 'unknown';
 			}
 
@@ -3368,13 +3498,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			// Process the contact person through processSpecificContactPerson.
 			$contactStats = $this->processSpecificContactPerson(contactObject: $contactObject);
 
-			// Merge stats.
-			$run['stats']['contactPersonsProcessed'] += ($contactStats['contactPersonsProcessed'] ?? 0);
-			$run['stats']['usersCreated'] += ($contactStats['usersCreated'] ?? 0);
-			$run['stats']['usersUpdated'] += ($contactStats['usersUpdated'] ?? 0);
-			if (empty($contactStats['errors']) === false) {
-				$run['stats']['errors'] = array_merge($run['stats']['errors'], $contactStats['errors']);
-			}
+			$this->mergeContactStats(stats: $run['stats'], contactStats: $contactStats);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'[FLOW] Failed to process related contact person',
@@ -3387,6 +3511,52 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$run['stats']['errors'][] = "Related contact {$contactObject->getUuid()}: " . $e->getMessage();
 		}//end try
 	}//end processRelatedContact()
+
+	/**
+	 * Sets the organisation on a related contact that lacks it, and saves the contact.
+	 *
+	 * The field can be missing when contacts were linked via inversedBy from the
+	 * organisation side.
+	 *
+	 * @param object                                               $contactObject The related contact.
+	 * @param array{organizationUuid: string, contactUuid: string} $link          The organisation's uuid, and the contact's uuid
+	 *                                                                            before it was completed (for the log).
+	 *
+	 * @return void
+	 */
+	private function ensureContactOrganization(object $contactObject, array $link): void {
+		$contactData = $contactObject->getObject();
+		if (empty($contactData['organization']) === false) {
+			return;
+		}
+
+		$contactData['organization'] = $link['organizationUuid'];
+		$contactObject->setObject($contactData);
+		// Published contract instead of OpenRegister's Db layer; see
+		// ContactpersonenController for the reasoning.
+		$target  = new ObjectFindTarget(register: $contactObject->getRegister(), schema: $contactObject->getSchema());
+		$options = new ObjectSaveOptions(target: $target, uuid: $contactObject->getUuid(), policy: new SavePolicy(silent: true, validation: false));
+		$this->objectService->saveObject(object: $contactData, options: $options);
+		$context = ['contactId' => $link['contactUuid'], 'organizationUuid' => $link['organizationUuid']];
+		$this->logger->info('[FLOW] Set missing organisatie field on related contact', $context);
+	}//end ensureContactOrganization()
+
+	/**
+	 * Adds one contact person's results to the run's stats.
+	 *
+	 * @param array $stats        The run's stats, updated in place.
+	 * @param array $contactStats The contact person's stats.
+	 *
+	 * @return void
+	 */
+	private function mergeContactStats(array &$stats, array $contactStats): void {
+		$stats['contactPersonsProcessed'] += ($contactStats['contactPersonsProcessed'] ?? 0);
+		$stats['usersCreated'] += ($contactStats['usersCreated'] ?? 0);
+		$stats['usersUpdated'] += ($contactStats['usersUpdated'] ?? 0);
+		if (empty($contactStats['errors']) === false) {
+			$stats['errors'] = array_merge($stats['errors'], $contactStats['errors']);
+		}
+	}//end mergeContactStats()
 
 	/**
 	 * A related contact with its full data: one without an email is fetched again by uuid.
@@ -4254,6 +4424,51 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end organisationActiveValue()
 
 	/**
+	 * The totals of a manual sync before the first round.
+	 *
+	 * @return array The empty totals, stamped with the start time.
+	 */
+	private function emptyManualSyncResults(): array {
+		return array_merge(self::EMPTY_MANUAL_SYNC_TOTALS, ['startTime' => date('Y-m-d H:i:s')]);
+	}//end emptyManualSyncResults()
+
+	/**
+	 * Adds one sync round to the running totals and to the list of completed rounds.
+	 *
+	 * @param array $allResults  The running totals of the manual sync.
+	 * @param array $roundResult The round, duration, org results and contact results of this round.
+	 *
+	 * @return array The totals with this round added.
+	 */
+	private function accumulateSyncRound(array $allResults, array $roundResult): array {
+		foreach (self::SYNC_ROUND_TOTAL_SOURCES as $total => $source) {
+			$allResults[$total] += ($roundResult[$source][$total] ?? 0);
+		}
+
+		$allResults['roundsCompleted'][] = $this->syncRoundSummary(roundResult: $roundResult);
+
+		return $allResults;
+	}//end accumulateSyncRound()
+
+	/**
+	 * The summary of one sync round for the list of completed rounds.
+	 *
+	 * @param array $roundResult The round, duration, org results and contact results of this round.
+	 *
+	 * @return array The round summary.
+	 */
+	private function syncRoundSummary(array $roundResult): array {
+		return [
+			'round' => $roundResult['round'],
+			'organizationsProcessed' => $roundResult['org']['organizationsProcessed'],
+			'contactPersonsProcessed' => $roundResult['contact']['contactPersonsProcessed'],
+			'duration' => $roundResult['duration'],
+			'orgTimeoutReached' => $roundResult['org']['timeoutReached'] ?? false,
+			'contactTimeoutReached' => $roundResult['contact']['timeoutReached'] ?? false,
+		];
+	}//end syncRoundSummary()
+
+	/**
 	 * Performs optimized manual synchronization for large datasets
 	 *
 	 * This method processes organizations in multiple batches to handle large numbers
@@ -4268,20 +4483,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	#[Override]
 	public function performOptimizedManualSync(int $maxRounds = 10, int $batchSize = 100): array {
 		$totalStartTime = time();
-		$allResults = [
-			'totalRounds' => 0,
-			'organizationsProcessed' => 0,
-			'contactPersonsProcessed' => 0,
-			'entitiesCreated' => 0,
-			'entitiesUpdated' => 0,
-			'usersCreated' => 0,
-			'usersUpdated' => 0,
-			'totalExecutionTime' => 0,
-			'timeoutReached' => false,
-			'roundsCompleted' => [],
-			'errors' => [],
-			'startTime' => date('Y-m-d H:i:s'),
-		];
+		$allResults = $this->emptyManualSyncResults();
 
 		$this->logger->info(
 			'[MANUAL] OrganizationSyncService: Starting optimized manual sync',
@@ -4306,22 +4508,15 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			$contactResults = $this->performContactSync(batchSize: $batchSize, maxExecutionSeconds: 15);
 
 			// Accumulate results.
-			$allResults['organizationsProcessed'] += $orgResults['organizationsProcessed'];
-			$allResults['contactPersonsProcessed'] += $contactResults['contactPersonsProcessed'];
-			$allResults['entitiesCreated'] += $orgResults['entitiesCreated'];
-			$allResults['entitiesUpdated'] += $orgResults['entitiesUpdated'];
-			$allResults['usersCreated'] += $contactResults['usersCreated'] ?? 0;
-			$allResults['usersUpdated'] += $contactResults['usersUpdated'] ?? 0;
-
-			$roundTime = (time() - $roundStartTime);
-			$allResults['roundsCompleted'][] = [
-				'round' => $round,
-				'organizationsProcessed' => $orgResults['organizationsProcessed'],
-				'contactPersonsProcessed' => $contactResults['contactPersonsProcessed'],
-				'duration' => $roundTime,
-				'orgTimeoutReached' => $orgResults['timeoutReached'] ?? false,
-				'contactTimeoutReached' => $contactResults['timeoutReached'] ?? false,
-			];
+			$allResults = $this->accumulateSyncRound(
+				allResults: $allResults,
+				roundResult: [
+					'round' => $round,
+					'duration' => (time() - $roundStartTime),
+					'org' => $orgResults,
+					'contact' => $contactResults,
+				]
+			);
 
 			// If no items were processed in this round, we're done.
 			if ($orgResults['organizationsProcessed'] === 0 && $contactResults['contactPersonsProcessed'] === 0) {
@@ -4369,10 +4564,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	#[Override]
 	public function performScheduledSync(int $minutesBack = 0): array {
+		$syncModeValue = 'incremental';
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
-		} else {
-			$syncModeValue = 'incremental';
 		}
 
 		$this->logger->info(
@@ -4387,83 +4581,86 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 		$progress = $this->startProgress(trigger: 'scheduled');
 
 		try {
-			// Perform optimized batch synchronization.
-			// Use smaller batches for scheduled sync to ensure it completes within time limits.
-			$orgBatchSize = 25;
-			// Conservative batch size for organizations.
-			$contactBatchSize = 50;
-			// Larger batch size for contacts (faster processing).
-			$maxOrgTime = 30;
-			// 30 seconds max for organizations.
-			$maxContactTime = 15;
-			// 15 seconds max for contacts.
-			$progress->phase(phase: 'processing_organizations');
-			$syncResults = $this->performOrganizationsSync(batchSize: $orgBatchSize, maxExecutionSeconds: $maxOrgTime);
-
-			$progress->phase(phase: 'processing_contacts', statistics: $syncResults);
-			$contactResults = $this->performContactSync(batchSize: $contactBatchSize, maxExecutionSeconds: $maxContactTime);
-			$syncResults = array_merge($contactResults, $syncResults);
-
-			$progress->phase(phase: 'processing_users', statistics: $syncResults);
-			$this->performUserSync();
-			// Record the sync time and the record of this run.
-			$this->recordSyncTime(result: $progress->lastResult(results: $syncResults));
-			$progress->complete(results: $syncResults);
-
-			// Log summary results.
-			$this->logger->info(
-				'[CRONJOB] OrganizationSyncService: Scheduled synchronization completed',
-				[
-					'organizationsProcessed' => $syncResults['organizationsProcessed'] ?? 0,
-					'entitiesCreated' => $syncResults['entitiesCreated'] ?? 0,
-					'entitiesUpdated' => $syncResults['entitiesUpdated'] ?? 0,
-					'contactPersonsProcessed' => $syncResults['contactPersonsProcessed'] ?? 0,
-					'errorCount' => count($syncResults['errors'] ?? []),
-					'duration' => $syncResults['duration'] ?? 0,
-				]
-			);
-
-			// Log errors if any occurred.
-			if (empty($syncResults['errors']) === false) {
-				$this->logger->warning(
-					'OrganizationSyncService: Scheduled synchronization completed with errors',
-					[
-						'errors' => $syncResults['errors'],
-					]
-				);
-			}
+			$syncResults = $this->runScheduledSyncPhases(progress: $progress);
+			$this->logScheduledSyncSummary(syncResults: $syncResults);
 
 			return $syncResults;
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'[CRONJOB] OrganizationSyncService: Scheduled synchronization failed',
-				[
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			$failed = [
-				'organizationsProcessed' => 0,
-				'entitiesCreated' => 0,
-				'entitiesUpdated' => 0,
-				'contactPersonsProcessed' => 0,
-				'usersCreated' => 0,
-				'usersUpdated' => 0,
-				'errors' => ['Scheduled synchronization failed: ' . $e->getMessage()],
-				'startTime' => date('Y-m-d H:i:s'),
-				'endTime' => date('Y-m-d H:i:s'),
-				'duration' => '00:00:00',
-			];
-			$this->recordSyncResult(result: $progress->lastResult(results: $failed));
-			$progress->fail(message: $e->getMessage());
-
-			return $failed;
+			return $this->scheduledSyncFailure(exception: $e, progress: $progress);
 		}//end try
 
 	}//end performScheduledSync()
+
+	/**
+	 * Run the three phases of a scheduled sync and record the run as complete.
+	 *
+	 * Uses smaller batches than a manual sync so it finishes within the time limits.
+	 *
+	 * @param SyncProgress $progress The progress of this run.
+	 *
+	 * @return array The merged organisation and contact results.
+	 */
+	private function runScheduledSyncPhases(SyncProgress $progress): array {
+		// Conservative batch size for organizations, 30 seconds at most.
+		$progress->phase(phase: 'processing_organizations');
+		$syncResults = $this->performOrganizationsSync(batchSize: 25, maxExecutionSeconds: 30);
+
+		// Larger batch size for contacts (faster processing), 15 seconds at most.
+		$progress->phase(phase: 'processing_contacts', statistics: $syncResults);
+		$contactResults = $this->performContactSync(batchSize: 50, maxExecutionSeconds: 15);
+		$syncResults = array_merge($contactResults, $syncResults);
+
+		$progress->phase(phase: 'processing_users', statistics: $syncResults);
+		$this->performUserSync();
+		// Record the sync time and the record of this run.
+		$this->recordSyncTime(result: $progress->lastResult(results: $syncResults));
+		$progress->complete(results: $syncResults);
+
+		return $syncResults;
+	}//end runScheduledSyncPhases()
+
+	/**
+	 * Log the outcome of a scheduled sync, with a warning when it had errors.
+	 *
+	 * @param array $syncResults The results of the run.
+	 *
+	 * @return void
+	 */
+	private function logScheduledSyncSummary(array $syncResults): void {
+		$summary = [];
+		foreach (['organizationsProcessed', 'entitiesCreated', 'entitiesUpdated', 'contactPersonsProcessed'] as $key) {
+			$summary[$key] = $syncResults[$key] ?? 0;
+		}
+
+		$summary += ['errorCount' => count($syncResults['errors'] ?? []), 'duration' => $syncResults['duration'] ?? 0];
+		$this->logger->info('[CRONJOB] OrganizationSyncService: Scheduled synchronization completed', $summary);
+
+		// Log errors if any occurred.
+		if (empty($syncResults['errors']) === false) {
+			$this->logger->warning('OrganizationSyncService: Scheduled synchronization completed with errors', ['errors' => $syncResults['errors']]);
+		}
+	}//end logScheduledSyncSummary()
+
+	/**
+	 * Log a failed scheduled sync, record the failure and return its empty result.
+	 *
+	 * @param \Exception   $exception The failure.
+	 * @param SyncProgress $progress  The progress of this run.
+	 *
+	 * @return array The zeroed results, carrying the failure as their only error.
+	 */
+	private function scheduledSyncFailure(\Exception $exception, SyncProgress $progress): array {
+		$where = ['exception' => $exception->getMessage(), 'file' => $exception->getFile(), 'line' => $exception->getLine()];
+		$this->logger->error('[CRONJOB] OrganizationSyncService: Scheduled synchronization failed', $where + ['trace' => $exception->getTraceAsString()]);
+
+		$failed  = ['organizationsProcessed' => 0, 'entitiesCreated' => 0, 'entitiesUpdated' => 0, 'contactPersonsProcessed' => 0];
+		$failed += ['usersCreated' => 0, 'usersUpdated' => 0, 'errors' => ['Scheduled synchronization failed: ' . $exception->getMessage()]];
+		$failed += ['startTime' => date('Y-m-d H:i:s'), 'endTime' => date('Y-m-d H:i:s'), 'duration' => '00:00:00'];
+		$this->recordSyncResult(result: $progress->lastResult(results: $failed));
+		$progress->fail(message: $exception->getMessage());
+
+		return $failed;
+	}//end scheduledSyncFailure()
 
 	/**
 	 * Performs manual synchronization with API-specific logging
@@ -4479,10 +4676,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	 */
 	#[Override]
 	public function performManualSync(int $minutesBack = 0): array {
+		$syncModeValue = 'incremental';
 		if ($minutesBack === 0) {
 			$syncModeValue = 'full';
-		} else {
-			$syncModeValue = 'incremental';
 		}
 
 		$this->logger->info(
@@ -4570,10 +4766,9 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				]
 			);
 
+			$syncModeValue = 'incremental';
 			if ($minutesBack === 0) {
 				$syncModeValue = 'full';
-			} else {
-				$syncModeValue = 'incremental';
 			}
 
 			return [

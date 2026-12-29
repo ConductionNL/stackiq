@@ -36,6 +36,7 @@ use SimpleXMLElement;
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 #[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateExportRoundTripTest extends TestCase {
 
 	private const ARCHIMATE_NS = 'http://www.opengroup.org/xsd/archimate/3.0/';

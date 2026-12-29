@@ -43,7 +43,7 @@ const STRIPPED_FIELDS = Object.freeze([
 	'contactpersonen',
 	'contactPersonProvider',
 	'contactPersonUser',
-	'interneAnnotation',
+	'internalAnnotation',
 	'email',
 	'telefoonnummer',
 	'voornaam',

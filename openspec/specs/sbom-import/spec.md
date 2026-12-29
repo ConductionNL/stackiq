@@ -71,7 +71,7 @@ be introduced (ADR-001).
 
 #### Scenario: A parsed component persists with its moduleVersie relation
 
-<!-- @e2e exclude covered in part by tests/Unit/SbomImportServiceTest.php::testImportCreatesOneComponentPerParsedEntry (phpunit): an import saves one sbomComponent per parsed entry, each with the target version's moduleVersion, its name and its licenses; tests/Unit/Service/SbomRegisterShapeTest.php::testSbomComponentIsRegisteredInVoorzieningen asserts the schema carries the relation. Not asserted: version and purl of the saved component -->
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testImportCreatesOneComponentPerParsedEntry and ::testSavedComponentsCarryVersionPurlTypeBomRefAndHashes (phpunit): an import saves one sbomComponent per parsed entry, each with the target version's moduleVersion, its name, licenses, version, purl, type, bom-ref and hashes; tests/Unit/Service/SbomRegisterShapeTest.php::testSbomComponentIsRegisteredInVoorzieningen asserts the schema carries the relation. The tests go red when the saved purl or version is dropped -->
 
 - **WHEN** an SBOM import for a given `moduleVersie` completes
 - **THEN** each parsed component exists as an `sbomComponent` object whose
@@ -97,6 +97,7 @@ version with no component set rather than a mixed old/new set.
   Components tab afterwards
 
 #### Scenario: A prior replace's trashed rows are not reprocessed
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testAThirdImportDeletesOnlyTheLiveSecondSet (phpunit): the replace asks for the live rows of the version alone and deletes exactly those, so a first cycle's trashed uuids are never named again; the test goes red when the search starts asking for trashed rows -->
 
 - **WHEN** a `moduleVersie` has already had one replace cycle (its first
   component set is soft-deleted, its second is live)
