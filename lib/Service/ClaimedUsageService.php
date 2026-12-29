@@ -191,12 +191,7 @@ class ClaimedUsageService {
 			return ['status' => 'not_found'];
 		}
 
-		$provider = (string)($this->partyId(party: ($usage->getObject()['provider'] ?? null)) ?? '');
-		// The access check, before any write: a member of the provider, never on the provider's own record.
-		$allowed = $provider !== ''
-			&& $this->isClaimOf(usage: $usage, supplier: $provider) === true
-			&& $this->isMember(userId: $userId, organisation: $provider) === true;
-		if ($allowed === false) {
+		if ($this->isProviderMember(usage: $usage, userId: $userId) === false) {
 			$this->logger->warning(
 				'Stackiq: refused a portal answer on a usage by a user who is not a member of its provider',
 				['usage' => $uuid, 'user' => $userId]
@@ -206,6 +201,24 @@ class ClaimedUsageService {
 
 		return $this->write(objectService: $objectService, usage: $usage, answer: $answer, answeredBy: $userId);
 	}//end answerAsMember()
+
+	/**
+	 * Whether the user is a member of the usage's provider, and the usage is a claim of that provider.
+	 *
+	 * The access check, before any write: a member of the provider, never on the provider's own record.
+	 *
+	 * @param ObjectEntityInterface $usage  The usage object.
+	 * @param string $userId The Nextcloud user id.
+	 *
+	 * @return bool
+	 */
+	private function isProviderMember(ObjectEntityInterface $usage, string $userId): bool {
+		$provider = (string)($this->partyId(party: ($usage->getObject()['provider'] ?? null)) ?? '');
+
+		return $provider !== ''
+			&& $this->isClaimOf(usage: $usage, supplier: $provider) === true
+			&& $this->isMember(userId: $userId, organisation: $provider) === true;
+	}//end isProviderMember()
 
 	/**
 	 * Whether a user is a member of an organisation, as OpenRegister records it.

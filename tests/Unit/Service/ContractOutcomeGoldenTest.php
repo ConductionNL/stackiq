@@ -45,10 +45,12 @@ use Psr\Log\AbstractLogger;
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**

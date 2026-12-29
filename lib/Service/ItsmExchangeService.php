@@ -376,25 +376,69 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		// The flows compare this with a usage's consumer uuid, so store the uuid
 		// even when the admin gave an id or a slug.
 		$organisation = $found['organisation'];
+		$checked      = $this->checkedFlows(found: $found, organisation: $organisation, setUp: ['desk' => $desk, 'runAs' => $runAs, 'templateId' => $templateId]);
+		if (isset($checked['refusal']) === true) {
+			return $checked['refusal'];
+		}
+
+		$flows = $checked['flows'];
+		$published = $this->publishFlows(flows: $flows, desk: $desk, organisation: $organisation);
+		if (isset($published['refusal']) === true) {
+			return $published['refusal'];
+		}
+
+		$saved = $published['saved'];
+		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::ENABLED_KEY, true);
+		$this->connectionReports?->itsmSetUp(
+			created: true,
+			message: count($saved) . ' flows set up for ' . self::DESKS[$desk]['label'] . '. The first import runs tonight.'
+		);
+
+		return ['created' => true, 'desk' => $desk, 'flows' => $saved];
+	}//end setUp()
+
+	/**
+	 * Build every flow and run OpenRegister's preflight on them; nothing is saved here.
+	 *
+	 * @param array<string, mixed> $found        The preconditions' answer: the organisation and the source.
+	 * @param string               $organisation The organisation's uuid.
+	 * @param array<string, string> $setUp       The desk key, the user the imports run as and the asset template.
+	 *
+	 * @return array<string, mixed> `flows`, or `refusal` (the refused result) when a check fails or blocks.
+	 */
+	private function checkedFlows(array $found, string $organisation, array $setUp): array {
 		try {
 			$flows = $this->buildFlows(
-				desk: $desk,
+				desk: $setUp['desk'],
 				organisation: $organisation,
-				runAs: $runAs,
+				runAs: $setUp['runAs'],
 				location: (string) ($found['source']['location'] ?? ''),
-				templateId: $templateId
+				templateId: $setUp['templateId']
 			);
 
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
 			$this->logger->error('[ItsmExchangeService] Checking the exchange flows failed', ['exception' => $e]);
-			return $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage());
+			return ['refusal' => $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage())];
 		}
 
 		if ($blocking !== []) {
-			return $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking);
+			return ['refusal' => $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking)];
 		}
 
+		return ['flows' => $flows];
+	}//end checkedFlows()
+
+	/**
+	 * Save and publish every flow and keep what was saved; a failure keeps the flows saved so far and refuses.
+	 *
+	 * @param array<string, mixed> $flows        The flows by key.
+	 * @param string               $desk         The desk key.
+	 * @param string               $organisation The organisation's uuid.
+	 *
+	 * @return array<string, mixed> `saved` (flow uuids by key), or `refusal` (the refused result).
+	 */
+	private function publishFlows(array $flows, string $desk, string $organisation): array {
 		$stored = (array) ($this->config()['flows'] ?? []);
 		$saved  = [];
 		try {
@@ -404,18 +448,14 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		} catch (Throwable $e) {
 			$this->logger->error('[ItsmExchangeService] Saving the exchange flows failed', ['exception' => $e]);
 			$this->storeConfig(desk: $desk, organisation: $organisation, flows: array_merge($stored, $saved));
-			return $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage());
+
+			return ['refusal' => $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage())];
 		}
 
 		$this->storeConfig(desk: $desk, organisation: $organisation, flows: $saved);
-		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::ENABLED_KEY, true);
-		$this->connectionReports?->itsmSetUp(
-			created: true,
-			message: count($saved) . ' flows set up for ' . self::DESKS[$desk]['label'] . '. The first import runs tonight.'
-		);
 
-		return ['created' => true, 'desk' => $desk, 'flows' => $saved];
-	}//end setUp()
+		return ['saved' => $saved];
+	}//end publishFlows()
 
 	/**
 	 * The refusal text for flows OpenRegister's preflight refused: the first flow and its first finding.

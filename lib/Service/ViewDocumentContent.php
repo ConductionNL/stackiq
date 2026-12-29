@@ -96,6 +96,29 @@ class ViewDocumentContent {
 			return [];
 		}
 
+		$counts = $this->countNodeTypes(nodes: $nodes);
+
+		uksort(
+			$counts,
+			static fn (string $one, string $other): int => [$counts[$other], $one] <=> [$counts[$one], $other]
+		);
+
+		$legend = [];
+		foreach ($counts as $type => $count) {
+			$legend[] = ['type' => (string)$type, 'count' => $count];
+		}
+
+		return $legend;
+	}//end legendOf()
+
+	/**
+	 * How often each non-empty node type occurs.
+	 *
+	 * @param array<mixed> $nodes The view's nodes.
+	 *
+	 * @return array<string|int, int> The count per type.
+	 */
+	private function countNodeTypes(array $nodes): array {
 		$counts = [];
 		foreach ($nodes as $node) {
 			if (is_array($node) === false) {
@@ -110,18 +133,8 @@ class ViewDocumentContent {
 			$counts[$type] = (($counts[$type] ?? 0) + 1);
 		}
 
-		uksort(
-			$counts,
-			static fn (string $one, string $other): int => [$counts[$other], $one] <=> [$counts[$one], $other]
-		);
-
-		$legend = [];
-		foreach ($counts as $type => $count) {
-			$legend[] = ['type' => (string)$type, 'count' => $count];
-		}
-
-		return $legend;
-	}//end legendOf()
+		return $counts;
+	}//end countNodeTypes()
 
 	/**
 	 * A text field of the view, read from the view or its imported XML, first non-empty wins.

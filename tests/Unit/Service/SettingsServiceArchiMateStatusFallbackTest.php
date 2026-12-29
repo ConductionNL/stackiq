@@ -28,7 +28,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -91,7 +90,6 @@ final class SettingsServiceArchiMateStatusFallbackTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			config: $config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $container,
 			appManager: $this->createMock(IAppManager::class),

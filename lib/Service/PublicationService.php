@@ -244,25 +244,13 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array{ok:bool, reason:string, publicationDate:?string} Result.
 	 */
 	private function save(string $objectType, string $uuid, array $entry): array {
-		$data          = $entry['data'];
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'publicationDate' => null];
 		}
 
 		try {
-			if (($entry['onProfile'] ?? false) === true && $this->profiles !== null) {
-				$this->profiles->save(organisationUuid: $uuid, record: $data);
-				return $this->saved(objectType: $objectType, uuid: $uuid, entry: $entry);
-			}
-
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $entry['register'], schema: $entry['schema']),
-					uuid: $uuid
-				)
-			);
+			$this->persist(objectService: $objectService, uuid: $uuid, entry: $entry);
 		} catch (\Throwable $e) {
 			$this->logger->error('PublicationService: save failed', ['objectType' => $objectType, 'uuid' => $uuid, 'error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage(), 'publicationDate' => null];
@@ -270,6 +258,30 @@ class PublicationService implements PublicationServiceInterface {
 
 		return $this->saved(objectType: $objectType, uuid: $uuid, entry: $entry);
 	}//end save()
+
+	/**
+	 * Write the entry's data bag: to the profile store for a profile entry, else as a register object.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
+	 * @param string              $uuid          The entry uuid.
+	 * @param array<string,mixed> $entry         The resolved entry (register, schema, data, onProfile).
+	 *
+	 * @return void
+	 */
+	private function persist(ObjectServiceInterface $objectService, string $uuid, array $entry): void {
+		if (($entry['onProfile'] ?? false) === true && $this->profiles !== null) {
+			$this->profiles->save(organisationUuid: $uuid, record: $entry['data']);
+			return;
+		}
+
+		$objectService->saveObject(
+			object: $entry['data'],
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $entry['register'], schema: $entry['schema']),
+				uuid: $uuid
+			)
+		);
+	}//end persist()
 
 	/**
 	 * Log a saved publication change and report it.

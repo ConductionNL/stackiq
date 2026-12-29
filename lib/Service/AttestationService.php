@@ -145,29 +145,58 @@ class AttestationService implements AttestationServiceInterface {
 	 *     The pairs (entryId, entryName, uid, contact), and the entries without an owner user.
 	 */
 	private function assign(array $round): array {
+		[$entries, $owners, $userIds] = $this->entryOwners(round: $round);
+
+		$pairs      = [];
+		$unassigned = [];
+		foreach ($entries as $entryId => $entry) {
+			$named     = ['entryId' => $entryId, 'entryName' => self::entryName(entry: $entry, entryId: (string) $entryId)];
+			$assignees = self::assignees(contactIds: $owners[$entryId], userIds: $userIds);
+			if ($assignees === []) {
+				$unassigned[] = $named;
+				continue;
+			}
+
+			$pairs = array_merge($pairs, self::pairsFor(entry: $named, assignees: $assignees));
+		}
+
+		return [$pairs, $unassigned];
+	}//end assign()
+
+	/**
+	 * The round's scope entries, their owner contacts and the users those contacts resolve to.
+	 *
+	 * @param array<string, mixed> $round The round.
+	 *
+	 * @return array{0: array<string, array<string, mixed>>, 1: array<string, array<int, string>>, 2: array<string, string>}
+	 *     The entries by id, the owner contact ids per entry, and the user id per contact id.
+	 */
+	private function entryOwners(array $round): array {
 		$scopeSchema = (string) $round['scopeSchema'];
 		$entries     = $this->entries(scopeSchema: $scopeSchema, organisationId: (string) $round['scopeOrganisation']);
 		$owners      = self::ownerContactIds(entries: $entries, fields: self::SCOPES[$scopeSchema]['owners']);
 		$contactIds  = array_values(array_unique(array_merge([], ...array_values($owners))));
 		$userIds     = $this->owners->contactUserIds(objectService: $this->objectService(), contactIds: $contactIds);
 
-		$pairs      = [];
-		$unassigned = [];
-		foreach ($entries as $entryId => $entry) {
-			$entryName = self::entryName(entry: $entry, entryId: (string) $entryId);
-			$assignees = self::assignees(contactIds: $owners[$entryId], userIds: $userIds);
-			if ($assignees === []) {
-				$unassigned[] = ['entryId' => $entryId, 'entryName' => $entryName];
-				continue;
-			}
+		return [$entries, $owners, $userIds];
+	}//end entryOwners()
 
-			foreach ($assignees as $uid => $contactId) {
-				$pairs[] = ['entryId' => $entryId, 'entryName' => $entryName, 'uid' => (string) $uid, 'contact' => $contactId];
-			}
+	/**
+	 * One pair per assignee of an entry.
+	 *
+	 * @param array{entryId: mixed, entryName: string} $entry     The entry's id and name.
+	 * @param array<string, string>                    $assignees Contact id per user id.
+	 *
+	 * @return array<int, array<string, mixed>> The pairs (entryId, entryName, uid, contact).
+	 */
+	private static function pairsFor(array $entry, array $assignees): array {
+		$pairs = [];
+		foreach ($assignees as $uid => $contactId) {
+			$pairs[] = $entry + ['uid' => (string) $uid, 'contact' => $contactId];
 		}
 
-		return [$pairs, $unassigned];
-	}//end assign()
+		return $pairs;
+	}//end pairsFor()
 
 	/**
 	 * The users an entry's owner contacts resolve to, each with the first contact that named them.
@@ -248,13 +277,7 @@ class AttestationService implements AttestationServiceInterface {
 			return $this->objectServiceCache;
 		}
 
-		try {
-			$service = $this->container->get(ObjectServiceInterface::class);
-		} catch (Throwable $e) {
-			$this->logger->warning('[AttestationService] ObjectService not resolvable: ' . get_class($e));
-			$service = null;
-		}
-
+		$service = $this->resolveObjectService();
 		if (($service instanceof ObjectServiceInterface) === false) {
 			throw new RuntimeException('OpenRegister is not available');
 		}
@@ -262,6 +285,20 @@ class AttestationService implements AttestationServiceInterface {
 		$this->objectServiceCache = $service;
 		return $service;
 	}//end objectService()
+
+	/**
+	 * Look OpenRegister's ObjectService up in the container.
+	 *
+	 * @return mixed The service, or null when the container cannot resolve it.
+	 */
+	private function resolveObjectService(): mixed {
+		try {
+			return $this->container->get(ObjectServiceInterface::class);
+		} catch (Throwable $e) {
+			$this->logger->warning('[AttestationService] ObjectService not resolvable: ' . get_class($e));
+			return null;
+		}
+	}//end resolveObjectService()
 
 	/**
 	 * The organisation's entries of the scope, by id.
@@ -277,11 +314,7 @@ class AttestationService implements AttestationServiceInterface {
 		[$register, $schema] = $this->location(type: $scopeSchema);
 		$query = ['register' => $register, 'schema' => $schema, '_limit' => self::ENTRY_LIMIT];
 		$query[self::SCOPES[$scopeSchema]['organisation']] = $organisationId;
-		$found = $this->objectService()->searchObjects(
-			query: $query,
-			_rbac: false,
-			_multitenancy: false
-		);
+		$found = $this->objectService()->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 
 		$entries = [];
 		foreach ((array) $found as $object) {

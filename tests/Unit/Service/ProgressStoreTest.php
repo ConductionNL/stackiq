@@ -199,6 +199,27 @@ class ProgressStoreTest extends TestCase {
 	}//end testAStatusChangeIsAlwaysWritten()
 
 	/**
+	 * In app config the same running state written again within a second is
+	 * skipped; the first snapshot stays. The two writes are repeated until
+	 * they fall in one second, so a clock tick between them cannot make the
+	 * test flaky.
+	 *
+	 * @return void
+	 */
+	public function testTheSameRunningStateIsNotWrittenTwiceWithinASecond(): void {
+		do {
+			$this->rows = [];
+			$store = $this->store(available: false);
+			$start = time();
+			$store->setProgress('op-1', ['status' => 'running', 'phase' => 'a', 'done' => 1]);
+			$store->setProgress('op-1', ['status' => 'running', 'phase' => 'a', 'done' => 2]);
+		} while (time() !== $start);
+
+		$this->assertSame(['status' => 'running', 'phase' => 'a', 'done' => 1], $store->getProgress('op-1'));
+		$this->assertCount(1, $this->rows);
+	}//end testTheSameRunningStateIsNotWrittenTwiceWithinASecond()
+
+	/**
 	 * A cancel request is seen through app config, stays seen, and is cleared
 	 * by deleting its key.
 	 *

@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
+
 /**
  * Header and column matching for the CMDB workbook reader.
  *
@@ -79,22 +81,46 @@ class CmdbColumnMatcher {
 	}//end wantedName()
 
 	/**
-	 * One import warning per pack column a sheet lacks, except the ones to skip.
+	 * One import warning per optional pack column a sheet lacks.
 	 *
-	 * @param string             $sheetName The sheet name.
-	 * @param array<int, string> $absent    The sheet-mapped pack sources the sheet lacks, less the required ones
-	 *                                      and the ones it is known to lack.
+	 * @param string $sheetName The sheet name.
+	 * @param array<int, string> $missing The sheet-mapped pack sources the sheet lacks, without its required
+	 *                                    columns and the columns it is known to lack.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $absent): array {
+	public function missingOptionalColumns(string $sheetName, array $missing): array {
 		$warnings = [];
-		foreach ($absent as $column) {
+		foreach ($missing as $column) {
 			$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 		}
 
 		return $warnings;
 	}//end missingOptionalColumns()
+
+	/**
+	 * Refuse a sheet that lacks a required column, naming the first one it lacks.
+	 *
+	 * @param string $sheetName The sheet name.
+	 * @param array<int, string> $missing The required columns the sheet lacks, in profile order.
+	 *
+	 * @return void
+	 *
+	 * @throws CmdbImportException MISSING_COLUMN.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function refuseMissingRequired(string $sheetName, array $missing): void {
+		if ($missing === []) {
+			return;
+		}
+
+		throw new CmdbImportException(
+			errorCode: CmdbImportException::MISSING_COLUMN,
+			message: 'A source sheet lacks a required column',
+			details: ['sheet' => $sheetName, 'column' => reset($missing)]
+		);
+	}//end refuseMissingRequired()
 }
