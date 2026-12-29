@@ -174,28 +174,51 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 			return [];
 		}
 
-		$others = array_values(
+		$others = $this->otherUsages(usage: $usage, organisation: $organisation);
+
+		// Carry-over first: a connection the older usage already had is offered
+		// for that reason even when it also lies in the landscape (a national
+		// provision always does), so the more specific reason wins the dedupe.
+		$candidates = array_merge(
+			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
+			$this->landscapeSuggestions(module: $module, landscape: self::landscapeModules(others: $others))
+		);
+		return self::unseen(usage: $usage, candidates: $candidates);
+	}//end suggestFor()
+
+	/**
+	 * The organisation's usages other than this one.
+	 *
+	 * @param array<string, mixed> $usage        The usage.
+	 * @param string               $organisation The organisation that consumes it.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function otherUsages(array $usage, string $organisation): array {
+		return array_values(
 			array_filter(
 				$this->search(type: 'usage', filters: ['consumer' => $organisation]),
 				static fn (array $other): bool => ($other['id'] ?? null) !== ($usage['id'] ?? null)
 			)
 		);
+	}//end otherUsages()
 
+	/**
+	 * The candidates, first one per id, without the connections the usage already has or dismissed.
+	 *
+	 * @param array<string, mixed>       $usage      The usage.
+	 * @param list<array<string, mixed>> $candidates The candidate suggestions, the preferred reason first.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function unseen(array $usage, array $candidates): array {
 		$skip = array_flip(
 			array_merge(
 				RelationRefs::refs(values: ($usage['koppelingen'] ?? [])),
 				RelationRefs::refs(values: ($usage['dismissedConnectionSuggestions'] ?? []))
 			)
 		);
-
-		// Carry-over first: a connection the older usage already had is offered
-		// for that reason even when it also lies in the landscape (a national
-		// provision always does), so the more specific reason wins the dedupe.
 		$suggestions = [];
-		$candidates = array_merge(
-			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
-			$this->landscapeSuggestions(module: $module, others: $others)
-		);
 		foreach ($candidates as $suggestion) {
 			if (isset($skip[$suggestion['id']]) === false && isset($suggestions[$suggestion['id']]) === false) {
 				$suggestions[$suggestion['id']] = $suggestion;
@@ -203,7 +226,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		}
 
 		return array_values($suggestions);
-	}//end suggestFor()
+	}//end unseen()
 
 	/**
 	 * Accept suggestions: existing connections join the usage's connections; a
@@ -262,36 +285,46 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	/**
 	 * The connections of the application whose other end the organisation uses, or that end at a national provision.
 	 *
-	 * @param string                     $module The usage's application.
-	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 * @param string              $module    The usage's application.
+	 * @param array<string, true> $landscape The applications the organisation's other usages use, as keys.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	private function landscapeSuggestions(string $module, array $others): array {
+	private function landscapeSuggestions(string $module, array $landscape): array {
+		$suggestions = [];
+		foreach ($this->connectionsOf(module: $module) as $connection) {
+			$otherEnd = self::otherEnd(connection: $connection, module: $module);
+			// Without another application the connection counts when it ends at a national provision.
+			$reached = isset($landscape[(string)$otherEnd]);
+			if ($otherEnd === null) {
+				$reached = (RelationRefs::ref(value: ($connection['nonMunicipalProvision'] ?? null)) !== null);
+			}
+
+			if ($reached === true) {
+				$context = ['otherModule' => $otherEnd, 'reason' => self::REASON_SHARED_LANDSCAPE, 'from' => null];
+				$suggestions[] = self::suggestion(connection: $connection, context: $context);
+			}
+		}
+
+		return $suggestions;
+	}//end landscapeSuggestions()
+
+	/**
+	 * The applications the organisation's other usages use, as keys.
+	 *
+	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 *
+	 * @return array<string, true>
+	 */
+	private static function landscapeModules(array $others): array {
 		$landscape = [];
 		foreach ($others as $other) {
 			$landscape[(string)RelationRefs::ref(value: ($other['module'] ?? null))] = true;
 		}
 
 		unset($landscape['']);
-		$suggestions = [];
-		foreach ($this->connectionsOf(module: $module) as $connection) {
-			$otherEnd = self::otherEnd(connection: $connection, module: $module);
-			$national = ($otherEnd === null && RelationRefs::ref(value: ($connection['nonMunicipalProvision'] ?? null)) !== null);
-			if ($national === true || ($otherEnd !== null && isset($landscape[$otherEnd]) === true)) {
-				$suggestions[] = self::suggestion(
-					connection: $connection,
-					context: [
-						'otherModule' => $otherEnd,
-						'reason'      => self::REASON_SHARED_LANDSCAPE,
-						'from'        => null,
-					]
-				);
-			}
-		}
-
-		return $suggestions;
-	}//end landscapeSuggestions()
+		return $landscape;
+	}//end landscapeModules()
 
 	/**
 	 * The connections of the organisation's usages this one replaces: the same
@@ -366,7 +399,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 			return null;
 		}
 
-		$draft = self::draftOf(connection: $connection, end: $end, successor: $carry['successor']);
+		$draft = self::draftOf(connection: $connection, move: ['end' => $end, 'successor' => $carry['successor']]);
 
 		$suggestion['id'] = self::DRAFT_PREFIX . (string)($connection['id'] ?? '');
 		$suggestion['connection'] = null;
@@ -396,15 +429,14 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	/**
 	 * The draft connection that moves one end to the successor application.
 	 *
-	 * @param array<string, mixed> $connection The original connection.
-	 * @param string               $end        The side that moves.
-	 * @param string               $successor  The successor application.
+	 * @param array<string, mixed>               $connection The original connection.
+	 * @param array{end: string, successor: string} $move       The side that moves and the successor application it moves to.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function draftOf(array $connection, string $end, string $successor): array {
+	private static function draftOf(array $connection, array $move): array {
 		$draft = array_intersect_key($connection, array_flip(self::DRAFT_FIELDS));
-		$draft[$end] = $successor;
+		$draft[$move['end']] = $move['successor'];
 		$draft['status'] = 'in development';
 		$draft['longDescription'] = 'Carried over from connection ' . (string)($connection['name'] ?? '') . ' (' . (string)($connection['id'] ?? '') . ').';
 		return $draft;
