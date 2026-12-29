@@ -437,17 +437,7 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException NOT_XLSX when the sheet list cannot be read, NO_SOURCE_SHEET when no source sheet is there.
 	 */
 	private function sourceSheets(string $path, CmdbImportProfile $profile): array {
-		$reader = $this->newReader(sheetNames: null);
-		try {
-			$available = $reader->listWorksheetNames($path);
-		} catch (Throwable $e) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::NOT_XLSX,
-				message: 'The workbook cannot be read: ' . get_class($e),
-				previous: $e
-			);
-		}
-
+		$available = $this->availableSheetNames(path: $path);
 		$expected = $profile->sheetNames();
 		$present = array_values(array_intersect($expected, $available));
 		if ($present === []) {
@@ -460,6 +450,27 @@ class CmdbWorkbookReader {
 
 		return ['present' => $present, 'absent' => array_values(array_diff($expected, $available)), 'available' => $available];
 	}//end sourceSheets()
+
+	/**
+	 * The names of every worksheet in the workbook.
+	 *
+	 * @param string $path The xlsx file.
+	 *
+	 * @return array<int, string> The sheet names.
+	 *
+	 * @throws CmdbImportException NOT_XLSX when the sheet list cannot be read.
+	 */
+	private function availableSheetNames(string $path): array {
+		try {
+			return $this->newReader(sheetNames: null)->listWorksheetNames($path);
+		} catch (Throwable $e) {
+			throw new CmdbImportException(
+				errorCode: CmdbImportException::NOT_XLSX,
+				message: 'The workbook cannot be read: ' . get_class($e),
+				previous: $e
+			);
+		}
+	}//end availableSheetNames()
 
 	/**
 	 * The data rows of the source sheets, in sheet order.
