@@ -231,8 +231,7 @@ class RenameDutchCatalogColumns implements IRepairStep {
 		'integriteit' => 'integrity',
 		'integriteit(belangrijkste_reden)' => 'integrity_primary_reason',
 		'interne_aantekening' => 'internal_annotation',
-		// stackiq#3403: usage's last four Dutch property names. The schema guard keeps these off the tables whose
-		// schema still declares the Dutch name (module, catalogService, software-review).
+		// The usage schema's last four Dutch names; the schema guard keeps module, catalogService and software-review as they are.
 		'interne_annotation' => 'internal_annotation',
 		'cloud_dienstverleningsmodel' => 'cloud_service_model',
 		'koppelingen' => 'connections',
