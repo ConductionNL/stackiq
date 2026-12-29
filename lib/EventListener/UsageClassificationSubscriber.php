@@ -79,29 +79,47 @@ class UsageClassificationSubscriber implements IEventListener {
 			return;
 		}
 
-		$previous = [];
-		if ($event instanceof ObjectUpdatedEvent && $event->getOldObject() !== null) {
-			$previous = (array)$event->getOldObject()->getObject();
-		}
-
 		$usage = (array)$object->getObject();
 		$patch = (new UsageClassification())->patch(
 			usage: $usage,
-			previous: $previous,
+			previous: $this->previousOf(event: $event),
 			stamp: ['classifiedAt' => gmdate('Y-m-d\TH:i:s\Z'), 'classifiedBy' => $this->userId()]
 		);
 		if ($patch === []) {
 			return;
 		}
 
+		$this->writeBack(object: $object, data: array_merge($usage, $patch));
+	}//end handle()
+
+	/**
+	 * The usage as it was before an update, or an empty array for a create.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return array
+	 */
+	private function previousOf(Event $event): array {
+		if ($event instanceof ObjectUpdatedEvent && $event->getOldObject() !== null) {
+			return (array)$event->getOldObject()->getObject();
+		}
+
+		return [];
+	}//end previousOf()
+
+	/**
+	 * Save the usage with its derived fields; a failure is logged and never reaches the host save.
+	 *
+	 * @param object $object The saved object.
+	 * @param array  $data   The usage data including the derived fields.
+	 *
+	 * @return void
+	 */
+	private function writeBack(object $object, array $data): void {
 		try {
 			$this->container->get(OpenRegisterLookup::class)->objectService()->saveObject(
-				object: array_merge($usage, $patch),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $object->getRegister(), schema: $object->getSchema()),
-					uuid: $object->getUuid(),
-					extend: []
-				)
+				object: $data,
+				options: self::saveOptionsOf(object: $object)
 			);
 		} catch (\Throwable $exception) {
 			$this->container->get(LoggerInterface::class)->error(
@@ -109,7 +127,22 @@ class UsageClassificationSubscriber implements IEventListener {
 				['objectId' => $object->getId(), 'exception' => $exception->getMessage()]
 			);
 		}
-	}//end handle()
+	}//end writeBack()
+
+	/**
+	 * The save options that update the object in place.
+	 *
+	 * @param object $object The saved object.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private static function saveOptionsOf(object $object): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $object->getRegister(), schema: $object->getSchema()),
+			uuid: $object->getUuid(),
+			extend: []
+		);
+	}//end saveOptionsOf()
 
 	/**
 	 * Whether the object is a usage: its schema is the configured usage schema.
