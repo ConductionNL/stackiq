@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
+use OCA\Stackiq\Service\Cmdb\SheetColumnCheck;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,13 +60,22 @@ class CmdbColumnMatcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
-		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
-		);
+		$check = new SheetColumnCheck(sheetName: 'Apps', mapped: ['A', 'B', 'C'], columns: ['A' => 'A'], skip: ['C']);
+		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(check: $check);
 
 		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+	}
+
+	/**
+	 * The first required column the sheet lacks is named; a sheet with all of them gives null.
+	 *
+	 * @return void
+	 */
+	public function testFirstMissingNamesTheFirstRequiredColumnTheSheetLacks(): void {
+		$matcher = new CmdbColumnMatcher();
+
+		$this->assertSame('B', $matcher->firstMissing(required: ['A', 'B', 'C'], columns: ['A' => 'A', 'C' => 'C']));
+		$this->assertNull($matcher->firstMissing(required: ['A'], columns: ['A' => 'A']));
+		$this->assertNull($matcher->firstMissing(required: [], columns: []));
 	}
 }

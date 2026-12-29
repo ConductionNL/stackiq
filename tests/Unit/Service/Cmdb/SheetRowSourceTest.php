@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use OCA\Stackiq\Service\Cmdb\SheetRowSource;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -32,6 +33,8 @@ use stdClass;
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
 #[CoversClass(SheetRowSource::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetRowAddress::class)]
 final class SheetRowSourceTest extends TestCase {
 	/**
 	 * The worksheet, its columns and its plan come back as given.
@@ -50,4 +53,22 @@ final class SheetRowSourceTest extends TestCase {
 		$this->assertSame(expected: ['A' => 'App ID'], actual: $source->columns);
 		$this->assertSame(expected: $plan, actual: $source->plan);
 	}//end testKeepsWorksheetColumnsAndPlan()
+
+	/**
+	 * A row's address carries the source's worksheet and columns and the row number asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testAddressOfNamesTheRowOfTheSameWorksheet(): void {
+		$worksheet = new stdClass();
+		$source = new SheetRowSource(worksheet: $worksheet, columns: ['A' => 'App ID'], plan: new SheetReadPlan(sheetName: 'Applicaties', limit: 10, keyColumn: 'App ID'));
+
+		$address = $source->addressOf(rowNumber: 7);
+
+		$this->assertSame(expected: $worksheet, actual: $address->worksheet);
+		$this->assertSame(expected: ['A' => 'App ID'], actual: $address->columns);
+		$this->assertSame(expected: 7, actual: $address->rowNumber);
+	}//end testAddressOfNamesTheRowOfTheSameWorksheet()
 }//end class

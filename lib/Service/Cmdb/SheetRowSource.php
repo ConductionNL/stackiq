@@ -43,4 +43,17 @@ final class SheetRowSource {
 		public readonly SheetReadPlan $plan,
 	) {
 	}//end __construct()
+
+	/**
+	 * The address of one row of this sheet.
+	 *
+	 * @param int $rowNumber The 1-based row number.
+	 *
+	 * @return SheetRowAddress The worksheet, the kept columns and the row number.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function addressOf(int $rowNumber): SheetRowAddress {
+		return new SheetRowAddress(worksheet: $this->worksheet, columns: $this->columns, rowNumber: $rowNumber);
+	}//end addressOf()
 }//end class

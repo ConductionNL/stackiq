@@ -81,23 +81,40 @@ class CmdbColumnMatcher {
 	/**
 	 * One import warning per pack column a sheet lacks, except the ones to skip.
 	 *
-	 * @param string $sheetName The sheet name.
-	 * @param array<int, string> $mapped The sheet-mapped pack sources.
-	 * @param array<string, string> $columns The sheet's resolved columns.
-	 * @param array<int, string> $skip Required columns and the columns the sheet is known to lack.
+	 * @param SheetColumnCheck $check The sheet's name, pack columns, resolved columns and the columns to skip.
 	 *
 	 * @return array<int, array{sheet: string, column: string, message: string}>
 	 *
 	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
 	 */
-	public function missingOptionalColumns(string $sheetName, array $mapped, array $columns, array $skip): array {
+	public function missingOptionalColumns(SheetColumnCheck $check): array {
 		$warnings = [];
-		foreach ($mapped as $column) {
-			if (in_array($column, $columns, true) === false && in_array($column, $skip, true) === false) {
-				$warnings[] = ['sheet' => $sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
+		foreach ($check->mapped as $column) {
+			if (in_array($column, $check->columns, true) === false && in_array($column, $check->skip, true) === false) {
+				$warnings[] = ['sheet' => $check->sheetName, 'column' => $column, 'message' => sprintf('Optional column "%s" not found', $column)];
 			}
 		}
 
 		return $warnings;
 	}//end missingOptionalColumns()
+
+	/**
+	 * The first required column a sheet's resolved columns lack, or null when it has them all.
+	 *
+	 * @param array<int, string> $required The required column names.
+	 * @param array<string, string> $columns The sheet's resolved columns.
+	 *
+	 * @return string|null The missing column, or null.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-4
+	 */
+	public function firstMissing(array $required, array $columns): ?string {
+		foreach ($required as $column) {
+			if (in_array($column, $columns, true) === false) {
+				return $column;
+			}
+		}
+
+		return null;
+	}//end firstMissing()
 }
