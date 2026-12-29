@@ -11,6 +11,8 @@ Draws an organisation's applications inside the reference components (referentie
 Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is the reference component it fills, with `extent: 'parent'`, so it moves and clips with that component and is not draggable on its own.
 
 #### Scenario: Module node with parent reference renders inside referentiecomponent
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'nests one own and one shared node inside the component' (vitest) — the test builds the overlay nodes for a component with one own and one shared usage and asserts each node names the component as its parent, with the parent extent -->
 - GIVEN an imported view and a reference component R1 whose enriched node carries a usage of "Topdesk"
 - AND the switch "Our applications" is on
 - WHEN the view renders
@@ -18,6 +20,8 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND it MUST appear inside R1's bounds
 
 #### Scenario: Module appears in multiple referentiecomponenten
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'draws one node per component for an application on three components, with distinct ids' (vitest) — the test puts one application on three components and asserts three nodes with distinct ids, one inside each component -->
 - GIVEN an application whose usage is linked to three reference components on the current view
 - WHEN the view renders with "Our applications" on
 - THEN there MUST be three application nodes, one inside each component
@@ -37,6 +41,8 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND no empty row, placeholder or "+0 more" MUST be added
 
 #### Scenario: Module node respects parent bounds
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'keeps every node inside the component and below its 32 px header' (vitest) — the test places nodes in a component and asserts each lies inside its bounds and below the 32 px header -->
 - GIVEN reference component R1 of width W and height H with an application inside it
 - WHEN the application node is placed
 - THEN its x MUST be the inner margin (6 px) and its width W minus twice that margin
@@ -59,6 +65,8 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 - AND its fill and border MUST differ from the component's
 
 #### Scenario: Module node from deelnames has different styling
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'marks a shared node by class, badge and accessible name, not by colour' (vitest) — the test asserts the shared node carries the shared class and the own node does not -->
 - GIVEN an application shared by a partner on a component
 - WHEN the view renders with "Shared with partners" on
 - THEN its node MUST carry the class `usage-node usage-node--shared` and draw a dashed border
@@ -72,6 +80,8 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 - AND a name longer than the node MUST be cut off with an ellipsis, with the full name in the node's title
 
 #### Scenario: Deelnames node has visual indicator of shared ownership
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'marks a shared node by class, badge and accessible name, not by colour' (vitest) — the test asserts the shared node carries the Shared badge -->
 - GIVEN a shared application node whose usage names the partner "Gemeente Utrecht"
 - WHEN it renders
 - THEN it MUST show the badge "Shared" next to its name
@@ -108,6 +118,8 @@ An application node MUST open the usage it stands for.
 The applications of one component MUST stack in rows of 28 px from the bottom of the component, own ones first and shared ones after, without overlap; when they do not all fit, the last row MUST read "+N more".
 
 #### Scenario: Three modules stacked vertically inside referentiecomponent
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'stacks three applications 28 px apart, the last 6 px above the bottom edge' (vitest) — the test places three applications and asserts the 28 px spacing and the 6 px bottom margin -->
 - GIVEN reference component R1 tall enough for three rows and three applications on it
 - WHEN the overlay nodes are placed
 - THEN the three nodes MUST stack vertically inside R1, 28 px apart, the last one ending 6 px above R1's bottom edge
@@ -121,6 +133,8 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 - AND R1 MUST keep its size
 
 #### Scenario: Single module uses available space
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'lets a single application span the width less 6 px a side on the bottom row' (vitest) — the test places one application and asserts its width and its bottom-row position -->
 - GIVEN reference component R1 with exactly one application
 - WHEN the node is placed
 - THEN it MUST span R1's width minus the 6 px margin on each side
@@ -130,11 +144,15 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 While applications are shown, the view MUST show a legend for the kinds that are switched on.
 
 #### Scenario: Legend shows owned module style
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlayLegend.spec.js::'shows only the own entry, with a solid swatch, when own applications are shown' (vitest) — the test mounts the legend with own applications on and asserts the own entry with its solid swatch -->
 - GIVEN an imported view with "Our applications" on
 - WHEN the legend is displayed
 - THEN it MUST show a swatch in the own application style with the label "Our application"
 
 #### Scenario: Legend shows deelnames module style
+
+<!-- @e2e exclude covered by tests/vitest/usageOverlayLegend.spec.js::'names a shared application in text as well as with the dashed swatch' (vitest) — the test mounts the legend with shared applications on and asserts the shared entry in text and with the dashed swatch -->
 - GIVEN an imported view with "Shared with partners" on
 - WHEN the legend is displayed
 - THEN it MUST show a swatch in the shared application style with the label "Shared with a partner" and the badge "Shared"
