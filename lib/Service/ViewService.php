@@ -93,21 +93,7 @@ class ViewService implements ViewServiceInterface {
 		$this->logger->info('Getting all views', ['options' => $options]);
 
 		try {
-			// Get all view objects from OpenRegister.
-			$views = $this->reader->allViews();
-
-			// Transform views to include critical API fields.
-			$views = $this->enricher()->transformViews(views: $views);
-
-			// Apply enrichments based on options.
-			if (empty($options) === false) {
-				$views = $this->enricher()->enrichViews(views: $views, options: $options);
-			}
-
-			// Apply module-to-viewNode expansion if modules are enabled.
-			if (isset($options['include_modules']) === true && $options['include_modules'] === true) {
-				$views = $this->enricher()->expandModulesToViewNodes(views: $views);
-			}
+			$views = $this->enrichedViews(options: $options);
 
 			return [
 				'success' => true,
@@ -126,6 +112,32 @@ class ViewService implements ViewServiceInterface {
 			];
 		}//end try
 	}//end getAllViews()
+
+	/**
+	 * Every view from OpenRegister with the API fields and the enrichments the options ask for.
+	 *
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The views.
+	 */
+	private function enrichedViews(array $options): array {
+		$views = $this->reader->allViews();
+
+		// Transform views to include critical API fields.
+		$views = $this->enricher()->transformViews(views: $views);
+
+		// Apply enrichments based on options.
+		if (empty($options) === false) {
+			$views = $this->enricher()->enrichViews(views: $views, options: $options);
+		}
+
+		// Apply module-to-viewNode expansion if modules are enabled.
+		if (isset($options['include_modules']) === true && $options['include_modules'] === true) {
+			$views = $this->enricher()->expandModulesToViewNodes(views: $views);
+		}
+
+		return $views;
+	}//end enrichedViews()
 
 	/**
 	 * Get a specific view by ID.
