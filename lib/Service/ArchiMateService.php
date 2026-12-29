@@ -906,36 +906,19 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			}
 
 			[$registerId, $schemaId] = $ids;
-			$usePagination = $query['use_pagination'] ?? false;
 			$finalQuery = $this->paginatedQuery(registerId: $registerId, schemaId: $schemaId, query: $query);
+			$context = [
+				'register' => $registerId,
+				'schema' => $schemaId,
+				'pagination' => $this->paginationLabel(query: $query),
+			];
 
-			$paginationValue = 'disabled';
-			if ($usePagination === true) {
-				$paginationValue = 'enabled';
-			}
-
-			$this->logger->debug(
-				"ArchiMateService: Retrieving {$schemaType} objects",
-				[
-					'register' => $registerId,
-					'schema' => $schemaId,
-					'query' => $finalQuery,
-					'pagination' => $paginationValue,
-				]
-			);
+			$this->logger->debug("ArchiMateService: Retrieving {$schemaType} objects", $context + ['query' => $finalQuery]);
 
 			// Use searchObjects method for filtering.
 			$objects = $objectService->searchObjects(SearchBounds::bounded(query: $finalQuery));
 
-			$this->logger->debug(
-				"ArchiMateService: Retrieved {$schemaType} objects",
-				[
-					'register' => $registerId,
-					'schema' => $schemaId,
-					'count' => count($objects),
-					'pagination' => $paginationValue,
-				]
-			);
+			$this->logger->debug("ArchiMateService: Retrieved {$schemaType} objects", $context + ['count' => count($objects)]);
 
 			return $objects;
 		} catch (\Exception $e) {
@@ -950,6 +933,21 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			return [];
 		}//end try
 	}//end getObjectsWithPagination()
+
+	/**
+	 * Whether the query asked for pagination, as the word the debug log uses.
+	 *
+	 * @param array $query The query parameters
+	 *
+	 * @return string 'enabled' or 'disabled'
+	 */
+	private function paginationLabel(array $query): string {
+		if (($query['use_pagination'] ?? false) === true) {
+			return 'enabled';
+		}
+
+		return 'disabled';
+	}//end paginationLabel()
 
 	/**
 	 * The register and schema ids for an object type, or null (logged) when either is not configured.
