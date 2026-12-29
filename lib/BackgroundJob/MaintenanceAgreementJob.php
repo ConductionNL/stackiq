@@ -39,6 +39,8 @@ class MaintenanceAgreementJob extends QueuedJob {
 
 	public const AGREED = 'agreed';
 
+	public const MOVE = 'move';
+
 	public const MAX_ATTEMPTS = 3;
 
 	public const RETRY_DELAY = 300;
@@ -90,6 +92,19 @@ class MaintenanceAgreementJob extends QueuedJob {
 	}//end agreed()
 
 	/**
+	 * Record the client's ask to move on the ticket in the argument.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 *
+	 * @return void
+	 */
+	private function move(array $argument): void {
+		if (is_string($argument['ticket'] ?? null) === true) {
+			$this->service->recordMoveRequest(ticketUuid: $argument['ticket']);
+		}
+	}//end move()
+
+	/**
 	 * Queue the argument again five minutes later, or give up after the last attempt.
 	 *
 	 * @param array<string, mixed> $argument The job argument.
@@ -113,7 +128,7 @@ class MaintenanceAgreementJob extends QueuedJob {
 	/**
 	 * Run the step named in the argument.
 	 *
-	 * @param mixed $argument {kind: open, window: uuid} or {kind: agreed, request: uuid, message: array}, plus attempt.
+	 * @param mixed $argument {kind: open, window: uuid} or {kind: agreed, request: uuid, message: array} or {kind: move, ticket: uuid}, plus attempt.
 	 *
 	 * @return void
 	 *
@@ -129,6 +144,7 @@ class MaintenanceAgreementJob extends QueuedJob {
 			match ($argument['kind'] ?? null) {
 				self::OPEN => $this->open(argument: $argument),
 				self::AGREED => $this->agreed(argument: $argument),
+				self::MOVE => $this->move(argument: $argument),
 				default => null,
 			};
 		} catch (Throwable $e) {

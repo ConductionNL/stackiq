@@ -145,4 +145,47 @@ final class MaintenanceAgreementServiceTest extends TestCase {
 		self::assertNull($this->service()->recordAgreement('ticket-2', []));
 		self::assertSame([], $this->saved);
 	}
+
+	public function testAMoveRequestMakesTheWindowReadMoveRequestedAndKeepsItsDate(): void {
+		$window = self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'awaiting', 'startsAt' => '2026-12-20T02:00:00+01:00'];
+		$this->stored([
+			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'],
+			'window-1' => $window,
+		]);
+
+		self::assertSame('window-1', $this->service()->recordMoveRequest('ticket-2'));
+
+		self::assertCount(1, $this->saved);
+		self::assertSame('window-1', $this->saved[0]['options']->uuid);
+		self::assertSame('move-requested', $this->saved[0]['object']['agreement']);
+		self::assertSame('ticket-2', $this->saved[0]['object']['ticket']);
+		self::assertSame('2026-12-20T02:00:00+01:00', $this->saved[0]['object']['startsAt']);
+	}
+
+	public function testTheWindowsOwnAgreementTicketIsNoAskToMove(): void {
+		$this->stored([
+			'ticket-1' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'],
+			'window-1' => self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'awaiting'],
+		]);
+
+		self::assertNull($this->service()->recordMoveRequest('ticket-1'));
+		self::assertSame([], $this->saved);
+	}
+
+	public function testAnAskToMoveAfterTheClientAgreedChangesNothing(): void {
+		$this->stored([
+			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'],
+			'window-1' => self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'agreed'],
+		]);
+
+		self::assertNull($this->service()->recordMoveRequest('ticket-2'));
+		self::assertSame([], $this->saved);
+	}
+
+	public function testATicketOfAnotherSystemChangesNoWindow(): void {
+		$this->stored(['ticket-2' => ['externalSystem' => 'jira', 'externalKey' => 'SALES-12']]);
+
+		self::assertNull($this->service()->recordMoveRequest('ticket-2'));
+		self::assertSame([], $this->saved);
+	}
 }
