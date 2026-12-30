@@ -1102,6 +1102,46 @@
             }
         ],
         [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "log.error",
+            "Stackiq: switching contact person accounts failed",
+            {
+                "objectId": "obj-1",
+                "exception": "Call to a member function getOrganizationBeheerders() on null"
+            }
+        ],
+        [
             "log.debug",
             "Organization status check",
             {
@@ -1456,6 +1496,46 @@
             }
         ],
         [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "log.error",
+            "Stackiq: switching contact person accounts failed",
+            {
+                "objectId": "obj-1",
+                "exception": "Call to a member function getOrganizationBeheerders() on null"
+            }
+        ],
+        [
             "log.debug",
             "Organization status check",
             {
@@ -1533,6 +1613,36 @@
                 "organisatieSchemaId": 1,
                 "organisatieSchemaIdInt": 1,
                 "matches": true
+            }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.error",
+            "Stackiq: Failed to refetch organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "exception": "find failed",
+                "file": "(file)",
+                "line": "(line)"
             }
         ],
         [
@@ -1643,6 +1753,46 @@
                 "organisatieSchemaId": 1,
                 "organisatieSchemaIdInt": 1,
                 "matches": true
+            }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "log.error",
+            "Stackiq: switching contact person accounts failed",
+            {
+                "objectId": "obj-1",
+                "exception": "Call to a member function getOrganizationBeheerders() on null"
             }
         ],
         [
@@ -3166,6 +3316,46 @@
                 "organisatieSchemaId": 1,
                 "organisatieSchemaIdInt": 1,
                 "matches": true
+            }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "log.error",
+            "Stackiq: switching contact person accounts failed",
+            {
+                "objectId": "obj-1",
+                "exception": "Call to a member function getOrganizationBeheerders() on null"
             }
         ],
         [

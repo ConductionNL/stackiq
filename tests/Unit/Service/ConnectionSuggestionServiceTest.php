@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
  * Suggestions from the landscape and carried over from a replaced usage, accept and dismiss.
  */
 #[CoversClass(ConnectionSuggestionService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 class ConnectionSuggestionServiceTest extends TestCase {
 	/**

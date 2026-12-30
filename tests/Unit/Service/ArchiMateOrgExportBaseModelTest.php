@@ -32,6 +32,7 @@ use SimpleXMLElement;
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
  * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
  * @uses \OCA\Stackiq\Service\ViewOrigin
+ * @uses \OCA\Stackiq\Service\SearchBounds
  */
 final class ArchiMateOrgExportBaseModelTest extends TestCase {
 

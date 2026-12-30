@@ -264,39 +264,69 @@ class ViewGebruikLoader {
 	 */
 	private function processGebruikItems(array $gebruikItems, array &$allGebruik, string $currentOrg, string $type): void {
 		foreach ($gebruikItems as $item) {
-			// OpenRegister main answers searchObjects() with ObjectEntity rows: read
-			// each as its serialised array, @self included, as the code below expects.
-			$usage = $item;
-			if (is_object($item) === true && method_exists($item, 'jsonSerialize') === true) {
-				$usage = $item->jsonSerialize();
-			}
-
-			if (is_array($usage) === false) {
+			$usage = $this->usageArray(item: $item);
+			if ($usage === null) {
 				continue;
 			}
 
 			// Group by elementRef for quick lookup.
 			$elementRef = $usage['elementRef'] ?? $usage['componentRef'] ?? $usage['moduleRef'] ?? null;
+			if ($elementRef === null) {
+				continue;
+			}
 
-			if ($elementRef !== null) {
-				if (isset($allGebruik[$elementRef]) === false) {
-					$allGebruik[$elementRef] = [];
-				}
+			if (isset($allGebruik[$elementRef]) === false) {
+				$allGebruik[$elementRef] = [];
+			}
 
-				$usage['_type'] = $type;
-				$usage['_processed_for_org'] = $currentOrg;
-
-				// Attach source org metadata for deelnames so the UI can attribute the shared gebruik.
-				if ($type === 'deelnames') {
-					$consumer = $usage['consumer'] ?? [];
-					$usage['_sourceOrganizationId'] = $consumer['@self']['id'] ?? ($consumer['id'] ?? ($usage['@self']['organisation'] ?? null));
-					$usage['_sourceOrganization'] = $consumer['name'] ?? null;
-				}
-
-				$allGebruik[$elementRef][] = $usage;
-			}//end if
+			$usage['_type']              = $type;
+			$usage['_processed_for_org'] = $currentOrg;
+			$allGebruik[$elementRef][] = $this->withSourceOrganisation(usage: $usage, type: $type);
 		}//end foreach
 	}//end processGebruikItems()
+
+	/**
+	 * A usage row as its serialised array, or null when it is neither an array nor serialisable.
+	 *
+	 * OpenRegister main answers searchObjects() with ObjectEntity rows: each is read as its
+	 * serialised array, @self included.
+	 *
+	 * @param mixed $item The row.
+	 *
+	 * @return array<string, mixed>|null The usage.
+	 */
+	private function usageArray(mixed $item): ?array {
+		$usage = $item;
+		if (is_object($item) === true && method_exists($item, 'jsonSerialize') === true) {
+			$usage = $item->jsonSerialize();
+		}
+
+		if (is_array($usage) === false) {
+			return null;
+		}
+
+		return $usage;
+	}//end usageArray()
+
+	/**
+	 * Attach the source organisation of a shared (deelnames) usage so the UI can attribute it.
+	 *
+	 * @param array<string, mixed> $usage The usage.
+	 * @param string               $type  Either 'regular' or 'deelnames'.
+	 *
+	 * @return array<string, mixed> The usage, with the source organisation for deelnames.
+	 */
+	private function withSourceOrganisation(array $usage, string $type): array {
+		if ($type !== 'deelnames') {
+			return $usage;
+		}
+
+		$consumer = $usage['consumer'] ?? [];
+		$usage['_sourceOrganizationId'] = $consumer['@self']['id'] ?? ($consumer['id'] ?? ($usage['@self']['organisation'] ?? null));
+		$usage['_sourceOrganization']   = $consumer['name'] ?? null;
+
+		return $usage;
+	}//end withSourceOrganisation()
 
 
 	/**

@@ -60,15 +60,7 @@ final class SharedUsageScope {
 
 		$shared = [];
 		foreach ($usages as $usage) {
-			if (is_array($usage) === false) {
-				continue;
-			}
-
-			if (RelationRefs::ref(value: ($usage['consumer'] ?? null)) === $organisation) {
-				continue;
-			}
-
-			if (in_array($organisation, RelationRefs::refs(values: ($usage['participants'] ?? [])), true) === false) {
+			if (is_array($usage) === false || self::listsAsParticipant(usage: $usage, organisation: $organisation) === false) {
 				continue;
 			}
 
@@ -78,6 +70,22 @@ final class SharedUsageScope {
 
 		return $shared;
 	}//end sharedWith()
+
+	/**
+	 * Whether a usage lists the organisation as a participant and the organisation does not own it.
+	 *
+	 * @param array<string, mixed> $usage        The usage record.
+	 * @param string               $organisation The organisation's uuid.
+	 *
+	 * @return bool True when the usage is shared with the organisation.
+	 */
+	private static function listsAsParticipant(array $usage, string $organisation): bool {
+		if (RelationRefs::ref(value: ($usage['consumer'] ?? null)) === $organisation) {
+			return false;
+		}
+
+		return in_array($organisation, RelationRefs::refs(values: ($usage['participants'] ?? [])), true);
+	}//end listsAsParticipant()
 
 	/**
 	 * The `_shared` marker of a usage: the owning organisation, which runs it
@@ -214,30 +222,60 @@ final class SharedUsageScope {
 
 		$connections = [];
 		foreach ($usages as $usage) {
-			if (is_array($usage) === false) {
-				continue;
-			}
-
-			$involved = self::involved(usage: $usage);
-			if (in_array($organisation, $involved, true) === false) {
+			$involved = self::involvedWith(usage: $usage, organisation: $organisation);
+			if ($involved === null) {
 				continue;
 			}
 
 			$others  = array_values(array_diff($involved, [$organisation]));
 			$usageId = self::idOf(usage: $usage);
 			foreach (RelationRefs::refs(values: ($usage['connections'] ?? [])) as $connection) {
-				$entry = $connections[$connection] ?? ['sharedWith' => [], 'usages' => []];
-				$entry['sharedWith'] = array_values(array_unique(array_merge($entry['sharedWith'], $others)));
-				if ($usageId !== null && in_array($usageId, $entry['usages'], true) === false) {
-					$entry['usages'][] = $usageId;
-				}
-
-				$connections[$connection] = $entry;
+				$entry = ($connections[$connection] ?? ['sharedWith' => [], 'usages' => []]);
+				$connections[$connection] = self::withUsage(entry: $entry, others: $others, usageId: $usageId);
 			}
 		}//end foreach
 
 		return $connections;
 	}//end connections()
+
+	/**
+	 * The organisations a usage involves when the organisation is one of them, else null.
+	 *
+	 * @param mixed  $usage        The usage record.
+	 * @param string $organisation The organisation's uuid.
+	 *
+	 * @return list<string>|null The involved organisation uuids, or null for an ignored usage.
+	 */
+	private static function involvedWith(mixed $usage, string $organisation): ?array {
+		if (is_array($usage) === false) {
+			return null;
+		}
+
+		$involved = self::involved(usage: $usage);
+		if (in_array($organisation, $involved, true) === false) {
+			return null;
+		}
+
+		return $involved;
+	}//end involvedWith()
+
+	/**
+	 * A connection's entry with one more usage: the organisations it is shared with and the usage id.
+	 *
+	 * @param array{sharedWith: list<string>, usages: list<string>} $entry   The entry so far.
+	 * @param list<string>                                         $others  The other organisations of the usage.
+	 * @param string|null                                          $usageId The usage id, when it has one.
+	 *
+	 * @return array{sharedWith: list<string>, usages: list<string>} The entry.
+	 */
+	private static function withUsage(array $entry, array $others, ?string $usageId): array {
+		$entry['sharedWith'] = array_values(array_unique(array_merge($entry['sharedWith'], $others)));
+		if ($usageId !== null && in_array($usageId, $entry['usages'], true) === false) {
+			$entry['usages'][] = $usageId;
+		}
+
+		return $entry;
+	}//end withUsage()
 
 	/**
 	 * The organisations a shared usage involves: its owner first, then its
