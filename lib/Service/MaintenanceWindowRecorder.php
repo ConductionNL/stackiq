@@ -25,7 +25,6 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use DateTimeImmutable;
@@ -79,8 +78,7 @@ class MaintenanceWindowRecorder {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
 	private function find(ObjectServiceInterface $objectService, WindowAddress $address): ?ObjectEntityInterface {
-		$findOptions = new ObjectFindOptions(register: $address->register, schema: $address->schema);
-		return $objectService->find(id: $address->uuid, options: $findOptions, _rbac: false, _multitenancy: false);
+		return $objectService->find(id: $address->uuid, options: $address->findOptions(), _rbac: false, _multitenancy: false);
 	}//end find()
 
 	/**
