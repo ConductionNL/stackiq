@@ -130,7 +130,7 @@ class ModerationService implements ModerationServiceInterface {
 		}
 
 		$query   = $this->pendingQuery(target: $target, statusField: $this->typeConfig(type: $type)['statusField']);
-		$objects = $this->searchPending(objectService: $objectService, query: $query, type: $type);
+		$objects = $this->searchPending(objectService: $objectService, search: ['query' => $query, 'type' => $type]);
 		if ($objects === null) {
 			return ['ok' => false, 'reason' => 'query failed', 'items' => []];
 		}
@@ -158,16 +158,15 @@ class ModerationService implements ModerationServiceInterface {
 	 * Search the pending objects; null (and a logged error) when the search fails.
 	 *
 	 * @param object               $objectService The object service.
-	 * @param array<string, mixed> $query         The search query.
-	 * @param string               $type          The moderated object type, for the log.
+	 * @param array<string, mixed> $search        `query` (the search query) and `type` (the moderated object type, for the log).
 	 *
 	 * @return array<int|string, mixed>|null The matching objects.
 	 */
-	private function searchPending(object $objectService, array $query, string $type): ?array {
+	private function searchPending(object $objectService, array $search): ?array {
 		try {
-			$objects = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+			$objects = $objectService->searchObjects(query: $search['query'], _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
-			$this->logger->error('ModerationService: listPending failed', ['type' => $type, 'error' => $e->getMessage()]);
+			$this->logger->error('ModerationService: listPending failed', ['type' => $search['type'], 'error' => $e->getMessage()]);
 			return null;
 		}
 
