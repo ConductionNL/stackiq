@@ -467,7 +467,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (is_array($schema) === true && isset($schema['slug']) === true) {
 				// Schema is already a full object.
 				$schemaDetails[] = $schema;
-			} elseif ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
+				continue;
+			}
+
+			if ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
 				$schemaDetails[] = $schemaMap[(int)$schema];
 			}
 		}
@@ -2413,12 +2416,13 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function resolveConnectionTestSettings(array $emailSettings): array {
 		if (empty($emailSettings) === false) {
 			$this->logger->info('Stackiq: Using provided email settings');
+			$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
+
+			return $emailSettings;
 		}
 
-		if (empty($emailSettings) === true) {
-			$emailSettings = $this->emailSettings->getEmailSettings();
-			$this->logger->info('Stackiq: Loaded email settings from storage');
-		}
+		$emailSettings = $this->emailSettings->getEmailSettings();
+		$this->logger->info('Stackiq: Loaded email settings from storage');
 
 		$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
 
@@ -4295,7 +4299,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			foreach (self::AMEF_SCHEMA_KEYS as $key) {
 				if (array_key_exists($key, $validated) === true) {
 					$merged[$key] = $validated[$key];
-				} elseif (array_key_exists($key, $merged) === false) {
+					continue;
+				}
+
+				if (array_key_exists($key, $merged) === false) {
 					// Ensure key presence with empty string for frontend mapping stability.
 					$merged[$key] = '';
 				}
