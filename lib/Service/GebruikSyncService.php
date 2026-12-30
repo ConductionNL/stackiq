@@ -106,63 +106,110 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	#[Override]
 	public function processSpecificGebruik(ObjectEntity $gebruikObject): array {
 		$startTime = microtime(true);
-		$stats = [
+		$stats     = self::initialStats(gebruikId: $gebruikObject->getUuid());
+
+		try {
+			$this->logProcessingStart(gebruikObject: $gebruikObject);
+			$this->runGebruikSteps(gebruikObject: $gebruikObject, stats: $stats);
+			$stats = self::finishedStats(stats: $stats, startTime: $startTime);
+			$this->logProcessingDone(gebruikUuid: $gebruikObject->getUuid(), stats: $stats);
+		} catch (Exception $e) {
+			$stats['errors'][] = $e->getMessage();
+			$stats['duration'] = round(microtime(true) - $startTime, 3);
+			$this->logProcessingError(gebruikObject: $gebruikObject, error: $e);
+		}
+
+		return $stats;
+	}//end processSpecificGebruik()
+
+	/**
+	 * The statistics of a run that has not started any step yet.
+	 *
+	 * @param string|null $gebruikId The gebruik object's uuid.
+	 *
+	 * @return array<string, mixed> The statistics.
+	 */
+	private static function initialStats(?string $gebruikId): array {
+		return [
 			'startTime' => date('Y-m-d H:i:s'),
-			'gebruikId' => $gebruikObject->getUuid(),
+			'gebruikId' => $gebruikId,
 			'amefElementsProcessed' => 0,
 			'statusUpdated' => false,
 			'errors' => [],
 			'duration' => 0,
 		];
+	}//end initialStats()
 
-		try {
-			$gebruikData = $gebruikObject->getObject();
-			$gebruikUuid = $gebruikObject->getUuid();
+	/**
+	 * The statistics of a finished run, with its end time and duration.
+	 *
+	 * @param array<string, mixed> $stats     The run's statistics.
+	 * @param float                $startTime The run's start, from microtime(true).
+	 *
+	 * @return array<string, mixed> The statistics.
+	 */
+	private static function finishedStats(array $stats, float $startTime): array {
+		$stats['endTime']  = date('Y-m-d H:i:s');
+		$stats['duration'] = round(microtime(true) - $startTime, 3);
+		return $stats;
+	}//end finishedStats()
 
-			$this->logger->debug(
-				'Processing gebruik object',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikUuid,
-					'currentStatus' => $gebruikData['status'] ?? 'Unknown',
-				]
-			);
+	/**
+	 * Log that a gebruik object is being processed.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object.
+	 *
+	 * @return void
+	 */
+	private function logProcessingStart(ObjectEntity $gebruikObject): void {
+		$gebruikData = $gebruikObject->getObject();
+		$this->logger->debug(
+			'Processing gebruik object',
+			['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid(), 'currentStatus' => $gebruikData['status'] ?? 'Unknown']
+		);
+	}//end logProcessingStart()
 
-			$this->runGebruikSteps(gebruikObject: $gebruikObject, stats: $stats);
+	/**
+	 * Log a finished run with its statistics.
+	 *
+	 * @param string|null          $gebruikUuid The gebruik object's uuid.
+	 * @param array<string, mixed> $stats       The run's statistics.
+	 *
+	 * @return void
+	 */
+	private function logProcessingDone(?string $gebruikUuid, array $stats): void {
+		$this->logger->critical(
+			'GEBRUIK PROCESSING COMPLETED',
+			[
+				'app' => 'stackiq',
+				'gebruikId' => $gebruikUuid,
+				'stats' => $stats,
+				'processingTime' => (string) $stats['duration'] . 's',
+			]
+		);
+	}//end logProcessingDone()
 
-			$stats['endTime'] = date('Y-m-d H:i:s');
-			$stats['duration'] = round(microtime(true) - $startTime, 3);
-
-			$this->logger->critical(
-				'GEBRUIK PROCESSING COMPLETED',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikUuid,
-					'stats' => $stats,
-					'processingTime' => (string) $stats['duration'] . 's',
-				]
-			);
-
-			return $stats;
-		} catch (Exception $e) {
-			$stats['errors'][] = $e->getMessage();
-			$stats['duration'] = round(microtime(true) - $startTime, 3);
-
-			$this->logger->error(
-				'GEBRUIK PROCESSING ERROR',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikObject->getUuid(),
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return $stats;
-		}//end try
-	}//end processSpecificGebruik()
+	/**
+	 * Log a run that failed.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object.
+	 * @param Exception    $error         The failure.
+	 *
+	 * @return void
+	 */
+	private function logProcessingError(ObjectEntity $gebruikObject, Exception $error): void {
+		$this->logger->error(
+			'GEBRUIK PROCESSING ERROR',
+			[
+				'app' => 'stackiq',
+				'gebruikId' => $gebruikObject->getUuid(),
+				'exception' => $error->getMessage(),
+				'file' => $error->getFile(),
+				'line' => $error->getLine(),
+				'trace' => $error->getTraceAsString(),
+			]
+		);
+	}//end logProcessingError()
 
 	/**
 	 * The two steps of processSpecificGebruik: AMEF elements from
@@ -481,61 +528,44 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * @return array Processing statistics.
 	 */
 	private function updateStatusBasedOnDates(ObjectEntity $gebruikObject): array {
-		$stats = [
-			'statusUpdated' => false,
-			'errors' => [],
-		];
-
+		$stats = ['statusUpdated' => false, 'errors' => []];
 		try {
-			$gebruikData = $gebruikObject->getObject();
-			$gebruikUuid = $gebruikObject->getUuid();
-			$currentStatus = $gebruikData['status'] ?? '';
-			$statusDates = $this->extractStatusDateMap(gebruikData: $gebruikData);
-
-			$this->logger->info(
-				'CHECKING STATUS DATES',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikUuid,
-					'currentStatus' => $currentStatus,
-					'statusDates' => $statusDates,
-				]
-			);
-
-			[$targetStatus, $targetDate] = $this->resolveLatestEligibleStatus(statusDates: $statusDates, gebruikUuid: $gebruikUuid);
-
-			if ($targetStatus !== null && $targetStatus !== $currentStatus) {
-				$gebruikData['status'] = $targetStatus;
-				$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: $gebruikData);
-				$stats['statusUpdated'] = true;
-
-				$this->logger->critical(
-					'STATUS AUTO-UPDATED',
-					[
-						'app' => 'stackiq',
-						'gebruikId' => $gebruikUuid,
-						'oldStatus' => $currentStatus,
-						'newStatus' => $targetStatus,
-						'basedOnDate' => $targetDate?->format('Y-m-d'),
-					]
-				);
-			}//end if
-
-			return $stats;
+			$stats['statusUpdated'] = $this->applyDatedStatus(gebruikObject: $gebruikObject);
 		} catch (Exception $e) {
 			$stats['errors'][] = 'Status update error: ' . $e->getMessage();
 			$this->logger->error(
 				'STATUS UPDATE ERROR',
-				[
-					'app' => 'stackiq',
-					'gebruikId' => $gebruikObject->getUuid(),
-					'exception' => $e->getMessage(),
-				]
+				['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid(), 'exception' => $e->getMessage()]
 			);
+		}
 
-			return $stats;
-		}//end try
+		return $stats;
 	}//end updateStatusBasedOnDates()
+
+	/**
+	 * Set the status of the latest status date that is not in the future, when it differs.
+	 *
+	 * @param ObjectEntity $gebruikObject The gebruik object.
+	 *
+	 * @return bool True when the status was changed and stored.
+	 */
+	private function applyDatedStatus(ObjectEntity $gebruikObject): bool {
+		$gebruikData   = $gebruikObject->getObject();
+		$currentStatus = $gebruikData['status'] ?? '';
+		$statusDates   = $this->extractStatusDateMap(gebruikData: $gebruikData);
+		$context       = ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()];
+		$this->logger->info('CHECKING STATUS DATES', $context + ['currentStatus' => $currentStatus, 'statusDates' => $statusDates]);
+
+		[$targetStatus, $targetDate] = $this->resolveLatestEligibleStatus(statusDates: $statusDates, gebruikUuid: $context['gebruikId']);
+		if ($targetStatus === null || $targetStatus === $currentStatus) {
+			return false;
+		}
+
+		$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: array_merge($gebruikData, ['status' => $targetStatus]));
+		$change = ['oldStatus' => $currentStatus, 'newStatus' => $targetStatus, 'basedOnDate' => $targetDate?->format('Y-m-d')];
+		$this->logger->critical('STATUS AUTO-UPDATED', $context + $change);
+		return true;
+	}//end applyDatedStatus()
 
 	/**
 	 * Build the status → start-date map from a gebruik payload.

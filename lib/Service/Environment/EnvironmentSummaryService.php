@@ -77,16 +77,7 @@ class EnvironmentSummaryService {
 	 */
 	public function summary(DateTimeImmutable $now): array {
 		$environments = $this->list(schema: 'clientEnvironment', filters: []);
-		$days         = [];
-		foreach ($environments as $environment) {
-			if (self::isActiveHosted(environment: $environment) === true) {
-				$id        = (string) ($environment['id'] ?? '');
-				$days[$id] = $this->list(
-					schema: 'availabilityDay',
-					filters: ['environment' => $id, '_order' => ['date' => 'DESC'], '_limit' => (self::PERIOD_DAYS + 1)]
-				);
-			}
-		}
+		$days         = $this->availabilityDays(environments: $environments);
 
 		return self::withOutages(
 			summary: self::compose(
@@ -100,6 +91,28 @@ class EnvironmentSummaryService {
 			checks: $this->list(schema: 'environmentCheck', filters: ['state' => 'failed'])
 		);
 	}//end summary()
+
+	/**
+	 * The recent availability days of every active hosted environment.
+	 *
+	 * @param list<array<string, mixed>> $environments All environments (each with id).
+	 *
+	 * @return array<string, list<array<string, mixed>>> Availability days per environment id.
+	 */
+	private function availabilityDays(array $environments): array {
+		$days = [];
+		foreach ($environments as $environment) {
+			if (self::isActiveHosted(environment: $environment) === true) {
+				$id        = (string) ($environment['id'] ?? '');
+				$days[$id] = $this->list(
+					schema: 'availabilityDay',
+					filters: ['environment' => $id, '_order' => ['date' => 'DESC'], '_limit' => (self::PERIOD_DAYS + 1)]
+				);
+			}
+		}
+
+		return $days;
+	}//end availabilityDays()
 
 	/**
 	 * Compose the summary from the rows. Pure.

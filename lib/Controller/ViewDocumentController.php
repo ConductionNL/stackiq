@@ -95,6 +95,41 @@ class ViewDocumentController extends Controller {
 		}
 
 		$format = (string)$this->request->getParam('format', '');
+		$refusal = $this->refusalFor(format: $format);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->documentForView(viewId: $viewId, format: $format, userId: $user->getUID());
+	}//end createViewDocument()
+
+	/**
+	 * Read the view with OpenRegister's RBAC on and answer with its document.
+	 *
+	 * @param string $viewId The view identifier.
+	 * @param string $format The format, docx or pptx.
+	 * @param string $userId The caller's user id.
+	 *
+	 * @return JSONResponse 201 with the document; 404 when the view is not there for the caller; 502 when filinq refuses.
+	 */
+	private function documentForView(string $viewId, string $format, string $userId): JSONResponse {
+		$view = $this->viewService->findStoredView(viewId: $viewId);
+		if ($view === null) {
+			return new JSONResponse(['success' => false, 'error' => 'View not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		$content = $this->documentContent->contentFor(view: $view, viewId: $viewId);
+		return $this->documentResponse(format: $format, content: $content, userId: $userId);
+	}//end documentForView()
+
+	/**
+	 * The answer for a request that cannot be carried out, checked before the view is read.
+	 *
+	 * @param string $format The requested format.
+	 *
+	 * @return JSONResponse|null 400 for another format, 503 without filinq's contract, null when it can go on.
+	 */
+	private function refusalFor(string $format): ?JSONResponse {
 		if (in_array($format, ViewDocumentGateway::FORMATS, true) === false) {
 			return new JSONResponse(['success' => false, 'error' => 'Choose the format docx or pptx.'], Http::STATUS_BAD_REQUEST);
 		}
@@ -106,18 +141,25 @@ class ViewDocumentController extends Controller {
 			);
 		}
 
-		$view = $this->viewService->findStoredView(viewId: $viewId);
-		if ($view === null) {
-			return new JSONResponse(['success' => false, 'error' => 'View not found'], Http::STATUS_NOT_FOUND);
-		}
+		return null;
+	}//end refusalFor()
 
-		$content = $this->documentContent->contentFor(view: $view, viewId: $viewId);
+	/**
+	 * Ask filinq for the document and answer with it.
+	 *
+	 * @param string               $format  The format, docx or pptx.
+	 * @param array<string, mixed> $content The content of the view.
+	 * @param string               $userId  The caller's user id.
+	 *
+	 * @return JSONResponse 201 with the document; 502 when filinq refuses.
+	 */
+	private function documentResponse(string $format, array $content, string $userId): JSONResponse {
 		try {
-			$document = $this->documents->requestDocument(format: $format, content: $content, userId: $user->getUID());
+			$document = $this->documents->requestDocument(format: $format, content: $content, userId: $userId);
 		} catch (InvalidArgumentException | RuntimeException) {
 			return new JSONResponse(['success' => false, 'error' => 'filinq could not make the document.'], Http::STATUS_BAD_GATEWAY);
 		}
 
 		return new JSONResponse(['success' => true] + $document, Http::STATUS_CREATED);
-	}//end createViewDocument()
+	}//end documentResponse()
 }//end class

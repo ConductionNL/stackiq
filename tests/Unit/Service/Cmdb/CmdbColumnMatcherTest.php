@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 
+use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\CmdbColumnMatcher;
 use PHPUnit\Framework\TestCase;
 
@@ -54,18 +55,37 @@ class CmdbColumnMatcherTest extends TestCase {
 	}
 
 	/**
-	 * Only mapped columns that are neither resolved nor skipped produce a warning.
+	 * Every missing optional column produces one warning naming the sheet.
 	 *
 	 * @return void
 	 */
-	public function testMissingOptionalColumnsWarnsOnlyForUnresolvedUnskipped(): void {
-		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(
-			sheetName: 'Apps',
-			mapped: ['A', 'B', 'C'],
-			columns: ['A' => 'A'],
-			skip: ['C']
-		);
+	public function testMissingOptionalColumnsWarnsOncePerMissingColumn(): void {
+		$warnings = (new CmdbColumnMatcher())->missingOptionalColumns(sheetName: 'Apps', missing: [1 => 'B', 3 => 'D']);
 
-		$this->assertSame([['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found']], $warnings);
+		$this->assertSame(
+			expected: [
+				['sheet' => 'Apps', 'column' => 'B', 'message' => 'Optional column "B" not found'],
+				['sheet' => 'Apps', 'column' => 'D', 'message' => 'Optional column "D" not found'],
+			],
+			actual: $warnings
+		);
+	}
+
+	/**
+	 * A sheet that lacks required columns is refused naming the first; none missing passes.
+	 *
+	 * @return void
+	 */
+	public function testRefuseMissingRequiredNamesTheFirstMissingColumn(): void {
+		$matcher = new CmdbColumnMatcher();
+		$matcher->refuseMissingRequired(sheetName: 'Apps', missing: []);
+
+		try {
+			$matcher->refuseMissingRequired(sheetName: 'Apps', missing: [2 => 'Naam', 5 => 'Status']);
+			$this->fail('expected MISSING_COLUMN');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(expected: CmdbImportException::MISSING_COLUMN, actual: $exception->getErrorCode());
+			$this->assertSame(expected: ['sheet' => 'Apps', 'column' => 'Naam'], actual: $exception->getDetails());
+		}
 	}
 }

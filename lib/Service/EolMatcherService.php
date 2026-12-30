@@ -91,6 +91,24 @@ class EolMatcherService {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function deepestCandidates(string $version, array $cycles): array {
+		$scored = $this->scoredCycles(version: $version, cycles: $cycles);
+		$bestDepth = max(array_merge([0], array_column($scored, 0)));
+		if ($bestDepth === 0) {
+			return [];
+		}
+
+		return array_values(array_column(array_filter($scored, static fn (array $entry): bool => $entry[0] === $bestDepth), 1));
+	}//end deepestCandidates()
+
+	/**
+	 * The cycles that match the version at all, each paired with its depth as [depth, cycle].
+	 *
+	 * @param string $version The trimmed, non-empty version.
+	 * @param array<int, array<string, mixed>> $cycles The cycles.
+	 *
+	 * @return array<int, array{0: int, 1: array<string, mixed>}>
+	 */
+	private function scoredCycles(string $version, array $cycles): array {
 		$scored = [];
 		foreach ($cycles as $cycle) {
 			$depth = $this->cycleDepth(version: $version, cycle: $cycle);
@@ -99,13 +117,8 @@ class EolMatcherService {
 			}
 		}
 
-		$bestDepth = max(array_merge([0], array_column($scored, 0)));
-		if ($bestDepth === 0) {
-			return [];
-		}
-
-		return array_values(array_column(array_filter($scored, static fn (array $entry): bool => $entry[0] === $bestDepth), 1));
-	}//end deepestCandidates()
+		return $scored;
+	}//end scoredCycles()
 
 	/**
 	 * How deep a cycle matches the version, or null when it names no cycle or does not match.
@@ -138,15 +151,11 @@ class EolMatcherService {
 	 * @param string $cycle The candidate cycle label.
 	 *
 	 * @return int|null The match depth, or null when the two do not match.
+	 *
+	 * An empty input never matches: two empty strings would otherwise match at
+	 * depth 1 (explode('.', '') yields ['']) and stamp an EOL date from no version.
 	 */
 	private function matchDepth(string $version, string $cycle): ?int {
-		// Reject empty input. `explode()` never returns an empty array, so the
-		// segment count below is always >= 1 and a `$depth === 0` test could
-		// never fire — the degenerate case is an empty STRING: explode('.', '')
-		// yields [''], which would let two empty inputs "match" at depth 1 and
-		// produce an EOL stamp from no version information at all. matchVersion()
-		// already rejects both empty inputs upstream, so this is defence in depth
-		// for any future caller.
 		if ($version === '' || $cycle === '') {
 			return null;
 		}
@@ -231,33 +240,39 @@ class EolMatcherService {
 	 * @spec openspec/specs/eol-feed-integration/spec.md#requirement-stamping-preserves-every-other-field-and-records-provenance
 	 */
 	public function matchModuleVersions(array $moduleVersions, array $cycles, string $source, string $fetchedAt): array {
-		$stamped = [];
-		$skipped = [];
-
+		$result = ['stamped' => [], 'skipped' => []];
 		foreach ($moduleVersions as $moduleVersion) {
-			$version = (string)($moduleVersion['version'] ?? '');
-
-			$matchedCycle = null;
-			if ($version !== '') {
-				$matchedCycle = $this->matchVersion(version: $version, cycles: $cycles);
-			}
-
-			if ($matchedCycle === null || trim((string)($matchedCycle['eol'] ?? '')) === '') {
-				$skipped[] = $moduleVersion;
+			$cycle = $this->datedCycleFor(moduleVersion: $moduleVersion, cycles: $cycles);
+			if ($cycle === null) {
+				$result['skipped'][] = $moduleVersion;
 				continue;
 			}
 
-			$stamped[] = $this->buildStamp(
-				moduleVersion: $moduleVersion,
-				matchedCycle: $matchedCycle,
-				source: $source,
-				fetchedAt: $fetchedAt
-			);
+			$result['stamped'][] = $this->buildStamp(moduleVersion: $moduleVersion, matchedCycle: $cycle, source: $source, fetchedAt: $fetchedAt);
 		}//end foreach
 
-		return [
-			'stamped' => $stamped,
-			'skipped' => $skipped,
-		];
+		return $result;
 	}//end matchModuleVersions()
+
+	/**
+	 * The unambiguously matched cycle of a module version, or null when it has no version, no match or no EOL date.
+	 *
+	 * @param array $moduleVersion The `moduleVersie` row.
+	 * @param array $cycles The mapped module's `eol_cycle` rows.
+	 *
+	 * @return array|null
+	 */
+	private function datedCycleFor(array $moduleVersion, array $cycles): ?array {
+		$version = (string)($moduleVersion['version'] ?? '');
+		if ($version === '') {
+			return null;
+		}
+
+		$matchedCycle = $this->matchVersion(version: $version, cycles: $cycles);
+		if ($matchedCycle === null || trim((string)($matchedCycle['eol'] ?? '')) === '') {
+			return null;
+		}
+
+		return $matchedCycle;
+	}//end datedCycleFor()
 }//end class

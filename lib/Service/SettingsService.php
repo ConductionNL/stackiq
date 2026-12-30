@@ -36,7 +36,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -95,7 +94,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @param CatalogueLocator $catalogue Where the catalogue lives in OpenRegister.
 	 * @param IAppConfig $config App configuration interface
-	 * @param IRequest $request Request interface
 	 * @param RoleGroupSettings $roleGroupSettings The role group lists.
 	 * @param ContainerInterface $container Container for dependency injection
 	 * @param IAppManager $appManager App manager interface
@@ -109,7 +107,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
 		private readonly IAppConfig $config,
-		private readonly IRequest $request,
 		private readonly RoleGroupSettings $roleGroupSettings,
 		private readonly ContainerInterface $container,
 		private readonly IAppManager $appManager,
@@ -530,12 +527,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					continue;
 				}
 
-				// Handle arrays and objects by converting to JSON.
-				// Everything else is converted to string, as setValueString requires.
-				$stringValue = json_encode($value);
-				if (is_array($value) === false && is_object($value) === false) {
-					$stringValue = (string)$value;
-				}
+				$stringValue = $this->settingValueAsString(value: $value);
 
 				$this->config->setValueString($this->appName, $key, $stringValue);
 				// Retrieve the updated value to confirm the change.
@@ -549,6 +541,21 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to update settings: ' . $e->getMessage());
 		}//end try
 	}//end updateSettings()
+
+	/**
+	 * A setting value as the string setValueString stores: arrays and objects as JSON, anything else cast.
+	 *
+	 * @param mixed $value The setting value.
+	 *
+	 * @return string The string to store.
+	 */
+	private function settingValueAsString(mixed $value): string {
+		if (is_array($value) === true || is_object($value) === true) {
+			return (string)json_encode($value);
+		}
+
+		return (string)$value;
+	}//end settingValueAsString()
 
 	/**
 	 * Attempts to auto-configure registers and schemas
@@ -1060,14 +1067,14 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// Load settings from file if needed (do this first).
 		$loadStart = microtime(true);
 		try {
-			$needsLoad = $this->shouldLoadSettings() === true;
-			if ($needsLoad === false) {
+			$shouldLoad = $this->shouldLoadSettings() === true;
+			if ($shouldLoad === false) {
 				$results['settingsLoaded'] = true;
 				// Already up to date.
 				$this->logger->info('SettingsService: Settings already up to date');
 			}
 
-			if ($needsLoad === true) {
+			if ($shouldLoad === true) {
 				$this->logger->info('SettingsService: Loading settings from file');
 				$loadResult = $this->loadSettings();
 				$results['settingsLoaded'] = true;
@@ -1098,12 +1105,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function initializeAutoConfigure(array &$results): void {
 		// Try auto-configuration after import if not already configured.
 		$autoConfigStart = microtime(true);
-		$needsConfiguration = $this->isFullyConfigured() === false;
-		if ($needsConfiguration === false) {
+		$fullyConfigured = $this->isFullyConfigured();
+		if ($fullyConfigured !== false) {
 			$this->logger->info('SettingsService: App is already fully configured');
 		}
 
-		if ($needsConfiguration === true) {
+		if ($fullyConfigured === false) {
 			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
 
 			try {
@@ -3108,7 +3115,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$autoConfigResult = $this->autoConfigureAfterImport();
 			if (empty($autoConfigResult) === true) {
 				$this->logger->info('SettingsService: Auto-configuration yielded no results');
-				return $autoConfigResult;
+			}
+
+			if (empty($autoConfigResult) === false) {
+				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
+				$this->updateSettings(data: $autoConfigResult);
+				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
 			}
 
 			$this->logger->info('SettingsService: Updating settings with auto-configuration result');

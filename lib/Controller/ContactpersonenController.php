@@ -417,6 +417,58 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end convertPreconditionError()
 
 	/**
+	 * Find the contactpersoon object, bound to the current tenant, and log what was found.
+	 *
+	 * @param string $contactPersonId The contactpersoon ID.
+	 *
+	 * @return mixed The object, or null when none matches.
+	 */
+	private function findContactForConversion(string $contactPersonId): mixed {
+		$contactPersonObject = $this->objectService->find(
+			id: $contactPersonId,
+			options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
+			_rbac: true,
+			_multitenancy: true
+		);
+
+		if ($contactPersonObject === null) {
+			return null;
+		}
+
+		$this->logger->info(
+			'ContactpersonenController: Found contactpersoon object',
+			[
+				'contactpersoonId' => $contactPersonId,
+				'registerId' => $contactPersonObject->getRegister(),
+				'schemaId' => $contactPersonObject->getSchema(),
+			]
+		);
+
+		return $contactPersonObject;
+	}//end findContactForConversion()
+
+	/**
+	 * Build the answer for a converted contactpersoon: the saved object with its groups.
+	 *
+	 * @param mixed $contactPersonObject The converted contactpersoon object.
+	 * @param \OCP\IUser $user          The created user account.
+	 *
+	 * @return JSONResponse The success answer.
+	 */
+	private function convertSuccessResponse(mixed $contactPersonObject, \OCP\IUser $user): JSONResponse {
+		$groups = $this->projectCatalogGroupsForUser(user: $user);
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => 'User account created successfully',
+				'username' => $user->getUID(),
+				'contactPerson' => array_merge($contactPersonObject->jsonSerialize(), ['groups' => $groups]),
+			]
+		);
+	}//end convertSuccessResponse()
+
+	/**
 	 * Convert a contactpersoon to a user account.
 	 *
 	 * @param string $contactPersonId The contactpersoon ID.
@@ -437,29 +489,10 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		try {
-			// Find the contactpersoon object, bound to the current tenant.
-			$contactPersonObject = $this->objectService->find(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-				_rbac: true,
-				_multitenancy: true
-			);
-
+			$contactPersonObject = $this->findContactForConversion(contactPersonId: $contactPersonId);
 			if ($contactPersonObject === null) {
 				return $this->convertFailure(message: 'Contactpersoon not found', status: 404);
 			}
-
-			$registerId = $contactPersonObject->getRegister();
-			$schemaId   = $contactPersonObject->getSchema();
-
-			$this->logger->info(
-				'ContactpersonenController: Found contactpersoon object',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'registerId' => $registerId,
-					'schemaId' => $schemaId,
-				]
-			);
 
 			$preconditionError = $this->convertPreconditionError(contactData: $contactPersonObject->getObject());
 			if ($preconditionError !== null) {
@@ -476,22 +509,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$contactData = $this->linkConvertedUser(contactPersonObject: $contactPersonObject, user: $user);
 			$this->saveConvertedContact(contactPersonObject: $contactPersonObject, contactData: $contactData);
 
-			$userGroupNames = $this->projectCatalogGroupsForUser(user: $user);
-
-			// Return the updated contactpersoon object with groups.
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'User account created successfully',
-					'username' => $user->getUID(),
-					'contactPerson' => array_merge(
-						$contactPersonObject->jsonSerialize(),
-						[
-							'groups' => $userGroupNames,
-						]
-					),
-				]
-			);
+			return $this->convertSuccessResponse(contactPersonObject: $contactPersonObject, user: $user);
 		} catch (DoesNotExistException $e) {
 			// An unknown id is the caller's mistake, not a server failure.
 			return $this->convertFailure(message: 'Contactpersoon not found', status: Http::STATUS_NOT_FOUND);

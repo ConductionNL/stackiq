@@ -202,13 +202,9 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
-			$item['reason'] = 'This kind of entry cannot move between organisations';
-			return $item;
-		}
-
-		if ($parts['targetKnown'] === false) {
-			$item['reason'] = 'The target organisation is unknown or the same as the source';
+		$refusal = $this->refusalBeforeLookup(schema: $schema, id: $id, targetKnown: $parts['targetKnown']);
+		if ($refusal !== null) {
+			$item['reason'] = $refusal;
 			return $item;
 		}
 
@@ -227,6 +223,27 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$item['action'] = 'move';
 		return $item;
 	}//end planItem()
+
+	/**
+	 * Why an entry is skipped before it is looked up, or null when it may be looked up.
+	 *
+	 * @param string $schema      The entry's schema.
+	 * @param string $id          The entry's id.
+	 * @param bool   $targetKnown Whether the target organisation exists and differs from the source.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function refusalBeforeLookup(string $schema, string $id, bool $targetKnown): ?string {
+		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
+			return 'This kind of entry cannot move between organisations';
+		}
+
+		if ($targetKnown === false) {
+			return 'The target organisation is unknown or the same as the source';
+		}
+
+		return null;
+	}//end refusalBeforeLookup()
 
 	/**
 	 * Linked entries of the source organisation that do not move.

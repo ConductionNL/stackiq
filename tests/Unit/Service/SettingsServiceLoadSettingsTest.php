@@ -33,7 +33,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -159,7 +158,6 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 		return new SettingsService(
 			$catalogue,
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
