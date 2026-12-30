@@ -107,52 +107,30 @@ class MaintenanceWindowRecorder {
 	}//end save()
 
 	/**
-	 * Load the maintenance window with this id, register and schema and record the owners to notify on it.
+	 * Load a maintenance window, when OpenRegister is there.
 	 *
-	 * @param string          $uuid     The window's id.
-	 * @param string|int|null $register The register it lives in.
-	 * @param string|int|null $schema   Its schema.
+	 * @param string                                                   $uuid  The window's id.
+	 * @param array{register: string|int|null, schema: string|int|null} $place The register it lives in and its schema.
 	 *
-	 * @return array<int, string>|null The user ids recorded, or null when no owners were recorded.
+	 * @return ObjectEntityInterface|null The window, or null when OpenRegister is absent or the window is not found.
 	 *
-	 * @throws \Throwable As recordFor().
-	 *
-	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
-	 */
-	public function recordAt(string $uuid, string|int|null $register, string|int|null $schema): ?array {
-		$address           = new WindowAddress();
-		$address->uuid     = $uuid;
-		$address->register = $register;
-		$address->schema   = $schema;
-		return $this->recordFor(address: $address);
-	}//end recordAt()
-
-	/**
-	 * Load a maintenance window and record the owners to notify on it.
-	 *
-	 * @param WindowAddress $address Where the window lives.
-	 *
-	 * @return array<int, string>|null The user ids recorded, or null when no owners were recorded.
-	 *
-	 * @throws \Throwable When the window or the product cannot be read (DoesNotExistException
-	 *                    for a window that is gone), or the window cannot be written; the job
-	 *                    decides whether to try again.
+	 * @throws \Throwable When the window cannot be read (DoesNotExistException for a window that is gone).
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	public function recordFor(WindowAddress $address): ?array {
+	public function load(string $uuid, array $place): ?ObjectEntityInterface {
 		$objectService = $this->objectService();
 		if ($objectService === null) {
 			return null;
 		}
 
-		$window = $this->find(objectService: $objectService, address: $address);
-		if ($window === null) {
-			return null;
-		}
+		$address           = new WindowAddress();
+		$address->uuid     = $uuid;
+		$address->register = $place['register'];
+		$address->schema   = $place['schema'];
 
-		return $this->record(window: $window);
-	}//end recordFor()
+		return $this->find(objectService: $objectService, address: $address);
+	}//end load()
 
 	/**
 	 * Record the owners to notify on a newly announced maintenance window.

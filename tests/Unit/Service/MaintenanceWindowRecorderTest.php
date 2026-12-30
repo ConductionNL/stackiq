@@ -76,20 +76,6 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	}//end window()
 
 	/**
-	 * The address of the window the doubles stand for.
-	 *
-	 * @return WindowAddress
-	 */
-	private function address(): WindowAddress {
-		$address           = new WindowAddress();
-		$address->uuid     = 'window-1';
-		$address->register = 'reg-w';
-		$address->schema   = 'schema-w';
-
-		return $address;
-	}//end address()
-
-	/**
 	 * A window that names no product records nothing.
 	 *
 	 * @return void
@@ -106,16 +92,16 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	public function testRecordForIsNullWhenOpenRegisterIsAbsent(): void {
-		self::assertNull(actual: $this->recorder(objects: null)->recordFor(address: $this->address()));
-	}//end testRecordForIsNullWhenOpenRegisterIsAbsent()
+	public function testLoadIsNullWhenOpenRegisterIsAbsent(): void {
+		self::assertNull(actual: $this->recorder(objects: null)->load(uuid: 'window-1', place: ['register' => 'reg-w', 'schema' => 'schema-w']));
+	}//end testLoadIsNullWhenOpenRegisterIsAbsent()
 
 	/**
-	 * recordAt loads the window from the id, register and schema it is given; a window that is gone records nothing.
+	 * load reads the window at the id, register and schema it is given; a window that is gone loads nothing.
 	 *
 	 * @return void
 	 */
-	public function testRecordAtLoadsTheWindowAtItsAddress(): void {
+	public function testLoadReadsTheWindowAtItsAddress(): void {
 		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
 		$objects->expects($this->once())
 			->method('find')
@@ -126,8 +112,8 @@ class MaintenanceWindowRecorderTest extends TestCase {
 			->willReturn(null);
 		$objects->expects($this->never())->method('saveObject');
 
-		self::assertNull(actual: $this->recorder(objects: $objects)->recordAt(uuid: 'window-1', register: 'reg-w', schema: 'schema-w'));
-	}//end testRecordAtLoadsTheWindowAtItsAddress()
+		self::assertNull(actual: $this->recorder(objects: $objects)->load(uuid: 'window-1', place: ['register' => 'reg-w', 'schema' => 'schema-w']));
+	}//end testLoadReadsTheWindowAtItsAddress()
 
 	/**
 	 * Saving writes the data under the window's own uuid, register and schema, without RBAC.
