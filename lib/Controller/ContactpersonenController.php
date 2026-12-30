@@ -813,9 +813,8 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 			$this->syncUserCatalogGroups(parts: ['user' => $user, 'username' => $username, 'requestedGroups' => $groups]);
 
-			return new JSONResponse(
-				['success' => true, 'message' => 'User groups updated successfully', 'groups' => $this->resolveCatalogGroupNames(user: $user)]
-			);
+			$groupIds = array_map(static fn ($group) => $group->getGID(), $this->groupManager->getUserGroups($user));
+			return new JSONResponse(['success' => true, 'message' => 'User groups updated successfully', 'groups' => $groupIds]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to update user groups: ' . $e->getMessage(),
@@ -971,20 +970,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 	}//end syncUserCatalogGroups()
-
-	/**
-	 * Return the IDs of the user's current software-catalog group memberships.
-	 *
-	 * @param \OCP\IUser $user The Nextcloud user object.
-	 *
-	 * @return string[] The group IDs.
-	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
-	 */
-	private function resolveCatalogGroupNames(\OCP\IUser $user): array {
-		$updatedGroups = $this->groupManager->getUserGroups($user);
-		return array_map(static fn ($group) => $group->getGID(), $updatedGroups);
-	}//end resolveCatalogGroupNames()
 
 	/**
 	 * Get contact persons for an organization with user details.
@@ -1145,7 +1130,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$user = $this->userManager->get($username);
 			if ($user !== null) {
 				$catalogGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
-				$allGroups = $this->resolveCatalogGroupNames(user: $user);
+				$allGroups = array_map(static fn ($group) => $group->getGID(), $this->groupManager->getUserGroups($user));
 				$userInfo['groups'] = array_values(array_filter($allGroups, static fn ($groupName) => in_array($groupName, $catalogGroups, true)));
 				$userInfo['disabled'] = ($user->isEnabled() === false);
 			}
@@ -1379,7 +1364,8 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			// Try to get contactpersoon data for additional profile info.
 			$this->enrichMeWithContactPersonData(response: $response, userId: $userId, userEmail: $userEmail);
 
-			// Get organisation data from OpenRegister.
+			// Get organisation data from OpenRegister; an organisation without a slug gets one from its name.
+			$slugOf = static fn (string $name): string => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
 			try {
 				// Get active organisation.
 				$activeOrg = $this->organisationService->getActiveOrganisation();
@@ -1388,7 +1374,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						'uuid' => $activeOrg->getUuid(),
 						'name' => $activeOrg->getName(),
 						'id' => (string)$activeOrg->getId(),
-						'slug' => $activeOrg->getSlug() ?? $this->createSlug(name: $activeOrg->getName()),
+						'slug' => $activeOrg->getSlug() ?? $slugOf($activeOrg->getName()),
 					];
 				}
 
@@ -1399,7 +1385,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						'uuid' => $org->getUuid(),
 						'name' => $org->getName(),
 						'id' => (string)$org->getId(),
-						'slug' => $org->getSlug() ?? $this->createSlug(name: $org->getName()),
+						'slug' => $org->getSlug() ?? $slugOf($org->getName()),
 					];
 				}
 			} catch (\Exception $e) {
@@ -1431,23 +1417,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			);
 		}//end try
 	}//end getMe()
-
-	/**
-	 * Create a URL-friendly slug from a name.
-	 *
-	 * @param string $name The name to convert.
-	 *
-	 * @return string The slug.
-	 */
-	private function createSlug(string $name): string {
-		// Convert to lowercase.
-		$slug = strtolower($name);
-		// Replace spaces and special chars with hyphens.
-		$slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
-		// Remove leading/trailing hyphens.
-		$slug = trim($slug, '-');
-		return $slug;
-	}//end createSlug()
 
 	/**
 	 * Builds the empty /me response skeleton with the supplied email defaulted
