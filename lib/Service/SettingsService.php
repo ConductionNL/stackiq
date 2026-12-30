@@ -3122,10 +3122,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->updateSettings(data: $autoConfigResult);
 				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
 			}
-
-			$this->logger->info('SettingsService: Updating settings with auto-configuration result');
-			$this->updateSettings(data: $autoConfigResult);
-			$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
 		} catch (\Exception $e) {
 			$this->logger->warning(
 				'SettingsService: Auto-configuration failed after import',
