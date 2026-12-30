@@ -141,7 +141,9 @@ class UsageProviderSync {
 				continue;
 			}
 
-			if ($this->writePatch(objects: $objects, target: $target, usage: $usage, uuid: $uuid, patch: $patch) === true) {
+			unset($usage['@self']);
+			$write = ['target' => $target, 'uuid' => $uuid, 'object' => array_merge($usage, $patch)];
+			if ($this->writePatch(objects: $objects, write: $write) === true) {
 				$written++;
 			}
 		}//end foreach
@@ -153,26 +155,23 @@ class UsageProviderSync {
 	 * Save one usage with its patch applied; a failed save is logged and does not stop the run.
 	 *
 	 * @param object               $objects The OpenRegister object service.
-	 * @param array                $target  The usage register and schema.
-	 * @param array<string, mixed> $usage   The stored usage.
-	 * @param string               $uuid    The usage's uuid.
-	 * @param array<string, mixed> $patch   The fields to set.
+	 * @param array<string, mixed> $write   `target` (the usage register and schema), `uuid` (the usage's uuid) and `object` (the usage with its patch applied).
 	 *
 	 * @return bool Whether the usage was saved.
 	 */
-	private function writePatch(object $objects, array $target, array $usage, string $uuid, array $patch): bool {
+	private function writePatch(object $objects, array $write): bool {
+		$target = $write['target'];
 		try {
-			unset($usage['@self']);
 			$objects->saveObject(
-				object: array_merge($usage, $patch),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $uuid, extend: []),
+				object: $write['object'],
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $write['uuid'], extend: []),
 				_rbac: false,
 				_multitenancy: false
 			);
 
 			return true;
 		} catch (Throwable $exception) {
-			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
+			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $write['uuid'], 'exception' => $exception->getMessage()]);
 
 			return false;
 		}//end try
