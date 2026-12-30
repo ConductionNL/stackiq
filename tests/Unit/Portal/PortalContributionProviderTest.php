@@ -403,8 +403,13 @@ class PortalContributionProviderTest extends TestCase {
 		// The apps table reads the store's newest version, its state and the use.
 		$columns = $environment['fieldConfigs']['apps']['columns'];
 		$this->assertSame(
-			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'enabled', 'usage'],
+			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'enabled', 'usage', 'appId'],
 			actual: array_column($columns, 'field')
+		);
+		// Each app ends on a Details link to its app store page.
+		$this->assertSame(
+			expected: ['field' => 'appId', 'label' => 'Actie', 'render' => 'link', 'href' => 'https://apps.nextcloud.com/apps/{value}', 'text' => 'Details'],
+			actual: $columns[6]
 		);
 		$this->assertSame(expected: 'Update klaar', actual: $columns[3]['valueLabels']['update']);
 		$this->assertArrayHasKey(key: 'enabled', array: $line, message: 'enabled is not declared on an app line');
