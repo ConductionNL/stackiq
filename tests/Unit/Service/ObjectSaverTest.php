@@ -21,14 +21,32 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ObjectSaver;
+use OCA\Stackiq\Service\SaveTarget;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The saver hands the object and its target to the object service and returns what it returns.
  */
 #[CoversClass(ObjectSaver::class)]
+#[UsesClass(SaveTarget::class)]
 final class ObjectSaverTest extends TestCase {
+
+	/**
+	 * The target factory builds the register, schema and uuid a save is aimed at; the uuid defaults to a create.
+	 *
+	 * @return void
+	 */
+	public function testTargetCarriesTheRegisterSchemaAndUuid(): void {
+		$saver = new ObjectSaver();
+
+		$update = $saver->target(place: ['register' => 3, 'schema' => 'person', 'uuid' => 'u-1']);
+		$create = $saver->target(place: ['register' => 'r', 'schema' => null]);
+
+		$this->assertSame([3, 'person', 'u-1'], [$update->register, $update->schema, $update->uuid]);
+		$this->assertSame(['r', null, null], [$create->register, $create->schema, $create->uuid]);
+	}//end testTargetCarriesTheRegisterSchemaAndUuid()
 
 	/**
 	 * A save with only the required arguments leaves RBAC and multitenancy to the service default.
@@ -46,7 +64,7 @@ final class ObjectSaverTest extends TestCase {
 			}
 		};
 
-		$result = (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], register: 3, schema: 4);
+		$result = (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], target: new SaveTarget(register: 3, schema: 4));
 
 		$this->assertSame('saved', $result);
 		$this->assertSame(['a' => 1], $service->received['object']);
@@ -73,9 +91,7 @@ final class ObjectSaverTest extends TestCase {
 		(new ObjectSaver())->save(
 			objectService: $service,
 			object: [],
-			register: 3,
-			schema: 4,
-			uuid: 'u-1',
+			target: new SaveTarget(register: 3, schema: 4, uuid: 'u-1'),
 			checks: ['rbac' => false, 'multitenancy' => false]
 		);
 
@@ -103,9 +119,7 @@ final class ObjectSaverTest extends TestCase {
 		(new ObjectSaver())->save(
 			objectService: $service,
 			object: [],
-			register: 3,
-			schema: 4,
-			uuid: 'u-1',
+			target: new SaveTarget(register: 3, schema: 4, uuid: 'u-1'),
 			checks: ['validation' => false]
 		);
 

@@ -17,6 +17,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -24,11 +26,10 @@ use Psr\Log\NullLogger;
 /**
  * Approval used to leave the organisation's own status at Draft, so user
  * provisioning never treated it as active.
- *
- * @covers \OCA\Stackiq\Service\ModerationService
- * @uses \OCA\Stackiq\Service\ObjectDataBag
- * @uses \OCA\Stackiq\Service\ObjectTypeTarget
  */
+#[CoversClass(\OCA\Stackiq\Service\ModerationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectTypeTarget::class)]
 final class ModerationServiceTest extends TestCase {
 
 	/**
@@ -123,6 +124,54 @@ final class ModerationServiceTest extends TestCase {
 		$moderation->approve('review-1', ModerationService::MODERATED_TYPE_REVIEW);
 
 		$this->assertSame(expected: 'approved', actual: $this->saved[0]['status']);
+		$this->assertArrayNotHasKey(key: 'registrationStatus', array: $this->saved[0]);
+	}
+
+	/**
+	 * Rejecting a review stores it as rejected, so it never reads approved (catalog-ratings).
+	 *
+	 * @return void
+	 */
+	public function testARejectedReviewIsStoredRejectedAndNeverApproved(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-2', 'rating' => 2, 'status' => 'pending']);
+
+		$result = $moderation->reject('review-2', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertSame(expected: 'rejected', actual: $result['status']);
+		$this->assertCount(expectedCount: 1, haystack: $this->saved);
+		$this->assertSame(expected: 'rejected', actual: $this->saved[0]['status']);
+		$this->assertNotSame(expected: ModerationService::STATUS_APPROVED, actual: $this->saved[0]['status']);
+		$this->assertArrayNotHasKey(key: 'publicationDate', array: $this->saved[0]);
+		$this->assertSame(expected: 2, actual: $this->saved[0]['rating']);
+	}
+
+	/**
+	 * Approving a review answers the approved status and keeps the rest of the review.
+	 *
+	 * @return void
+	 */
+	public function testApprovingAReviewAnswersApprovedAndKeepsItsData(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-3', 'rating' => 5, 'status' => 'pending']);
+
+		$result = $moderation->approve('review-3', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertSame(expected: ['ok' => true, 'reason' => 'approved', 'status' => 'approved'], actual: $result);
+		$this->assertSame(expected: 5, actual: $this->saved[0]['rating']);
+	}
+
+	/**
+	 * A rejected review is saved as rejected, and its organisation status is untouched.
+	 *
+	 * @return void
+	 */
+	public function testARejectedReviewIsSavedAsRejected(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-2', 'rating' => 2, 'status' => 'pending']);
+
+		$moderation->reject('review-2', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertCount(expectedCount: 1, haystack: $this->saved);
+		$this->assertSame(expected: 'rejected', actual: $this->saved[0]['status']);
 		$this->assertArrayNotHasKey(key: 'registrationStatus', array: $this->saved[0]);
 	}
 

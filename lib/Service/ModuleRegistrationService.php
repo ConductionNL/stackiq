@@ -86,38 +86,51 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 			return;
 		}
 
-		$this->logger->info(
-			'ModuleRegistrationService: Processing module for registeredBy',
-			[
-				'moduleId' => $moduleId,
-				'organisationUuid' => $organisationUuid,
-			]
-		);
+		$context = ['moduleId' => $moduleId, 'organisationUuid' => $organisationUuid];
+		$this->logger->info('ModuleRegistrationService: Processing module for registeredBy', $context);
 
 		try {
-			$orgType = $this->resolveOrganisationType(moduleId: $moduleId, organisationUuid: $organisationUuid);
-			if ($orgType === null) {
-				return;
-			}
-
-			$registeredBy = $this->mapOrgTypeToRegisteredBy(moduleId: $moduleId, orgType: $orgType);
-			if ($registeredBy === null) {
-				return;
-			}
-
-			$this->updateModuleRegisteredBy(parts: ['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType]);
+			$this->applyRegisteredBy(moduleObject: $moduleObject, organisationUuid: $organisationUuid);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ModuleRegistrationService: Failed to set registeredBy',
-				[
-					'moduleId' => $moduleId,
-					'exception' => $e->getMessage(),
-					'file' => $e->getFile(),
-					'line' => $e->getLine(),
-				]
-			);
-		}//end try
+			$this->logFailure(moduleId: $moduleId, error: $e);
+		}
 	}//end handleModuleRegistration()
+
+	/**
+	 * Log that setting registeredBy failed, with where it failed.
+	 *
+	 * @param mixed      $moduleId The module id.
+	 * @param \Exception $error    What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logFailure($moduleId, \Exception $error): void {
+		$failure = ['moduleId' => $moduleId, 'exception' => $error->getMessage(), 'file' => $error->getFile(), 'line' => $error->getLine()];
+		$this->logger->error('ModuleRegistrationService: Failed to set registeredBy', $failure);
+	}//end logFailure()
+
+	/**
+	 * Resolve the module's organisation type, map it to registeredBy and save it on the module when it differs.
+	 *
+	 * @param object $moduleObject     The module ObjectEntity.
+	 * @param string $organisationUuid The organisation that owns the module.
+	 *
+	 * @return void
+	 */
+	private function applyRegisteredBy(object $moduleObject, string $organisationUuid): void {
+		$moduleId = $moduleObject->getId();
+		$orgType = $this->resolveOrganisationType(moduleId: $moduleId, organisationUuid: $organisationUuid);
+		if ($orgType === null) {
+			return;
+		}
+
+		$registeredBy = $this->mapOrgTypeToRegisteredBy(moduleId: $moduleId, orgType: $orgType);
+		if ($registeredBy === null) {
+			return;
+		}
+
+		$this->updateModuleRegisteredBy(parts: ['moduleObject' => $moduleObject, 'registeredBy' => $registeredBy, 'orgType' => $orgType]);
+	}//end applyRegisteredBy()
 
 	/**
 	 * Resolve the organisation type for the given organisation UUID.
@@ -139,6 +152,45 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
 	private function resolveOrganisationType($moduleId, string $organisationUuid): ?string {
+		$lookup = $this->organisationLookup();
+		if ($lookup === null) {
+			return null;
+		}
+
+		$context = ['moduleId' => $moduleId, 'organisationUuid' => $organisationUuid];
+		$organisationObject = $this->findOrganisation(lookup: $lookup, organisationUuid: $organisationUuid);
+		if ($organisationObject === null) {
+			$this->logOrganisationSkip(message: 'ModuleRegistrationService: Organisatie not found for organisation UUID', context: $context);
+			return null;
+		}
+
+		return $this->typeOf(organisationObject: $organisationObject, context: $context);
+	}//end resolveOrganisationType()
+
+	/**
+	 * The organisation's type, or null (logged) when it has none.
+	 *
+	 * @param object               $organisationObject The organisation ObjectEntity.
+	 * @param array<string, mixed> $context            The module id and organisation uuid, for the log.
+	 *
+	 * @return string|null
+	 */
+	private function typeOf(object $organisationObject, array $context): ?string {
+		$orgType = $organisationObject->getObject()['type'] ?? null;
+		if (empty($orgType) === true) {
+			$this->logOrganisationSkip(message: 'ModuleRegistrationService: Organisatie has no type, skipping', context: $context);
+			return null;
+		}
+
+		return (string)$orgType;
+	}//end typeOf()
+
+	/**
+	 * The object service with the organisation register and schema, or null (logged) when one of them is missing.
+	 *
+	 * @return array{0: ObjectServiceInterface, 1: int, 2: int}|null The service, the register id and the schema id.
+	 */
+	private function organisationLookup(): ?array {
 		$objectService = $this->getObjectService();
 		if ($objectService === null) {
 			$this->logger->error('ModuleRegistrationService: ObjectService not available');
@@ -147,68 +199,44 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 
 		$organisationSchemaId = $this->settingsService->getSchemaIdForObjectType('organization');
 		$registerId = $this->settingsService->getRegisterIdForObjectType('organization');
-
 		if ($organisationSchemaId === null || $registerId === null) {
-			$this->logger->warning(
-				'ModuleRegistrationService: Organisatie schema or register not configured',
-				[
-					'organisatieSchemaId' => $organisationSchemaId,
-					'registerId' => $registerId,
-				]
-			);
+			$config = ['organisatieSchemaId' => $organisationSchemaId, 'registerId' => $registerId];
+			$this->logger->warning('ModuleRegistrationService: Organisatie schema or register not configured', $config);
 			return null;
 		}
 
-		try {
-			$organisationObject = $objectService->find(
-				id: $organisationUuid,
-				options: new ObjectFindOptions(register: (int)$registerId, schema: (int)$organisationSchemaId)
-			);
-		} catch (\Exception $e) {
-			$organisationObject = null;
-		}
-
-		if ($organisationObject === null) {
-			$this->logOrganisationSkip(
-				message: 'ModuleRegistrationService: Organisatie not found for organisation UUID',
-				moduleId: $moduleId,
-				organisationUuid: $organisationUuid
-			);
-			return null;
-		}
-
-		$orgType = $organisationObject->getObject()['type'] ?? null;
-		if (empty($orgType) === true) {
-			$this->logOrganisationSkip(
-				message: 'ModuleRegistrationService: Organisatie has no type, skipping',
-				moduleId: $moduleId,
-				organisationUuid: $organisationUuid
-			);
-			return null;
-		}
-
-		return (string)$orgType;
-	}//end resolveOrganisationType()
+		return [$objectService, (int)$registerId, (int)$organisationSchemaId];
+	}//end organisationLookup()
 
 	/**
-	 * Logs, at debug level, why a module's organisation type was not resolved.
+	 * The organisation object, or null when it cannot be found.
 	 *
-	 * @param string $message          The log message.
-	 * @param mixed  $moduleId         The module identifier.
-	 * @param string $organisationUuid The organisation UUID looked up.
+	 * @param array{0: ObjectServiceInterface, 1: int, 2: int} $lookup           The service, the register id and the schema id.
+	 * @param string                                           $organisationUuid The organisation uuid.
+	 *
+	 * @return object|null
+	 */
+	private function findOrganisation(array $lookup, string $organisationUuid): ?object {
+		[$objectService, $registerId, $schemaId] = $lookup;
+		try {
+			return $objectService->find(id: $organisationUuid, options: new ObjectFindOptions(register: $registerId, schema: $schemaId));
+		} catch (\Exception) {
+			return null;
+		}
+	}//end findOrganisation()
+
+	/**
+	 * Log at debug level why a module's organisation is skipped.
+	 *
+	 * @param string               $message The log message.
+	 * @param array<string, mixed> $context The module id and organisation uuid.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
 	 */
-	private function logOrganisationSkip(string $message, $moduleId, string $organisationUuid): void {
-		$this->logger->debug(
-			$message,
-			[
-				'moduleId' => $moduleId,
-				'organisationUuid' => $organisationUuid,
-			]
-		);
+	private function logOrganisationSkip(string $message, array $context): void {
+		$this->logger->debug($message, $context);
 	}//end logOrganisationSkip()
 
 	/**
@@ -247,48 +275,45 @@ class ModuleRegistrationService implements ModuleRegistrationServiceInterface {
 	private function updateModuleRegisteredBy(array $parts): void {
 		$moduleId = $parts['moduleObject']->getId();
 		$moduleData = $parts['moduleObject']->getObject();
-		$currentValue = $moduleData['registeredBy'] ?? null;
 
-		if ($currentValue === $parts['registeredBy']) {
-			$this->logger->debug(
-				'ModuleRegistrationService: registeredBy already correct',
-				[
-					'moduleId' => $moduleId,
-					'registeredBy' => $parts['registeredBy'],
-				]
-			);
-			return;
-		}
-
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
+		if (($moduleData['registeredBy'] ?? null) === $parts['registeredBy']) {
+			$current = ['moduleId' => $moduleId, 'registeredBy' => $parts['registeredBy']];
+			$this->logger->debug('ModuleRegistrationService: registeredBy already correct', $current);
 			return;
 		}
 
 		$moduleData['registeredBy'] = $parts['registeredBy'];
+		if ($this->saveModule(moduleObject: $parts['moduleObject'], moduleData: $moduleData) === false) {
+			return;
+		}
 
+		$saved = ['moduleId' => $moduleId, 'orgType' => $parts['orgType'], 'registeredBy' => $parts['registeredBy']];
+		$this->logger->info('ModuleRegistrationService: Set registeredBy on module', $saved);
+	}//end updateModuleRegisteredBy()
+
+	/**
+	 * Save the module's data back onto the module, without RBAC or multitenancy (a system write).
+	 *
+	 * @param object               $moduleObject The module ObjectEntity.
+	 * @param array<string, mixed> $moduleData   The module's data to save.
+	 *
+	 * @return bool False when the object service is not available, so nothing was saved.
+	 */
+	private function saveModule(object $moduleObject, array $moduleData): bool {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			return false;
+		}
+
+		$target = new ObjectFindTarget(register: $moduleObject->getRegister(), schema: $moduleObject->getSchema());
 		$objectService->saveObject(
 			object: $moduleData,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-						register: $parts['moduleObject']->getRegister(),
-						schema: $parts['moduleObject']->getSchema()
-					),
-				uuid: $parts['moduleObject']->getUuid()
-			),
+			options: new ObjectSaveOptions(target: $target, uuid: $moduleObject->getUuid()),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		$this->logger->info(
-			'ModuleRegistrationService: Set registeredBy on module',
-			[
-				'moduleId' => $moduleId,
-				'orgType' => $parts['orgType'],
-				'registeredBy' => $parts['registeredBy'],
-			]
-		);
-	}//end updateModuleRegisteredBy()
+		return true;
+	}//end saveModule()
 
 	/**
 	 * Get the object service from the DI container.

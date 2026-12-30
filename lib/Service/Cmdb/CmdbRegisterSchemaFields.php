@@ -138,37 +138,58 @@ class CmdbRegisterSchemaFields {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	private function registerDocuments(): array {
-		$register = $this->decodeJson(file: $this->settingsDirectory . '/softwarecatalogus_register.json');
-		if ($register === null) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::MAPPING_UNAVAILABLE,
-				message: 'The stackiq register definition cannot be read, so the CMDB import packs cannot be checked'
-			);
-		}
+		$decodedFiles = [
+			$this->readOrFail(file: $this->settingsDirectory . '/softwarecatalogus_register.json', what: 'The stackiq register definition'),
+		];
 
 		$fragments = glob($this->settingsDirectory . '/register.d/*.json');
 		if ($fragments === false) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::MAPPING_UNAVAILABLE,
-				message: 'The stackiq register fragments cannot be listed, so the CMDB import packs cannot be checked'
-			);
+			throw self::unavailable(problem: 'The stackiq register fragments cannot be listed');
 		}
 
-		$decodedFiles = [$register];
 		foreach ($fragments as $file) {
-			$fragment = $this->decodeJson(file: $file);
-			if ($fragment === null) {
-				throw new CmdbImportException(
-					errorCode: CmdbImportException::MAPPING_UNAVAILABLE,
-					message: 'The stackiq register fragment ' . basename($file) . ' cannot be read, so the CMDB import packs cannot be checked'
-				);
-			}
-
-			$decodedFiles[] = $fragment;
+			$decodedFiles[] = $this->readOrFail(file: $file, what: 'The stackiq register fragment ' . basename($file));
 		}
 
 		return $decodedFiles;
 	}//end registerDocuments()
+
+	/**
+	 * A JSON file decoded to an array; fails closed when it cannot be read.
+	 *
+	 * @param string $file The file.
+	 * @param string $what What the file is, for the message.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws CmdbImportException MAPPING_UNAVAILABLE when the file cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	private function readOrFail(string $file, string $what): array {
+		$decoded = $this->decodeJson(file: $file);
+		if ($decoded === null) {
+			throw self::unavailable(problem: $what . ' cannot be read');
+		}
+
+		return $decoded;
+	}//end readOrFail()
+
+	/**
+	 * The exception for a register that cannot be read, so the packs cannot be checked.
+	 *
+	 * @param string $problem What could not be done.
+	 *
+	 * @return CmdbImportException
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	private static function unavailable(string $problem): CmdbImportException {
+		return new CmdbImportException(
+			errorCode: CmdbImportException::MAPPING_UNAVAILABLE,
+			message: $problem . ', so the CMDB import packs cannot be checked'
+		);
+	}//end unavailable()
 
 	/**
 	 * Why no pack may write a property: `relation`, `system`, or '' for a plain, writable one.
@@ -210,28 +231,38 @@ class CmdbRegisterSchemaFields {
 			return false;
 		}
 
-		$configuration = $definition['objectConfiguration'] ?? [];
-		if (is_array($configuration) === false) {
-			$configuration = [];
-		}
-
-		$markers = array_filter(
-			[
-				($definition['$ref'] ?? null),
-				($definition['inversedBy'] ?? null),
-				($definition['writeBack'] ?? null),
-				($configuration['schema'] ?? null),
-				($definition['format'] ?? null) === 'uuid',
-				($configuration['handling'] ?? null) === 'related-object',
-				($definition['type'] ?? null) === 'file',
-			]
-		);
-		if ($markers !== []) {
+		if (array_filter(self::relationMarkers(definition: $definition)) !== []) {
 			return true;
 		}
 
 		return self::isRelationOrFile(definition: ($definition['items'] ?? null));
 	}//end isRelationOrFile()
+
+	/**
+	 * The values that mark a property definition as a relation or a file; all falsy for a plain one.
+	 *
+	 * @param array<string, mixed> $definition The property definition.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
+	 */
+	private static function relationMarkers(array $definition): array {
+		$configuration = $definition['objectConfiguration'] ?? [];
+		if (is_array($configuration) === false) {
+			$configuration = [];
+		}
+
+		return [
+			($definition['$ref'] ?? null),
+			($definition['inversedBy'] ?? null),
+			($definition['writeBack'] ?? null),
+			($configuration['schema'] ?? null),
+			($definition['format'] ?? null) === 'uuid',
+			($configuration['handling'] ?? null) === 'related-object',
+			($definition['type'] ?? null) === 'file',
+		];
+	}//end relationMarkers()
 
 	/**
 	 * Whether a property definition is hidden from forms or calculated.
@@ -264,11 +295,11 @@ class CmdbRegisterSchemaFields {
 	 * @spec openspec/changes/archive/2026-11-20-cmdb-import-mapping-view/tasks.md#task-1
 	 */
 	private function decodeJson(string $file): ?array {
-		$content = false;
-		if (is_readable($file) === true) {
-			$content = file_get_contents($file);
+		if (is_readable($file) === false) {
+			return null;
 		}
 
+		$content = file_get_contents($file);
 		if (is_string($content) === false) {
 			return null;
 		}

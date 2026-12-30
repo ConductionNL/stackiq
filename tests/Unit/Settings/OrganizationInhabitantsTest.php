@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -26,9 +27,8 @@ use ReflectionMethod;
  * Pins that the merged organization schema has an optional integer
  * `inhabitants` (minimum 0) with a version above every earlier one, and that
  * the organisation page shows it.
- *
- * @covers \OCA\Stackiq\Service\SettingsService
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
 final class OrganizationInhabitantsTest extends TestCase {
 	/**
 	 * The merged organisation schema, merged the way SettingsService does.

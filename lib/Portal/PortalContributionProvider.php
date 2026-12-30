@@ -260,6 +260,15 @@ class PortalContributionProvider {
 							'tones' => ['true' => 'success', 'false' => 'neutral'],
 						],
 						['field' => 'usage', 'label' => 'Gebruik'],
+						// Each app links to its page in the Nextcloud app store
+						// (board conduction/PtEnvironment 'Actie': Details).
+						[
+							'field' => 'appId',
+							'label' => 'Actie',
+							'render' => 'link',
+							'href' => 'https://apps.nextcloud.com/apps/{value}',
+							'text' => 'Details',
+						],
 					],
 				],
 			],
@@ -631,7 +640,7 @@ class PortalContributionProvider {
 				'provider',
 				'module',
 				'moduleVersion',
-				'diensten',
+				'services',
 			],
 		],
 		[

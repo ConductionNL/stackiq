@@ -57,7 +57,6 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.Superglobals)
  * @SuppressWarnings(PHPMD.CamelCaseVariableName)
  * @SuppressWarnings(PHPMD.CamelCaseParameterName)
- * @SuppressWarnings(PHPMD.TooManyMethods) The contactgegevens split (#3006) turned long methods into small private helpers.
  */
 class OrganizationHandler {
 	/**
@@ -79,19 +78,24 @@ class OrganizationHandler {
 	}//end __construct()
 
 	/**
-	 * Gets the OpenRegister ObjectService if available.
+	 * The OpenRegister object service, through the contactgegevens writer that resolves it.
 	 *
-	 * @return \OCA\OpenRegister\Contract\ObjectServiceInterface|null ObjectService instance or null
+	 * @return object The service.
 	 *
-	 * @throws \RuntimeException If service is not available
+	 * @throws \RuntimeException When OpenRegister is not installed.
 	 */
-	private function getObjectService(): ?\OCA\OpenRegister\Contract\ObjectServiceInterface {
-		if (in_array(needle: 'openregister', haystack: $this->_appManager->getInstalledApps()) === true) {
-			return $this->_container->get('OCA\OpenRegister\Service\ObjectService');
-		}
-
-		throw new \RuntimeException('OpenRegister service is not available.');
+	private function getObjectService(): object {
+		return $this->contactgegevensWriter()->objectService();
 	}//end getObjectService()
+
+	/**
+	 * The writer of the contact persons' contactgegevens.
+	 *
+	 * @return ContactgegevensWriter The writer.
+	 */
+	private function contactgegevensWriter(): ContactgegevensWriter {
+		return new ContactgegevensWriter(_container: $this->_container, _appManager: $this->_appManager, _logger: $this->_logger);
+	}//end contactgegevensWriter()
 
 	/**
 	 * Processes organization groups and ensures proper group assignment.
@@ -239,12 +243,11 @@ class OrganizationHandler {
 		$objectService = $this->getObjectService();
 		[$register, $schema] = $this->organizationCoordinates(organizationObject: $organizationObject);
 
-		(new ObjectSaver())->save(
+		$saver = new ObjectSaver();
+		$saver->save(
 			objectService: $objectService,
 			object: $objectData,
-			register: $register,
-			schema: $schema,
-			uuid: $organizationObject->getUuid()
+			target: $saver->target(place: ['register' => $register, 'schema' => $schema, 'uuid' => $organizationObject->getUuid()])
 		);
 	}//end saveOrganizationWithGroup()
 
@@ -376,7 +379,7 @@ class OrganizationHandler {
 				return $processedContacts;
 			}
 
-			return $this->upsertEachContact(contactpersonen: $contactpersonen, organizationUuid: $organizationUuid);
+			return $this->contactgegevensWriter()->upsertEachContact(contactpersonen: $contactpersonen, organizationUuid: $organizationUuid);
 		} catch (\Exception $e) {
 			$this->_logger->error(
 				'Failed to process contactpersonen: ' . $e->getMessage(),
@@ -388,354 +391,6 @@ class OrganizationHandler {
 			return [];
 		}//end try
 	}//end processContactpersonen()
-
-	/**
-	 * Upsert the contactgegevens of every listed contact person, skipping (and logging) a failing one.
-	 *
-	 * @param array<int|string,mixed> $contactpersonen The contact persons listed on the organisation.
-	 * @param string|int              $organizationUuid The organisation UUID.
-	 *
-	 * @return array The created or updated contactgegevens objects.
-	 */
-	private function upsertEachContact(array $contactpersonen, string|int $organizationUuid): array {
-		$processedContacts = [];
-		$objectService     = $this->getObjectService();
-
-		foreach ($contactpersonen as $index => $contactPerson) {
-			$contact = ['contactPerson' => $contactPerson, 'index' => $index, 'organizationUuid' => $organizationUuid];
-			try {
-				$processedContacts[] = $this->upsertContactgegevens(contact: $contact, objectService: $objectService);
-			} catch (\Exception $e) {
-				$this->logContactFailure(exception: $e, contact: $contact);
-			}
-		}
-
-		return $processedContacts;
-	}//end upsertEachContact()
-
-	/**
-	 * Log that one contact person of an organisation could not be processed.
-	 *
-	 * @param \Exception          $exception What went wrong.
-	 * @param array<string,mixed> $contact   Keyed by contactPerson, index and organizationUuid.
-	 *
-	 * @return void
-	 */
-	private function logContactFailure(\Exception $exception, array $contact): void {
-		$this->_logger->error(
-			'Failed to process contactPerson: ' . $exception->getMessage(),
-			[
-				'organizationId' => $contact['organizationUuid'],
-				'contactpersoonIndex' => $contact['index'],
-				'contactPerson' => $contact['contactPerson'],
-				'exception' => $exception,
-			]
-		);
-
-	}//end logContactFailure()
-
-	/**
-	 * Create or update the contactgegevens record of one contact person of an organisation.
-	 *
-	 * @param array<string,mixed> $contact       Keyed by contactPerson (as listed on the organisation), index (its
-	 *                                           position in the list) and organizationUuid.
-	 * @param object              $objectService OpenRegister's object service.
-	 *
-	 * @return object The saved contactgegevens object.
-	 *
-	 * @throws \Exception When the register is not configured or the save fails.
-	 */
-	private function upsertContactgegevens(array $contact, object $objectService): object {
-		[$registerId, $schemaId] = $this->contactgegevensTarget();
-		$contact                += [
-			'email'                   => $this->contactEmail(contactPerson: $contact['contactPerson']),
-			'objectService'           => $objectService,
-			'registerId'              => $registerId,
-			'contactgegevensSchemaId' => $schemaId,
-		];
-
-		// Check if contactgegevens object already exists for this email + organization.
-		$contact['existing'] = $this->findExistingContactgegevens(parts: $contact);
-
-		$this->logUpsert(contact: $contact);
-
-		return $this->saveContactgegevens(parts: $contact);
-	}//end upsertContactgegevens()
-
-	/**
-	 * Save the contactgegevens payload of one contact person and log the outcome.
-	 *
-	 * @param array $parts Keyed by contactPerson, index, organizationUuid, email, existing, objectService, registerId,
-	 *                     contactgegevensSchemaId.
-	 *
-	 * @return object The saved contactgegevens object.
-	 */
-	private function saveContactgegevens(array $parts): object {
-		$contactgegevensObject = (new ObjectSaver())->save(
-			objectService: $parts['objectService'],
-			object: $this->contactgegevensPayload(contact: $parts),
-			register: $parts['registerId'],
-			schema: $parts['contactgegevensSchemaId'],
-			uuid: $parts['existing']?->getUuid()
-		);
-
-		// SaveObject() returns a non-nullable entity and throws on failure; no null guard needed.
-		$this->logUpserted(parts: $parts, saved: $contactgegevensObject);
-
-		return $contactgegevensObject;
-	}//end saveContactgegevens()
-
-	/**
-	 * Resolve the register and schema that hold the contactgegevens.
-	 *
-	 * @return array{0: mixed, 1: mixed} The register ID and the contactgegevens schema ID.
-	 *
-	 * @throws \Exception When the register is not configured.
-	 */
-	private function contactgegevensTarget(): array {
-		$settingsService = $this->_container->get(RegisterConfigReaderInterface::class);
-		$schemaId        = $settingsService->getSchemaIdForObjectType('contactgegevens');
-		$registerId      = $settingsService->getVoorzieningenRegisterId();
-
-		if ($registerId === null) {
-			throw new \Exception('Voorzieningen register ID not configured');
-		}
-
-		return [$registerId, $schemaId];
-	}//end contactgegevensTarget()
-
-	/**
-	 * Log that a contactgegevens record is about to be created or updated.
-	 *
-	 * @param array<string,mixed> $contact Keyed as saveContactgegevens: contactgegevensSchemaId, organizationUuid, index,
-	 *                                     email and the stored `existing` record, if any.
-	 *
-	 * @return void
-	 */
-	private function logUpsert(array $contact): void {
-		$existing   = $contact['existing'];
-		$message    = 'Updating existing contactgegevens object';
-		$existingId = $existing?->getId();
-		if ($existing === null) {
-			$message = 'Creating new contactgegevens object';
-		}
-
-		$context = [
-			'contactgegevensSchemaId' => $contact['contactgegevensSchemaId'],
-			'organizationUuid' => $contact['organizationUuid'],
-			'contactpersoonIndex' => $contact['index'],
-			'email' => $contact['email'],
-		];
-		$this->_logger->info($message, ($context + ['existingId' => $existingId]));
-
-	}//end logUpsert()
-
-	/**
-	 * Log that a contactgegevens record was created or updated.
-	 *
-	 * @param array  $parts Keyed as saveContactgegevens: organizationUuid, index, email and the stored `existing` record, if any.
-	 * @param object $saved The saved record.
-	 *
-	 * @return void
-	 */
-	private function logUpserted(array $parts, object $saved): void {
-		$message = 'Updated existing contactgegevens from contactpersoon';
-		$action  = 'update';
-		if ($parts['existing'] === null) {
-			$message = 'Created new contactgegevens from contactpersoon';
-			$action  = 'create';
-		}
-
-		$context = [
-			'organizationId' => $parts['organizationUuid'],
-			'contactpersoonIndex' => $parts['index'],
-			'email' => $parts['email'],
-		];
-		// UUID, not getId(): getId() is not on ObjectEntityInterface (ADR-084).
-		$this->_logger->info($message, ($context + ['contactgegevensId' => $saved->getUuid(), 'action' => $action]));
-
-	}//end logUpserted()
-
-	/**
-	 * The contactgegevens payload for one contact person of an organisation.
-	 *
-	 * An existing record keeps its username, which is set when the user is created.
-	 *
-	 * @param array<string,mixed> $contact Keyed by contactPerson (as listed on the organisation), index (its position in
-	 *                                     the list, the first one is the first contact), organizationUuid and the stored
-	 *                                     `existing` contactgegevens record, if any.
-	 *
-	 * @return array<string,mixed> The payload.
-	 */
-	private function contactgegevensPayload(array $contact): array {
-		$contactRole = ($contact['contactPerson']['role'] ?? '');
-
-		return $this->contactPersonFields(contactPerson: $contact['contactPerson']) + [
-			'role' => $contactRole,
-			// Link to organization.
-			'organisation' => $contact['organizationUuid'],
-			'roles' => $this->mapRoleToRoles(role: $contactRole, isFirstContact: ($contact['index'] === 0)),
-			// Set when the user is created.
-			'username' => ($contact['existing']?->getObject()['username'] ?? ''),
-		];
-
-	}//end contactgegevensPayload()
-
-	/**
-	 * The name and contact fields of a contact person, as the contactgegevens schema holds them.
-	 *
-	 * @param array<string,mixed> $contactPerson The contact person as listed on the organisation.
-	 *
-	 * @return array<string,mixed> The fields.
-	 */
-	private function contactPersonFields(array $contactPerson): array {
-		return [
-			// Required by OpenRegister.
-			'title' => $this->buildContactPersonTitle(contactPerson: $contactPerson),
-			'voornaam' => ($contactPerson['voornaam'] ?? ''),
-			'tussenvoegsel' => ($contactPerson['tussenvoegsel'] ?? ''),
-			'achternaam' => ($contactPerson['achternaam'] ?? ''),
-			'telefoon' => ($contactPerson['telefoon'] ?? ''),
-			'email' => $this->contactEmail(contactPerson: $contactPerson),
-		];
-
-	}//end contactPersonFields()
-
-	/**
-	 * The email address of a contact person, from `email` or else `e-mailadres`.
-	 *
-	 * @param array<string,mixed> $contactPerson The contact person as listed on the organisation.
-	 *
-	 * @return string The address, empty when there is none.
-	 */
-	private function contactEmail(array $contactPerson): string {
-		return ($contactPerson['email'] ?? $contactPerson['e-mailadres'] ?? '');
-
-	}//end contactEmail()
-
-	/**
-	 * Finds existing contactgegevens object for a given email and organization.
-	 *
-	 * @param array $parts Keyed by email, organizationUuid, objectService, registerId, contactgegevensSchemaId: The email address to
-	 *                     search for; The organization UUID; The object service; The register ID; The contactgegevens schema ID.
-	 *
-	 * @return object|null The existing contactgegevens object or null if not found
-	 */
-	private function findExistingContactgegevens(array $parts): ?object {
-		try {
-			if (empty($parts['email']) === true || empty($parts['organizationUuid']) === true) {
-				return null;
-			}
-
-			$existingObjects = $this->searchContactgegevens(parts: $parts);
-
-			if (empty($existingObjects) === false) {
-				$this->_logger->info(
-					'Found existing contactgegevens object',
-					[
-						'email' => $parts['email'],
-						'organizationUuid' => $parts['organizationUuid'],
-						'existingId' => $existingObjects[0]->getUuid(),
-						'totalFound' => count($existingObjects),
-					]
-				);
-				// Return the first match.
-				return $existingObjects[0];
-			}
-
-			return null;
-		} catch (\Exception $e) {
-			$this->_logger->error(
-				'Failed to find existing contactgegevens: ' . $e->getMessage(),
-				[
-					'email' => $parts['email'],
-					'organizationUuid' => $parts['organizationUuid'],
-					'exception' => $e,
-				]
-			);
-			return null;
-		}//end try
-	}//end findExistingContactgegevens()
-
-	/**
-	 * Search the contactgegevens of one email address within one organisation.
-	 *
-	 * @param array $parts The same keyed parts as findExistingContactgegevens.
-	 *
-	 * @return array The matching objects.
-	 */
-	private function searchContactgegevens(array $parts): array {
-		return $parts['objectService']->findAll(
-			config: [
-				'filters' => [
-					'email' => $parts['email'],
-					'organisation' => $parts['organizationUuid'],
-				],
-				'_register' => $parts['registerId'],
-				'_schema' => $parts['contactgegevensSchemaId'],
-			]
-		);
-	}//end searchContactgegevens()
-
-	/**
-	 * Gets all available roles in the system.
-	 *
-	 * @return array Array of all available roles
-	 */
-	private function getAllAvailableRoles(): array {
-		return [
-			'Functioneel-beheerder',
-			'Aanbod-beheerder',
-			'Gebruik-beheerder',
-			'Gebruik-raadpleger',
-			'VNG-raadpleger',
-			// Add beheerder role for group assignment.
-			'maintainer',
-		];
-	}//end getAllAvailableRoles()
-
-	/**
-	 * Maps functie (job function) to appropriate roles.
-	 *
-	 * @param string $role The job function
-	 * @param bool $isFirstContact Whether this is the first contact in the organization
-	 *
-	 * @return array Array of roles
-	 *
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $isFirstContact is a simple role-assignment toggle
-	 */
-	private function mapRoleToRoles(string $role, bool $isFirstContact = false): array {
-		// If this is the first contact, give them all available roles.
-		if ($isFirstContact === true) {
-			$this->_logger->info('Assigning all roles to first contact', ['role' => $role]);
-			return $this->getAllAvailableRoles();
-		}
-
-		$role = strtolower(trim($role));
-
-		// Default role mappings based on common job functions.
-		$roleMapping = [
-			'ceo' => ['Functioneel-beheerder', 'Aanbod-beheerder'],
-			'manager' => ['Functioneel-beheerder', 'Gebruik-beheerder'],
-			'maintainer' => ['Gebruik-beheerder', 'maintainer'],
-			'administrator' => ['Functioneel-beheerder'],
-			'inkoper' => ['Gebruik-beheerder'],
-			'procurement' => ['Gebruik-beheerder'],
-			'raadpleger' => ['Gebruik-raadpleger'],
-			'viewer' => ['Gebruik-raadpleger'],
-			'vng' => ['VNG-raadpleger'],
-		];
-
-		// Check for specific matches.
-		foreach ($roleMapping as $key => $roles) {
-			if (strpos(haystack: $role, needle: $key) !== false) {
-				return $roles;
-			}
-		}
-
-		// Default role for unknown functions.
-		return ['Gebruik-raadpleger'];
-	}//end mapFunctieToRoles()
 
 	/**
 	 * Handles new organization creation with contactpersonen processing.
@@ -930,33 +585,4 @@ class OrganizationHandler {
 		return false;
 	}//end hasGroupNamingOrganization()
 
-	/**
-	 * Builds a human-readable title for a contactpersoon row.
-	 *
-	 * Prefers `voornaam + tussenvoegsel + achternaam` (joined with single
-	 * spaces); falls back to the email address; final fallback is the literal
-	 * "Contact Person". Extracted from {@see processContactpersonen()} as part
-	 * of task 8.1.
-	 *
-	 * @param array<string, mixed> $contactPerson The raw contactpersoon payload.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-8
-	 */
-	private function buildContactPersonTitle(array $contactPerson): string {
-		$parts = array_filter(
-			[
-				$contactPerson['voornaam'] ?? '',
-				$contactPerson['tussenvoegsel'] ?? '',
-				$contactPerson['achternaam'] ?? '',
-			]
-		);
-
-		if (empty($parts) === false) {
-			return implode(' ', $parts);
-		}
-
-		return $contactPerson['email'] ?? 'Contact Person';
-	}//end buildContactpersoonTitle()
 }//end class

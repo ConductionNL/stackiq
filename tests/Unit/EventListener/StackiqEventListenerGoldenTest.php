@@ -33,11 +33,14 @@ use OCA\Stackiq\EventListener\StackiqEventListener;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\GebruikSyncService;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -47,11 +50,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden cases for StackiqEventListener::handle().
  *
- * @covers \OCA\Stackiq\EventListener\StackiqEventListener
- * @covers \OCA\Stackiq\EventListener\ObjectEventLog
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\EventListener\StackiqEventListener::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectEventLog::class)]
 class StackiqEventListenerGoldenTest extends TestCase {
 
 	/**
@@ -140,9 +143,8 @@ class StackiqEventListenerGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan    The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testHandleMatchesTheRecording(string $kind, string $schema, array $data, ?array $oldData, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];
@@ -270,6 +272,7 @@ class StackiqEventListenerGoldenTest extends TestCase {
 			SettingsServiceInterface::class             => $settings,
 			OrganizationSyncServiceInterface::class     => $orgSync,
 			GebruikSyncServiceInterface::class          => $usageSync,
+			OrganisationGroupCleanup::class             => $this->createMock(OrganisationGroupCleanup::class),
 			'OCA\OpenRegister\Service\ObjectService'    => $objects,
 		];
 		$container = $this->createMock(ContainerInterface::class);

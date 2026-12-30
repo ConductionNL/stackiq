@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -27,10 +29,10 @@ use ReflectionMethod;
  * What ArchiMateImportService's XML conversion, property definition map and
  * view relationship extraction produce, as recorded.
  *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
  *
  * @spec openspec/specs/archimate-import/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
 class ArchiMateParsingGoldenTest extends TestCase {
 
 	/**
@@ -68,15 +70,37 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param string $xml The XML document.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider xmlCases
 	 */
+	#[DataProvider('xmlCases')]
 	public function testXmlToArrayMatchesTheRecording(string $xml): void {
 		$result = $this->service()->xmlToArray(new \SimpleXMLElement($xml));
 
 		$this->check(key: 'xml ' . $xml, value: ['result' => $result]);
 
 	}//end testXmlToArrayMatchesTheRecording()
+
+	/**
+	 * An AMEF fragment converts to its array form: attributes in a bag, text as a value, children by name.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md#req-001-case-2
+	 *
+	 * @return void
+	 */
+	public function testAnAmefFragmentConvertsToItsArrayForm(): void {
+		$xml = '<element identifier="e1"><name>Zaaksysteem</name><documentation>Doc</documentation></element>';
+
+		$result = $this->service()->xmlToArray(new \SimpleXMLElement($xml));
+
+		$this->assertSame(
+			[
+				'_identifier' => 'e1',
+				'_attributes' => ['identifier' => 'e1'],
+				'name' => ['_value' => 'Zaaksysteem'],
+				'documentation' => ['_value' => 'Doc'],
+			],
+			$result
+		);
+	}//end testAnAmefFragmentConvertsToItsArrayForm()
 
 	/**
 	 * Parsed documents with property definitions.
@@ -104,9 +128,8 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param array<string, mixed> $data The parsed document.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider propertyDefinitionCases
 	 */
+	#[DataProvider('propertyDefinitionCases')]
 	public function testPropertyDefinitionMapMatchesTheRecording(array $data): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractPropertyDefinitionMap');
@@ -153,9 +176,8 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	 * @param mixed $connectionData The connection data.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider connectionCases
 	 */
+	#[DataProvider('connectionCases')]
 	public function testViewRelationshipsMatchTheRecording(mixed $connectionData): void {
 		$service = $this->service();
 		$method  = new ReflectionMethod($service, 'extractViewRelationshipsRecursively');

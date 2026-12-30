@@ -114,13 +114,11 @@ class ContactpersonenControllerAccountPathsTest extends TestCase {
 		$this->controller = new ContactpersonenController(
 			'stackiq',
 			$this->createMock(IRequest::class),
-			$this->createMock(SettingsService::class),
 			$this->createMock(ContactPersonHandler::class),
 			$this->createMock(ContactpersoonService::class),
 			$this->userManager,
 			$this->groupManager,
 			$this->userSession,
-			$this->createMock(ISecureRandom::class),
 			$this->logger,
 			objectService: $this->objectService,
 			organisationService: $this->createMock(OrganisationService::class),

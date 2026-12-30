@@ -29,16 +29,17 @@ use OCA\Stackiq\Service\ReferenceComponentCoverageDerivation;
 use OCA\Stackiq\Service\ReferenceComponentCoverageService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the edges of the landscape comparison.
- *
- * @covers \OCA\Stackiq\Service\LandscapeComparisonService
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @covers \OCA\Stackiq\Service\LandscapeScenarioReader
  */
+#[CoversClass(\OCA\Stackiq\Service\LandscapeComparisonService::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[CoversClass(\OCA\Stackiq\Service\LandscapeScenarioReader::class)]
 final class LandscapeComparisonServiceEdgesTest extends TestCase {
 
 	/**

@@ -28,20 +28,20 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins what the deelnemers listing answers.
- *
- * @covers \OCA\Stackiq\Service\AangebodenGebruikService
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\AangebodenGebruikService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class AangebodenGebruikDeelnemersTest extends TestCase {
 
 	private const ACTING_ORG = 'org-acting';
@@ -118,7 +118,6 @@ final class AangebodenGebruikDeelnemersTest extends TestCase {
 		}
 
 		return new AangebodenGebruikService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $logger,

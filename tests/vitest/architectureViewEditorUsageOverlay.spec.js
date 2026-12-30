@@ -52,6 +52,12 @@ const http = {
 
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
+const warnings = []
+vi.mock('@nextcloud/dialogs', () => ({
+	showWarning: (text) => warnings.push(text),
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+}))
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'ines' }) }))
 vi.mock('@nextcloud/l10n', () => {
 	const fill = (text, vars) =>
@@ -253,6 +259,34 @@ beforeEach(() => {
 		viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [shared] }],
 	}
 	calls.length = 0
+	warnings.length = 0
+})
+
+describe('the shared usage that could not be loaded', () => {
+	it('warns without blocking when the response says the deelnames failed', async () => {
+		enriched.g1 = {
+			deelnamesFailed: true,
+			viewNodes: [{ ...component, usage: [own], deelnamesGebruik: [] }],
+		}
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 1, true)
+
+		expect(warnings).toEqual([
+			'The shared applications could not be loaded. The view shows only your own.',
+		])
+		expect(
+			wrapper.findAll('.stub-node').map((n) => n.attributes('data-id')),
+		).toContain('n1')
+	})
+
+	it('stays quiet when the deelnames loaded', async () => {
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 1, true)
+
+		expect(warnings).toEqual([])
+	})
 })
 
 describe('the Show applications control', () => {
@@ -286,6 +320,8 @@ describe('the Show applications control', () => {
 		expect(switches(wrapper)).toHaveLength(0)
 	})
 
+	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-toggle-triggers-re-fetch-with-correct-parameters
+	// @spec openspec/specs/deelnames-gebruik/spec.md#tooltip-shows-source-organization-for-deelnames-nodes
 	it('loads shared usage only and nests it, dashed and badged, inside its component', async () => {
 		const { wrapper } = await open('g1')
 
@@ -310,6 +346,10 @@ describe('the Show applications control', () => {
 		expect(body.attributes('aria-label')).toBe(
 			'Documentbeheer, shared by Gemeente Oost',
 		)
+		// The hover tooltip names the partner and says the application is shared.
+		expect(body.attributes('title')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
 		expect(
 			wrapper.find('[data-testid="usage-overlay-legend"]').text(),
 		).toContain('Shared with a partner')
@@ -318,6 +358,22 @@ describe('the Show applications control', () => {
 		).not.toContain('Our application')
 	})
 
+	it('draws an own application as a compact row with its name and the full name as title', async () => {
+		const { wrapper } = await open('g1')
+
+		await flip(wrapper, 0, true)
+
+		const node = wrapper.find('[data-id="n1::usage::u-own"]')
+		const row = node.find('.view-editor__usage-node')
+		expect(row.exists()).toBe(true)
+		expect(node.find('.view-editor__node').exists()).toBe(false)
+		expect(row.classes()).not.toContain('view-editor__usage-node--shared')
+		const name = row.find('.view-editor__usage-name').text()
+		expect(name).not.toBe('')
+		expect(row.attributes('title')).toBe(name)
+	})
+
+	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
 	it('shows both kinds with both switches on, and the legend lists both', async () => {
 		const { wrapper } = await open('g1')
 
@@ -373,6 +429,33 @@ describe('the Show applications control', () => {
 		expect(router.push).toHaveBeenCalledWith({
 			name: 'GebruikDetail',
 			params: { id: 'u-own' },
+		})
+	})
+
+	// @spec openspec/specs/module-overlay-rendering/spec.md#scenario-click-on-deelnames-module-node-shows-source-organization
+	it('names the partner on a shared application before the click, and the click opens its usage', async () => {
+		const { wrapper, router } = await open('g1')
+		await flip(wrapper, 1, true)
+
+		const body = wrapper.find(
+			'[data-id="n1::usage::u-shared"] .view-editor__usage-node',
+		)
+		expect(body.attributes('aria-label')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(body.attributes('title')).toBe(
+			'Documentbeheer, shared by Gemeente Oost',
+		)
+		expect(router.push).not.toHaveBeenCalled()
+
+		const canvas = wrapper.findComponent({ name: 'CnGraphCanvas' })
+		const sharedNode = canvas
+			.props('nodes')
+			.find((node) => node.id === 'n1::usage::u-shared')
+		await canvas.vm.$emit('node-select', { node: sharedNode })
+		expect(router.push).toHaveBeenCalledWith({
+			name: 'GebruikDetail',
+			params: { id: 'u-shared' },
 		})
 	})
 

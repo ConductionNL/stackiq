@@ -24,13 +24,13 @@ use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Service\Contactpersoon\TogglesContactUser;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for TogglesContactUser.
- *
- * @covers \OCA\Stackiq\Service\Contactpersoon\TogglesContactUser
  */
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\TogglesContactUser::class)]
 final class TogglesContactUserTest extends TestCase {
 
 	/**

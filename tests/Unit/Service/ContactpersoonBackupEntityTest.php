@@ -26,12 +26,11 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -40,10 +39,10 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * A contact person of an active organisation without an entity triggers the backup creation.
  *
- * @covers \OCA\Stackiq\Service\ContactpersoonService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ContactpersoonService::class)]
 class ContactpersoonBackupEntityTest extends TestCase {
 
 	/**
@@ -135,12 +134,10 @@ class ContactpersoonBackupEntityTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->createMock(ContactPersonHandler::class),
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->createMock(HierarchyHandler::class),
 			logger: new NullLogger(),
 			container: $container,
 			appManager: $this->createMock(IAppManager::class),
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $settings
 		);
 	}//end service()

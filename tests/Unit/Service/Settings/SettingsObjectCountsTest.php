@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -30,10 +31,10 @@ use Psr\Log\NullLogger;
 /**
  * The counting path a schema config value of `true` reaches.
  *
- * @covers \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 class SettingsObjectCountsTest extends TestCase {
 
 	/**

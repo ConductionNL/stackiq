@@ -17,19 +17,27 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Stackiq\Service\MaintenanceOwnerLookup;
+use OCA\Stackiq\Service\MaintenanceWindowRecorder;
+use OCA\Stackiq\Service\WindowAddress;
 
 /**
  * The user of each contact person, keyed by contact person, for a confirmation round.
  *
- * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
  *
  * @spec openspec/changes/archive/2026-11-25-landscape-owner-attestation/specs/owner-attestation/spec.md#requirement-req-oat-001-an-information-manager-starts-a-confirmation-round-for-a-scope
- * @uses \OCA\Stackiq\Service\SearchSelection
- * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
  */
+#[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[UsesClass(MaintenanceOwnerLookup::class)]
+#[UsesClass(MaintenanceWindowRecorder::class)]
+#[UsesClass(WindowAddress::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 final class MaintenanceRecipientContactUserIdsTest extends TestCase {
 
 	/**

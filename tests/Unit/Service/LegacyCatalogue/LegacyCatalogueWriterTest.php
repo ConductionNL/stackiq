@@ -13,15 +13,16 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * One legacy row written to OpenRegister: a new supplier keeps its KvK number, a save without a uuid skips the row.
- *
- * @covers \OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueWriter
- * @uses   \OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueCandidates
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueWriter::class)]
+#[UsesClass(\OCA\Stackiq\Service\LegacyCatalogue\LegacyCatalogueCandidates::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class LegacyCatalogueWriterTest extends TestCase {
 
 	/**

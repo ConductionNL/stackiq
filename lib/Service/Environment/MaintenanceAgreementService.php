@@ -123,6 +123,51 @@ class MaintenanceAgreementService {
 	}//end recordAgreement()
 
 	/**
+	 * Mark the window a client's ticket asks to move as move-requested, with that ticket; its date stays.
+	 *
+	 * A window that no longer awaits the answer, and the window's own agreement ticket, are left as they are.
+	 *
+	 * @param string $ticketUuid The ticket linked to the window.
+	 *
+	 * @return string|null The window's uuid, or null when the ticket is no ask to move a window.
+	 *
+	 * @throws \Throwable When OpenRegister refuses the write; the job decides whether to retry.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-006-an-environment-window-records-the-clients-answer-through-a-ticket
+	 */
+	public function recordMoveRequest(string $ticketUuid): ?string {
+		$ticket	 = $this->find(id: $ticketUuid, where: self::TICKET);
+		$windowUuid = MaintenanceAgreementTicket::windowOf(request: (array) $ticket?->getObject());
+		$window	 = $this->find(id: (string) $windowUuid, where: self::WINDOW);
+		$data	   = (array) $window?->getObject();
+		$moves  = $this->movesWindow(window: $data, ticket: ['uuid' => $ticketUuid] + (array) $ticket?->getObject());
+		if ($windowUuid === null || $window === null || $moves === false) {
+			return null;
+		}
+
+		$this->saveWindow(windowUuid: $windowUuid, data: array_merge($data, MaintenanceAgreementTicket::moveRequestedPatch(ticketUuid: $ticketUuid)));
+
+		return $windowUuid;
+	}//end recordMoveRequest()
+
+	/**
+	 * Whether the ticket is the window's own client asking to move a window that still awaits the answer.
+	 *
+	 * @param array<string, mixed> $window The window's data.
+	 * @param array<string, mixed> $ticket The ticket's data, with its own uuid under `uuid`.
+	 *
+	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 */
+	private function movesWindow(array $window, array $ticket): bool {
+		return MaintenanceAgreementTicket::asksToMove(window: $window, ticketUuid: (string) $ticket['uuid'])
+			&& MaintenanceAgreementTicket::sameClient(window: $window, ticket: $ticket);
+	}//end movesWindow()
+
+	/**
 	 * Open the ticket for a window and move it to waiting on the client.
 	 *
 	 * @param array<string, mixed> $window     The window's data.

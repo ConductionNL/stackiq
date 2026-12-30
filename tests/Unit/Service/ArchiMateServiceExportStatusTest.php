@@ -28,7 +28,8 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -42,13 +43,12 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ArchiMateService
- * @uses   \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses   \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateServiceExportStatusTest extends TestCase {
 
 	/**
@@ -104,7 +104,6 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 		$this->service = new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$this->appManager,
 			$container,
 			$this->createMock(LoggerInterface::class),
@@ -168,7 +167,6 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 		$appManager->method('isInstalled')->willReturn(false);
 		$service = new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$appManager,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(LoggerInterface::class),

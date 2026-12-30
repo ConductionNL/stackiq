@@ -31,7 +31,7 @@ use Throwable;
 
 /**
  * OpenRegister cannot match a read rule on the connection schema through
- * `usage.koppelingen`. So a connection carries `sharedWithOrganisations`: the
+ * `usage.connections`. So a connection carries `sharedWithOrganisations`: the
  * participants of every usage with participants that lists it. The connection
  * schema's read rule matches that field (register.d/
  * shared-usage-visible-to-participants-connections.json), so a participant
@@ -87,7 +87,7 @@ class ConnectionShareSync {
 				continue;
 			}
 
-			$affected = array_merge($affected, RelationRefs::refs(values: ($state['koppelingen'] ?? [])));
+			$affected = array_merge($affected, RelationRefs::refs(values: ($state['connections'] ?? [])));
 		}
 
 		return array_values(array_unique($affected));
@@ -108,7 +108,7 @@ class ConnectionShareSync {
 		$organisations = [];
 		foreach ($usages as $usage) {
 			if (is_array($usage) === false
-				|| in_array($connection, RelationRefs::refs(values: ($usage['koppelingen'] ?? [])), true) === false
+				|| in_array($connection, RelationRefs::refs(values: ($usage['connections'] ?? [])), true) === false
 			) {
 				continue;
 			}
@@ -225,7 +225,7 @@ class ConnectionShareSync {
 			return null;
 		}
 
-		$usages = $this->search(query: ['@self' => $target, 'koppelingen' => $connection]);
+		$usages = $this->search(query: ['@self' => $target, 'connections' => $connection]);
 		if ($usages === null || $deletedUsage === null) {
 			return $usages;
 		}

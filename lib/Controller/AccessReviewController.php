@@ -206,6 +206,28 @@ class AccessReviewController extends Controller {
 	 */
 	private function decide(string $contactPersonId, callable $decision): JSONResponse {
 		$reviewer = $this->userSession->getUser();
+		$refusal = $this->reviewerRefusal(reviewer: $reviewer);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		try {
+			$subject = $this->findContactPerson(contactPersonId: trim($contactPersonId));
+
+			return $this->guardRefusal(reviewer: $reviewer, subject: $subject) ?? $decision($reviewer, $subject);
+		} catch (Throwable $e) {
+			return $this->decisionFailure(error: $e, contactPersonId: $contactPersonId);
+		}
+	}//end decide()
+
+	/**
+	 * The refusal for a caller who is not signed in or is no reviewer at all, or null.
+	 *
+	 * @param IUser|null $reviewer The signed-in user, null without a session.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function reviewerRefusal(?IUser $reviewer): ?JSONResponse {
 		if ($reviewer === null) {
 			return $this->refusal(message: $this->l10n->t('Not authenticated'), status: Http::STATUS_UNAUTHORIZED);
 		}
@@ -214,31 +236,50 @@ class AccessReviewController extends Controller {
 			return $this->refusal(message: $this->l10n->t('You may not review this person\'s access.'), status: Http::STATUS_FORBIDDEN);
 		}
 
-		try {
-			$subject = $this->findContactPerson(contactPersonId: trim($contactPersonId));
-			if ($subject === null) {
-				return $this->refusal(message: $this->l10n->t('Contact person not found.'), status: Http::STATUS_NOT_FOUND);
-			}
+		return null;
+	}//end reviewerRefusal()
 
-			if ($this->mayReview(reviewer: $reviewer, organisationUuid: $subject->organisationUuid) === false) {
-				return $this->refusal(message: $this->l10n->t('You may not review this person\'s access.'), status: Http::STATUS_FORBIDDEN);
-			}
+	/**
+	 * The refusal for a person the reviewer may not review, or null when the decision may go on.
+	 *
+	 * @param IUser                      $reviewer The reviewer.
+	 * @param ReviewedContactPerson|null $subject  The contact person under review, null when it does not exist.
+	 *
+	 * @return JSONResponse|null
+	 */
+	private function guardRefusal(IUser $reviewer, ?ReviewedContactPerson $subject): ?JSONResponse {
+		if ($subject === null) {
+			return $this->refusal(message: $this->l10n->t('Contact person not found.'), status: Http::STATUS_NOT_FOUND);
+		}
 
-			if ($subject->isAccountOf(user: $reviewer) === true) {
-				return $this->refusal(message: $this->l10n->t('You cannot review your own access.'), status: Http::STATUS_FORBIDDEN);
-			}
+		if ($this->mayReview(reviewer: $reviewer, organisationUuid: $subject->organisationUuid) === false) {
+			return $this->refusal(message: $this->l10n->t('You may not review this person\'s access.'), status: Http::STATUS_FORBIDDEN);
+		}
 
-			return $decision($reviewer, $subject);
-		} catch (Throwable $e) {
-			// OpenRegister throws its DoesNotExistException for an unknown id: a missing record, not a failed save.
-			if (str_ends_with(get_class($e), 'DoesNotExistException') === true) {
-				return $this->refusal(message: $this->l10n->t('Contact person not found.'), status: Http::STATUS_NOT_FOUND);
-			}
+		if ($subject->isAccountOf(user: $reviewer) === true) {
+			return $this->refusal(message: $this->l10n->t('You cannot review your own access.'), status: Http::STATUS_FORBIDDEN);
+		}
 
-			$this->logger->error('AccessReviewController: decision failed', ['contactPerson' => $contactPersonId, 'exception' => $e]);
-			return $this->refusal(message: $this->l10n->t('The access review could not be saved.'), status: Http::STATUS_INTERNAL_SERVER_ERROR);
-		}//end try
-	}//end decide()
+		return null;
+	}//end guardRefusal()
+
+	/**
+	 * The answer for a decision that threw: not found for an unknown id, otherwise a logged failure.
+	 *
+	 * @param Throwable $error           What was thrown.
+	 * @param string    $contactPersonId The contact person under review.
+	 *
+	 * @return JSONResponse
+	 */
+	private function decisionFailure(Throwable $error, string $contactPersonId): JSONResponse {
+		// OpenRegister throws its DoesNotExistException for an unknown id: a missing record, not a failed save.
+		if (str_ends_with(get_class($error), 'DoesNotExistException') === true) {
+			return $this->refusal(message: $this->l10n->t('Contact person not found.'), status: Http::STATUS_NOT_FOUND);
+		}
+
+		$this->logger->error('AccessReviewController: decision failed', ['contactPerson' => $contactPersonId, 'exception' => $error]);
+		return $this->refusal(message: $this->l10n->t('The access review could not be saved.'), status: Http::STATUS_INTERNAL_SERVER_ERROR);
+	}//end decisionFailure()
 
 	/**
 	 * Record Keep access on the contact person through OpenRegister.

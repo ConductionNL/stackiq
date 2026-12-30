@@ -33,18 +33,19 @@ use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewGebruikLoader for the deelnames scenarios.
- *
- * @covers \OCA\Stackiq\Service\ViewGebruikLoader
- * @uses   \OCA\Stackiq\Service\ViewModuleExpander
- * @uses   \OCA\Stackiq\Service\ViewOpenRegisterAccess
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewGebruikLoader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewModuleExpander::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
 	/**
@@ -205,6 +206,33 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 		$this->assertTrue(
 			condition: $this->wasLogged(level: 'warning', message: 'Failed to get deelnames gebruik data; view will render without deelnames')
 		);
+	}
+
+	/**
+	 * A failed deelnames query raises the failed flag; a later good read clears it.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeelnamesQueryRaisesTheFailedFlag(): void {
+		$loader = $this->loader(rows: new Exception('timeout'));
+		$this->assertFalse(condition: $loader->deelnamesFailed());
+
+		$loader->deelnamesData();
+
+		$this->assertTrue(condition: $loader->deelnamesFailed());
+	}
+
+	/**
+	 * A deelnames query that works leaves the failed flag down.
+	 *
+	 * @return void
+	 */
+	public function testAWorkingDeelnamesQueryLeavesTheFailedFlagDown(): void {
+		$loader = $this->loader(rows: [['elementRef' => 'el-1']]);
+
+		$loader->deelnamesData();
+
+		$this->assertFalse(condition: $loader->deelnamesFailed());
 	}
 
 	/**

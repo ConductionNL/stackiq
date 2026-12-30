@@ -5,7 +5,7 @@ status: done
 # fe-settings-ui Specification
 
 ## Purpose
-Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview, version information, and a navigation-configuration panel.
+Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview and version information.
 ## Requirements
 ### Requirement: Settings shell & navigation (REQ-FE-301)
 
@@ -107,17 +107,6 @@ The version section SHALL load and display the app's version information.
 #### Scenario: View version information
 - WHEN the version section loads
 - THEN it MUST display the current version information
-
-### Requirement: Navigation configuration panel (REQ-FE-310)
-
-The navigation configuration panel SHALL load the current configuration and persist edits made by the user.
-
-`Configuration.vue` fetches the configuration data and saves changes.
-
-
-#### Scenario: Save navigation configuration
-- WHEN the user edits and saves the configuration
-- THEN the panel MUST persist it and report the result
 
 ### Requirement: The admin page is one shell with tabs (REQ-FE-311)
 

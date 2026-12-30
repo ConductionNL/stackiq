@@ -24,7 +24,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Envelope;
@@ -36,10 +37,9 @@ use Symfony\Component\Mime\RawMessage;
 
 /**
  * Pins what sendTestEmail() sends and answers.
- *
- * @covers \OCA\Stackiq\Service\SymfonyEmailService
- * @uses   \OCA\Stackiq\Service\MailTransportFactory
  */
+#[CoversClass(\OCA\Stackiq\Service\SymfonyEmailService::class)]
+#[UsesClass(\OCA\Stackiq\Service\MailTransportFactory::class)]
 final class SymfonyEmailServiceTestEmailTest extends TestCase {
 
 	/**
@@ -67,7 +67,7 @@ final class SymfonyEmailServiceTestEmailTest extends TestCase {
 			}
 		);
 
-		return new SymfonyEmailService($this->createMock(IAppConfig::class), $logger, $emailSettings);
+		return new SymfonyEmailService($logger, $emailSettings);
 	}//end service()
 
 	/**

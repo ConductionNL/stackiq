@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\SbomImportService;
 use OCA\Stackiq\Service\SbomParserService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,10 +38,9 @@ use RuntimeException;
 
 /**
  * Pins the status and configuration edges of the SBOM import.
- *
- * @covers \OCA\Stackiq\Service\SbomImportService
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomImportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 final class SbomImportServiceEdgesTest extends TestCase {
 
 	/**
@@ -165,6 +165,51 @@ final class SbomImportServiceEdgesTest extends TestCase {
 			)
 		);
 	}//end testACountShapedPreviousSearchDeletesNothing()
+
+	/**
+	 * A third import soft-deletes only the live set, and never asks for trashed rows.
+	 *
+	 * @spec openspec/specs/sbom-import/spec.md#scenario-a-prior-replaces-trashed-rows-are-not-reprocessed
+	 *
+	 * @return void
+	 */
+	public function testAThirdImportOnlyDeletesTheLiveSet(): void {
+		$live = [];
+		foreach (['live-2a', 'live-2b'] as $uuid) {
+			$object = $this->createMock(ObjectEntityInterface::class);
+			$object->method('getUuid')->willReturn($uuid);
+			$live[] = $object;
+		}
+
+		$captured = null;
+		$objects = $this->createMock(ObjectServiceInterface::class);
+		$objects->method('searchObjects')->willReturnCallback(
+			function (array $query) use (&$captured, $live): array {
+				$captured = $query;
+				return $live;
+			}
+		);
+		$deleted = [];
+		$objects->method('deleteObjects')->willReturnCallback(
+			function (array $uuids) use (&$deleted): array {
+				$deleted = array_merge($deleted, $uuids);
+				return $uuids;
+			}
+		);
+
+		$result = self::call(
+			$this->service(objectService: $objects),
+			'replacePreviousComponentSet',
+			['parts' => ['objectService' => $objects, 'registerId' => 3, 'componentSchemaId' => 31, 'moduleVersieUuid' => 'mv-1']]
+		);
+
+		$this->assertSame(['live-2a', 'live-2b'], $result);
+		$this->assertSame(['live-2a', 'live-2b'], $deleted);
+		$this->assertSame('mv-1', $captured['moduleVersion']);
+		$this->assertArrayNotHasKey('_deleted', $captured);
+		$this->assertArrayNotHasKey('_includeDeleted', $captured);
+		$this->assertArrayNotHasKey('deleted', $captured['@self']);
+	}//end testAThirdImportOnlyDeletesTheLiveSet()
 
 	/**
 	 * VEX pairs without a component reference are dropped; the rest are grouped per reference.

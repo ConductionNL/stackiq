@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ComplianceVerification;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerification.
- *
- * @covers \OCA\Stackiq\Service\ComplianceVerification
  */
+#[CoversClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
 final class ComplianceVerificationTest extends TestCase {
 
 	private const EVIDENCED = ['url' => 'https://example.org/report.pdf'];
@@ -147,5 +147,26 @@ final class ComplianceVerificationTest extends TestCase {
 			)
 		);
 		$this->assertFalse(condition: ComplianceVerification::changesVerification(new: ['verifiedBy' => ''], old: []));
+	}
+
+	/**
+	 * Legacy base64 evidence stays evidence when an NC Files reference is added to it.
+	 *
+	 * Scenario "Legacy base64 evidence remains accessible" of module-compliance-assessment.
+	 *
+	 * @return void
+	 */
+	public function testLegacyBase64EvidenceStaysEvidenceWhenAnNcFilesReferenceIsAdded(): void {
+		$legacy = ['evidence' => 'data:application/pdf;base64,JVBERi0xLjQ='];
+		$edited = $legacy + ['evidenceReference' => 'files/42'];
+
+		$this->assertTrue(condition: ComplianceVerification::hasEvidence(record: $legacy));
+		$this->assertTrue(condition: ComplianceVerification::hasEvidence(record: $edited));
+		$this->assertSame(expected: $legacy['evidence'], actual: $edited['evidence']);
+
+		// Adding the reference to an unverified legacy claim clears nothing.
+		$this->assertSame(expected: [], actual: ComplianceVerification::resetOnEvidenceChange(new: $edited, old: $legacy));
+		// Removing the reference again leaves the legacy evidence, so the claim still counts as evidenced.
+		$this->assertTrue(condition: ComplianceVerification::hasEvidence(record: ['evidenceReference' => null] + $legacy));
 	}
 }

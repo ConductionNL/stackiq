@@ -32,6 +32,9 @@ use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
+use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
+use OCA\Stackiq\Service\Stackiq\OrganisationAccountAccess;
+use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Override;
@@ -89,11 +92,11 @@ class StackiqEventListener implements IEventListener {
 	];
 
 	/**
-	 * The listener's log lines; built on first use.
+	 * The listener's log lines.
 	 *
-	 * @var ObjectEventLog|null
+	 * @var ObjectEventLog
 	 */
-	private ?ObjectEventLog $eventLog = null;
+	private readonly ObjectEventLog $eventLog;
 
 	/**
 	 * Constructor for StackiqEventListener
@@ -103,16 +106,8 @@ class StackiqEventListener implements IEventListener {
 	public function __construct(
 		private readonly ContainerInterface $container,
 	) {
+		$this->eventLog = new ObjectEventLog();
 	}//end __construct()
-
-	/**
-	 * The log lines the listener writes, built on first use.
-	 *
-	 * @return ObjectEventLog
-	 */
-	private function eventLog(): ObjectEventLog {
-		return $this->eventLog ??= new ObjectEventLog();
-	}//end eventLog()
 
 	/**
 	 * Handles events related to software catalog objects
@@ -181,7 +176,7 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->eventLog()->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
+		$this->eventLog->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
 	}//end dispatchEvent()
 
 	/**
@@ -449,10 +444,10 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services);
-		$this->eventLog()->logObjectCreation(ctx: $ctx);
+		$this->eventLog->logObjectCreation(ctx: $ctx);
 
 		$ids = $this->resolveCatalogSchemaIds(settingsService: $ctx['settings']);
-		$this->eventLog()->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
+		$this->eventLog->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
 
 		$this->onObjectCreated(ctx: $ctx, ids: $ids);
 	}//end handleObjectCreated()
@@ -471,7 +466,7 @@ class StackiqEventListener implements IEventListener {
 			'contactPerson' => $this->onContactPersonCreated(ctx: $ctx),
 			'contactgegevens' => $ctx['logger']->info('Stackiq: Processing contactgegevens creation (deprecated)', ['objectId' => $ctx['objectId']]),
 			'usage' => $this->onUsageCreated(ctx: $ctx),
-			default => $this->eventLog()->logUnhandledCreation(ctx: $ctx, ids: $ids),
+			default => $this->eventLog->logUnhandledCreation(ctx: $ctx, ids: $ids),
 		};
 	}//end onObjectCreated()
 
@@ -554,7 +549,7 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services) + ['oldObject' => $event->getOldObject()];
-		$this->eventLog()->logObjectUpdate(ctx: $ctx);
+		$this->eventLog->logObjectUpdate(ctx: $ctx);
 
 		if ($this->isOrganisationUpdate(ctx: $ctx) === true) {
 			$this->onOrganisationUpdated(ctx: $ctx);
@@ -583,7 +578,7 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->eventLog()->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
+		$this->eventLog->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
 	}//end onCatalogObjectUpdated()
 
 	/**
@@ -657,6 +652,8 @@ class StackiqEventListener implements IEventListener {
 			$oldStatus = strtolower($ctx['oldObject']->getObject()['status'] ?? '');
 		}
 
+		$this->switchContactAccounts(ctx: $ctx, status: $status, oldStatus: $oldStatus);
+
 		$becameActive = $this->isActiveStatus(status: $status) === true && $status !== $oldStatus;
 		$ctx['logger']->debug(
 			'Organization status check',
@@ -689,6 +686,47 @@ class StackiqEventListener implements IEventListener {
 			$this->runOrganizationSync(object: $orgWithContacts, phase: 'update', logger: $ctx['logger']);
 		}
 	}//end onOrganisationUpdated()
+
+	/**
+	 * An organisation that leaves active blocks its contact persons' accounts; one that returns restores them.
+	 *
+	 * Beheerders keep their access. Accounts are disabled, never deleted. A failure is logged and never stops the update.
+	 *
+	 * @param array<string, mixed> $ctx       The object context.
+	 * @param string               $status    The organisation's status now.
+	 * @param string               $oldStatus The organisation's status before the update; empty when unknown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/softwarecatalogue-orchestration/spec.md#requirement-the-system-shall-react-to-gebruiker-lifecycle-events-and-manage-account-access-req-003
+	 */
+	private function switchContactAccounts(array $ctx, string $status, string $oldStatus): void {
+		$isActive  = $this->isActiveStatus(status: $status);
+		$wasActive = $this->isActiveStatus(status: $oldStatus);
+		if ($oldStatus === '' || $isActive === $wasActive) {
+			return;
+		}
+
+		try {
+			$organisation = $this->refetchOrganizationWithContactpersonen(
+				parts: ['objectId' => $ctx['objectId'], 'settingsService' => $ctx['settings'], 'logger' => $ctx['logger']]
+			);
+			if ($organisation === null) {
+				return;
+			}
+
+			$beheerders = $this->container->get(OrganizationHandler::class)->getOrganizationBeheerders(
+				organizationUuid: (string) $ctx['objectId']
+			);
+			$this->container->get(OrganisationAccountAccess::class)->switchAccounts(
+				contactPersons: ($organisation->getObject()['contactpersonen'] ?? []),
+				beheerders: $beheerders,
+				enabled: $isActive
+			);
+		} catch (\Throwable $e) {
+			$ctx['logger']->error('Stackiq: switching contact person accounts failed', ['objectId' => $ctx['objectId'], 'exception' => $e->getMessage()]);
+		}
+	}//end switchContactAccounts()
 
 	/**
 	 * Hand an updated or deleted contact person (or contactgegevens) to the contact person service.
@@ -790,7 +828,7 @@ class StackiqEventListener implements IEventListener {
 	}//end handleObjectDeleted()
 
 	/**
-	 * A deleted organisation gets synced.
+	 * A deleted organisation gets synced and its group removed.
 	 *
 	 * @param array<string, mixed> $ctx The object context.
 	 *
@@ -799,6 +837,11 @@ class StackiqEventListener implements IEventListener {
 	private function onOrganisationDeleted(array $ctx): void {
 		$ctx['logger']->info('Stackiq: Processing organization deletion', ['objectId' => $ctx['objectId']]);
 		$this->runOrganizationSync(object: $ctx['object'], phase: 'deletion', logger: $ctx['logger']);
+		try {
+			$this->container->get(OrganisationGroupCleanup::class)->handle(organizationObject: $ctx['object']);
+		} catch (\Throwable $e) {
+			$ctx['logger']->error('Stackiq: Failed to clean up a deleted organization', ['objectId' => $ctx['objectId'], 'exception' => $e->getMessage()]);
+		}
 	}//end onOrganisationDeleted()
 
 	/**

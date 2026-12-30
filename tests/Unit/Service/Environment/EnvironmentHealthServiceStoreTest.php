@@ -23,17 +23,18 @@ use DateTimeImmutable;
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Environment\EnvironmentHealthService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Tests the health page read for one environment: checks, availability and back-ups from the store.
- *
- * @covers \OCA\Stackiq\Service\Environment\EnvironmentHealthService
- * @uses   \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\SearchRows
  */
+#[CoversClass(\OCA\Stackiq\Service\Environment\EnvironmentHealthService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchRows::class)]
 class EnvironmentHealthServiceStoreTest extends TestCase {
 
 	/**
@@ -103,6 +104,39 @@ class EnvironmentHealthServiceStoreTest extends TestCase {
 		$this->assertNull($health['backups']['last']);
 		$this->assertNull($health['backups']['lastRestoreTest']);
 	}//end testHealthOfAFoundEnvironment()
+
+	/**
+	 * The back-up policy is returned as recorded, the five values and nothing else (REQ-EHB-005).
+	 *
+	 * @return void
+	 */
+	public function testTheBackupPolicyIsReturnedAsRecorded(): void {
+		$service = $this->service();
+		$this->objectService->method('find')->willReturn($this->entity(data: [
+			'name'               => 'Zuiddrecht',
+			'backupSchedule'     => 'daily',
+			'backupRetention'    => 30,
+			'backupLocation'     => 'second data centre, NL',
+			'backupEncrypted'    => true,
+			'restoreTargetHours' => 4,
+		], uuid: 'env-1'));
+		$this->bySchema['environmentCheck'] = [];
+		$this->bySchema['availabilityDay']  = [];
+		$this->bySchema['backupRun']        = [];
+
+		$health = $service->health(environment: 'env-1', days: 30, now: new DateTimeImmutable('2026-12-17T09:00:00Z'));
+
+		$this->assertSame(
+			expected: [
+				'backupSchedule'     => 'daily',
+				'backupRetention'    => 30,
+				'backupLocation'     => 'second data centre, NL',
+				'backupEncrypted'    => true,
+				'restoreTargetHours' => 4,
+			],
+			actual: $health['backups']['policy']
+		);
+	}//end testTheBackupPolicyIsReturnedAsRecorded()
 
 	/**
 	 * An unknown or unreadable environment has no health.
