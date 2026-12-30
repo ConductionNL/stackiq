@@ -254,8 +254,8 @@ class EntryTypeService {
 
 		$targetSchemaId = $this->schemaId(type: $targetType);
 		$fields = $this->fields(found: $found, targetSchemaId: $targetSchemaId);
-		$change  = ['uuid' => $uuid, 'targetType' => $targetType, 'targetSchemaId' => $targetSchemaId];
-		$context = self::contextOf(objects: $objects, found: $found, change: $change, fields: $fields);
+		$change  = ['uuid' => $uuid, 'targetType' => $targetType, 'targetSchemaId' => $targetSchemaId, 'found' => $found, 'fields' => $fields];
+		$context = self::contextOf(objects: $objects, change: $change);
 		$context['preview']['blockers'] = $this->blockersFor(context: $context);
 
 		return $context;
@@ -266,13 +266,13 @@ class EntryTypeService {
 	 * The change's context, before the blockers of its preview are known.
 	 *
 	 * @param object $objects OpenRegister's ObjectService.
-	 * @param array<string, mixed> $found The entry as {@see self::locate()} found it.
-	 * @param array<string, mixed> $change The entry's uuid, the target type and the target schema id.
-	 * @param array<string, mixed> $fields The carried and dropped fields and the service types.
+	 * @param array<string, mixed> $change The entry's uuid, the target type and the target schema id, the entry as
+	 *                                     {@see self::locate()} found it (`found`) and the carried and dropped fields and the service types (`fields`).
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function contextOf(object $objects, array $found, array $change, array $fields): array {
+	private static function contextOf(object $objects, array $change): array {
+		$found = $change['found'];
 		return [
 			'objects' => $objects,
 			'entity' => $found['entity'],
@@ -281,7 +281,10 @@ class EntryTypeService {
 			'targetSchemaId' => $change['targetSchemaId'],
 			'targetType' => $change['targetType'],
 			'data' => (array)$found['entity']->getObject(),
-			'preview' => self::previewOf(uuid: $change['uuid'], currentType: $found['type'], targetType: $change['targetType'], fields: $fields),
+			'preview' => self::previewOf(
+				change: ['uuid' => $change['uuid'], 'currentType' => $found['type'], 'targetType' => $change['targetType']],
+				fields: $change['fields']
+			),
 		];
 
 	}//end contextOf()
@@ -289,18 +292,16 @@ class EntryTypeService {
 	/**
 	 * The preview of a type change, before its blockers are known.
 	 *
-	 * @param string $uuid The entry.
-	 * @param string $currentType The entry's type now.
-	 * @param string $targetType The target type.
+	 * @param array<string, string> $change The entry's uuid, its type now and the target type.
 	 * @param array<string, mixed> $fields The carried and dropped fields and the service types.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function previewOf(string $uuid, string $currentType, string $targetType, array $fields): array {
+	private static function previewOf(array $change, array $fields): array {
 		return [
-			'uuid' => $uuid,
-			'currentType' => $currentType,
-			'targetType' => $targetType,
+			'uuid' => $change['uuid'],
+			'currentType' => $change['currentType'],
+			'targetType' => $change['targetType'],
 			'carried' => $fields['carried'],
 			'dropped' => $fields['dropped'],
 			'blockers' => [],
@@ -344,7 +345,7 @@ class EntryTypeService {
 		$registerId = $this->catalogue->getRegisterIdForObjectType(objectType: 'module');
 		foreach (['module', 'catalogService'] as $objectType) {
 			$schemaId = $this->catalogue->getSchemaIdForObjectType(objectType: $objectType);
-			$entity   = $this->readEntity(objects: $objects, uuid: $uuid, registerId: $registerId, schemaId: $schemaId);
+			$entity   = $this->readEntity(objects: $objects, address: ['uuid' => $uuid, 'registerId' => $registerId, 'schemaId' => $schemaId]);
 			if ($entity !== null) {
 				$type = $this->shape->typeOf(objectType: $objectType, data: (array)$entity->getObject());
 				return ['entity' => $entity, 'schemaId' => (int)$schemaId, 'type' => $type, 'registerId' => (int)$registerId];
@@ -359,19 +360,18 @@ class EntryTypeService {
 	 * The entry in one register and schema, read with the caller's own rights; null when not there.
 	 *
 	 * @param object $objects OpenRegister's ObjectService.
-	 * @param string $uuid The entry.
-	 * @param mixed $registerId The register, or null when unknown.
-	 * @param mixed $schemaId The schema, or null when unknown.
+	 * @param array<string, mixed> $address The entry's `uuid`, its `registerId` and its `schemaId` (each null when unknown).
 	 *
 	 * @return object|null
 	 */
-	private function readEntity(object $objects, string $uuid, mixed $registerId, mixed $schemaId): ?object {
-		if ($registerId === null || $schemaId === null) {
+	private function readEntity(object $objects, array $address): ?object {
+		if ($address['registerId'] === null || $address['schemaId'] === null) {
 			return null;
 		}
 
 		try {
-			return $objects->find(id: $uuid, options: new ObjectFindOptions(register: $registerId, schema: $schemaId), _rbac: true);
+			$options = new ObjectFindOptions(register: $address['registerId'], schema: $address['schemaId']);
+			return $objects->find(id: $address['uuid'], options: $options, _rbac: true);
 		} catch (Throwable $e) {
 			return null;
 		}
