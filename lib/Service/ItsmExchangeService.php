@@ -237,34 +237,17 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		}
 
 		$profile = self::DESKS[$desk];
-		$appUrl  = rtrim($this->urlGenerator->getAbsoluteURL('/index.php/apps/' . AppIdentity::APP_ID), '/');
-		$base    = self::baseOf(location: $location);
+		$context = [
+			'desk'         => $desk,
+			'organisation' => $organisation,
+			'runAs'        => $runAs,
+			'appUrl'       => rtrim($this->urlGenerator->getAbsoluteURL('/index.php/apps/' . AppIdentity::APP_ID), '/'),
+			'base'         => self::baseOf(location: $location),
+			'templateId'   => $templateId,
+		];
 		$flows   = [];
 		foreach (self::FLOWS as $key => $flow) {
-			$values = [
-				'REGISTER'        => self::REGISTER,
-				'CONSUMER'        => $organisation,
-				'RUN_AS'          => $runAs,
-				'CRON'            => self::CRON,
-				'DESK'            => $desk,
-				'DESK_LABEL'      => $profile['label'],
-				'SOURCE'          => $profile['source'],
-				'SYNC'            => 'itsm-' . $desk . '-' . $flow['feed'],
-				'PRESET'          => 'itsm-' . $desk . '-' . $flow['preset'],
-				'CONTRACT_TYPE'   => ($flow['contractType'] ?? 'Licence'),
-				'FEED_LABEL'      => ($flow['feedLabel'] ?? $flow['feed']),
-				'APP_URL'         => $appUrl,
-				'CREATE_ENDPOINT' => $profile['createEndpoint'],
-				'CREATE_METHOD'   => $profile['createMethod'],
-				'UPDATE_ENDPOINT' => $profile['updateEndpoint'],
-				'UPDATE_METHOD'   => $profile['updateMethod'],
-				'RESPONSE_ID'     => $profile['responseId'],
-				'RECORD_URL'      => str_replace('%BASE%', $base, $profile['recordUrl']),
-				'DESK_BASE'       => $base,
-				'TEMPLATE_ID'     => $templateId,
-				'CALL_QUERY'      => $profile['callQuery'],
-				'SEND_STATES'     => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
-			];
+			$values = $this->flowValues(profile: $profile, context: $context + ['flow' => $flow]);
 			if ($key === 'file') {
 				// The file import is the same for every desk.
 				$values['DESK']   = 'file';
@@ -282,6 +265,76 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 
 		return $flows;
 	}//end buildFlows()
+
+	/**
+	 * The placeholder values of one flow template for one desk.
+	 *
+	 * @param array<string, mixed> $profile The desk's profile.
+	 * @param array<string, mixed> $context The set-up (desk, organisation, runAs, appUrl, base, templateId) and the flow's entry in FLOWS under flow.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private function flowValues(array $profile, array $context): array {
+		$desk   = $context['desk'];
+		$flow   = $context['flow'];
+		$values = [
+			'DESK'          => $desk,
+			'SYNC'          => 'itsm-' . $desk . '-' . $flow['feed'],
+			'PRESET'        => 'itsm-' . $desk . '-' . $flow['preset'],
+			'CONTRACT_TYPE' => ($flow['contractType'] ?? 'Licence'),
+			'FEED_LABEL'    => ($flow['feedLabel'] ?? $flow['feed']),
+		];
+
+		return $values + self::profileValues(profile: $profile, base: $context['base']) + $this->setupValues(context: $context);
+	}//end flowValues()
+
+	/**
+	 * The placeholder values a desk's profile decides.
+	 *
+	 * @param array<string, mixed> $profile The desk's profile.
+	 * @param string               $base    The desk's base URL.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private static function profileValues(array $profile, string $base): array {
+		return [
+			'DESK_LABEL'      => $profile['label'],
+			'SOURCE'          => $profile['source'],
+			'CREATE_ENDPOINT' => $profile['createEndpoint'],
+			'CREATE_METHOD'   => $profile['createMethod'],
+			'UPDATE_ENDPOINT' => $profile['updateEndpoint'],
+			'UPDATE_METHOD'   => $profile['updateMethod'],
+			'RESPONSE_ID'     => $profile['responseId'],
+			'RECORD_URL'      => str_replace('%BASE%', $base, $profile['recordUrl']),
+			'CALL_QUERY'      => $profile['callQuery'],
+		];
+	}//end profileValues()
+
+	/**
+	 * The placeholder values the administrator's set-up decides, the same for every flow.
+	 *
+	 * @param array{organisation: string, runAs: string, appUrl: string, base: string, templateId: string} $context The set-up.
+	 *
+	 * @return array<string, mixed> The values by placeholder.
+	 *
+	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+	 */
+	private function setupValues(array $context): array {
+		return [
+			'REGISTER'    => self::REGISTER,
+			'CONSUMER'    => $context['organisation'],
+			'RUN_AS'      => $context['runAs'],
+			'CRON'        => self::CRON,
+			'APP_URL'     => $context['appUrl'],
+			'DESK_BASE'   => $context['base'],
+			'TEMPLATE_ID' => $context['templateId'],
+			'SEND_STATES' => (new ItsmSendFrom(appConfig: $this->appConfig))->states(),
+		];
+	}//end setupValues()
 
 	/**
 	 * Choose the lifecycle state from which applications are sent; empty means
@@ -323,38 +376,21 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		// The flows compare this with a usage's consumer uuid, so store the uuid
 		// even when the admin gave an id or a slug.
 		$organisation = $found['organisation'];
-		try {
-			$flows = $this->buildFlows(
-				desk: $desk,
-				organisation: $organisation,
-				runAs: $runAs,
-				location: (string) ($found['source']['location'] ?? ''),
-				templateId: $templateId
-			);
-
-			$blocking = $this->blockingFindings(flows: $flows);
-		} catch (Throwable $e) {
-			$this->logger->error('[ItsmExchangeService] Checking the exchange flows failed', ['exception' => $e]);
-			return $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage());
+		$checked      = $this->checkedFlows(
+			found: $found,
+			setUp: ['desk' => $desk, 'organisation' => $organisation, 'runAs' => $runAs, 'templateId' => $templateId]
+		);
+		if (isset($checked['refusal']) === true) {
+			return $checked['refusal'];
 		}
 
-		if ($blocking !== []) {
-			return $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking);
+		$flows = $checked['flows'];
+		$published = $this->publishFlows(flows: $flows, target: ['desk' => $desk, 'organisation' => $organisation]);
+		if (isset($published['refusal']) === true) {
+			return $published['refusal'];
 		}
 
-		$stored = (array) ($this->config()['flows'] ?? []);
-		$saved  = [];
-		try {
-			foreach ($flows as $key => $flow) {
-				$saved[$key] = $this->gateway->saveAndPublish(flow: $flow, uuid: $this->storedUuid(stored: $stored, key: $key));
-			}
-		} catch (Throwable $e) {
-			$this->logger->error('[ItsmExchangeService] Saving the exchange flows failed', ['exception' => $e]);
-			$this->storeConfig(desk: $desk, organisation: $organisation, flows: array_merge($stored, $saved));
-			return $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage());
-		}
-
-		$this->storeConfig(desk: $desk, organisation: $organisation, flows: $saved);
+		$saved = $published['saved'];
 		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::ENABLED_KEY, true);
 		$this->connectionReports?->itsmSetUp(
 			created: true,
@@ -363,6 +399,73 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 
 		return ['created' => true, 'desk' => $desk, 'flows' => $saved];
 	}//end setUp()
+
+	/**
+	 * Build every flow and run OpenRegister's preflight on them; nothing is saved here.
+	 *
+	 * @param array<string, mixed>                                                      $found The preconditions' answer: organisation and source.
+	 * @param array{desk: string, organisation: string, runAs: string, templateId: string} $setUp The desk key, the organisation's uuid,
+	 *                                                                                           the importing user and the asset template.
+	 *
+	 * @return array<string, mixed> `flows`, or `refusal` (the refused result) when a check fails or blocks.
+	 */
+	private function checkedFlows(array $found, array $setUp): array {
+		$location = (string) ($found['source']['location'] ?? '');
+		try {
+			$flows    = $this->buildFlows(
+				desk: $setUp['desk'], organisation: $setUp['organisation'], runAs: $setUp['runAs'], location: $location, templateId: $setUp['templateId']
+			);
+			$blocking = $this->blockingFindings(flows: $flows);
+		} catch (Throwable $e) {
+			$this->logger->error('[ItsmExchangeService] Checking the exchange flows failed', ['exception' => $e]);
+			return ['refusal' => $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage())];
+		}
+
+		return $this->flowsUnlessBlocked(flows: $flows, blocking: $blocking);
+	}//end checkedFlows()
+
+	/**
+	 * The checked flows, or the refusal naming what OpenRegister's preflight blocked.
+	 *
+	 * @param array<string, mixed> $flows    The flows by key.
+	 * @param array<string, mixed> $blocking The blocking findings per flow key.
+	 *
+	 * @return array<string, mixed> `flows`, or `refusal` when something blocks.
+	 */
+	private function flowsUnlessBlocked(array $flows, array $blocking): array {
+		if ($blocking !== []) {
+			return ['refusal' => $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking)];
+		}
+
+		return ['flows' => $flows];
+	}//end flowsUnlessBlocked()
+
+	/**
+	 * Save and publish every flow and keep what was saved; a failure keeps the flows saved so far and refuses.
+	 *
+	 * @param array<string, mixed>  $flows  The flows by key.
+	 * @param array<string, string> $target `desk` (the desk key) and `organisation` (the organisation's uuid).
+	 *
+	 * @return array<string, mixed> `saved` (flow uuids by key), or `refusal` (the refused result).
+	 */
+	private function publishFlows(array $flows, array $target): array {
+		$stored = (array) ($this->config()['flows'] ?? []);
+		$saved  = [];
+		try {
+			foreach ($flows as $key => $flow) {
+				$saved[$key] = $this->gateway->saveAndPublish(flow: $flow, uuid: $this->storedUuid(stored: $stored, key: $key));
+			}
+		} catch (Throwable $e) {
+			$this->logger->error('[ItsmExchangeService] Saving the exchange flows failed', ['exception' => $e]);
+			$this->storeConfig(desk: $target['desk'], organisation: $target['organisation'], flows: array_merge($stored, $saved));
+
+			return ['refusal' => $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage())];
+		}
+
+		$this->storeConfig(desk: $target['desk'], organisation: $target['organisation'], flows: $saved);
+
+		return ['saved' => $saved];
+	}//end publishFlows()
 
 	/**
 	 * The refusal text for flows OpenRegister's preflight refused: the first flow and its first finding.

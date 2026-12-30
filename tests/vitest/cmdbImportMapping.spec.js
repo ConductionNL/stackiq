@@ -98,7 +98,7 @@ function answer(store = true) {
 					? { type: 'Supplier', status: 'Active' }
 					: [],
 			createOnlyDefaults: target === 'module' ? { type: 'Application' } : [],
-			createOnlyFields: target === 'usage' ? ['interneAnnotation'] : [],
+			createOnlyFields: target === 'usage' ? ['internalAnnotation'] : [],
 			neverWritten: target === 'module' ? ['publicationDate'] : [],
 			updatePending: false,
 			source: fromStore ? 'openregister' : 'file',

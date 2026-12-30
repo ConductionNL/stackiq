@@ -42,7 +42,6 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -389,7 +388,6 @@ class OrganizationContactSyncJobLinkRefreshTest extends TestCase {
 				logger: $logger
 			),
 			config: $config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->createMock(RoleGroupSettings::class),
 			container: $this->container,
 			appManager: $appManager,

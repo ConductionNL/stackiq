@@ -30,7 +30,6 @@ use OCA\Stackiq\Service\AangebodenGebruik\ShapesGebruikRows;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -92,7 +91,6 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	/**
 	 * Constructor for AangebodenGebruikService
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
 	 * @param IAppManager $appManager App manager service for checking available apps
 	 * @param ContainerInterface $container PSR-11 container interface for dependency injection
 	 * @param LoggerInterface $logger Logger service for debugging and error reporting
@@ -100,7 +98,6 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @param IUserSession $userSession User session service for current user context
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
@@ -913,7 +910,21 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 	 * @return array Extended query with additional filters
 	 */
 	private function addQueryFilters(array $baseQuery, array $options): array {
-		// Pagination: cast to int, first non-null spelling wins (handle both 'limit' and '_limit').
+		return $this->withPassThroughFilters(
+			baseQuery: $this->withPaginationFilters(baseQuery: $baseQuery, options: $options),
+			options: $options
+		);
+	}//end addQueryFilters()
+
+	/**
+	 * Add the pagination filters: cast to int, the first non-null spelling wins ('limit' and '_limit').
+	 *
+	 * @param array $baseQuery The query to extend
+	 * @param array $options   Filter options to apply
+	 *
+	 * @return array The query with the numeric pagination values
+	 */
+	private function withPaginationFilters(array $baseQuery, array $options): array {
 		foreach (self::PAGINATION_FILTERS as $queryKey => $optionKeys) {
 			$value = $this->firstNonNullOption(options: $options, keys: $optionKeys);
 			if ($value !== null && is_numeric(value: $value) === true) {
@@ -921,7 +932,18 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 			}
 		}
 
-		// Source (for forcing database access), status, suite and date filters: copied when non-empty.
+		return $baseQuery;
+	}//end withPaginationFilters()
+
+	/**
+	 * Add the source, status, suite and date filters, copied when non-empty.
+	 *
+	 * @param array $baseQuery The query to extend
+	 * @param array $options   Filter options to apply
+	 *
+	 * @return array The query with the non-empty pass-through filters
+	 */
+	private function withPassThroughFilters(array $baseQuery, array $options): array {
 		foreach (self::PASS_THROUGH_FILTERS as $key) {
 			if (isset($options[$key]) === true && empty($options[$key]) === false) {
 				$baseQuery[$key] = $options[$key];
@@ -929,7 +951,7 @@ class AangebodenGebruikService implements AangebodenGebruikServiceInterface {
 		}
 
 		return $baseQuery;
-	}//end addQueryFilters()
+	}//end withPassThroughFilters()
 
 	/**
 	 * The value of the first option key that is set and not null.

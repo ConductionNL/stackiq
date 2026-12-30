@@ -28,10 +28,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -112,12 +110,10 @@ final class ContactpersoonOwnerAndListingTest extends TestCase {
 
 		return new ContactpersoonService(
 			$this->createMock(ContactPersonHandler::class),
-			$this->createMock(GroupHandler::class),
 			$this->createMock(HierarchyHandler::class),
 			$this->createMock(LoggerInterface::class),
 			$container,
 			$appManager,
-			$this->createMock(IAppConfig::class),
 			$settings,
 		);
 	}//end service()

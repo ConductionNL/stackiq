@@ -30,7 +30,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -80,7 +79,6 @@ final class SettingsServiceTestEmailAndManualImportTest extends TestCase {
 				[
 					$this->createMock(CatalogueLocator::class),
 					$this->config,
-					$this->createMock(IRequest::class),
 					$this->createMock(RoleGroupSettings::class),
 					$this->createMock(ContainerInterface::class),
 					$this->createMock(IAppManager::class),
@@ -296,7 +294,7 @@ final class SettingsServiceTestEmailAndManualImportTest extends TestCase {
 			['getVersionInfo', 'loadSettings', 'autoConfigureAfterImport', 'updateSettings', 'getConfigurationStatus']
 		);
 		$service->method('getVersionInfo')->willReturn(
-			['autoConfigCompleted' => false, 'versionsMatch' => true, 'isFullyConfigured' => true]
+			['autoConfigCompleted' => false, 'versionsMatch' => false, 'isFullyConfigured' => true]
 		);
 		$this->config->expects($this->once())->method('setValueString')->with('stackiq', 'auto_config_completed', 'false');
 		$service->method('loadSettings')->willReturn([]);
@@ -317,7 +315,7 @@ final class SettingsServiceTestEmailAndManualImportTest extends TestCase {
 	public function testAFailingImportIsReported(): void {
 		$service = $this->service(['getVersionInfo', 'loadSettings']);
 		$service->method('getVersionInfo')->willReturn(
-			['autoConfigCompleted' => true, 'versionsMatch' => true, 'isFullyConfigured' => true]
+			['autoConfigCompleted' => true, 'versionsMatch' => false, 'isFullyConfigured' => true]
 		);
 		$service->method('loadSettings')->willThrowException(new \RuntimeException('register file unreadable'));
 
@@ -326,6 +324,24 @@ final class SettingsServiceTestEmailAndManualImportTest extends TestCase {
 		$this->assertFalse($result['success']);
 		$this->assertSame('Import failed: register file unreadable', $result['message']);
 		$this->assertSame('register file unreadable', $result['error']);
-		$this->assertTrue($result['versionInfo']['versionsMatch']);
+		$this->assertFalse($result['versionInfo']['versionsMatch']);
 	}//end testAFailingImportIsReported()
+
+	/**
+	 * An unforced import is skipped when the versions match and the app is configured.
+	 *
+	 * @return void
+	 */
+	public function testAnUnforcedImportIsSkippedWhenUpToDate(): void {
+		$service = $this->service(['getVersionInfo', 'loadSettings']);
+		$service->method('getVersionInfo')->willReturn(
+			['autoConfigCompleted' => true, 'versionsMatch' => true, 'isFullyConfigured' => true]
+		);
+		$service->expects($this->never())->method('loadSettings');
+
+		$result = $service->manualImport();
+
+		$this->assertFalse($result['success']);
+		$this->assertStringContainsString(needle: 'already up to date', haystack: $result['message']);
+	}//end testAnUnforcedImportIsSkippedWhenUpToDate()
 }//end class

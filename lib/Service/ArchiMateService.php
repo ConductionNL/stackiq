@@ -31,7 +31,6 @@ use OCA\Stackiq\Kernel\Contracts\ArchiMateServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -76,13 +75,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 
 	/**
-	 * Store last save operation timing breakdown for performance metrics
-	 *
-	 * @var array
-	 */
-	private array $lastSaveTimingBreakdown = [];
-
-	/**
 	 * CamelCase property names, with their conversion cache; created on first use.
 	 *
 	 * @var ArchiMate\CamelCaseNames|null
@@ -98,7 +90,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * Constructor for ArchiMateService
 	 *
 	 * @param IAppConfig $config Nextcloud app configuration service
-	 * @param IUserSession $userSession User session service
 	 * @param IAppManager $appManager App manager service
 	 * @param ContainerInterface $container PSR-11 container interface
 	 * @param LoggerInterface $logger Logger service
@@ -109,7 +100,6 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
-		private readonly IUserSession $userSession,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
@@ -328,58 +318,84 @@ class ArchiMateService implements ArchiMateServiceInterface {
 				organizationUuid: $organizationUuid
 			);
 			if ($orgEntity === null) {
-				return [
-					'success' => false,
-					'error' => 'Organization not found: ' . $organizationUuid,
-				];
+				return ['success' => false, 'error' => 'Organization not found: ' . $organizationUuid];
 			}
 
-			$organization = $orgEntity->jsonSerialize();
-			$orgName = $organization['name'] ?? $organization['@self']['name'] ?? 'Unknown';
+			$orgName = $this->exportOrganisationName(organisation: $orgEntity->jsonSerialize());
 
-			// Get AMEF config and base objects.
-			$registerId = $this->requireAmefRegisterId();
-			$schemaIdMap = $this->createSchemaIdMap();
-
-			[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: [
+			$xml = $this->orgArchiMateXml(export: [
 				'objectService' => $objectService,
 				'voorzConfig'   => $voorzConfig,
 				'orgScope'      => ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
+				'orgName'       => $orgName,
 				'options'       => $options,
 			]);
 
-			// Delegate to export service.
-			$xml = $this->exportService->exportOrganizationArchiMateXml(
-				$objectService,
-				$registerId,
-				$schemaIdMap,
-				$orgName,
-				$organizationUuid,
-				$gebruikData,
-				$modulesData,
-				$deelnamesData,
-				$options,
-				$this->orgConnections(
-					objectService: $objectService,
-					orgScope: ['register' => $orgRegisterId, 'organisation' => $organizationUuid],
-					schemaId: $voorzConfig['koppeling_schema'] ?? null,
-					options: $options
-				)
-			);
-
-			// Generate file name: DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
-			$fileName = date('d-m-Y') . '_Stackiq_AMEFF_export_' . self::fileNamePart(name: $orgName) . '.xml';
-
-			return [
-				'success' => true,
-				'xml' => $xml,
-				'file_name' => $fileName,
-				'connections_skipped' => $this->exportService->lastSkippedConnections(),
-			];
+			return $this->orgExportResult(xml: $xml, orgName: $orgName);
 		} catch (\Exception $e) {
 			return $this->exportFailure(message: 'Organization ArchiMate export failed', exception: $e);
 		}//end try
 	}//end exportOrgArchiMate()
+
+	/**
+	 * The enriched AMEFF xml of one organisation: the base model plus the organisation's
+	 * gebruik, modules, deelnames and connections, made by the export service.
+	 *
+	 * @param array<string, mixed> $export OpenRegister's `objectService`, the Voorzieningen register configuration
+	 *                                     (`voorzConfig`), the organisation's register and UUID (`orgScope`), its
+	 *                                     name (`orgName`) and the export `options`.
+	 *
+	 * @return string The AMEFF xml.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function orgArchiMateXml(array $export): string {
+		// The AMEF register first: without it nothing is collected.
+		$registerId  = $this->requireAmefRegisterId();
+		$schemaIdMap = $this->createSchemaIdMap();
+		[$gebruikData, $modulesData, $deelnamesData] = $this->collectOrgExportData(parts: $export);
+		[$objectService, $options] = [$export['objectService'], $export['options']];
+		$schemaId    = $export['voorzConfig']['koppeling_schema'] ?? null;
+		$connections = $this->orgConnections(objectService: $objectService, orgScope: $export['orgScope'], schemaId: $schemaId, options: $options);
+
+		return $this->exportService->exportOrganizationArchiMateXml(
+			$objectService, $registerId, $schemaIdMap, $export['orgName'], $export['orgScope']['organisation'],
+			$gebruikData, $modulesData, $deelnamesData, $options, $connections
+		);
+	}//end orgArchiMateXml()
+
+	/**
+	 * The successful export result, with the file name DD-MM-YYYY_Stackiq_AMEFF_export_OrgName.xml.
+	 *
+	 * @param string $xml     The AMEFF xml.
+	 * @param string $orgName The organisation's name.
+	 *
+	 * @return array<string, mixed> 'success', 'xml', 'file_name' and 'connections_skipped'.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function orgExportResult(string $xml, string $orgName): array {
+		return [
+			'success' => true,
+			'xml' => $xml,
+			'file_name' => date('d-m-Y') . '_Stackiq_AMEFF_export_' . self::fileNamePart(name: $orgName) . '.xml',
+			'connections_skipped' => $this->exportService->lastSkippedConnections(),
+		];
+	}//end orgExportResult()
+
+	/**
+	 * The organisation's name as the export file and model carry it: its own name, else the
+	 * name in its @self envelope, else "Unknown".
+	 *
+	 * @param array<string, mixed> $organisation The serialised organisation.
+	 *
+	 * @return string The name.
+	 *
+	 * @spec openspec/specs/archimate-import/spec.md
+	 */
+	private function exportOrganisationName(array $organisation): string {
+		return (string) ($organisation['name'] ?? $organisation['@self']['name'] ?? 'Unknown');
+	}//end exportOrganisationName()
 
 	/**
 	 * Log a failed export and answer it
@@ -590,39 +606,58 @@ class ArchiMateService implements ArchiMateServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the pure query guard every search in lib/ shares.
 	 */
 	private function mergeAllModules(array $parts): array {
-		$allModules = $parts['objectService']->searchObjects(
-			query: SearchBounds::bounded(query: $parts['query']),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$allModules = $parts['objectService']->searchObjects(query: SearchBounds::bounded(query: $parts['query']), _rbac: false, _multitenancy: false);
+
 		// Merge into modulesData, deduplicating by ID.
-		$existingIds = [];
-		foreach ($parts['modulesData'] as $m) {
-			$mid = null;
-			if (is_array($m) === true) {
-				$mid = $m['id'] ?? $m['@self']['id'] ?? null;
-			}
-
-			if (empty($mid) === false) {
-				$existingIds[$mid] = true;
-			}
-		}
-
+		$existingIds = $this->moduleIdSet(modulesData: $parts['modulesData']);
 		foreach ($allModules as $mod) {
-			$modArr = $mod;
-			if (is_object($mod) === true && method_exists($mod, 'jsonSerialize') === true) {
-				$modArr = $mod->jsonSerialize();
-			}
-
-			$modId = $modArr['id'] ?? $modArr['@self']['id'] ?? null;
+			$modId = $this->serialisedModuleId(module: $mod);
 			if ($modId !== false && isset($existingIds[$modId]) === false) {
 				$parts['modulesData'][] = $mod;
-				$existingIds[$modId] = true;
+				$existingIds[$modId]    = true;
 			}
 		}
 
 		return $parts['modulesData'];
 	}//end mergeAllModules()
+
+	/**
+	 * The ids of the modules found so far, as a set.
+	 *
+	 * @param array $modulesData The modules found so far.
+	 *
+	 * @return array<string|int, true> The module ids.
+	 */
+	private function moduleIdSet(array $modulesData): array {
+		$existingIds = [];
+		foreach ($modulesData as $module) {
+			$moduleId = null;
+			if (is_array($module) === true) {
+				$moduleId = $module['id'] ?? $module['@self']['id'] ?? null;
+			}
+
+			if (empty($moduleId) === false) {
+				$existingIds[$moduleId] = true;
+			}
+		}
+
+		return $existingIds;
+	}//end moduleIdSet()
+
+	/**
+	 * A module's id, read from its jsonSerialize() result when it has one.
+	 *
+	 * @param mixed $module A module array or entity.
+	 *
+	 * @return mixed The id, or null when it has none.
+	 */
+	private function serialisedModuleId(mixed $module): mixed {
+		if (is_object($module) === true && method_exists($module, 'jsonSerialize') === true) {
+			$module = $module->jsonSerialize();
+		}
+
+		return ($module['id'] ?? $module['@self']['id'] ?? null);
+	}//end serialisedModuleId()
 
 	/**
 	 * Resolves the organisation register + schema id pair for an org-scoped export.
@@ -871,36 +906,19 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			}
 
 			[$registerId, $schemaId] = $ids;
-			$usePagination = $query['use_pagination'] ?? false;
 			$finalQuery = $this->paginatedQuery(registerId: $registerId, schemaId: $schemaId, query: $query);
+			$context = [
+				'register' => $registerId,
+				'schema' => $schemaId,
+				'pagination' => $this->paginationLabel(query: $query),
+			];
 
-			$paginationValue = 'disabled';
-			if ($usePagination === true) {
-				$paginationValue = 'enabled';
-			}
-
-			$this->logger->debug(
-				"ArchiMateService: Retrieving {$schemaType} objects",
-				[
-					'register' => $registerId,
-					'schema' => $schemaId,
-					'query' => $finalQuery,
-					'pagination' => $paginationValue,
-				]
-			);
+			$this->logger->debug("ArchiMateService: Retrieving {$schemaType} objects", $context + ['query' => $finalQuery]);
 
 			// Use searchObjects method for filtering.
 			$objects = $objectService->searchObjects(SearchBounds::bounded(query: $finalQuery));
 
-			$this->logger->debug(
-				"ArchiMateService: Retrieved {$schemaType} objects",
-				[
-					'register' => $registerId,
-					'schema' => $schemaId,
-					'count' => count($objects),
-					'pagination' => $paginationValue,
-				]
-			);
+			$this->logger->debug("ArchiMateService: Retrieved {$schemaType} objects", $context + ['count' => count($objects)]);
 
 			return $objects;
 		} catch (\Exception $e) {
@@ -915,6 +933,21 @@ class ArchiMateService implements ArchiMateServiceInterface {
 			return [];
 		}//end try
 	}//end getObjectsWithPagination()
+
+	/**
+	 * Whether the query asked for pagination, as the word the debug log uses.
+	 *
+	 * @param array $query The query parameters
+	 *
+	 * @return string 'enabled' or 'disabled'
+	 */
+	private function paginationLabel(array $query): string {
+		if (($query['use_pagination'] ?? false) === true) {
+			return 'enabled';
+		}
+
+		return 'disabled';
+	}//end paginationLabel()
 
 	/**
 	 * The register and schema ids for an object type, or null (logged) when either is not configured.

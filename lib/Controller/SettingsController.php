@@ -1609,7 +1609,7 @@ class SettingsController extends Controller {
 						'debug' => [
 							'contentType' => $contentType,
 							'isMultipart' => $isMultipart,
-							'filesKeys' => array_keys($_FILES ?? []),
+							'filesKeys' => array_keys($_FILES),
 						],
 					],
 					400
@@ -1781,53 +1781,113 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$rawInput = file_get_contents('php://input');
-			$data = json_decode($rawInput, true);
-
-			$organization = $this->request->getParam('organization', null);
-			if (json_last_error() === JSON_ERROR_NONE) {
-				$organization = $data['organization'] ?? null;
-			}
-
-			if ($organization !== null && is_string($organization) === false) {
-				return new JSONResponse(
-					['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
-					Http::STATUS_BAD_REQUEST
-				);
-			}
-
-			$result = $this->archiMateService->exportToArchiMate($organization);
-
-			if ($result['success'] === false) {
-				$statusCode = $this->getHttpStatusForErrorMessage(message: $result['error'] ?? 'Export failed');
-				return new JSONResponse(
-					['success' => false, 'message' => $result['error'] ?? 'Export failed', 'error' => $result['error'] ?? 'EXPORT_FAILED'],
-					$statusCode
-				);
-			}
-
-			$fileName = $result['file_name'] ?? 'archimate_export_' . date('Y-m-d_H-i-s') . '.xml';
-			$xmlContent = $result['xml'] ?? '<?xml version="1.0" encoding="UTF-8"?><model></model>';
-
-			$this->logger->info(
-				'ArchiMate export completed',
-				[
-					'fileName' => $fileName,
-					'size' => strlen($xmlContent),
-					'objects_exported' => $result['statistics']['objects_exported'] ?? 0,
-				]
-			);
-
-			return $this->buildXmlDownloadResponse(xmlContent: $xmlContent, fileName: $fileName);
+			return $this->wholeRegisterExport();
 		} catch (\Exception $e) {
-			$this->logger->error('ArchiMate export failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-			$statusCode = $this->getHttpStatusForException(e: $e);
-			return new JSONResponse(
-				['success' => false, 'message' => 'Export failed: ' . $e->getMessage(), 'error' => $e->getMessage()],
-				$statusCode
-			);
-		}//end try
+			return $this->exportExceptionResponse(e: $e);
+		}
 	}//end exportArchiMate()
+
+	/**
+	 * Export the whole register for the requested organisation value, once the caller is allowed to.
+	 *
+	 * @return Response The export, or why it was refused or failed.
+	 *
+	 * @throws \Exception When the export service fails.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function wholeRegisterExport(): Response {
+		$organization = $this->requestedExportOrganization();
+		if ($organization !== null && is_string($organization) === false) {
+			return new JSONResponse(
+				['success' => false, 'message' => 'organization must be a string', 'error' => 'INVALID_ORGANIZATION'],
+				Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		$result = $this->archiMateService->exportToArchiMate($organization);
+		if ($result['success'] === false) {
+			return $this->exportFailureResponse(result: $result);
+		}
+
+		return $this->completedExportResponse(result: $result);
+	}//end wholeRegisterExport()
+
+	/**
+	 * Log a failed ArchiMate export and answer it with the status the exception maps to.
+	 *
+	 * @param \Exception $e The failure.
+	 *
+	 * @return JSONResponse The failure answer.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function exportExceptionResponse(\Exception $e): JSONResponse {
+		$this->logger->error('ArchiMate export failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+		$body = ['success' => false, 'message' => 'Export failed: ' . $e->getMessage(), 'error' => $e->getMessage()];
+		return new JSONResponse($body, $this->getHttpStatusForException(e: $e));
+	}//end exportExceptionResponse()
+
+	/**
+	 * The organisation an export names: the JSON body value when the body parses, else the request parameter.
+	 *
+	 * @return mixed The raw value, null when none was given.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function requestedExportOrganization(): mixed {
+		$rawInput = file_get_contents('php://input');
+		$data = json_decode($rawInput, true);
+
+		$organization = $this->request->getParam('organization', null);
+		if (json_last_error() === JSON_ERROR_NONE) {
+			$organization = $data['organization'] ?? null;
+		}
+
+		return $organization;
+	}//end requestedExportOrganization()
+
+	/**
+	 * The answer to an export the service reported as failed.
+	 *
+	 * @param array $result The service result, with `success` false and an `error`.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function exportFailureResponse(array $result): JSONResponse {
+		$statusCode = $this->getHttpStatusForErrorMessage(message: $result['error'] ?? 'Export failed');
+		return new JSONResponse(
+			['success' => false, 'message' => $result['error'] ?? 'Export failed', 'error' => $result['error'] ?? 'EXPORT_FAILED'],
+			$statusCode
+		);
+	}//end exportFailureResponse()
+
+	/**
+	 * Log a finished export and answer it as an XML download.
+	 *
+	 * @param array $result The service result, with the `xml`, `file_name` and `statistics`.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function completedExportResponse(array $result): Response {
+		$fileName = $result['file_name'] ?? 'archimate_export_' . date('Y-m-d_H-i-s') . '.xml';
+		$xmlContent = $result['xml'] ?? '<?xml version="1.0" encoding="UTF-8"?><model></model>';
+
+		$this->logger->info(
+			'ArchiMate export completed',
+			[
+				'fileName' => $fileName,
+				'size' => strlen($xmlContent),
+				'objects_exported' => $result['statistics']['objects_exported'] ?? 0,
+			]
+		);
+
+		return $this->buildXmlDownloadResponse(xmlContent: $xmlContent, fileName: $fileName);
+	}//end completedExportResponse()
 
 	/**
 	 * Read a boolean export query flag; `1`, `true`, `yes` and `on` (any case) are truthy.
@@ -2067,68 +2127,12 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			// Security: validate filename to prevent path traversal.
-			if (strpos(haystack: $fileName, needle: '..') !== false
-				|| strpos(haystack: $fileName, needle: '/') !== false
-			) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Invalid filename',
-						'error' => 'INVALID_FILENAME',
-					],
-					400
-				);
+			$file = $this->findDownloadFile(fileName: $fileName);
+			if ($file instanceof JSONResponse) {
+				return $file;
 			}
 
-			// Get user folder.
-			$userSession = $this->container->get(\OCP\IUserSession::class);
-			$rootFolder = $this->container->get(\OCP\Files\IRootFolder::class);
-			$userFolder = $rootFolder->getUserFolder($userSession->getUser()->getUID());
-
-			// Check if file exists.
-			if ($userFolder->nodeExists($fileName) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'File not found',
-						'error' => 'FILE_NOT_FOUND',
-					],
-					404
-				);
-			}
-
-			$file = $userFolder->get($fileName);
-
-			if (($file instanceof \OCP\Files\File) === false) {
-				return new JSONResponse(
-					[
-						'success' => false,
-						'message' => 'Invalid file type',
-						'error' => 'INVALID_FILE_TYPE',
-					],
-					400
-				);
-			}
-
-			// Determine content type based on file extension.
-			$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-			$contentType = match ($extension) {
-				'xml', 'archimate' => 'application/xml',
-				'json' => 'application/json',
-				default => 'application/octet-stream'
-			};
-
-			// Create download response.
-			$response = new StreamResponse($file->fopen('r'));
-			$response->addHeader('Content-Type', $contentType);
-			$response->addHeader(
-				'Content-Disposition',
-				'attachment; filename="' . addslashes($fileName) . '"; filename*=UTF-8\'\'' . rawurlencode($fileName)
-			);
-			$response->addHeader('Content-Length', (string)$file->getSize());
-
-			return $response;
+			return $this->buildFileDownloadResponse(file: $file, fileName: $fileName);
 		} catch (\Exception $e) {
 			$this->logger->error('ArchiMate download failed', ['fileName' => $fileName, 'error' => $e->getMessage()]);
 
@@ -2142,6 +2146,98 @@ class SettingsController extends Controller {
 			);
 		}//end try
 	}//end downloadArchiMate()
+
+	/**
+	 * Find a download in the caller's own folder, or the refusal that answers it.
+	 *
+	 * @param string $fileName The requested file name.
+	 *
+	 * @return \OCP\Files\File|JSONResponse The file, or the refusal for an invalid name, a missing file or a folder.
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function findDownloadFile(string $fileName): \OCP\Files\File|JSONResponse {
+		// Security: validate filename to prevent path traversal.
+		if ($this->isTraversalFileName(fileName: $fileName) === true) {
+			return $this->downloadRefusal(message: 'Invalid filename', code: 'INVALID_FILENAME', status: 400);
+		}
+
+		// Get user folder.
+		$userSession = $this->container->get(\OCP\IUserSession::class);
+		$rootFolder = $this->container->get(\OCP\Files\IRootFolder::class);
+		$userFolder = $rootFolder->getUserFolder($userSession->getUser()->getUID());
+
+		// Check if file exists.
+		if ($userFolder->nodeExists($fileName) === false) {
+			return $this->downloadRefusal(message: 'File not found', code: 'FILE_NOT_FOUND', status: 404);
+		}
+
+		$file = $userFolder->get($fileName);
+		if (($file instanceof \OCP\Files\File) === false) {
+			return $this->downloadRefusal(message: 'Invalid file type', code: 'INVALID_FILE_TYPE', status: 400);
+		}
+
+		return $file;
+	}//end findDownloadFile()
+
+	/**
+	 * Whether a download file name could leave the user's folder (`..` or `/`).
+	 *
+	 * @param string $fileName The requested file name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function isTraversalFileName(string $fileName): bool {
+		return strpos(haystack: $fileName, needle: '..') !== false
+			|| strpos(haystack: $fileName, needle: '/') !== false;
+	}//end isTraversalFileName()
+
+	/**
+	 * A refused ArchiMate download: the standard failure body with its code and status.
+	 *
+	 * @param string $message The message for the user.
+	 * @param string $code    The machine-readable error code.
+	 * @param int    $status  The HTTP status.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function downloadRefusal(string $message, string $code, int $status): JSONResponse {
+		return new JSONResponse(['success' => false, 'message' => $message, 'error' => $code], $status);
+	}//end downloadRefusal()
+
+	/**
+	 * Stream a stored file as an attachment, typed by its extension.
+	 *
+	 * @param \OCP\Files\File $file     The file in the user's folder.
+	 * @param string           $fileName The name to offer for the download.
+	 *
+	 * @return StreamResponse
+	 *
+	 * @spec openspec/specs/settings-admin-controller/spec.md
+	 */
+	private function buildFileDownloadResponse(\OCP\Files\File $file, string $fileName): StreamResponse {
+		// Determine content type based on file extension.
+		$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+		$contentType = match ($extension) {
+			'xml', 'archimate' => 'application/xml',
+			'json' => 'application/json',
+			default => 'application/octet-stream'
+		};
+
+		$response = new StreamResponse($file->fopen('r'));
+		$response->addHeader('Content-Type', $contentType);
+		$response->addHeader(
+			'Content-Disposition',
+			'attachment; filename="' . addslashes($fileName) . '"; filename*=UTF-8\'\'' . rawurlencode($fileName)
+		);
+		$response->addHeader('Content-Length', (string)$file->getSize());
+
+		return $response;
+	}//end buildFileDownloadResponse()
 
 	// ===.
 	// EMAIL MANAGEMENT METHODS.
@@ -2238,23 +2334,33 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			// Redaction lives in SettingsService so this route and /api/email/config share
-			// one secret list — they had drifted, and the other one was returning the
-			// secrets in the clear.
-			$emailSettings = $this->emailSettings->redactEmailSecrets(
-				$this->emailSettings->getEmailSettings()
-			);
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'emailSettings' => $emailSettings,
-				]
-			);
+			return $this->redactedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigReadErrorResponse(operationLabel: 'get email settings', exception: $e);
 		}//end try
 	}//end getEmailSettings()
+
+	/**
+	 * The email settings with their secrets redacted, as the success response.
+	 *
+	 * Redaction lives in SettingsService so this route and /api/email/config share
+	 * one secret list: they had drifted, and the other one was returning the
+	 * secrets in the clear.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function redactedEmailSettingsResponse(): JSONResponse {
+		$emailSettings = $this->emailSettings->redactEmailSecrets(
+			$this->emailSettings->getEmailSettings()
+		);
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'emailSettings' => $emailSettings,
+			]
+		);
+	}//end redactedEmailSettingsResponse()
 
 	/**
 	 * Update email settings
@@ -2274,23 +2380,32 @@ class SettingsController extends Controller {
 		}
 
 		try {
-			$data = $this->request->getParams();
-			$emailSettings = $data['emailSettings'] ?? $data;
-
-			$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
-			$this->connectionReports?->emailSettingsSaved();
-
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'Email settings updated successfully',
-					'emailSettings' => $updatedSettings,
-				]
-			);
+			return $this->savedEmailSettingsResponse();
 		} catch (\Exception $e) {
 			return $this->buildConfigWriteErrorResponse(operationLabel: 'update email settings', exception: $e);
 		}//end try
 	}//end updateEmailSettings()
+
+	/**
+	 * Save the posted email settings, tell integriq to look again, and answer with the saved settings.
+	 *
+	 * @return JSONResponse The response.
+	 */
+	private function savedEmailSettingsResponse(): JSONResponse {
+		$data = $this->request->getParams();
+		$emailSettings = $data['emailSettings'] ?? $data;
+
+		$updatedSettings = $this->emailSettings->updateEmailSettings($emailSettings);
+		$this->connectionReports?->emailSettingsSaved();
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => 'Email settings updated successfully',
+				'emailSettings' => $updatedSettings,
+			]
+		);
+	}//end savedEmailSettingsResponse()
 
 	// ===.
 	// EMAIL TEMPLATE METHODS.
@@ -3528,21 +3643,42 @@ class SettingsController extends Controller {
 			return null;
 		}
 
-		$path = 'migration-packs/' . $packId;
-		try {
-			$url = $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
-		} catch (\Throwable $e) {
-			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
-			return null;
-		}
+		return $this->openRegisterPageLink(path: 'migration-packs/' . $packId);
+	}//end packEditUrl()
+
+	/**
+	 * The absolute link to a path under OpenRegister's catch-all page route, checked to end in that path.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the link cannot be built.
+	 */
+	private function openRegisterPageLink(string $path): ?string {
+		$url = $this->openRegisterPageUrl(path: $path);
 
 		// Nextcloud's router answers an unknown route with an empty path, which would link to the instance's front page.
-		if (str_ends_with($url, '/' . $path) === false) {
+		if ($url === null || str_ends_with($url, '/' . $path) === false) {
 			return null;
 		}
 
 		return $url;
-	}//end packEditUrl()
+	}//end openRegisterPageLink()
+
+	/**
+	 * The absolute URL of a path under OpenRegister's catch-all page route.
+	 *
+	 * @param string $path The path below the route.
+	 *
+	 * @return string|null Null when the route cannot be generated.
+	 */
+	private function openRegisterPageUrl(string $path): ?string {
+		try {
+			return $this->urlGenerator->linkToRouteAbsolute(self::OPENREGISTER_PAGE_ROUTE, ['path' => $path]);
+		} catch (\Throwable $e) {
+			$this->logger->info('SettingsController: no link to the OpenRegister pack editor', ['exception' => get_class($e)]);
+			return null;
+		}
+	}//end openRegisterPageUrl()
 
 	/**
 	 * A loader message as the mapping endpoint answers it: its first line, at most REASON_MAX_LENGTH characters.

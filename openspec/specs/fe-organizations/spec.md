@@ -81,6 +81,7 @@ The concept-organisations dashboard widget SHALL list organisations still in con
 `ConceptOrganisatiesWidget.vue` fetches concept organisations and renders them with navigation links.
 
 #### Scenario: Show concept organisations
+<!-- @e2e exclude covered by tests/vitest/cmdbOverviewAndConceptWidget.spec.js::'lists only draft organisations with their name and website or type' (vitest) — the widget lists the organisations in draft status, which is the concept status -->
 - WHEN the dashboard widget loads
 - THEN it MUST display the organisations currently in concept status
 
@@ -123,6 +124,7 @@ The organisation form SHALL require a type: municipality, supplier, collaboratio
 The organisation page SHALL list the organisation's contact persons with their function and catalogue roles. Each row SHALL open the contact person's page.
 
 #### Scenario: A beheerder sees the contacts of the organisation
+<!-- @e2e exclude covered by tests/vitest/organisationContactList.spec.js (vitest) - the organisation page's contact list is declared in the manifest, so the tests read that declaration against the register: the list filters on the organisation, shows each contact's name with function and roles (properties the schema holds), and a row opens the contact person's detail page; it goes red when the filter, a column or the row route changes. The list is rendered by the library's object-list widget -->
 
 - **GIVEN** an organisation with contact persons Anna, function information manager, role gebruik-beheerder, and Bram
 - **WHEN** a beheerder of the organisation opens its page

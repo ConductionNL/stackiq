@@ -351,6 +351,37 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 	}//end testLegacySlugBecomesTheObjectId()
 
 	/**
+	 * An objectId wins over a legacy _slug, which then stays in the data; an item that declares no id
+	 * takes its identifier as id and the identifier without "id-" as slug; @self names the register and schema.
+	 *
+	 * @return void
+	 */
+	public function testSectionObjectIdentityAndSelfBlock(): void {
+		$service = $this->service();
+		$this->set($service, 'cachedConfig', ['registerId' => 7, 'schemaIds' => ['element' => 11]]);
+
+		$object = $this->call(
+			$service,
+			'createSectionObject',
+			['section' => 'element', 'data' => ['identifier' => 'id-a', 'objectId' => 'own-id', '_slug' => 'legacy']]
+		);
+		$this->assertSame('own-id', $object['@self']['id']);
+		$this->assertSame('id-a', $object['@self']['slug']);
+		$this->assertSame('legacy', $object['_slug']);
+
+		$object = $this->call($service, 'createSectionObject', ['section' => 'element', 'data' => ['identifier' => 'id-b']]);
+		$this->assertSame('id-b', $object['@self']['id']);
+		$this->assertSame('b', $object['@self']['slug']);
+		$this->assertSame(7, $object['@self']['register']);
+		$this->assertSame(11, $object['@self']['schema']);
+		$this->assertSame(
+			['register', 'schema', 'id', 'slug', 'owner', 'organisation', 'published'],
+			array_keys($object['@self'])
+		);
+		$this->assertSame('id-b', $object['identifier']);
+	}//end testSectionObjectIdentityAndSelfBlock()
+
+	/**
 	 * Without an element schema the StandaardVersie fix stops with a warning, and a database failure is logged.
 	 *
 	 * @return void
@@ -480,6 +511,35 @@ class ArchiMateImportServiceCoverageTest extends TestCase {
 		$this->assertSame(12, $node['font']['size']);
 		$this->assertSame('Arial', $node['font']['name']);
 	}//end testNodeStyleTranslucentLineAndDefaultFontSize()
+
+	/**
+	 * A fill colour with a missing channel takes 255, an opaque line colour stays rgb, and the
+	 * font gets its size and colour; a font element with neither leaves the node's font alone.
+	 *
+	 * @return void
+	 */
+	public function testNodeStyleFillOpaqueLineAndFontColour(): void {
+		$node  = ['font' => ['name' => 'Kept', 'weight' => 'bold']];
+		$style = [
+			'fillColor' => ['_attributes' => ['r' => '10', 'g' => '20']],
+			'lineColor' => ['_attributes' => ['r' => '4', 'g' => '5', 'b' => '6', 'a' => '100']],
+			'font' => ['_attributes' => ['size' => '9'], 'color' => ['_attributes' => ['r' => '7', 'b' => '8']]],
+		];
+		$method = new ReflectionMethod(ArchiMateImportService::class, 'applyNodeStyle');
+		$method->setAccessible(true);
+		$method->invokeArgs($this->service(), [&$node, $style]);
+
+		$this->assertSame(expected: 'rgb(10, 20, 255)', actual: $node['color']);
+		$this->assertSame(expected: 'rgb(4, 5, 6)', actual: $node['borderColor']);
+		$this->assertSame(
+			expected: ['name' => 'Segoe UI, Arial', 'weight' => 'bold', 'size' => 9, 'style' => 'normal', 'color' => 'rgb(7, 0, 8)'],
+			actual: $node['font']
+		);
+
+		$bare = ['font' => ['name' => 'Kept']];
+		$method->invokeArgs($this->service(), [&$bare, ['font' => ['other' => 'x']]]);
+		$this->assertSame(expected: ['font' => ['name' => 'Kept']], actual: $bare);
+	}//end testNodeStyleFillOpaqueLineAndFontColour()
 
 	/**
 	 * Small helpers: namespaced node types, text values, xsi types and relationship ends from attributes.

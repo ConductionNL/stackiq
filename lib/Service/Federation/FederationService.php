@@ -710,11 +710,13 @@ class FederationService implements FederationServiceInterface {
 	 * @return int The count of successfully applied mirrors.
 	 */
 	private function applyMirrors(object $objectService, array $target, array $mirrors, ?string $uuidKey): int {
+		$saver = new ObjectSaver();
 		$count = 0;
 		foreach ($mirrors as $mirror) {
-			$uuid = (string)($mirror[(string)$uuidKey] ?? '');
+			$uuid       = (string)($mirror[(string)$uuidKey] ?? '');
+			$saveTarget = $saver->target(place: ['register' => $target['register'], 'schema' => $target['schema'], 'uuid' => $uuid]);
 			try {
-				(new ObjectSaver())->save(objectService: $objectService, object: $mirror, register: $target['register'], schema: $target['schema'], uuid: $uuid);
+				$saver->save(objectService: $objectService, object: $mirror, target: $saveTarget);
 				$count++;
 			} catch (\Throwable $e) {
 				$this->logger->error('[Federation] mirror save failed', ['error' => $e->getMessage()]);

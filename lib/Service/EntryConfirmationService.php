@@ -98,9 +98,9 @@ class EntryConfirmationService implements EntryConfirmationServiceInterface {
 	#[Override]
 	public function confirm(string $kind, string $id): array {
 		$source = $this->source(kind: $kind);
-		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objectService = $this->objectService();
 
-		$entry = $this->find(objectService: $objectService, source: $source, id: $id);
+		$entry = $this->find(source: $source, id: $id);
 
 		$record = $entry->getObject();
 		if (is_array($record) === false) {
@@ -129,19 +129,27 @@ class EntryConfirmationService implements EntryConfirmationServiceInterface {
 	}//end confirm()
 
 	/**
+	 * OpenRegister's ObjectService.
+	 *
+	 * @return object The object service.
+	 */
+	private function objectService(): object {
+		return $this->container->get('OCA\OpenRegister\Service\ObjectService');
+	}//end objectService()
+
+	/**
 	 * The entry, read with RBAC on.
 	 *
-	 * @param object                             $objectService OpenRegister's ObjectService.
-	 * @param array{register: int, schema: int} $source        The register and schema.
-	 * @param string                             $id            The entry's id.
+	 * @param array{register: int, schema: int} $source The register and schema.
+	 * @param string                            $id     The entry's id.
 	 *
 	 * @return object The entry.
 	 *
 	 * @throws EntryConfirmationRefused 404 when it is not there or not readable.
 	 */
-	private function find(object $objectService, array $source, string $id): object {
+	private function find(array $source, string $id): object {
 		try {
-			$entry = $objectService->find(
+			$entry = $this->objectService()->find(
 				id: $id,
 				options: new ObjectFindOptions(register: $source['register'], schema: $source['schema']),
 				_rbac: true

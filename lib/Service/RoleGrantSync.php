@@ -120,28 +120,69 @@ class RoleGrantSync {
 		}
 
 		$sources = array_fill_keys(keys: $this->roleGroupMap->roles(), value: []);
-
-		foreach ($this->contactPersonRoles(contactPerson: $contactPerson) as $role) {
-			$sources[$role][] = ['type' => self::SOURCE_CONTACT_PERSON];
-		}
-
-		$userGroups = $this->groupIdsOf(user: $user);
-		foreach ($this->roleGroupMap->sourceGroups() as $role => $groups) {
-			foreach ($groups as $group) {
-				if (in_array(mb_strtolower($group), $userGroups, true) === true) {
-					$sources[$role][] = ['type' => self::SOURCE_GROUP, 'group' => $group];
-				}
-			}
-		}
-
-		$organisationType = $this->organisationType(contactPerson: $contactPerson);
-		$typeRole = $this->roleGroupMap->defaultRoleForOrganisationType(organisationType: $organisationType);
-		if ($typeRole !== null) {
-			$sources[$typeRole][] = ['type' => self::SOURCE_ORGANISATION_TYPE, 'organisationType' => $organisationType];
+		$found   = array_merge(
+			$this->contactPersonSources(contactPerson: $contactPerson),
+			$this->groupSources(user: $user),
+			$this->organisationTypeSources(contactPerson: $contactPerson)
+		);
+		foreach ($found as [$role, $source]) {
+			$sources[$role][] = $source;
 		}
 
 		return array_filter($sources, static fn (array $roleSources): bool => $roleSources !== []);
 	}//end roleSourcesFor()
+
+	/**
+	 * The roles written on the contact person, each as a contact person source.
+	 *
+	 * @param array<string, mixed> $contactPerson The contact person's data.
+	 *
+	 * @return list<array{0: string, 1: array<string, string>}> Role and source pairs.
+	 */
+	private function contactPersonSources(array $contactPerson): array {
+		return array_map(
+			static fn (string $role): array => [$role, ['type' => self::SOURCE_CONTACT_PERSON]],
+			$this->contactPersonRoles(contactPerson: $contactPerson)
+		);
+	}//end contactPersonSources()
+
+	/**
+	 * The roles the person's groups grant, each with the group as its source.
+	 *
+	 * @param IUser $user The person's account.
+	 *
+	 * @return list<array{0: string, 1: array<string, string>}> Role and source pairs, in map order.
+	 */
+	private function groupSources(IUser $user): array {
+		$userGroups = $this->groupIdsOf(user: $user);
+		$found      = [];
+		foreach ($this->roleGroupMap->sourceGroups() as $role => $groups) {
+			foreach ($groups as $group) {
+				if (in_array(mb_strtolower($group), $userGroups, true) === true) {
+					$found[] = [$role, ['type' => self::SOURCE_GROUP, 'group' => $group]];
+				}
+			}
+		}
+
+		return $found;
+	}//end groupSources()
+
+	/**
+	 * The default role of the contact person's organisation type, when it has one.
+	 *
+	 * @param array<string, mixed> $contactPerson The contact person's data.
+	 *
+	 * @return list<array{0: string, 1: array<string, string>}> No pair or one role and source pair.
+	 */
+	private function organisationTypeSources(array $contactPerson): array {
+		$organisationType = $this->organisationType(contactPerson: $contactPerson);
+		$typeRole         = $this->roleGroupMap->defaultRoleForOrganisationType(organisationType: $organisationType);
+		if ($typeRole === null) {
+			return [];
+		}
+
+		return [[$typeRole, ['type' => self::SOURCE_ORGANISATION_TYPE, 'organisationType' => $organisationType]]];
+	}//end organisationTypeSources()
 
 	/**
 	 * Put a person in exactly the role groups of the roles they derive.
@@ -343,7 +384,6 @@ class RoleGrantSync {
 	 * @param array<string, mixed> $contactPerson The contact person's data.
 	 *
 	 * @return string The stored type, or '' when there is no organisation or it has none.
-	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
 	 */
 	private function organisationType(array $contactPerson): string {
 		$organisation = $contactPerson['organisation'] ?? $contactPerson['organization'] ?? '';
@@ -351,30 +391,33 @@ class RoleGrantSync {
 			return $organisation['type'];
 		}
 
-		$organisation = self::organisationId(organisation: $organisation);
-		if ($organisation === '') {
+		return $this->storedOrganisationType(organisationId: self::organisationId(organisation: $organisation));
+	}//end organisationType()
+
+	/**
+	 * The type stored on an organisation object.
+	 *
+	 * @param string $organisationId The organisation's uuid; '' names none.
+	 *
+	 * @return string The stored type, or '' when the organisation is missing or has none.
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfiguredObjectSource is a pure settings reader.
+	 */
+	private function storedOrganisationType(string $organisationId): string {
+		if ($organisationId === '') {
 			return '';
 		}
 
-		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
+		$source  = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'organization', label: 'organisation');
+		$options = new ObjectFindOptions(register: $source['register'], schema: $source['schema'], extend: [], files: false);
+		$entity  = $source['objectService']->find(id: $organisationId, options: $options, _rbac: false, _multitenancy: false);
 
-		$entity = $source['objectService']->find(
-			id: $organisation,
-			options: new ObjectFindOptions(register: $source['register'], schema: $source['schema'], extend: [], files: false),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if ($entity === null) {
-			return '';
-		}
-
-		$type = ($entity->getObject()['type'] ?? '');
+		$type = ($entity?->getObject()['type'] ?? '');
 		if (is_string($type) === false) {
 			return '';
 		}
 
 		return $type;
-	}//end organisationType()
+	}//end storedOrganisationType()
 
 	/**
 	 * The uuid an organisation reference names: the reference itself, or the
@@ -408,20 +451,27 @@ class RoleGrantSync {
 	private function findContactPerson(IUser $user): ?array {
 		$source = ConfiguredObjectSource::forObjectType(config: $this->registerConfig, objectType: 'contactPerson', label: 'contact person');
 
-		$results = $source['objectService']->searchObjects(
-			query: [
-				'@self' => ['register' => $source['register'], 'schema' => $source['schema']],
-				'username' => $user->getUID(),
-				'_limit' => 1,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$query   = [
+			'@self' => ['register' => $source['register'], 'schema' => $source['schema']],
+			'username' => $user->getUID(),
+			'_limit' => 1,
+		];
+		$results = $source['objectService']->searchObjects(query: $query, _rbac: false, _multitenancy: false);
 		if (is_array($results) === false || $results === []) {
 			return null;
 		}
 
-		$first = reset($results);
+		return self::contactPersonData(first: reset($results));
+	}//end findContactPerson()
+
+	/**
+	 * The data of a search result: an entity's object, or the result itself when it is an array.
+	 *
+	 * @param mixed $first The first search result.
+	 *
+	 * @return array<string, mixed>|null The contact person's data, or null for any other result.
+	 */
+	private static function contactPersonData(mixed $first): ?array {
 		if (is_object($first) === true && method_exists($first, 'getObject') === true) {
 			return $first->getObject();
 		}
@@ -431,5 +481,5 @@ class RoleGrantSync {
 		}
 
 		return null;
-	}//end findContactPerson()
+	}//end contactPersonData()
 }//end class

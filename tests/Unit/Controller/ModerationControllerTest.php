@@ -20,8 +20,10 @@ namespace OCA\Stackiq\Tests\Unit\Controller;
 
 use OCA\Stackiq\Controller\ModerationController;
 use OCA\Stackiq\Service\ModerationService;
+use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
+use ReflectionMethod;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -47,6 +49,29 @@ final class ModerationControllerTest extends TestCase {
 		$this->moderation = $this->createMock(ModerationService::class);
 		return new ModerationController($this->createMock(IRequest::class), $this->moderation);
 	}//end controller()
+
+	/**
+	 * Every moderation endpoint is gated on the Stackiq admin setting, so a non-admin is refused before the body runs.
+	 *
+	 * @return void
+	 */
+	public function testEveryEndpointIsAdminGated(): void {
+		foreach (['pending', 'approve', 'reject'] as $method) {
+			$attributes = (new \ReflectionMethod(ModerationController::class, $method))
+				->getAttributes(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class);
+			$this->assertCount(expectedCount: 1, haystack: $attributes, message: $method);
+			$this->assertSame(
+				expected: \OCA\Stackiq\Settings\StackiqAdmin::class,
+				actual: $attributes[0]->getArguments()['settings'],
+				message: $method
+			);
+			$this->assertEmpty(
+				actual: (new \ReflectionMethod(ModerationController::class, $method))
+					->getAttributes(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class),
+				message: $method
+			);
+		}
+	}//end testEveryEndpointIsAdminGated()
 
 	/**
 	 * The pending list defaults to organisations and answers the service result.
@@ -124,4 +149,16 @@ final class ModerationControllerTest extends TestCase {
 		self::assertSame(400, $refused->getStatus());
 		self::assertSame(['message' => 'Gone'], $refused->getData());
 	}//end testRejectPassesTheUuidAndType()
-}//end class
+
+	/**
+	 * Every moderation endpoint, review type included, is gated on the Stackiq admin setting.
+	 *
+	 * @return void
+	 */
+	public function testEveryModerationEndpointIsAdminGated(): void {
+		foreach (['pending', 'approve', 'reject'] as $method) {
+			$attributes = (new ReflectionMethod(ModerationController::class, $method))->getAttributes(AuthorizedAdminSetting::class);
+			$this->assertCount(expectedCount: 1, haystack: $attributes, message: $method . ' must carry AuthorizedAdminSetting');
+		}
+	}
+}

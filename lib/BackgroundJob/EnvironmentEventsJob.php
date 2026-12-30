@@ -66,35 +66,67 @@ class EnvironmentEventsJob extends QueuedJob {
 	 */
 	#[Override]
 	protected function run($argument): void {
-		if (is_array($argument) === false
-			|| is_string($argument['environment'] ?? null) === false
-			|| is_array($argument['events'] ?? null) === false
-		) {
+		if ($this->isEventsJob(argument: $argument) === false) {
 			return;
-		}
-
-		$client = null;
-		if (is_string($argument['client'] ?? null) === true) {
-			$client = $argument['client'];
 		}
 
 		try {
 			$this->writer->write(
 				environment: $argument['environment'],
-				client: $client,
+				client: $this->clientOf(argument: $argument),
 				events: array_values($argument['events'])
 			);
 		} catch (Throwable $e) {
-			$attempt = (int) ($argument['attempt'] ?? 1);
-			$context = ['environment' => $argument['environment'], 'attempt' => $attempt, 'error' => $e->getMessage()];
-			if ($attempt >= self::MAX_ATTEMPTS) {
-				$this->logger->critical('EnvironmentEventsJob: gave up writing the environment events', $context);
-				return;
-			}
-
-			$this->logger->error('EnvironmentEventsJob: could not write the environment events; tried again later', $context);
-			$argument['attempt'] = ($attempt + 1);
-			$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
-		}//end try
+			$this->retryOrGiveUp(argument: $argument, failure: $e);
+		}
 	}//end run()
+
+	/**
+	 * Whether the argument names an environment and a list of events to write.
+	 *
+	 * @param mixed $argument The job argument.
+	 *
+	 * @return bool
+	 */
+	private function isEventsJob(mixed $argument): bool {
+		return is_array($argument) === true
+			&& is_string($argument['environment'] ?? null) === true
+			&& is_array($argument['events'] ?? null) === true;
+	}//end isEventsJob()
+
+	/**
+	 * The client the events belong to, or null when none is named.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 *
+	 * @return string|null
+	 */
+	private function clientOf(array $argument): ?string {
+		if (is_string($argument['client'] ?? null) === true) {
+			return $argument['client'];
+		}
+
+		return null;
+	}//end clientOf()
+
+	/**
+	 * Log a failed write and schedule another attempt, or give up after the last one.
+	 *
+	 * @param array<string, mixed> $argument The job argument.
+	 * @param Throwable            $failure  What the write threw.
+	 *
+	 * @return void
+	 */
+	private function retryOrGiveUp(array $argument, Throwable $failure): void {
+		$attempt = (int) ($argument['attempt'] ?? 1);
+		$context = ['environment' => $argument['environment'], 'attempt' => $attempt, 'error' => $failure->getMessage()];
+		if ($attempt >= self::MAX_ATTEMPTS) {
+			$this->logger->critical('EnvironmentEventsJob: gave up writing the environment events', $context);
+			return;
+		}
+
+		$this->logger->error('EnvironmentEventsJob: could not write the environment events; tried again later', $context);
+		$argument['attempt'] = ($attempt + 1);
+		$this->jobList->scheduleAfter(self::class, ($this->time->getTime() + self::RETRY_DELAY), $argument);
+	}//end retryOrGiveUp()
 }//end class

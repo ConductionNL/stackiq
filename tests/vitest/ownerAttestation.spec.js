@@ -214,8 +214,8 @@ describe('the confirmation pages', () => {
 		expect(rounds.config.rowRoute).toBe('AttestationRoundDetail')
 	})
 
-	it('both pages are under Organisations, not at the top level', () => {
-		const group = merged.menu.find((m) => m.id === 'Organisaties')
+	it('both pages are under Reports & Compliance, not at the top level', () => {
+		const group = merged.menu.find((m) => m.id === 'ReportsCompliance')
 		expect((group.children || []).map((c) => c.id)).toEqual(
 			expect.arrayContaining(['MyAttestations', 'AttestationRounds']),
 		)
