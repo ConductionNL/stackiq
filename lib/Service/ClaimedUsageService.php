@@ -213,10 +213,10 @@ class ClaimedUsageService {
 	 * @return bool
 	 */
 	private function isProviderMember(ObjectEntityInterface $usage, string $userId): bool {
+		// No provider gives '', which isClaimOf never matches: partyId() answers null, never ''.
 		$provider = (string)($this->partyId(party: ($usage->getObject()['provider'] ?? null)) ?? '');
 
-		return $provider !== ''
-			&& $this->isClaimOf(usage: $usage, supplier: $provider) === true
+		return $this->isClaimOf(usage: $usage, supplier: $provider) === true
 			&& $this->isMember(userId: $userId, organisation: $provider) === true;
 	}//end isProviderMember()
 
