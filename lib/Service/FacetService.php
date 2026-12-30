@@ -263,8 +263,7 @@ class FacetService implements FacetServiceInterface {
 
 		$facets = $this->definedFacets(
 			objectService: $objectService,
-			request: $request,
-			dimensions: ['values' => $dimValsByObjId, 'supplierIds' => $supplierIds, 'definitions' => $definitions]
+			dimensions: ['values' => $dimValsByObjId, 'supplierIds' => $supplierIds, 'definitions' => $definitions, 'filters' => $request['filters']]
 		);
 
 		$matchedObjectIds = $this->filterObjectIds(dimValsByObjId: $dimValsByObjId, selectedFilters: $request['filters'], excludeDimension: null);
@@ -278,7 +277,7 @@ class FacetService implements FacetServiceInterface {
 			truncated: $fetched['truncated']
 		);
 
-		$this->logComputed(schema: $schema, candidateObjects: count($baseObjects), meta: $result['_meta']);
+		$this->logComputed(schema: $schema, computed: ['candidateObjects' => count($baseObjects), 'meta' => $result['_meta']]);
 
 		return $result;
 	}//end computeFacetsForRequest()
@@ -287,15 +286,15 @@ class FacetService implements FacetServiceInterface {
 	 * The disjunctive facet counts, with the reference component buckets carrying their definitions.
 	 *
 	 * @param ObjectServiceInterface $objectService OpenRegister object service.
-	 * @param array                  $request       The normalized request: its `filters` are the selected ones.
-	 * @param array                  $dimensions    `values` (dimension values by object id), `supplierIds` and `definitions`.
+	 * @param array                  $dimensions    `values` (dimension values by object id), `supplierIds`, `definitions` and
+	 *                                              `filters` (the selected filters of the normalized request).
 	 *
 	 * @return array The facets by dimension.
 	 */
-	private function definedFacets(ObjectServiceInterface $objectService, array $request, array $dimensions): array {
+	private function definedFacets(ObjectServiceInterface $objectService, array $dimensions): array {
 		$facets = $this->computeFacets(
 			dimValsByObjId: $dimensions['values'],
-			selectedFilters: $request['filters'],
+			selectedFilters: $dimensions['filters'],
 			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $dimensions['supplierIds'])]
 		);
 		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $dimensions['definitions']);
@@ -306,20 +305,19 @@ class FacetService implements FacetServiceInterface {
 	/**
 	 * Log a computed facet response.
 	 *
-	 * @param string $schema           The requested schema.
-	 * @param int    $candidateObjects The size of the base object set.
-	 * @param array  $meta             The response's `_meta` block.
+	 * @param string $schema   The requested schema.
+	 * @param array  $computed `candidateObjects` (the size of the base object set) and `meta` (the response's `_meta` block).
 	 *
 	 * @return void
 	 */
-	private function logComputed(string $schema, int $candidateObjects, array $meta): void {
+	private function logComputed(string $schema, array $computed): void {
 		$this->logger->debug(
 			message: 'FacetService: computed facets',
 			context: [
 				'schema' => $schema,
-				'candidateObjects' => $candidateObjects,
-				'totalMatched' => $meta['totalMatched'],
-				'processingTimeMs' => $meta['processingTimeMs'],
+				'candidateObjects' => $computed['candidateObjects'],
+				'totalMatched' => $computed['meta']['totalMatched'],
+				'processingTimeMs' => $computed['meta']['processingTimeMs'],
 			]
 		);
 	}//end logComputed()
