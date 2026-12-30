@@ -145,7 +145,10 @@ class SbomImportService implements SbomImportServiceInterface {
 			import: $import
 		);
 
-		$this->recordProvenance(coordinates: $coordinates, moduleVersion: $moduleVersion, import: $import);
+		$this->recordProvenance(
+			coordinates: $coordinates,
+			provenance: ['moduleVersion' => $moduleVersion, 'format' => $import['format'], 'fileName' => $import['fileName']]
+		);
 
 		return $this->completeImport(import: $import, counts: ['created' => $createdCount, 'previous' => count($previousUuids)]);
 	}//end importForModuleVersie()
@@ -172,18 +175,17 @@ class SbomImportService implements SbomImportServiceInterface {
 	/**
 	 * Record on the moduleVersie which file its components came from.
 	 *
-	 * @param array<string, mixed> $coordinates   The resolved object service, register and schema ids.
-	 * @param object               $moduleVersion The moduleVersie object.
-	 * @param array<string, mixed> $import        The import: format and file name.
+	 * @param array<string, mixed> $coordinates The resolved object service, register and schema ids.
+	 * @param array<string, mixed> $provenance  `moduleVersion` (the moduleVersie object), `format` and `fileName` of the import.
 	 *
 	 * @return void
 	 */
-	private function recordProvenance(array $coordinates, object $moduleVersion, array $import): void {
+	private function recordProvenance(array $coordinates, array $provenance): void {
 		$this->store->recordProvenance(
 			objectService: $coordinates['objectService'],
 			target: ['register' => $coordinates['registerId'], 'schema' => $coordinates['moduleVersieSchemaId']],
-			moduleVersion: $moduleVersion,
-			file: ['format' => $import['format'], 'fileName' => $import['fileName']]
+			moduleVersion: $provenance['moduleVersion'],
+			file: ['format' => $provenance['format'], 'fileName' => $provenance['fileName']]
 		);
 	}//end recordProvenance()
 
