@@ -561,8 +561,7 @@ class EnvironmentSummaryService {
 			'status'      => ($window['status'] ?? 'planned'),
 		];
 		if ($environment !== null) {
-			$row['host']       = ($environment['host'] ?? null);
-			$row['clientName'] = ($environment['clientName'] ?? null);
+			$row += ['host' => ($environment['host'] ?? null), 'clientName' => ($environment['clientName'] ?? null)];
 		}
 
 		return $row;
