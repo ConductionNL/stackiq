@@ -183,7 +183,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 
 		$skip = array_flip(
 			array_merge(
-				RelationRefs::refs(values: ($usage['koppelingen'] ?? [])),
+				RelationRefs::refs(values: ($usage['connections'] ?? [])),
 				RelationRefs::refs(values: ($usage['dismissedConnectionSuggestions'] ?? []))
 			)
 		);
@@ -229,7 +229,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		}
 
 		if ($added !== []) {
-			$usage['koppelingen'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['koppelingen'] ?? [])), $added)));
+			$usage['connections'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['connections'] ?? [])), $added)));
 			$this->saveUsage(usage: $usage);
 		}
 
@@ -321,7 +321,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 				$successor = null;
 			}
 
-			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['koppelingen'] ?? []))) as $connection) {
+			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['connections'] ?? []))) as $connection) {
 				$carried = $this->carried(
 					connection: $connection,
 					carry: ['replaced' => $replacedModule, 'successor' => $successor, 'from' => (string)($other['id'] ?? '')]

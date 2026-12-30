@@ -15,6 +15,7 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -65,9 +66,8 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 	 *
 	 * Asserted on the ITEM, not on the container: "the class exists" would
 	 * pass with `update()` missing entirely.
-	 *
-	 * @dataProvider canonicalMethodProvider
 	 */
+	#[DataProvider('canonicalMethodProvider')]
 	public function testCanonicalMethodExistsAndIsDispatchable(string $method): void {
 		$reflection = new ReflectionClass(SettingsController::class);
 
@@ -263,7 +263,10 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 	}
 
 	/**
-	 * Invalid group names still short-circuit to 400 through `update()`.
+	 * Invalid group names still short-circuit to 400 through `update()`, the
+	 * method `create()` delegates to.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-create-with-invalid-generic-group-returns-400
 	 */
 	public function testUpdateReturns400OnInvalidGroupNames(): void {
 		$settingsService = $this->createMock(SettingsService::class);
@@ -278,8 +281,36 @@ class SettingsControllerCanonicalWriteTest extends TestCase {
 		)->update();
 
 		$this->assertSame(400, $response->getStatus());
-		$this->assertSame('Invalid generic group names provided', $response->getData()['error']);
+		$this->assertSame(
+			[
+				'error'      => 'Invalid generic group names provided',
+				'validation' => ['valid' => [], 'invalid' => ['no-such-group']],
+			],
+			$response->getData()
+		);
 	}
+
+	/**
+	 * POST /settings (create) with an unknown generic group answers 400 with the error and the validation result.
+	 */
+	public function testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$this->roleGroupSettings = $this->createMock(RoleGroupSettings::class);
+		$this->roleGroupSettings->method('validateGroups')
+			->willReturn(['valid' => [], 'invalid' => ['no-such-group']]);
+		$this->roleGroupSettings->expects($this->never())->method('setGenericUserGroups');
+
+		$response = $this->makeController(
+			['userGroups' => ['generic' => ['no-such-group']]],
+			$settingsService
+		)->create();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(
+			['error' => 'Invalid generic group names provided', 'validation' => ['valid' => [], 'invalid' => ['no-such-group']]],
+			$response->getData()
+		);
+	}//end testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation()
 
 	/**
 	 * `create()` is a pure delegation to `update()` — identical payload.

@@ -29,19 +29,19 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins how the afnemer listing filters and pages.
- *
- * @covers \OCA\Stackiq\Service\AangebodenGebruikService
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\AangebodenGebruikService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 final class AangebodenGebruikAfnemerPaginationTest extends TestCase {
 
 	private const ACTING_ORG = 'org-acting';
@@ -94,7 +94,6 @@ final class AangebodenGebruikAfnemerPaginationTest extends TestCase {
 		$userSession->method('getUser')->willReturn($user);
 
 		return new AangebodenGebruikService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->createMock(LoggerInterface::class),

@@ -26,7 +26,6 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Mailer\Envelope;
@@ -137,7 +136,6 @@ class SymfonyEmailServiceDeliveryTest extends TestCase {
 		$this->log = new EmailDeliveryLogSpy();
 
 		return new SymfonyEmailService(
-			$this->createMock(IAppConfig::class),
 			$this->log,
 			$settings,
 		);

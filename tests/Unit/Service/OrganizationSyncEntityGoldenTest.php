@@ -35,6 +35,9 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictException') === false) {
@@ -46,11 +49,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden cases for the organisation entity sync.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
- * @uses   \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
 class OrganizationSyncEntityGoldenTest extends TestCase {
 
 	/**
@@ -706,9 +709,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param \Closure $plan       Builds the doubles' answers.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entityCases
 	 */
+	#[DataProvider('entityCases')]
 	public function testEnsureEntity(array $object, bool $sendEmails, \Closure $plan): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [null], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1152,9 +1154,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes a link would make; a check makes none.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testCheckOrganisationLink(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1197,9 +1198,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes expected, in order.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testLinkOrganisationEntity(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1251,6 +1251,27 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 
 		self::assertContains(['mail.sendOrganizationRegistrationEmail', 'Gemeente O'], $this->trace);
 	}//end testProcessSpecificOrganizationMailsOnCreate()
+
+	/**
+	 * A new organisation is created and mailed when the caller asks for mail, and created without mail when it does not.
+	 *
+	 * @return void
+	 */
+	public function testANewOrganisationIsCreatedAndMailedOnlyWhenAsked(): void {
+		$missing = new \OCP\AppFramework\Db\DoesNotExistException('missing');
+		foreach ([true => 1, false => 0] as $sendEmails => $mails) {
+			$this->trace = [];
+			$this->plan  = ['find' => [null], 'save' => [], 'org' => [$missing], 'slug' => [$missing]];
+			$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0];
+
+			$entity = $this->service()->ensureOrganisationEntityPublic($this->entity(object: ['name' => 'Gemeente Q', 'status' => 'actief'], uuid: 'o-1'), $stats, (bool) $sendEmails);
+
+			self::assertNotNull($entity, 'the entity must be created');
+			self::assertSame(1, $stats['entitiesCreated']);
+			self::assertCount($mails, array_filter($this->trace, fn (array $call) => $call[0] === 'mail.sendOrganizationRegistrationEmail'));
+		}
+
+	}//end testANewOrganisationIsCreatedAndMailedOnlyWhenAsked()
 
 	/**
 	 * A database whose count and batch queries answer the given rows.

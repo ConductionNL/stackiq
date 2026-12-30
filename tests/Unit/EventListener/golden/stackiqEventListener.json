@@ -2420,6 +2420,10 @@
                     "organizationsProcessed": 1
                 }
             }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted organisation, sync fails": [
@@ -2488,6 +2492,10 @@
                 "file": "(file)",
                 "line": "(line)"
             }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted contact person": [

@@ -52,7 +52,7 @@ The connection map SHALL let the user download the drawing as SVG and as PNG, an
 `GET /api/archimate/export/organization/{organizationUuid}` SHALL accept `connections=true`. The export SHALL then write every connection between applications in the export as an ArchiMate flow relationship, and a connection to a national provision as a flow to that element, with the transport type, direction and status as properties. A connection whose other end is not in the exported model SHALL be skipped and counted in the result.
 
 #### Scenario: An organisation admin exports applications and connections in one file
-@e2e tests/e2e/org-archimate-export.spec.ts
+@e2e exclude covered in part by tests/Unit/Service/ArchiMateExportConnectionsTest.php::testTwoConnectionsBecomeTwoFlowsWithTheirProperties and ::testWithoutTheOptionNoFlowIsWritten (phpunit): with the connections option the export writes one flow relationship per connection between the two application components, carrying the transport type (the property definition named Transporttype); without it no flow is written. The organisation export's download and the ticked checkbox are not driven by a test, and tests/e2e/org-archimate-export.spec.ts holds no test citing this scenario
 
 - **GIVEN** an organisation whose two applications share one `api` connection
 - **WHEN** the organisation admin runs the organisation export with Applications and Connections ticked

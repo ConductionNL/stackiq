@@ -32,7 +32,6 @@ use OCA\Stackiq\Kernel\Contracts\AanbodServiceInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Support\OfferObjectAccess;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
 use Override;
 use Psr\Container\ContainerInterface;
@@ -72,7 +71,6 @@ class AanbodService implements AanbodServiceInterface {
 	/**
 	 * Constructor for AanbodService.
 	 *
-	 * @param IAppConfig $config Nextcloud app configuration service
 	 * @param IAppManager $appManager App manager service for checking available apps
 	 * @param ContainerInterface $container PSR-11 container interface for dependency injection
 	 * @param LoggerInterface $logger Logger service for debugging and error reporting
@@ -80,7 +78,6 @@ class AanbodService implements AanbodServiceInterface {
 	 * @param IUserSession $userSession User session service for current user context
 	 */
 	public function __construct(
-		private readonly IAppConfig $config,
 		private readonly IAppManager $appManager,
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
@@ -140,54 +137,89 @@ class AanbodService implements AanbodServiceInterface {
 				throw new Exception('Voorzieningen register not configured');
 			}
 
-			// The requested page of the combined results.
-			$requestedLimit = $options['_limit'] ?? $options['limit'] ?? 20;
-			$requestedPage = $options['_page'] ?? 1;
+			$window = $this->requestedWindow(options: $options);
+			$allResults = $this->collectAanbod(
+				objectService: $objectService,
+				search: ['config' => $voorzieningenConfig, 'registerId' => $registerId, 'currentOrg' => $currentOrg, 'options' => $options, 'window' => $window]
+			);
 
-			$requestedOffset = (($requestedPage - 1) * $requestedLimit);
-			if (isset($options['_offset']) === true) {
-				$requestedOffset = (int)$options['_offset'];
-			}
-
-			// Each schema is searched from its first object up to the end of the
-			// requested page; the page itself is cut from the combined results
-			// below. Passing the page or offset to every search as well skipped
-			// the page's own objects on every page after the first.
-			$schemaOptions = array_diff_key($options, ['_offset' => true, 'offset' => true, '_page' => true, 'limit' => true]);
-			$schemaOptions['_limit'] = ((int)$requestedOffset + (int)$requestedLimit);
-
-			$allResults = [];
-			foreach ($this->aanbodSchemas(voorzieningenConfig: $voorzieningenConfig) as $schemaConfig) {
-				$found = $this->searchAanbodSchema(
-					objectService: $objectService,
-					search: ['schemaConfig' => $schemaConfig, 'registerId' => $registerId, 'currentOrg' => $currentOrg, 'options' => $schemaOptions]
-				);
-				$allResults = array_merge($allResults, $found);
-			}
-
-			// Apply pagination to combined results.
-			$totalFiltered = count($allResults);
-			$paginatedResults = array_slice($allResults, $requestedOffset, $requestedLimit);
-
-			$totalPages = 1;
-			if ($requestedLimit > 0) {
-				$totalPages = (int)ceil($totalFiltered / $requestedLimit);
-			}
-
-			return [
-				'results' => $paginatedResults,
-				'total' => $totalFiltered,
-				'page' => $requestedPage,
-				'pages' => $totalPages,
-				'limit' => $requestedLimit,
-				'offset' => $requestedOffset,
-			];
+			return $this->aanbodPage(allResults: $allResults, window: $window);
 		} catch (Exception $e) {
 			$this->logger->error('Failed to get aanbod objects', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
 			return $this->emptyPage() + ['error' => 'Failed to retrieve aanbod: ' . $e->getMessage()];
 		}//end try
 	}//end getAanbod()
+
+	/**
+	 * The requested page of the combined results: limit, page and the offset it starts at.
+	 *
+	 * @param array $options The query options.
+	 *
+	 * @return array{limit: mixed, page: mixed, offset: int} The window.
+	 */
+	private function requestedWindow(array $options): array {
+		$requestedLimit = ($options['_limit'] ?? $options['limit'] ?? 20);
+		$requestedPage  = ($options['_page'] ?? 1);
+
+		$requestedOffset = (($requestedPage - 1) * $requestedLimit);
+		if (isset($options['_offset']) === true) {
+			$requestedOffset = (int)$options['_offset'];
+		}
+
+		return ['limit' => $requestedLimit, 'page' => $requestedPage, 'offset' => $requestedOffset];
+	}//end requestedWindow()
+
+	/**
+	 * Search every configured schema from its first object up to the end of the requested page.
+	 *
+	 * The page itself is cut from the combined results later; passing the page or offset to every
+	 * search as well skipped the page's own objects on every page after the first.
+	 *
+	 * @param object $objectService The OpenRegister object service.
+	 * @param array<string, mixed> $search The config, registerId, currentOrg, options and window.
+	 *
+	 * @return array The combined objects of all schemas.
+	 */
+	private function collectAanbod(object $objectService, array $search): array {
+		$window        = $search['window'];
+		$schemaOptions = array_diff_key($search['options'], ['_offset' => true, 'offset' => true, '_page' => true, 'limit' => true]);
+		$schemaOptions['_limit'] = ((int)$window['offset'] + (int)$window['limit']);
+
+		$perSchema  = ['registerId' => $search['registerId'], 'currentOrg' => $search['currentOrg'], 'options' => $schemaOptions];
+		$allResults = [];
+		foreach ($this->aanbodSchemas(voorzieningenConfig: $search['config']) as $schemaConfig) {
+			$found      = $this->searchAanbodSchema(objectService: $objectService, search: ['schemaConfig' => $schemaConfig] + $perSchema);
+			$allResults = array_merge($allResults, $found);
+		}
+
+		return $allResults;
+	}//end collectAanbod()
+
+	/**
+	 * Cut the requested page from the combined results and describe it.
+	 *
+	 * @param array $allResults The combined objects.
+	 * @param array{limit: mixed, page: mixed, offset: int} $window The requested window.
+	 *
+	 * @return array The page with total, page count, limit and offset.
+	 */
+	private function aanbodPage(array $allResults, array $window): array {
+		$totalFiltered = count($allResults);
+		$totalPages    = 1;
+		if ($window['limit'] > 0) {
+			$totalPages = (int)ceil($totalFiltered / $window['limit']);
+		}
+
+		return [
+			'results' => array_slice($allResults, $window['offset'], $window['limit']),
+			'total' => $totalFiltered,
+			'page' => $window['page'],
+			'pages' => $totalPages,
+			'limit' => $window['limit'],
+			'offset' => $window['offset'],
+		];
+	}//end aanbodPage()
 
 	/**
 	 * The schemas an offering is searched in, each with its type and the field that names the current organisation.
@@ -216,68 +248,75 @@ class AanbodService implements AanbodServiceInterface {
 	 * @return array<int, array> The objects, each with its `_aanbod_type`.
 	 */
 	private function searchAanbodSchema(object $objectService, array $search): array {
-		$found = [];
-		$currentOrg = $search['currentOrg'];
+		$schemaConfig = $search['schemaConfig'];
+		$logContext   = [
+			'schema' => $schemaConfig['schema'],
+			'type' => $schemaConfig['type'],
+		];
 
 		try {
 			$query = [
 				'@self' => [
 					'register' => $search['registerId'],
-					'schema' => $search['schemaConfig']['schema'],
+					'schema' => $schemaConfig['schema'],
 				],
-				$search['schemaConfig']['filter_field'] => $currentOrg,
+				$schemaConfig['filter_field'] => $search['currentOrg'],
 			];
 
 			$query = $this->addQueryFilters(baseQuery: $query, options: $search['options']);
 
 			$this->logger->debug(
 				'Searching aanbod objects',
-				[
-					'schema' => $search['schemaConfig']['schema'],
-					'type' => $search['schemaConfig']['type'],
-					'filter_field' => $search['schemaConfig']['filter_field'],
-					'current_org' => $currentOrg,
-				]
+				($logContext + ['filter_field' => $schemaConfig['filter_field'], 'current_org' => $search['currentOrg']])
 			);
 
 			// RBAC and multitenancy are off to find cross-organisation objects.
 			$searchResult = $objectService->searchObjectsPaginated(query: $query, _rbac: false, _multitenancy: false);
 
-			foreach ($searchResult['results'] ?? [] as $result) {
-				// The serialised object keeps the @self metadata, which getObject() drops.
-				$resultData = $result;
-				if (is_array($result) === false) {
-					$resultData = $result->jsonSerialize();
-				}
-
-				// Only objects whose @self.organisation is not the current organisation: not accepted by it yet.
-				if (($resultData['@self']['organisation'] ?? null) !== $currentOrg) {
-					$resultData['_aanbod_type'] = $search['schemaConfig']['type'];
-					$found[] = $resultData;
-				}
-			}
+			$filter = ['currentOrg' => $search['currentOrg'], 'type' => $schemaConfig['type']];
+			$found  = $this->notYetAccepted(results: ($searchResult['results'] ?? []), filter: $filter);
 
 			$this->logger->debug(
 				'Found aanbod objects for schema',
-				[
-					'schema' => $search['schemaConfig']['schema'],
-					'type' => $search['schemaConfig']['type'],
-					'count' => count($searchResult['results'] ?? []),
-				]
+				($logContext + ['count' => count($searchResult['results'] ?? [])])
 			);
+
+			return $found;
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'Failed to get aanbod objects from schema',
-				[
-					'schema' => $search['schemaConfig']['schema'],
-					'type' => $search['schemaConfig']['type'],
-					'error' => $e->getMessage(),
-				]
+				($logContext + ['error' => $e->getMessage()])
 			);
 		}//end try
 
-		return $found;
+		return [];
 	}//end searchAanbodSchema()
+
+	/**
+	 * Keep the objects whose @self.organisation is not the current organisation (not accepted by it yet), tagged with their type.
+	 *
+	 * @param iterable                            $results The search results, arrays or serialisable objects.
+	 * @param array{currentOrg: mixed, type: string} $filter  The current organisation, and the aanbod type of the searched schema.
+	 *
+	 * @return array<int, array> The objects, each with its `_aanbod_type`.
+	 */
+	private function notYetAccepted(iterable $results, array $filter): array {
+		$found = [];
+		foreach ($results as $result) {
+			// The serialised object keeps the @self metadata, which getObject() drops.
+			$resultData = $result;
+			if (is_array($result) === false) {
+				$resultData = $result->jsonSerialize();
+			}
+
+			if (($resultData['@self']['organisation'] ?? null) !== $filter['currentOrg']) {
+				$resultData['_aanbod_type'] = $filter['type'];
+				$found[] = $resultData;
+			}
+		}
+
+		return $found;
+	}//end notYetAccepted()
 
 	/**
 	 * Accept an aanbod object (set @self.organisation to current organisation).

@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun;
-use OCA\Stackiq\Controller\ContactpersonenController;
 use OCA\Stackiq\EventListener\AnonymousRegistrationListener;
 use OCA\Stackiq\EventListener\ContactPersonOrganisationListener;
 use OCA\Stackiq\Repair\BackfillContractApprovalState;
@@ -28,6 +27,7 @@ use OCA\Stackiq\Repair\MigrateContactsToNc;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -37,10 +37,10 @@ use ReflectionNamedType;
  * The settings service is the register configuration reader, and the classes
  * that only read configuration depend on the reader instead of the service.
  *
- * @coversNothing
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversNothing]
 class RegisterConfigReaderInterfaceTest extends TestCase {
 
 	/**
@@ -88,7 +88,6 @@ class RegisterConfigReaderInterfaceTest extends TestCase {
 	public static function readerConsumers(): array {
 		return [
 			'OrganizationContactSyncRun'        => [OrganizationContactSyncRun::class],
-			'ContactpersonenController'         => [ContactpersonenController::class],
 			'AnonymousRegistrationListener'     => [AnonymousRegistrationListener::class],
 			'ContactPersonOrganisationListener' => [ContactPersonOrganisationListener::class],
 			'BackfillContractApprovalState'     => [BackfillContractApprovalState::class],

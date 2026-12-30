@@ -24,7 +24,7 @@ namespace OCA\Stackiq\Tests\Unit\Dashboard;
 
 use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,9 +35,8 @@ use PHPUnit\Framework\TestCase;
  * steps cannot reach. A renamed id does not error: the widget silently drops
  * off every dashboard that had it. That is what #708's rename sweep did, so
  * these tests pin the literal on both sides of the registration.
- *
- * @covers \OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget
  */
+#[CoversClass(\OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget::class)]
 class ConceptOrganisatiesWidgetTest extends TestCase {
 
 	/**
@@ -53,7 +52,6 @@ class ConceptOrganisatiesWidgetTest extends TestCase {
 	public function testGetIdReturnsTheFrozenPreRenameId(): void {
 		$widget = new ConceptOrganisatiesWidget(
 			$this->createMock(IL10N::class),
-			$this->createMock(IURLGenerator::class),
 		);
 
 		$this->assertSame(self::FROZEN_ID, $widget->getId());

@@ -14,7 +14,7 @@ OpenRegister's `ObjectService` or any HTTP client, so it is unit-testable
 against fixture files alone.
 
 #### Scenario: A valid CycloneDX 1.6 document parses into components
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomParserNormalisationGoldenTest.php::testCycloneDxComponentsNormalise (phpunit) — the parser is a class without dependencies, so it cannot reach OpenRegister or the network; the test parses a recorded document and asserts every component field, and goes red when a field such as the purl is no longer read -->
 - **WHEN** `SbomParserService::parse()` is called with a well-formed
   CycloneDX 1.6 JSON document containing three `components[]` entries with
   `name`, `version`, `purl`, and `licenses`
@@ -22,7 +22,7 @@ against fixture files alone.
 - **AND** no OpenRegister call and no HTTP call occurs during parsing
 
 #### Scenario: An unsupported bomFormat or specVersion is rejected
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomParserNormalisationGoldenTest.php::testUnsupportedDocumentsAreRefused (phpunit) — the refusal is the parser's own exception with the offending format and version in its message; the test asserts each message and goes red when an unsupported specVersion is accepted -->
 - **WHEN** `SbomParserService::parse()` is called with a JSON document whose
   `bomFormat` is not `CycloneDX`, or whose `specVersion` is not `1.5` or
   `1.6`
@@ -38,6 +38,7 @@ before invoking the parser, and SHALL require admin group membership or
 manage-ACL on the target `moduleVersie`'s parent `module`.
 
 #### Scenario: An oversized file is rejected before parsing
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testOversizedUploadRejectedBeforeImport (phpunit) — an upload reported one byte over 10 MB gets a 400 with error FILE_TOO_LARGE, and the import service (which runs the parser and writes the components) is never called; the test goes red when the size check moves after the import or the limit is raised -->
 
 - **WHEN** a user uploads an SBOM file larger than the configured maximum
 - **THEN** the endpoint responds with an error before `SbomParserService` is
@@ -45,6 +46,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
 - **AND** no `sbomComponent` objects are created or replaced
 
 #### Scenario: A non-JSON file is rejected
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testNonJsonUploadRejected (phpunit) — a non-JSON upload gets a 400 with error INVALID_JSON and the JSON parse error in its message, and the import service is never called, so the version's previous components are not replaced; the test goes red when the JSON check is skipped -->
 
 - **WHEN** a user uploads a file that is not valid JSON
 - **THEN** the endpoint responds with a 400 error identifying the problem
@@ -52,6 +54,7 @@ manage-ACL on the target `moduleVersie`'s parent `module`.
   is left unchanged
 
 #### Scenario: Import requires admin or manage-ACL
+<!-- @e2e exclude covered by tests/Unit/Controller/SbomControllerTest.php::testImportRefusesCallerWithNoManageRole and ::testImportRefusesManageGroupWithoutModuleAcl (phpunit) — a caller outside every manage group, and a manage-group member without access to the version's module, both get a 403 and the import service is never called; ::testManageGroupWithModuleAclIsAuthorized shows the allowed case, so the tests go red when either check is dropped -->
 
 - **WHEN** a user without admin group membership and without manage-ACL on
   the target version's module attempts to import an SBOM
@@ -67,6 +70,8 @@ be stored when present in the source SBOM. No app-local database table SHALL
 be introduced (ADR-001).
 
 #### Scenario: A parsed component persists with its moduleVersie relation
+
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testImportCreatesOneComponentPerParsedEntry and ::testSavedComponentsCarryVersionPurlTypeBomRefAndHashes (phpunit): an import saves one sbomComponent per parsed entry, each with the target version's moduleVersion, its name, licenses, version, purl, type, bom-ref and hashes; tests/Unit/Service/SbomRegisterShapeTest.php::testSbomComponentIsRegisteredInVoorzieningen asserts the schema carries the relation. The tests go red when the saved purl or version is dropped -->
 
 - **WHEN** an SBOM import for a given `moduleVersie` completes
 - **THEN** each parsed component exists as an `sbomComponent` object whose
@@ -92,6 +97,7 @@ version with no component set rather than a mixed old/new set.
   Components tab afterwards
 
 #### Scenario: A prior replace's trashed rows are not reprocessed
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testAThirdImportDeletesOnlyTheLiveSecondSet (phpunit): the replace asks for the live rows of the version alone and deletes exactly those, so a first cycle's trashed uuids are never named again; the test goes red when the search starts asking for trashed rows -->
 
 - **WHEN** a `moduleVersie` has already had one replace cycle (its first
   component set is soft-deleted, its second is live)
@@ -110,6 +116,7 @@ parsed component count exceeds 50, the service SHALL start a
 import finishes, exposing the operation id in the import response.
 
 #### Scenario: A large SBOM import reports incremental progress
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'large set, progress tracked' (phpunit) — an import of 60 components starts a progress operation, returns its id, updates the progress after the batch and completes the operation with the created count; the test goes red when the 50-component threshold is raised. The recording holds one batch of 60, so the increasing values over several batches stay with ProgressTracker's own tests -->
 
 - **WHEN** an uploaded SBOM parses into more than 50 components
 - **THEN** the import response includes an operation id
@@ -119,6 +126,7 @@ import finishes, exposing the operation id in the import response.
   when the import finishes
 
 #### Scenario: A small SBOM import completes without a progress operation
+<!-- @e2e exclude covered by tests/Unit/Service/SbomImportGoldenTest.php::testImportMatchesTheRecording 'threshold set, not tracked' (phpunit) — an import of exactly 50 components starts no progress operation, returns a null operation id and the final component count in the response; the test goes red when the threshold comparison counts 50 as large -->
 
 - **WHEN** an uploaded SBOM parses into 50 or fewer components
 - **THEN** the import completes synchronously
@@ -163,6 +171,7 @@ an external vulnerability feed (OSV.dev, NVD, or otherwise) SHALL be made by
 the import or matching path.
 
 #### Scenario: A component with VEX-declared CVE data gets a confirmed match
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js confirmedMatches 'matches by exact CVE id (case-insensitive)' (vitest) — a component whose VEX CVE id equals a kwetsbaarheid cveCode is matched as confirmed from the two records alone, nothing stored on the component; the test goes red when the CVE comparison is removed -->
 
 - **WHEN** an uploaded CycloneDX document's `vulnerabilities[]` block
   references a component by `bom-ref` with `id` equal to an existing
@@ -173,6 +182,7 @@ the import or matching path.
   `sbomComponent` object
 
 #### Scenario: A component name matching a module-scoped vulnerability gets a possible match
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js possibleMatches 'matches a module-scoped kwetsbaarheid by name substring' and 'matches the name case-insensitively after trimming' (vitest) — a name contained in the kwetsbaarheid name is a possible match, kept apart from a confirmed one; both go red when the name comparison is removed -->
 
 - **WHEN** a `kwetsbaarheid` record's `modules` includes the parent `module`
   of an imported `moduleVersie`, and one of that version's `sbomComponent`
@@ -182,6 +192,7 @@ the import or matching path.
   visually distinguished from a confirmed match
 
 #### Scenario: A name match outside the module's own vulnerabilities is not surfaced
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js possibleMatches 'excludes a same-name kwetsbaarheid NOT linked to the module' (vitest) — a kwetsbaarheid not linked to the parent module never surfaces whatever its name; the test goes red when the module scope is dropped -->
 
 - **WHEN** a `kwetsbaarheid` record's `modules` does NOT include the parent
   `module` of an imported `moduleVersie`, even if a component name would
@@ -189,6 +200,7 @@ the import or matching path.
 - **THEN** no possible match is shown for that pairing
 
 #### Scenario: Editing a vulnerability changes the match with no re-import
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js matchComponents 're-computes on edited kwetsbaarheid data with no re-import' (vitest) — the same component list gives no match before and one match after the cveCode is edited, because matches are computed on each render; the test goes red when a match is read from stored data -->
 
 - **WHEN** a `kwetsbaarheid`'s `cveCode` or `naam` is edited after an SBOM
   has already been imported for an affected version
@@ -196,6 +208,7 @@ the import or matching path.
   data the next time it is rendered, with no re-import of the SBOM required
 
 #### Scenario: No outbound HTTP call is made during matching
+<!-- @e2e exclude covered by tests/vitest/sbomVulnerabilityMatch.spec.js 'the module source contains no fetch/axios/XHR call' and 'match functions return synchronously' (vitest) — matching is a pure computation over the local records; the first test goes red when a fetch call is added to the matcher -->
 
 - **WHEN** the Components tab computes matches for a version's component
   list
@@ -214,13 +227,15 @@ unset.
 
 #### Scenario: A successful import records provenance on the version
 
+<!-- @e2e exclude covered by tests/Unit/SbomImportServiceTest.php::testImportRecordsProvenanceAndCarriesExistingFieldsForward (phpunit): a successful import saves sbomFormat, sbomFileName and a sbomLastImportedAt on the moduleVersie and keeps its other fields; SbomObjectStoreTest::testRecordProvenance asserts the stored timestamp is a string -->
+
 - **WHEN** an SBOM import for a `moduleVersie` completes successfully
 - **THEN** that version's `sbomLastImportedAt`, `sbomFormat`, and
   `sbomFileName` are set to the import's timestamp, format, and source file
   name
 
 #### Scenario: Existing versions are unaffected by the schema addition
-
+<!-- @e2e exclude covered by tests/Unit/Service/SbomRegisterShapeTest.php::testSbomProvenanceIsOptional (phpunit) — a register definition is a file, and existing objects load unchanged exactly when the new fields are not required; the test asserts that and goes red when a provenance field becomes required -->
 - **WHEN** the updated register definition is imported over existing data
 - **THEN** existing `moduleVersie` objects without the new fields load and
   save unchanged

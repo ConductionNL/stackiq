@@ -51,6 +51,14 @@ final class MaintenanceAgreementJobTest extends TestCase {
 		$this->invokeRun($this->job($service, $this->createMock(IJobList::class)), ['kind' => 'agreed', 'request' => 'ticket-1', 'message' => ['occurredAt' => 'x']]);
 	}
 
+	public function testMoveHandsTheTicketToTheService(): void {
+		$service = $this->createMock(MaintenanceAgreementService::class);
+		$service->expects(self::once())->method('recordMoveRequest')->with('ticket-2');
+		$service->expects(self::never())->method('recordAgreement');
+
+		$this->invokeRun($this->job($service, $this->createMock(IJobList::class)), ['kind' => 'move', 'ticket' => 'ticket-2']);
+	}
+
 	public function testAFailureIsTriedAgainFiveMinutesLater(): void {
 		$service = $this->createMock(MaintenanceAgreementService::class);
 		$service->method('openTicket')->willThrowException(new RuntimeException('pipelinq not ready'));

@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Federation;
 
 use OCA\Stackiq\Service\Federation\FederationPlanRun;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The provenance a federated entry carries and the plan a run returns.
- *
- * @covers \OCA\Stackiq\Service\Federation\FederationPlanRun
  */
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
 class FederationPlanRunTest extends TestCase {
 	/**
 	 * Provenance names the peer, its organisation, the entry and the sync time, never stale or withdrawn.

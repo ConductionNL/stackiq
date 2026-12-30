@@ -11,16 +11,17 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\Stackiq\Service\SbomObjectStore;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The OpenRegister calls behind the SBOM import.
- *
- * @covers \OCA\Stackiq\Service\SbomObjectStore
  */
+#[CoversClass(\OCA\Stackiq\Service\SbomObjectStore::class)]
 final class SbomObjectStoreTest extends TestCase {
 
 	/**
@@ -42,7 +43,7 @@ final class SbomObjectStoreTest extends TestCase {
 	}//end testObjectServiceFrom()
 
 	/**
-	 * Find passes the caller flag on as the RBAC and multitenancy switch.
+	 * Find reads in the target's register and schema, and passes the caller flag on as the RBAC and multitenancy switch.
 	 *
 	 * @return void
 	 */
@@ -50,12 +51,12 @@ final class SbomObjectStoreTest extends TestCase {
 		$service = $this->createMock(ObjectServiceInterface::class);
 		$service->expects(self::once())->method('find')->with(
 			self::identicalTo('uuid-1'),
-			self::anything(),
+			self::callback(static fn (mixed $options): bool => $options instanceof ObjectFindOptions && $options->register === 3 && $options->schema === 4),
 			self::identicalTo(true),
 			self::identicalTo(true)
 		)->willReturn(null);
 
-		self::assertNull((new SbomObjectStore())->find($service, 'uuid-1', 3, 4, true));
+		self::assertNull((new SbomObjectStore())->find($service, 'uuid-1', ['register' => 3, 'schema' => 4], true));
 	}//end testFindPassesTheCallerFlag()
 
 	/**

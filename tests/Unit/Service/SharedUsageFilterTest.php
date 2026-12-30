@@ -17,11 +17,10 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SharedUsageFilter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\SharedUsageFilter
- */
+#[CoversClass(\OCA\Stackiq\Service\SharedUsageFilter::class)]
 class SharedUsageFilterTest extends TestCase {
 
 	/**

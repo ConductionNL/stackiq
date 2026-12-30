@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Federation;
 require_once __DIR__ . '/../../Support/FakePeerCatalogClient.php';
 
 use OCA\Stackiq\Service\ObjectSaver;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use OCA\Stackiq\Service\ConnectionReportService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
@@ -43,15 +44,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Peer management, the SSRF guard, provenance and the pull of one peer.
  *
- * @covers \OCA\Stackiq\Service\Federation\FederationService
- * @uses   \OCA\Stackiq\Service\Federation\FederationConfig
- * @covers \OCA\Stackiq\Service\Federation\FederationMerger
- * @uses   \OCA\Stackiq\Service\Federation\FederationPlanRun
- * @uses   \OCA\Stackiq\Service\ObjectDataBag
  *
  * @spec openspec/specs/federated-catalog-sync/spec.md
  */
 #[UsesClass(ObjectSaver::class)]
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationConfig::class)]
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationMerger::class)]
+#[UsesClass(\OCA\Stackiq\Service\Federation\FederationPlanRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectDataBag::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class FederationServiceTest extends TestCase {
 
 	private const PEER = 'https://peer.example.org';

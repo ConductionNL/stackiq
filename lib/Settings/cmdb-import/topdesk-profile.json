@@ -41,7 +41,7 @@
   },
   "createOnly": {
     "module": { "type": "Application" },
-    "usage": ["interneAnnotation", "timeClassification"]
+    "usage": ["internalAnnotation", "timeClassification"]
   },
   "neverWritten": {
     "module": ["publicationDate", "depublicationDate"]

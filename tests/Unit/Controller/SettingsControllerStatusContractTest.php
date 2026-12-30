@@ -50,6 +50,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -186,9 +187,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 	 * @param array<int,mixed> $args Positional arguments for the call.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider anonymousEndpointProvider
 	 */
+	#[DataProvider('anonymousEndpointProvider')]
 	public function testAnonymousCallerIsRejectedWith401(string $method, array $args): void {
 		$controller = $this->makeController();
 		$this->userSession->method('getUser')->willReturn(null);
@@ -257,6 +257,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 	 * The heartbeat echoes the client timestamp back and stamps its own, which
 	 * is what lets the frontend detect clock skew during long operations.
 	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-heartbeat-echoes-timestamp-in-ms
+	 *
 	 * @return void
 	 */
 	public function testHeartbeatEchoesTheClientTimestampAndStampsTheServer(): void {
@@ -274,8 +276,34 @@ class SettingsControllerStatusContractTest extends TestCase {
 	}//end testHeartbeatEchoesTheClientTimestampAndStampsTheServer()
 
 	/**
+	 * Without a client timestamp the heartbeat answers with the server's own
+	 * time in milliseconds, so the echoed value and the server stamp agree.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-heartbeat-default-timestamp-uses-server-time
+	 *
+	 * @return void
+	 */
+	public function testHeartbeatWithoutATimestampEchoesTheServerTimeInMilliseconds(): void {
+		$controller = $this->makeController();
+		$this->withUser();
+
+		$before = time() * 1000;
+		$data = $controller->heartbeat()->getData();
+		$after = time() * 1000;
+
+		$this->assertIsInt($data['timestamp']);
+		$this->assertGreaterThanOrEqual($before, $data['timestamp']);
+		$this->assertLessThanOrEqual($after, $data['timestamp']);
+		$this->assertGreaterThanOrEqual($before, $data['server_time']);
+		$this->assertLessThanOrEqual($after, $data['server_time']);
+
+	}//end testHeartbeatWithoutATimestampEchoesTheServerTimeInMilliseconds()
+
+	/**
 	 * GET /api/settings/version returns the service's version info plus a
 	 * cache-busting timestamp.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-getversioninfo-attaches-timestamp-on-success
 	 *
 	 * @return void
 	 */
@@ -284,16 +312,22 @@ class SettingsControllerStatusContractTest extends TestCase {
 		$this->withUser();
 		$this->settingsService->method('getVersionInfo')->willReturn(['appVersion' => '0.2.22']);
 
+		$before = time();
 		$data = $controller->getVersionInfo()->getData();
+		$after = time();
 
 		$this->assertSame('0.2.22', $data['appVersion']);
 		$this->assertIsInt($data['timestamp']);
+		$this->assertGreaterThanOrEqual($before, $data['timestamp']);
+		$this->assertLessThanOrEqual($after, $data['timestamp']);
 
 	}//end testGetVersionInfoReturnsTheServiceDataWithACacheBustingTimestamp()
 
 	/**
 	 * A service failure on the version endpoint is a 500 with the error, not
 	 * an uncaught exception.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-getversioninfo-attaches-timestamp-on-error
 	 *
 	 * @return void
 	 */
@@ -307,6 +341,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
 		$this->assertSame('registry unreachable', $response->getData()['error']);
+		// The error answer is cache-busted too.
+		$this->assertIsInt($response->getData()['timestamp']);
 
 	}//end testGetVersionInfoReportsAServiceFailureAs500()
 
@@ -480,6 +516,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 	/**
 	 * An unknown operation id is the same 404 envelope.
 	 *
+	 * @spec   openspec/specs/method-decomposition/spec.md#scenario-getprogress-returns-404-for-unknown-id
+	 *
 	 * @return void
 	 */
 	public function testGetProgressReturns404ForAnUnknownOperation(): void {
@@ -516,6 +554,8 @@ class SettingsControllerStatusContractTest extends TestCase {
 	/**
 	 * For its owner, the SSE endpoint returns a streaming response with the
 	 * event-stream headers a browser EventSource requires.
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md#scenario-streamprogress-sets-sse-headers
 	 *
 	 * @return void
 	 */

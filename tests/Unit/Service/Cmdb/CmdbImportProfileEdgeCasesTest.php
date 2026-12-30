@@ -25,22 +25,23 @@ require_once __DIR__ . '/../../Support/CmdbTestSupport.php';
 use OCA\Stackiq\Service\Cmdb\CmdbImportProfile;
 use OCA\Stackiq\Tests\Unit\Support\CmdbTestSupport;
 use OCP\L10N\IFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * The validator lookup and the concat separator fallback.
- *
- * @covers \OCA\Stackiq\Service\Cmdb\CmdbImportProfile
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackRules
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStore
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbPackOrigin
- * @uses   \OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields
- * @uses   \OCA\Stackiq\Service\Cmdb\OpenRegisterInstance
  */
+#[CoversClass(\OCA\Stackiq\Service\Cmdb\CmdbImportProfile::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackRules::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbImportPackStoreProbe::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackLoadRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbPackOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\CmdbRegisterSchemaFields::class)]
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\OpenRegisterInstance::class)]
 final class CmdbImportProfileEdgeCasesTest extends TestCase {
 
 	/**
@@ -200,7 +201,7 @@ final class CmdbImportProfileEdgeCasesTest extends TestCase {
 			);
 			$profile = new CmdbImportProfile(container: CmdbTestSupport::emptyContainer(test: $this), directory: $directory);
 			$profile->load();
-			$profiles[] = $profile->concatSeparator(target: 'usage', field: 'interneAnnotation');
+			$profiles[] = $profile->concatSeparator(target: 'usage', field: 'internalAnnotation');
 		}
 
 		self::assertSame([' ', ' ', ' '], $profiles);
