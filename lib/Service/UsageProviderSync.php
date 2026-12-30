@@ -164,12 +164,8 @@ class UsageProviderSync {
 		$uuid   = $write['uuid'];
 		$target = new ObjectFindTarget(register: $write['target']['register'], schema: $write['target']['schema']);
 		try {
-			$objects->saveObject(
-				object: $write['object'],
-				options: new ObjectSaveOptions(target: $target, uuid: $uuid, extend: []),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$options = new ObjectSaveOptions(target: $target, uuid: $uuid, extend: []);
+			$objects->saveObject(object: $write['object'], options: $options, _rbac: false, _multitenancy: false);
 
 			return true;
 		} catch (Throwable $exception) {
