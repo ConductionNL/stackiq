@@ -302,7 +302,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 		$service = new SettingsService(
 			$catalogue,
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),

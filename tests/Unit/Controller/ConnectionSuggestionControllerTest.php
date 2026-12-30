@@ -34,6 +34,7 @@ use Psr\Log\LoggerInterface;
  * The per-usage guard on the three routes.
  */
 #[CoversClass(ConnectionSuggestionController::class)]
+#[UsesClass(\OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape::class)]
 #[UsesClass(ConnectionSuggestionService::class)]
 #[UsesClass(OpenRegisterLookup::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
