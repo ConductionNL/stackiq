@@ -250,7 +250,7 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		try {
-			$this->persist(objectService: $objectService, uuid: $uuid, entry: $entry);
+			$this->persist(objectService: $objectService, entry: array_merge($entry, ['uuid' => $uuid]));
 		} catch (\Throwable $e) {
 			$this->logger->error('PublicationService: save failed', ['objectType' => $objectType, 'uuid' => $uuid, 'error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => $e->getMessage(), 'publicationDate' => null];
@@ -263,12 +263,12 @@ class PublicationService implements PublicationServiceInterface {
 	 * Write the entry's data bag: to the profile store for a profile entry, else as a register object.
 	 *
 	 * @param ObjectServiceInterface $objectService The OpenRegister object service.
-	 * @param string              $uuid          The entry uuid.
-	 * @param array<string,mixed> $entry         The resolved entry (register, schema, data, onProfile).
+	 * @param array<string,mixed> $entry         The resolved entry (uuid, register, schema, data, onProfile).
 	 *
 	 * @return void
 	 */
-	private function persist(ObjectServiceInterface $objectService, string $uuid, array $entry): void {
+	private function persist(ObjectServiceInterface $objectService, array $entry): void {
+		$uuid = (string) $entry['uuid'];
 		if (($entry['onProfile'] ?? false) === true && $this->profiles !== null) {
 			$this->profiles->save(organisationUuid: $uuid, record: $entry['data']);
 			return;
