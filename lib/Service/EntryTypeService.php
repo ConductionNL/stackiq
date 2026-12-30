@@ -254,7 +254,8 @@ class EntryTypeService {
 
 		$targetSchemaId = $this->schemaId(type: $targetType);
 		$fields = $this->fields(found: $found, targetSchemaId: $targetSchemaId);
-		$change  = ['uuid' => $uuid, 'targetType' => $targetType, 'targetSchemaId' => $targetSchemaId, 'found' => $found, 'fields' => $fields];
+		$change  = ['uuid' => $uuid, 'targetType' => $targetType, 'targetSchemaId' => $targetSchemaId, 'currentType' => $found['type']];
+		$change += ['found' => $found, 'fields' => $fields];
 		$context = self::contextOf(objects: $objects, change: $change);
 		$context['preview']['blockers'] = $this->blockersFor(context: $context);
 
@@ -266,7 +267,7 @@ class EntryTypeService {
 	 * The change's context, before the blockers of its preview are known.
 	 *
 	 * @param object $objects OpenRegister's ObjectService.
-	 * @param array<string, mixed> $change The entry's uuid, the target type and the target schema id, the entry as
+	 * @param array<string, mixed> $change The entry's uuid, its type now, the target type and the target schema id, the entry as
 	 *                                     {@see self::locate()} found it (`found`) and the carried and dropped fields and the service types (`fields`).
 	 *
 	 * @return array<string, mixed>
@@ -281,10 +282,7 @@ class EntryTypeService {
 			'targetSchemaId' => $change['targetSchemaId'],
 			'targetType' => $change['targetType'],
 			'data' => (array)$found['entity']->getObject(),
-			'preview' => self::previewOf(
-				change: ['uuid' => $change['uuid'], 'currentType' => $found['type'], 'targetType' => $change['targetType']],
-				fields: $change['fields']
-			),
+			'preview' => self::previewOf(change: $change, fields: $change['fields']),
 		];
 
 	}//end contextOf()
