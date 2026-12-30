@@ -413,11 +413,7 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		$location = (string) ($found['source']['location'] ?? '');
 		try {
 			$flows    = $this->buildFlows(
-				desk: $setUp['desk'],
-				organisation: $setUp['organisation'],
-				runAs: $setUp['runAs'],
-				location: $location,
-				templateId: $setUp['templateId']
+				desk: $setUp['desk'], organisation: $setUp['organisation'], runAs: $setUp['runAs'], location: $location, templateId: $setUp['templateId']
 			);
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
