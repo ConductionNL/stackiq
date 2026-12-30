@@ -1010,29 +1010,6 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 	}//end getBulkUserInfo()
 
 	/**
-	 * The register and schema contactpersoon objects live in, or null when the configuration lacks one.
-	 *
-	 * @param string|null $contactId The contactpersoon uuid, for the warning
-	 *
-	 * @return array{register: mixed, schema: mixed}|null The target, null after a warning
-	 *
-	 * @spec openspec/specs/contactpersoon-sync/spec.md
-	 */
-	private function ownerTarget(?string $contactId): ?array {
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$register = ($voorzieningenConfig['register'] ?? '');
-		$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
-
-		if (empty($register) === true || empty($contactSchema) === true) {
-			$context = ['contactId' => $contactId, 'register' => $register, 'contactSchema' => $contactSchema];
-			$this->logger->warning('ContactpersoonService: Cannot update object owner - missing configuration', $context);
-			return null;
-		}
-
-		return ['register' => $register, 'schema' => $contactSchema];
-	}//end ownerTarget()
-
-	/**
 	 * Updates the contactpersoon object's @self metadata to set owner to the user UID.
 	 *
 	 * @param object $contactObject The contactpersoon object to update.
@@ -1044,12 +1021,14 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		try {
 			$contactId = $contactObject->getUuid();
 
-			$ownerTarget = $this->ownerTarget(contactId: $contactId);
-			if ($ownerTarget === null) {
+			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
+			$register = ($voorzieningenConfig['register'] ?? '');
+			$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
+			if (empty($register) === true || empty($contactSchema) === true) {
+				$context = ['contactId' => $contactId, 'register' => $register, 'contactSchema' => $contactSchema];
+				$this->logger->warning('ContactpersoonService: Cannot update object owner - missing configuration', $context);
 				return;
 			}
-
-			['register' => $register, 'schema' => $contactSchema] = $ownerTarget;
 
 			$this->logger->info(
 				'ContactpersoonService: Updating contactpersoon object owner',

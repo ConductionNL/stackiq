@@ -543,7 +543,7 @@ class EnvironmentSummaryService {
 	}//end openStart()
 
 	/**
-	 * The fields of a window as the summary answers it.
+	 * The fields of a window as the summary answers it, with the host and client name when its environment is known.
 	 *
 	 * @param array<string, mixed>      $window      The window.
 	 * @param array<string, mixed>|null $environment Its environment, when known.
@@ -551,7 +551,7 @@ class EnvironmentSummaryService {
 	 * @return array<string, mixed>
 	 */
 	private static function windowRow(array $window, ?array $environment): array {
-		return [
+		$row = [
 			'id'          => ($window['id'] ?? null),
 			'title'       => ($window['title'] ?? null),
 			'environment' => $window['environment'],
@@ -559,23 +559,14 @@ class EnvironmentSummaryService {
 			'startsAt'    => $window['startsAt'],
 			'endsAt'      => ($window['endsAt'] ?? null),
 			'status'      => ($window['status'] ?? 'planned'),
-		] + self::hostFields(environment: $environment);
-	}//end windowRow()
-
-	/**
-	 * The host and client of the environment a window is for, when it is known.
-	 *
-	 * @param array|null $environment The environment, or null.
-	 *
-	 * @return array<string, mixed> The host and client name, or nothing.
-	 */
-	private static function hostFields(?array $environment): array {
-		if ($environment === null) {
-			return [];
+		];
+		if ($environment !== null) {
+			$row['host']       = ($environment['host'] ?? null);
+			$row['clientName'] = ($environment['clientName'] ?? null);
 		}
 
-		return ['host' => ($environment['host'] ?? null), 'clientName' => ($environment['clientName'] ?? null)];
-	}//end hostFields()
+		return $row;
+	}//end windowRow()
 
 	/**
 	 * A stored date-time, or null when it does not parse.

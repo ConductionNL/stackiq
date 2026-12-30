@@ -92,11 +92,11 @@ class StackiqEventListener implements IEventListener {
 	];
 
 	/**
-	 * The listener's log lines; built on first use.
+	 * The listener's log lines.
 	 *
-	 * @var ObjectEventLog|null
+	 * @var ObjectEventLog
 	 */
-	private ?ObjectEventLog $eventLog = null;
+	private readonly ObjectEventLog $eventLog;
 
 	/**
 	 * Constructor for StackiqEventListener
@@ -106,16 +106,8 @@ class StackiqEventListener implements IEventListener {
 	public function __construct(
 		private readonly ContainerInterface $container,
 	) {
+		$this->eventLog = new ObjectEventLog();
 	}//end __construct()
-
-	/**
-	 * The log lines the listener writes, built on first use.
-	 *
-	 * @return ObjectEventLog
-	 */
-	private function eventLog(): ObjectEventLog {
-		return $this->eventLog ??= new ObjectEventLog();
-	}//end eventLog()
 
 	/**
 	 * Handles events related to software catalog objects
@@ -184,7 +176,7 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->eventLog()->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
+		$this->eventLog->logIgnoredLifecycleEvent(event: $event, logger: $services['logger']);
 	}//end dispatchEvent()
 
 	/**
@@ -452,10 +444,10 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services);
-		$this->eventLog()->logObjectCreation(ctx: $ctx);
+		$this->eventLog->logObjectCreation(ctx: $ctx);
 
 		$ids = $this->resolveCatalogSchemaIds(settingsService: $ctx['settings']);
-		$this->eventLog()->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
+		$this->eventLog->logCatalogSchemaLookup(ctx: $ctx, ids: $ids);
 
 		$this->onObjectCreated(ctx: $ctx, ids: $ids);
 	}//end handleObjectCreated()
@@ -474,7 +466,7 @@ class StackiqEventListener implements IEventListener {
 			'contactPerson' => $this->onContactPersonCreated(ctx: $ctx),
 			'contactgegevens' => $ctx['logger']->info('Stackiq: Processing contactgegevens creation (deprecated)', ['objectId' => $ctx['objectId']]),
 			'usage' => $this->onUsageCreated(ctx: $ctx),
-			default => $this->eventLog()->logUnhandledCreation(ctx: $ctx, ids: $ids),
+			default => $this->eventLog->logUnhandledCreation(ctx: $ctx, ids: $ids),
 		};
 	}//end onObjectCreated()
 
@@ -557,7 +549,7 @@ class StackiqEventListener implements IEventListener {
 		}
 
 		$ctx = $this->objectContext(object: $object, services: $services) + ['oldObject' => $event->getOldObject()];
-		$this->eventLog()->logObjectUpdate(ctx: $ctx);
+		$this->eventLog->logObjectUpdate(ctx: $ctx);
 
 		if ($this->isOrganisationUpdate(ctx: $ctx) === true) {
 			$this->onOrganisationUpdated(ctx: $ctx);
@@ -586,7 +578,7 @@ class StackiqEventListener implements IEventListener {
 			return;
 		}
 
-		$this->eventLog()->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
+		$this->eventLog->logUnhandledUpdate(ctx: $ctx, ids: $match['ids']);
 	}//end onCatalogObjectUpdated()
 
 	/**
