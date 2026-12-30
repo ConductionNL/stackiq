@@ -17,14 +17,14 @@ import usages from '../../src/manifest.d/usages.json'
 
 const page = usages.pages.find((p) => p.id === 'GebruikDetail')
 const widgets = page.config.widgets
-const koppelingen = register.components.schemas.usage.properties.koppelingen
+const usageConnections = register.components.schemas.usage.properties.connections
 
 describe('the connections a usage runs', () => {
 	it('are picked from the connection schema on the usage form', () => {
-		expect(koppelingen.type).toBe('array')
-		expect(koppelingen.items.$ref).toBe('#/components/schemas/connection')
-		expect(koppelingen.items.objectConfiguration.handling).toBe('related-object')
-		expect(koppelingen.visible).toBe(true)
+		expect(usageConnections.type).toBe('array')
+		expect(usageConnections.items.$ref).toBe('#/components/schemas/connection')
+		expect(usageConnections.items.objectConfiguration.handling).toBe('related-object')
+		expect(usageConnections.visible).toBe(true)
 	})
 
 	it('are listed on the usage page under Connections and services', () => {
