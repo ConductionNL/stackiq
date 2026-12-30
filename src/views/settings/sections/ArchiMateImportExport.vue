@@ -1778,7 +1778,17 @@ export default {
 	padding: 1rem;
 	background: var(--color-background-hover);
 	border-radius: var(--border-radius);
-	border-left: 4px solid var(--color-primary);
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.breakdown-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 4px solid var(--color-primary);
+	pointer-events: none;
 }
 
 .breakdown-label {
@@ -1936,7 +1946,17 @@ button.omschrijving-item:disabled {
 	padding: 1rem;
 	background: var(--color-background-hover);
 	border-radius: var(--border-radius);
-	border-left: 4px solid var(--color-warning);
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.configuration-issues::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 4px solid var(--color-warning);
+	pointer-events: none;
 }
 
 .configuration-issues p {
@@ -1976,7 +1996,16 @@ button.omschrijving-item:disabled {
 		sans-serif
 	);
 	font-size: 0.875rem;
-	border-left: 3px solid var(--color-error);
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.missing-items li::after {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--color-error);
+	pointer-events: none;
 }
 
 .missing-items li::before {
@@ -2239,7 +2268,17 @@ button.omschrijving-item:disabled {
 	padding: 1rem;
 	background: var(--color-background-hover);
 	border-radius: var(--border-radius);
-	border-left: 4px solid var(--color-warning);
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.common-error-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 4px solid var(--color-warning);
+	pointer-events: none;
 }
 
 .error-type-badge {
