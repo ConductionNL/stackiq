@@ -3204,7 +3204,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	}//end extractViewRelationshipsRecursively()
 
 	/**
-	 * One connection as a viewRelationship, or null when it has no attributes, identifier or source.
+	 * One connection as a viewRelationship, or null when it has no attributes, identifier, source or target.
 	 *
 	 * @param mixed $connection The connection from the view XML.
 	 *
@@ -3219,7 +3219,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		return [
 			'modelRelationshipId' => ($attributes['relationshipRef'] ?? null),
 			'sourceId' => $attributes['source'],
-			'targetId' => ($attributes['target'] ?? null),
+			'targetId' => $attributes['target'],
 			'viewRelationshipId' => $attributes['identifier'],
 			'type' => $this->extractConnectionType(connection: $connection),
 			'bendpoints' => $this->optionalBendpoints(connection: $connection),
@@ -3236,7 +3236,7 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	 */
 	private function isDrawableConnection(mixed $attributes): bool {
 		return $attributes !== null && ($attributes['identifier'] ?? null) !== null && ($attributes['source'] ?? null) !== null
-			&& ($attributes['target'] ?? null) !== false;
+			&& ($attributes['target'] ?? null) !== null;
 	}//end isDrawableConnection()
 
 	/**

@@ -99,6 +99,12 @@ An environment window SHALL hold an agreement state (`not-asked`, `awaiting`, `a
 - **WHEN** a ticket from Sanne asking to move it is linked to the window
 - **THEN** the window reads `move-requested` with that ticket, and keeps 20 December until staff change it
 
+#### Scenario: A ticket of another client does not move the window
+@e2e exclude needs pipelinq and portaliq in one stack; unit tests MaintenanceAgreementServiceTest::testATicketOfAnotherClientDoesNotMoveTheWindow and MaintenanceAgreementTicketTest cover it
+- **GIVEN** a window of client A that awaits agreement
+- **WHEN** a ticket of client B naming that window is created
+- **THEN** the window still reads `awaiting` with its own ticket
+
 #### Scenario: No usage owner is notified for an environment window
 @e2e exclude spec first: recipient resolver, covered by the build change's unit test
 - **GIVEN** a window on Zuiddrecht's environment that changes Dossiq

@@ -167,17 +167,7 @@
         "result": []
     },
     "connections {\"_attributes\":{\"identifier\":\"c1\",\"source\":\"n1\"}}": {
-        "result": [
-            {
-                "modelRelationshipId": null,
-                "sourceId": "n1",
-                "targetId": null,
-                "viewRelationshipId": "c1",
-                "type": "association",
-                "bendpoints": [],
-                "label": []
-            }
-        ]
+        "result": []
     },
     "connections {\"_attributes\":{\"identifier\":\"c1\",\"relationshipRef\":\"r1\",\"source\":\"n1\",\"target\":\"n2\",\"xsi:type\":\"Relationship\"}}": {
         "result": [

@@ -149,7 +149,7 @@ final class MaintenanceAgreementServiceTest extends TestCase {
 	public function testAMoveRequestMakesTheWindowReadMoveRequestedAndKeepsItsDate(): void {
 		$window = self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'awaiting', 'startsAt' => '2026-12-20T02:00:00+01:00'];
 		$this->stored([
-			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'],
+			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1', 'client' => 'client-zuiddrecht'],
 			'window-1' => $window,
 		]);
 
@@ -184,6 +184,26 @@ final class MaintenanceAgreementServiceTest extends TestCase {
 
 	public function testATicketOfAnotherSystemChangesNoWindow(): void {
 		$this->stored(['ticket-2' => ['externalSystem' => 'jira', 'externalKey' => 'SALES-12']]);
+
+		self::assertNull($this->service()->recordMoveRequest('ticket-2'));
+		self::assertSame([], $this->saved);
+	}
+
+	public function testATicketOfAnotherClientDoesNotMoveTheWindow(): void {
+		$this->stored([
+			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1', 'client' => 'client-other'],
+			'window-1' => self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'awaiting'],
+		]);
+
+		self::assertNull($this->service()->recordMoveRequest('ticket-2'));
+		self::assertSame([], $this->saved);
+	}
+
+	public function testATicketWithoutAClientDoesNotMoveTheWindow(): void {
+		$this->stored([
+			'ticket-2' => ['externalSystem' => 'stackiq-maintenance', 'externalKey' => 'window-1'],
+			'window-1' => self::WINDOW + ['ticket' => 'ticket-1', 'agreement' => 'awaiting'],
+		]);
 
 		self::assertNull($this->service()->recordMoveRequest('ticket-2'));
 		self::assertSame([], $this->saved);
