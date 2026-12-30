@@ -422,26 +422,19 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @param string $contactPersonId The contactpersoon ID.
 	 *
 	 * @return mixed The object, or null when none matches.
+	 *
+	 * @throws DoesNotExistException When the id names no object.
 	 */
 	private function findContactForConversion(string $contactPersonId): mixed {
-		$contactPersonObject = $this->objectService->find(
-			id: $contactPersonId,
-			options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-			_rbac: true,
-			_multitenancy: true
-		);
-
+		$options = new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson');
+		$contactPersonObject = $this->objectService->find(id: $contactPersonId, options: $options, _rbac: true, _multitenancy: true);
 		if ($contactPersonObject === null) {
 			return null;
 		}
 
 		$this->logger->info(
 			'ContactpersonenController: Found contactpersoon object',
-			[
-				'contactpersoonId' => $contactPersonId,
-				'registerId' => $contactPersonObject->getRegister(),
-				'schemaId' => $contactPersonObject->getSchema(),
-			]
+			['contactpersoonId' => $contactPersonId, 'registerId' => $contactPersonObject->getRegister(), 'schemaId' => $contactPersonObject->getSchema()]
 		);
 
 		return $contactPersonObject;
@@ -1389,13 +1382,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 					];
 				}
 			} catch (\Exception $e) {
-				$this->logger->warning(
-					'ContactpersonenController: Could not get organisation data',
-					[
-						'userId' => $userId,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('ContactpersonenController: Could not get organisation data', ['userId' => $userId, 'error' => $e->getMessage()]);
 			}//end try
 
 			return new JSONResponse($response);
