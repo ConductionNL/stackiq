@@ -4248,20 +4248,7 @@ XML;
 	 */
 	private function appendOrganizations(\SimpleXMLElement $orgsFolder, array $objects, array $parts): void {
 		foreach ($objects as $object) {
-			$items = ($this->serialised(object: $object)['xml']['item'] ?? null);
-			if ($items === null) {
-				continue;
-			}
-
-			if (isset($items[0]) === false) {
-				$items = [$items];
-			}
-
-			foreach ($items as $itemData) {
-				if (is_array($itemData) === true) {
-					$this->addOrganizationItemToXml(itemNode: $orgsFolder->addChild('item'), itemData: $itemData);
-				}
-			}
+			$this->appendStoredOrganizationItems(orgsFolder: $orgsFolder, object: $object);
 		}
 
 		// A top-level folder named after the organisation, with sub-folders.
@@ -4269,6 +4256,45 @@ XML;
 			return;
 		}
 
+		$this->appendOrganizationFolders(orgsFolder: $orgsFolder, parts: $parts);
+
+	}//end appendOrganizations()
+
+	/**
+	 * Write the items of one stored organization object.
+	 *
+	 * @param \SimpleXMLElement $orgsFolder The organizations folder.
+	 * @param mixed             $object     The stored organization object.
+	 *
+	 * @return void
+	 */
+	private function appendStoredOrganizationItems(\SimpleXMLElement $orgsFolder, mixed $object): void {
+		$items = ($this->serialised(object: $object)['xml']['item'] ?? null);
+		if ($items === null) {
+			return;
+		}
+
+		if (isset($items[0]) === false) {
+			$items = [$items];
+		}
+
+		foreach ($items as $itemData) {
+			if (is_array($itemData) === true) {
+				$this->addOrganizationItemToXml(itemNode: $orgsFolder->addChild('item'), itemData: $itemData);
+			}
+		}
+
+	}//end appendStoredOrganizationItems()
+
+	/**
+	 * Write the export's own folder named after the organisation, with its sub-folders.
+	 *
+	 * @param \SimpleXMLElement  $orgsFolder The organizations folder.
+	 * @param array<string,mixed> $parts      The assembled parts.
+	 *
+	 * @return void
+	 */
+	private function appendOrganizationFolders(\SimpleXMLElement $orgsFolder, array $parts): void {
 		$orgFolder  = $orgsFolder->addChild('item');
 		$orgLabelEl = $orgFolder->addChild('label', htmlspecialchars($parts['orgName']));
 		$orgLabelEl->addAttribute('xml:lang', 'nl', 'http://www.w3.org/XML/1998/namespace');
@@ -4281,5 +4307,5 @@ XML;
 			}
 		}
 
-	}//end appendOrganizations()
+	}//end appendOrganizationFolders()
 }//end class
