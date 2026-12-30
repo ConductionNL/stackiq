@@ -58,7 +58,10 @@ final class PortfolioOverlapRows {
 		foreach ($rows as $index => $row) {
 			$overlaps = [];
 			if ($counting[$index] === true) {
-				$overlaps = $this->overlapsOf(componentIds: $componentIds[$index], applications: $applications, moduleId: (string)$row['moduleId']);
+				$overlaps = $this->overlapsOf(
+					application: ['componentIds' => $componentIds[$index], 'moduleId' => (string)$row['moduleId']],
+					applications: $applications
+				);
 			}
 
 			$rows[$index]['referenceComponents'] = $this->componentLabels(componentIds: $componentIds[$index], componentNames: $componentNames);
@@ -122,17 +125,16 @@ final class PortfolioOverlapRows {
 	/**
 	 * The components one application covers that another application covers too.
 	 *
-	 * @param array<int,string>                $componentIds The component ids of the application.
-	 * @param array<string,array<string,string>> $applications Module names by module id, by component id.
-	 * @param string                           $moduleId     The application's own module id.
+	 * @param array{componentIds:array<int,string>,moduleId:string} $application  The application's component ids and its own module id.
+	 * @param array<string,array<string,string>>                    $applications Module names by module id, by component id.
 	 *
 	 * @return array<int,array{componentId:string,modules:array<int,string>}> Per component, the other applications.
 	 */
-	private function overlapsOf(array $componentIds, array $applications, string $moduleId): array {
+	private function overlapsOf(array $application, array $applications): array {
 		$overlaps = [];
-		foreach ($componentIds as $componentId) {
+		foreach ($application['componentIds'] as $componentId) {
 			$others = ($applications[$componentId] ?? []);
-			unset($others[$moduleId]);
+			unset($others[$application['moduleId']]);
 			if ($others !== []) {
 				$overlaps[] = ['componentId' => $componentId, 'modules' => array_values($others)];
 			}
