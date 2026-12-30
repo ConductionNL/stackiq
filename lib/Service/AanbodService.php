@@ -375,7 +375,7 @@ class AanbodService implements AanbodServiceInterface {
 
 			return $this->acceptedResult(aanbod: $updatedAanbod->getObject());
 		} catch (Exception $e) {
-			$this->logFailure(message: 'Failed to accept aanbod object', aanbodId: $aanbodId, exception: $e);
+			$this->logFailure(failure: ['message' => 'Failed to accept aanbod object', 'aanbodId' => $aanbodId], exception: $e);
 
 			return $this->refusal(error: 'Failed to accept aanbod: ' . $e->getMessage(), failure: $failure);
 		}//end try
@@ -425,7 +425,7 @@ class AanbodService implements AanbodServiceInterface {
 
 			return $this->deniedResult(aanbodId: $aanbodId, currentOrg: $currentOrg);
 		} catch (Exception $e) {
-			$this->logFailure(message: 'Failed to deny aanbod object', aanbodId: $aanbodId, exception: $e);
+			$this->logFailure(failure: ['message' => 'Failed to deny aanbod object', 'aanbodId' => $aanbodId], exception: $e);
 
 			return $this->refusal(error: 'Failed to deny aanbod: ' . $e->getMessage(), failure: $failure);
 		}//end try
@@ -434,17 +434,16 @@ class AanbodService implements AanbodServiceInterface {
 	/**
 	 * Log a failed accept or deny.
 	 *
-	 * @param string    $message  The log message
-	 * @param string    $aanbodId The UUID of the aanbod object
-	 * @param Exception $exception The failure
+	 * @param array<string, string> $failure   `message` (the log message) and `aanbodId` (the UUID of the aanbod object)
+	 * @param Exception             $exception The failure
 	 *
 	 * @return void
 	 */
-	private function logFailure(string $message, string $aanbodId, Exception $exception): void {
+	private function logFailure(array $failure, Exception $exception): void {
 		$this->logger->error(
-			$message,
+			$failure['message'],
 			[
-				'aanbod_id' => $aanbodId,
+				'aanbod_id' => $failure['aanbodId'],
 				'error' => $exception->getMessage(),
 				'trace' => $exception->getTraceAsString(),
 			]
