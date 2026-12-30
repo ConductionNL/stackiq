@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for SuggestionShape.
  */
 #[CoversClass(SuggestionShape::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 class SuggestionShapeTest extends TestCase {
 
 	/**
