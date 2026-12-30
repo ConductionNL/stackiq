@@ -201,20 +201,75 @@ class PeerUsageService implements PeerUsageServiceInterface {
 			'_limit' => PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING,
 		]));
 		foreach ($organisations as $organisation) {
-			$id = $this->relations->resolveRelationId(value: ($organisation['id'] ?? ($organisation['@self']['id'] ?? null)));
-			if ($id === '' || $id === $ownId || (string)($organisation['type'] ?? '') !== $type) {
-				continue;
+			$id = $this->comparableId(organisation: $organisation, ownId: $ownId, type: $type, band: $band);
+			if ($id !== null) {
+				$ids[] = $id;
 			}
-
-			if ($band !== null && self::band(inhabitants: ($organisation['inhabitants'] ?? null)) !== $band) {
-				continue;
-			}
-
-			$ids[] = $id;
 		}
 
 		return array_values(array_unique($ids));
 	}//end comparableOrganisations()
+
+	/**
+	 * The id of an organisation when it is comparable, else null.
+	 *
+	 * @param array<string, mixed>                $organisation The organisation.
+	 * @param string                              $ownId        The organisation asking.
+	 * @param string                              $type         Its type.
+	 * @param array{min: int, max: int|null}|null $band         Its band.
+	 *
+	 * @return string|null The id, or null when it has none, is the asker, has another type or another band.
+	 */
+	private function comparableId(array $organisation, string $ownId, string $type, ?array $band): ?string {
+		$id = $this->peerId(organisation: $organisation, ownId: $ownId, type: $type);
+		if ($id === null) {
+			return null;
+		}
+
+		if (self::inBand(organisation: $organisation, band: $band) === false) {
+			return null;
+		}
+
+		return $id;
+	}//end comparableId()
+
+	/**
+	 * Whether an organisation is in the band; every organisation is when there is no band.
+	 *
+	 * @param array<string, mixed>                $organisation The organisation.
+	 * @param array{min: int, max: int|null}|null $band         The band.
+	 *
+	 * @return bool True when it is in the band or there is none.
+	 */
+	private static function inBand(array $organisation, ?array $band): bool {
+		if ($band === null) {
+			return true;
+		}
+
+		return self::band(inhabitants: ($organisation['inhabitants'] ?? null)) === $band;
+	}//end inBand()
+
+	/**
+	 * The id of an organisation of the given type that is not the asker, else null.
+	 *
+	 * @param array<string, mixed> $organisation The organisation.
+	 * @param string               $ownId        The organisation asking.
+	 * @param string               $type         Its type.
+	 *
+	 * @return string|null The id, or null when it has none, is the asker or has another type.
+	 */
+	private function peerId(array $organisation, string $ownId, string $type): ?string {
+		$id = $this->relations->resolveRelationId(value: ($organisation['id'] ?? ($organisation['@self']['id'] ?? null)));
+		if ($id === '' || $id === $ownId) {
+			return null;
+		}
+
+		if ((string) ($organisation['type'] ?? '') !== $type) {
+			return null;
+		}
+
+		return $id;
+	}//end peerId()
 
 	/**
 	 * The usages of the comparable organisations, bounded like the coverage report.
