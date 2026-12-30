@@ -48,6 +48,8 @@ final class GebruikStatusDates {
 	 * @param array $gebruikData The decoded gebruik object data
 	 *
 	 * @return array<string,string|null> The status-to-date-string map
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function statusDates(array $gebruikData): array {
 		return [
@@ -68,6 +70,8 @@ final class GebruikStatusDates {
 	 * @param string $gebruikUuid The gebruik UUID (for logging)
 	 *
 	 * @return array{0: string|null, 1: DateTime|null} Tuple of [targetStatus, targetDate]
+	 *
+	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function latestEligible(array $statusDates, string $gebruikUuid): array {
 		$now = new DateTime();

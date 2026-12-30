@@ -549,20 +549,19 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	 * @return bool True when the status was changed and stored.
 	 */
 	private function applyDatedStatus(ObjectEntity $gebruikObject): bool {
-		$gebruikData   = $gebruikObject->getObject();
-		$currentStatus = $gebruikData['status'] ?? '';
-		$dated         = new GebruikStatusDates(logger: $this->logger);
-		$statusDates   = $dated->statusDates(gebruikData: $gebruikData);
-		$context       = ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()];
-		$this->logger->info('CHECKING STATUS DATES', $context + ['currentStatus' => $currentStatus, 'statusDates' => $statusDates]);
+		$gebruikData = $gebruikObject->getObject();
+		$dated       = new GebruikStatusDates(logger: $this->logger);
+		$statusDates = $dated->statusDates(gebruikData: $gebruikData);
+		$context     = ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()];
+		$this->logger->info('CHECKING STATUS DATES', $context + ['currentStatus' => ($gebruikData['status'] ?? ''), 'statusDates' => $statusDates]);
 
 		[$targetStatus, $targetDate] = $dated->latestEligible(statusDates: $statusDates, gebruikUuid: (string) $context['gebruikId']);
-		if ($targetStatus === null || $targetStatus === $currentStatus) {
+		if ($targetStatus === null || $targetStatus === ($gebruikData['status'] ?? '')) {
 			return false;
 		}
 
 		$this->updateGebruikObject(gebruikObject: $gebruikObject, updatedData: array_merge($gebruikData, ['status' => $targetStatus]));
-		$change = ['oldStatus' => $currentStatus, 'newStatus' => $targetStatus, 'basedOnDate' => $targetDate?->format('Y-m-d')];
+		$change = ['oldStatus' => ($gebruikData['status'] ?? ''), 'newStatus' => $targetStatus, 'basedOnDate' => $targetDate?->format('Y-m-d')];
 		$this->logger->critical('STATUS AUTO-UPDATED', $context + $change);
 		return true;
 	}//end applyDatedStatus()
