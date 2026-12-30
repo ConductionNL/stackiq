@@ -183,10 +183,7 @@ class UsageClassificationService {
 	 * @return array<string, array<string, int>>
 	 */
 	private static function levelCounts(array $perOrganisation): array {
-		$levels = array_map(
-			static fn (): array => array_fill_keys(self::LEVELS, 0),
-			array_fill_keys([...array_keys(self::ASPECTS), 'overall'], null)
-		);
+		$levels = array_fill_keys([...array_keys(self::ASPECTS), 'overall'], array_fill_keys(self::LEVELS, 0));
 
 		foreach ($perOrganisation as $ranks) {
 			foreach ($ranks as $aspect => $rank) {
