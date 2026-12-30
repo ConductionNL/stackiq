@@ -77,7 +77,7 @@ class AttestationCorrectionListener implements IEventListener {
 			return;
 		}
 
-		$this->markCorrected(object: $object, entrySchema: (string) $entrySchema, uid: $uid);
+		$this->markCorrected(object: $object, correction: ['entrySchema' => (string) $entrySchema, 'uid' => $uid]);
 	}//end handle()
 
 	/**
@@ -107,18 +107,17 @@ class AttestationCorrectionListener implements IEventListener {
 	/**
 	 * Mark the user's open request for the entry corrected; a failure is logged, never thrown into the save.
 	 *
-	 * @param object $object      The updated entry.
-	 * @param string $entrySchema The entry type, `usage` or `module`.
-	 * @param string $uid         The saving user.
+	 * @param object                                  $object     The updated entry.
+	 * @param array{entrySchema: string, uid: string} $correction The entry type (`usage` or `module`) and the saving user.
 	 *
 	 * @return void
 	 */
-	private function markCorrected(object $object, string $entrySchema, string $uid): void {
+	private function markCorrected(object $object, array $correction): void {
 		try {
 			$this->container->get(AttestationAnswerServiceInterface::class)->markCorrected(
-				entrySchema: $entrySchema,
+				entrySchema: $correction['entrySchema'],
 				entryId: (string) $object->getUuid(),
-				uid: $uid
+				uid: $correction['uid']
 			);
 		} catch (\Throwable $exception) {
 			$this->container->get(LoggerInterface::class)->error(
