@@ -384,6 +384,8 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 	 * @return void
 	 *
 	 * @throws \Exception If update fails
+	 *
+	 * @spec openspec/specs/module-compliance-assessment/spec.md
 	 */
 	protected function updateModuleStandards(object $moduleObject, array $standaardversieUuids): void {
 		$this->standardsWriter->write(moduleObject: $moduleObject, standaardversieUuids: $standaardversieUuids);
