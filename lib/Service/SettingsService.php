@@ -467,16 +467,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (is_array($schema) === true && isset($schema['slug']) === true) {
 				// Schema is already a full object.
 				$schemaDetails[] = $schema;
-				continue;
 			}
 
+			// An id; never true for the full objects above.
 			if ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
 				$schemaDetails[] = $schemaMap[(int)$schema];
 			}
 		}
 
-		$register['schemas'] = $schemaDetails;
-		return $register;
+		return array_replace($register, ['schemas' => $schemaDetails]);
 	}//end withSchemaDetails()
 
 	/**
@@ -4293,14 +4292,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 
 			foreach (self::AMEF_SCHEMA_KEYS as $key) {
-				if (array_key_exists($key, $validated) === true) {
-					$merged[$key] = $validated[$key];
-					continue;
-				}
-
-				if (array_key_exists($key, $merged) === false) {
-					// Ensure key presence with empty string for frontend mapping stability.
-					$merged[$key] = '';
+				// A validated id wins; an absent key gets an empty string for frontend mapping stability.
+				if (array_key_exists($key, $validated) === true || array_key_exists($key, $merged) === false) {
+					$merged[$key] = ($validated[$key] ?? '');
 				}
 			}
 
