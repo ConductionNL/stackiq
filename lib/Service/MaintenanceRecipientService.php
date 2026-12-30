@@ -112,7 +112,11 @@ class MaintenanceRecipientService implements MaintenanceRecipientServiceInterfac
 	 */
 	#[Override]
 	public function recordRecipientsFor(string $uuid, string|int|null $register, string|int|null $schema): ?array {
-		return $this->recorder->recordFor(uuid: $uuid, register: $register, schema: $schema);
+		$address           = new WindowAddress();
+		$address->uuid     = $uuid;
+		$address->register = $register;
+		$address->schema   = $schema;
+		return $this->recorder->recordFor(address: $address);
 	}//end recordRecipientsFor()
 
 	/**

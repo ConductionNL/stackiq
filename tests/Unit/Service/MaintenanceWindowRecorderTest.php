@@ -14,6 +14,8 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceOwnerLookup;
 use OCA\Stackiq\Service\MaintenanceWindowRecorder;
+use OCA\Stackiq\Service\RecipientRecording;
+use OCA\Stackiq\Service\WindowAddress;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -27,7 +29,9 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(MaintenanceWindowRecorder::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
+#[UsesClass(\OCA\Stackiq\Service\RecipientRecording::class)]
 #[UsesClass(\OCA\Stackiq\Service\RelationReference::class)]
+#[UsesClass(\OCA\Stackiq\Service\WindowAddress::class)]
 class MaintenanceWindowRecorderTest extends TestCase {
 
 	/**
@@ -71,6 +75,20 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	}//end window()
 
 	/**
+	 * The address of the window the doubles stand for.
+	 *
+	 * @return WindowAddress
+	 */
+	private function address(): WindowAddress {
+		$address           = new WindowAddress();
+		$address->uuid     = 'window-1';
+		$address->register = 'reg-w';
+		$address->schema   = 'schema-w';
+
+		return $address;
+	}//end address()
+
+	/**
 	 * A window that names no product records nothing.
 	 *
 	 * @return void
@@ -88,7 +106,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return void
 	 */
 	public function testRecordForIsNullWhenOpenRegisterIsAbsent(): void {
-		self::assertNull(actual: $this->recorder(objects: null)->recordFor(uuid: 'window-1', register: 'reg-w', schema: 'schema-w'));
+		self::assertNull(actual: $this->recorder(objects: null)->recordFor(address: $this->address()));
 	}//end testRecordForIsNullWhenOpenRegisterIsAbsent()
 
 	/**
@@ -105,6 +123,9 @@ class MaintenanceWindowRecorderTest extends TestCase {
 			$this->identicalTo(value: false)
 		);
 
-		$this->recorder(objects: $objects)->save(objectService: $objects, window: $this->window(data: []), data: ['notifyUserIds' => []]);
+		$recording                = new RecipientRecording();
+		$recording->window        = $this->window(data: []);
+		$recording->objectService = $objects;
+		$this->recorder(objects: $objects)->save(recording: $recording, data: ['notifyUserIds' => []]);
 	}//end testSaveWritesTheDataUnderTheWindowsOwnTarget()
 }//end class

@@ -70,9 +70,7 @@ class MaintenanceWindowRecorder {
 	 * Load a maintenance window.
 	 *
 	 * @param ObjectServiceInterface $objectService The object service to read with.
-	 * @param string                 $uuid          The window's id.
-	 * @param string|int|null        $register      The register it lives in.
-	 * @param string|int|null        $schema        Its schema.
+	 * @param WindowAddress          $address       Where the window lives.
 	 *
 	 * @return ObjectEntityInterface|null The window, or null when it is not found.
 	 *
@@ -80,22 +78,16 @@ class MaintenanceWindowRecorder {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	public function find(
-		ObjectServiceInterface $objectService,
-		string $uuid,
-		string|int|null $register,
-		string|int|null $schema,
-	): ?ObjectEntityInterface {
-		$findOptions = new ObjectFindOptions(register: $register, schema: $schema);
-		return $objectService->find(id: $uuid, options: $findOptions, _rbac: false, _multitenancy: false);
+	private function find(ObjectServiceInterface $objectService, WindowAddress $address): ?ObjectEntityInterface {
+		$findOptions = new ObjectFindOptions(register: $address->register, schema: $address->schema);
+		return $objectService->find(id: $address->uuid, options: $findOptions, _rbac: false, _multitenancy: false);
 	}//end find()
 
 	/**
 	 * Save new data on a maintenance window.
 	 *
-	 * @param ObjectServiceInterface $objectService The object service to write with.
-	 * @param ObjectEntityInterface  $window        The window to update.
-	 * @param array<string, mixed>   $data          The window's new data.
+	 * @param RecipientRecording   $recording The recording whose window is updated and whose object service writes it.
+	 * @param array<string, mixed> $data      The window's new data.
 	 *
 	 * @return void
 	 *
@@ -103,8 +95,9 @@ class MaintenanceWindowRecorder {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	public function save(ObjectServiceInterface $objectService, ObjectEntityInterface $window, array $data): void {
-		$objectService->saveObject(
+	public function save(RecipientRecording $recording, array $data): void {
+		$window = $recording->window;
+		$recording->objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $window->getRegister(), schema: $window->getSchema()),
@@ -118,9 +111,7 @@ class MaintenanceWindowRecorder {
 	/**
 	 * Load a maintenance window and record the owners to notify on it.
 	 *
-	 * @param string          $uuid     The window's id.
-	 * @param string|int|null $register The register it lives in.
-	 * @param string|int|null $schema   Its schema.
+	 * @param WindowAddress $address Where the window lives.
 	 *
 	 * @return array<int, string>|null The user ids recorded, or null when no owners were recorded.
 	 *
@@ -130,13 +121,13 @@ class MaintenanceWindowRecorder {
 	 *
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
-	public function recordFor(string $uuid, string|int|null $register, string|int|null $schema): ?array {
+	public function recordFor(WindowAddress $address): ?array {
 		$objectService = $this->objectService();
 		if ($objectService === null) {
 			return null;
 		}
 
-		$window = $this->find(objectService: $objectService, uuid: $uuid, register: $register, schema: $schema);
+		$window = $this->find(objectService: $objectService, address: $address);
 		if ($window === null) {
 			return null;
 		}
@@ -221,7 +212,7 @@ class MaintenanceWindowRecorder {
 		if (empty($recording->data['notifyUserIds']) === false) {
 			$data = $recording->data;
 			$data['notifyUserIds'] = [];
-			$this->save(objectService: $recording->objectService, window: $recording->window, data: $data);
+			$this->save(recording: $recording, data: $data);
 		}
 	}//end refuseForeignWindow()
 
@@ -245,7 +236,7 @@ class MaintenanceWindowRecorder {
 		$data                         = $recording->data;
 		$data['notifyUserIds']        = $userIds;
 		$data['recipientsResolvedAt'] = ($now ?? new DateTimeImmutable())->format(DATE_ATOM);
-		$this->save(objectService: $recording->objectService, window: $recording->window, data: $data);
+		$this->save(recording: $recording, data: $data);
 
 		return $userIds;
 	}//end recordOwners()
