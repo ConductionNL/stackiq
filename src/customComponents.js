@@ -61,7 +61,6 @@ import ProcessStepFlow from './views/architecture/ProcessStepFlow.vue'
 import ProcessStepUsages from './views/architecture/ProcessStepUsages.vue'
 import ViewVersionCompare from './views/architecture/ViewVersionCompare.vue'
 import AskView from './views/AskView.vue'
-import AssistantActionsView from './views/AssistantActionsView.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
 import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
@@ -317,7 +316,6 @@ export default {
 	// cursor-paged audit trail filtered server side on `mcp.` / `stackiq.`.
 	// The audit list is not an OpenRegister object collection, so no index
 	// page type can read it.
-	AssistantActionsView,
 
 	// --- Lib gap: live GEMMA-dimension facet counts on the module/dienst index pages. ---
 	// CnIndexPage's own embedded `sidebar.enabled` facet machinery treats every

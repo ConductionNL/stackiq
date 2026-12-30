@@ -1088,10 +1088,32 @@
 		{
 			"id": "AssistantActions",
 			"route": "/assistant-actions",
-			"type": "custom",
+			"type": "logs",
 			"title": "Assistant actions",
-			"component": "AssistantActionsView",
-			"_note": "insight-assistant-answers-and-action-trail D3 (REQ-ASK-003): every OpenRegister audit record with an action starting mcp. and a tool id starting stackiq., read from GET /apps/openregister/api/audit-trails in cursor mode with actionPrefix and toolPrefix, filtered on tool, user and period. Stackiq keeps no copy; OpenRegister decides who may read the trail (administrators), anyone else sees a notice."
+			"_note": "declarative-pages (stackiq#3616), insight-assistant-answers-and-action-trail D3 (REQ-ASK-003): every OpenRegister audit record with an action starting mcp. and a tool id starting stackiq., read from GET /apps/openregister/api/audit-trails in cursor mode with actionPrefix and toolPrefix, filtered on tool, user and period. Stackiq keeps no copy; OpenRegister decides who may read the trail (administrators), anyone else sees the page's load-error state.",
+			"config": {
+				"description": "What assistants did on catalogue records through stackiq's tools, read from the OpenRegister audit trail.",
+				"showTitle": true,
+				"source": "/apps/openregister/api/audit-trails",
+				"sourceFilters": true,
+				"cursorPagination": true,
+				"pagination": { "limit": 50 },
+				"filter": { "actionPrefix": "mcp.", "toolPrefix": "stackiq." },
+				"filterControls": [
+					{ "key": "tool", "label": "Tool", "type": "text" },
+					{ "key": "actor", "label": "User", "type": "text" },
+					{ "key": "period", "label": "When", "type": "dateRange", "range": { "fromParam": "from", "toParam": "to" } }
+				],
+				"rowKey": "id",
+				"rowDetail": true,
+				"columns": [
+					{ "key": "created", "label": "When", "sortable": false, "formatter": "datetime" },
+					{ "key": "userName", "label": "User", "sortable": false },
+					{ "key": "toolId", "label": "Tool", "sortable": false, "cellClass": "cn-cell--strong" },
+					{ "key": "objectUuid", "label": "Record", "sortable": false },
+					{ "key": "resultSummary.errorClass", "label": "Outcome", "sortable": false }
+				]
+			}
 		},
 		{
 			"id": "ApiDocumentation",
