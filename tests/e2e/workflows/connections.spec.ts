@@ -273,6 +273,104 @@ test('an information manager registers a connection from X to Y in the wizard', 
 	await expect(page.getByText(`${RUN_ID} application Y`).first()).toBeVisible()
 })
 
+/**
+ * Pick one option of a picker on the connection's Edit form and save the form.
+ *
+ * @param page The page, on the connection's detail route.
+ * @param label The picker's label.
+ * @param option The option's text.
+ * @return Nothing.
+ */
+async function pickOnEditForm(
+	page: import('@playwright/test').Page,
+	label: string,
+	option: string,
+): Promise<void> {
+	await page.getByRole('button', { name: /^Edit$/ }).first().click()
+	const dialog = page.getByRole('dialog').first()
+	const picker = dialog.getByRole('combobox', { name: label })
+	await picker.click()
+	// The picker searches word by word, so the typed text is the start of the name.
+	await page.keyboard.type(option.replace(/ e2e-.*$/, ''))
+	const entry = page
+		.locator('li[role="option"], .vs__dropdown-option')
+		.filter({ hasText: option })
+		.first()
+	await expect(entry).toBeVisible({ timeout: 30000 })
+	await entry.click()
+	await dialog.getByRole('button', { name: /^(Save|Update)$/ }).click()
+}
+
+// @e2e catalogue-connection-pages::an-information-manager-records-a-connection-to-the-brp
+test('an information manager records a connection to the BRP', async ({ page }) => {
+	const provisionName = `Basisregistratie Personen ${RUN_ID}`
+	const element = await createObject(apiCtx, 'vng-gemma', 'element', {
+		identifier: `id-${RUN_ID}-brp`,
+		name: provisionName,
+		type: 'Buitengemeentelijke voorziening',
+		gemmaType: 'Buitengemeentelijke voorziening',
+		properties: [],
+	})
+	try {
+		await gotoAppRoute(page, `/koppelingen/${ids.api}`)
+		await dismissSupportDialog(page)
+		await pickOnEditForm(page, 'Inter-municipal facility', provisionName)
+		const url = `/index.php/apps/openregister/api/objects/${cfg.register}/connection/${ids.api}`
+		await expect
+			.poll(
+				async () =>
+					JSON.stringify(
+						(await (await apiCtx.get(url)).json())?.nonMunicipalProvision ?? '',
+					),
+				{ timeout: 30000 },
+			)
+			.toContain(element)
+		await gotoAppRoute(page, `/koppelingen/${ids.api}`)
+		await dismissSupportDialog(page)
+		await expect(page.getByText(provisionName).first()).toBeVisible({
+			timeout: 30000,
+		})
+	} finally {
+		await deleteObject(apiCtx, 'vng-gemma', 'element', element)
+	}
+})
+
+// @e2e catalogue-connection-pages::an-information-manager-records-the-standard-a-connection-uses
+test('an information manager records the standard a connection uses', async ({
+	page,
+}) => {
+	const versionName = `StUF-ZKN 3.10 ${RUN_ID}`
+	const element = await createObject(apiCtx, 'vng-gemma', 'element', {
+		identifier: `id-${RUN_ID}-stuf`,
+		name: versionName,
+		type: 'standaardversie',
+		gemmaType: 'standaardversie',
+		properties: [],
+	})
+	try {
+		await gotoAppRoute(page, `/koppelingen/${ids.file}`)
+		await dismissSupportDialog(page)
+		await pickOnEditForm(page, 'Standard version', versionName)
+		const url = `/index.php/apps/openregister/api/objects/${cfg.register}/connection/${ids.file}`
+		await expect
+			.poll(
+				async () =>
+					JSON.stringify(
+						(await (await apiCtx.get(url)).json())?.standardVersions ?? [],
+					),
+				{ timeout: 30000 },
+			)
+			.toContain(element)
+		await gotoAppRoute(page, `/koppelingen/${ids.file}`)
+		await dismissSupportDialog(page)
+		await expect(page.getByText(versionName).first()).toBeVisible({
+			timeout: 30000,
+		})
+	} finally {
+		await deleteObject(apiCtx, 'vng-gemma', 'element', element)
+	}
+})
+
 // @e2e connection-diagram-and-export::an-architect-takes-the-links-to-a-spreadsheet
 test('the connection map downloads its links as a CSV with a header and one line per connection', async ({
 	page,
