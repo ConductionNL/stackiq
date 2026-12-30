@@ -58,4 +58,21 @@ class WindowAddressTest extends TestCase {
 		self::assertSame(expected: 7, actual: $address->register);
 		self::assertSame(expected: 'schema-w', actual: $address->schema);
 	}//end testRegisterAndSchemaKeepTheirType()
+
+	/**
+	 * The find options address the window's register and schema.
+	 *
+	 * @return void
+	 */
+	public function testFindOptionsAddressTheRegisterAndSchema(): void {
+		$address           = new WindowAddress();
+		$address->uuid     = 'window-1';
+		$address->register = 7;
+		$address->schema   = 'schema-w';
+
+		$options = $address->findOptions();
+
+		self::assertSame(expected: 7, actual: $options->register);
+		self::assertSame(expected: 'schema-w', actual: $options->schema);
+	}//end testFindOptionsAddressTheRegisterAndSchema()
 }//end class

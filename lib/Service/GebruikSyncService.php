@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
-use DateTime;
 use Exception;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -552,11 +551,12 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 	private function applyDatedStatus(ObjectEntity $gebruikObject): bool {
 		$gebruikData   = $gebruikObject->getObject();
 		$currentStatus = $gebruikData['status'] ?? '';
-		$statusDates   = $this->extractStatusDateMap(gebruikData: $gebruikData);
+		$dated         = new GebruikStatusDates(logger: $this->logger);
+		$statusDates   = $dated->statusDates(gebruikData: $gebruikData);
 		$context       = ['app' => 'stackiq', 'gebruikId' => $gebruikObject->getUuid()];
 		$this->logger->info('CHECKING STATUS DATES', $context + ['currentStatus' => $currentStatus, 'statusDates' => $statusDates]);
 
-		[$targetStatus, $targetDate] = $this->resolveLatestEligibleStatus(statusDates: $statusDates, gebruikUuid: $context['gebruikId']);
+		[$targetStatus, $targetDate] = $dated->latestEligible(statusDates: $statusDates, gebruikUuid: (string) $context['gebruikId']);
 		if ($targetStatus === null || $targetStatus === $currentStatus) {
 			return false;
 		}
@@ -566,88 +566,6 @@ class GebruikSyncService implements GebruikSyncServiceInterface {
 		$this->logger->critical('STATUS AUTO-UPDATED', $context + $change);
 		return true;
 	}//end applyDatedStatus()
-
-	/**
-	 * Build the status → start-date map from a gebruik payload.
-	 *
-	 * @param array $gebruikData The decoded gebruik object data
-	 *
-	 * @return array<string,string|null> The status-to-date-string map
-	 */
-	private function extractStatusDateMap(array $gebruikData): array {
-		return [
-			'Acquisition' => $gebruikData['startDateAcquisition'] ?? null,
-			'Planned' => $gebruikData['startDatePlanned'] ?? null,
-			'In production' => $gebruikData['startDateInProduction'] ?? null,
-			'To be phased out' => $gebruikData['startDateOutPhasing'] ?? null,
-			'Phased out' => $gebruikData['startDateOutPhased'] ?? null,
-		];
-
-	}//end extractStatusDateMap()
-
-	/**
-	 * Pick the status whose start-date is the latest non-future one.
-	 *
-	 * Logs (and skips) entries with an unparseable date string.
-	 *
-	 * @param array<string,string|null> $statusDates The status-to-date map
-	 * @param string $gebruikUuid The gebruik UUID (for logging)
-	 *
-	 * @return array{0: string|null, 1: \DateTime|null} Tuple of [targetStatus, targetDate]
-	 */
-	private function resolveLatestEligibleStatus(array $statusDates, string $gebruikUuid): array {
-		$now = new DateTime();
-		$target = [null, null];
-
-		foreach ($statusDates as $status => $dateString) {
-			$entry = ['gebruikId' => $gebruikUuid, 'status' => $status, 'dateString' => $dateString];
-			$date = $this->eligibleDate(entry: $entry, now: $now);
-			if ($date !== null && ($target[1] === null || $date > $target[1])) {
-				$target = [$status, $date];
-			}
-		}
-
-		return $target;
-	}//end resolveLatestEligibleStatus()
-
-	/**
-	 * The start date of one status, when it is set, parses and is not in the future.
-	 *
-	 * @param array{gebruikId: string, status: string, dateString: string|null} $entry The gebruik UUID, the status
-	 *                                                                                 and its date string.
-	 * @param DateTime                                                          $now   The reference moment.
-	 *
-	 * @return DateTime|null
-	 */
-	private function eligibleDate(array $entry, DateTime $now): ?DateTime {
-		if (empty($entry['dateString']) === true) {
-			return null;
-		}
-
-		$date = $this->parsedStatusDate(entry: $entry);
-		if ($date === null || $date > $now) {
-			return null;
-		}
-
-		return $date;
-	}//end eligibleDate()
-
-	/**
-	 * Parse a status date string, logging and skipping one that does not parse.
-	 *
-	 * @param array{gebruikId: string, status: string, dateString: string} $entry The gebruik UUID, the status and
-	 *                                                                            its date string.
-	 *
-	 * @return DateTime|null
-	 */
-	private function parsedStatusDate(array $entry): ?DateTime {
-		try {
-			return new DateTime($entry['dateString']);
-		} catch (Exception $e) {
-			$this->logger->warning('Invalid date format', ['app' => 'stackiq'] + $entry + ['error' => $e->getMessage()]);
-			return null;
-		}
-	}//end parsedStatusDate()
 
 	/**
 	 * Update a gebruik object in OpenRegister.

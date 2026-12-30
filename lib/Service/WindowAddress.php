@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+
 /**
  * The id, register and schema that locate one maintenance window.
  *
@@ -52,4 +54,15 @@ final class WindowAddress {
 	 * @var string|int|null
 	 */
 	public string|int|null $schema = null;
+
+	/**
+	 * The find options that address the window's register and schema.
+	 *
+	 * @return ObjectFindOptions The options for OpenRegister's find.
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
+	 */
+	public function findOptions(): ObjectFindOptions {
+		return new ObjectFindOptions(register: $this->register, schema: $this->schema);
+	}//end findOptions()
 }//end class

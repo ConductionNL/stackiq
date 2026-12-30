@@ -25,7 +25,6 @@ namespace OCA\Stackiq\Service;
 
 use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use DateTimeImmutable;
@@ -79,8 +78,7 @@ class MaintenanceWindowRecorder {
 	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
 	 */
 	private function find(ObjectServiceInterface $objectService, WindowAddress $address): ?ObjectEntityInterface {
-		$findOptions = new ObjectFindOptions(register: $address->register, schema: $address->schema);
-		return $objectService->find(id: $address->uuid, options: $findOptions, _rbac: false, _multitenancy: false);
+		return $objectService->find(id: $address->uuid, options: $address->findOptions(), _rbac: false, _multitenancy: false);
 	}//end find()
 
 	/**
@@ -107,6 +105,27 @@ class MaintenanceWindowRecorder {
 			_multitenancy: false
 		);
 	}//end save()
+
+	/**
+	 * Load the maintenance window with this id, register and schema and record the owners to notify on it.
+	 *
+	 * @param string          $uuid     The window's id.
+	 * @param string|int|null $register The register it lives in.
+	 * @param string|int|null $schema   Its schema.
+	 *
+	 * @return array<int, string>|null The user ids recorded, or null when no owners were recorded.
+	 *
+	 * @throws \Throwable As recordFor().
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
+	 */
+	public function recordAt(string $uuid, string|int|null $register, string|int|null $schema): ?array {
+		$address           = new WindowAddress();
+		$address->uuid     = $uuid;
+		$address->register = $register;
+		$address->schema   = $schema;
+		return $this->recordFor(address: $address);
+	}//end recordAt()
 
 	/**
 	 * Load a maintenance window and record the owners to notify on it.

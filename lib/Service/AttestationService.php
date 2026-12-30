@@ -20,7 +20,6 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Service;
 
 use InvalidArgumentException;
-use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -406,19 +405,8 @@ class AttestationService implements AttestationServiceInterface {
 			_multitenancy: false
 		);
 
-		return self::savedId(saved: $saved);
-	}//end save()
-
-	/**
-	 * The id of a saved object.
-	 *
-	 * @param ObjectEntityInterface $saved The saved object.
-	 *
-	 * @return string
-	 */
-	private static function savedId(ObjectEntityInterface $saved): string {
 		return (string) ($saved->getUuid() ?? ($saved->getObject()['id'] ?? ''));
-	}//end savedId()
+	}//end save()
 
 	/**
 	 * The register and schema ids of an object type.

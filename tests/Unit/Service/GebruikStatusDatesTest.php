@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Unit tests for the decomposed GebruikSyncService helpers.
+ * Unit tests for GebruikStatusDates, the status-date logic GebruikSyncService uses.
  *
- * Covers method-decomposition task 8.7 — split updateStatusBasedOnDates()
- * into extractStatusDateMap() + resolveLatestEligibleStatus().
+ * Covers method-decomposition task 8.7: updateStatusBasedOnDates() split into
+ * statusDates() and latestEligible(), now on their own class.
  *
  * @category  Test
  * @package   OCA\Stackiq\Tests\Unit\Service
@@ -23,14 +23,12 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Tests\Unit\Service;
 
-use OCA\OpenRegister\Contract\ObjectServiceInterface;
-use OCA\Stackiq\Service\GebruikSyncService;
-use OCA\Stackiq\Service\SettingsService;
+use OCA\Stackiq\Service\GebruikStatusDates;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
- * Tests for the private helpers extracted from
+ * Tests for the status-date reader extracted from
  * GebruikSyncService::updateStatusBasedOnDates.
  *
  * @category Test
@@ -38,34 +36,26 @@ use Psr\Log\NullLogger;
  *
  * @spec openspec/changes/method-decomposition/tasks.md#task-8-7
  */
-class GebruikSyncServiceDecompositionTest extends TestCase {
+class GebruikStatusDatesTest extends TestCase {
 
 	/**
-	 * Build the service with stub collaborators.
+	 * Build the reader with a logger that drops every line.
 	 *
-	 * @return GebruikSyncService
+	 * @return GebruikStatusDates
 	 */
-	private function makeService(): GebruikSyncService {
-		return new GebruikSyncService(
-			new NullLogger(),
-			$this->createMock(SettingsService::class),
-			objectService: $this->createMock(ObjectServiceInterface::class),
-		);
-
+	private function makeService(): GebruikStatusDates {
+		return new GebruikStatusDates(logger: new NullLogger());
 	}//end makeService()
 
 	/**
-	 * extractStatusDateMap projects the five canonical status-start fields.
+	 * statusDates projects the five canonical status-start fields.
 	 *
 	 * @return void
 	 */
-	public function testExtractStatusDateMapProjectsAllStatuses(): void {
+	public function testStatusDatesProjectsAllStatuses(): void {
 		$service = $this->makeService();
-		$reflection = new \ReflectionMethod($service, 'extractStatusDateMap');
-		$reflection->setAccessible(true);
 
-		$map = $reflection->invoke(
-			$service,
+		$map = $service->statusDates(
 			[
 				'startDateAcquisition' => '2026-01-01',
 				'startDatePlanned' => '2026-02-01',
@@ -86,18 +76,16 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 			$map
 		);
 
-	}//end testExtractStatusDateMapProjectsAllStatuses()
+	}//end testStatusDatesProjectsAllStatuses()
 
 	/**
-	 * resolveLatestEligibleStatus returns the status with the latest
+	 * latestEligible returns the status with the latest
 	 * non-future date.
 	 *
 	 * @return void
 	 */
-	public function testResolveLatestEligibleStatusPicksLatestPastDate(): void {
+	public function testLatestEligiblePicksLatestPastDate(): void {
 		$service = $this->makeService();
-		$reflection = new \ReflectionMethod($service, 'resolveLatestEligibleStatus');
-		$reflection->setAccessible(true);
 
 		$map = [
 			'Acquisition' => '2024-01-01',
@@ -107,27 +95,24 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 			'Phased out' => '2099-01-01',
 		];
 
-		[$status, $date] = $reflection->invoke($service, $map, 'gebruik-uuid');
+		[$status, $date] = $service->latestEligible(statusDates: $map, gebruikUuid: 'gebruik-uuid');
 
 		$this->assertSame('In production', $status);
 		$this->assertInstanceOf(\DateTime::class, $date);
 		$this->assertSame('2026-01-01', $date->format('Y-m-d'));
 
-	}//end testResolveLatestEligibleStatusPicksLatestPastDate()
+	}//end testLatestEligiblePicksLatestPastDate()
 
 	/**
-	 * resolveLatestEligibleStatus returns [null, null] when no dates are
+	 * latestEligible returns [null, null] when no dates are
 	 * non-future.
 	 *
 	 * @return void
 	 */
-	public function testResolveLatestEligibleStatusAllFutureReturnsNulls(): void {
+	public function testLatestEligibleAllFutureReturnsNulls(): void {
 		$service = $this->makeService();
-		$reflection = new \ReflectionMethod($service, 'resolveLatestEligibleStatus');
-		$reflection->setAccessible(true);
 
-		[$status, $date] = $reflection->invoke(
-			$service,
+		[$status, $date] = $service->latestEligible(
 			['Acquisition' => '2099-01-01', 'Planned' => '2099-02-01'],
 			'gebruik-uuid'
 		);
@@ -135,21 +120,18 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 		$this->assertNull($status);
 		$this->assertNull($date);
 
-	}//end testResolveLatestEligibleStatusAllFutureReturnsNulls()
+	}//end testLatestEligibleAllFutureReturnsNulls()
 
 	/**
-	 * resolveLatestEligibleStatus silently skips entries with unparseable
+	 * latestEligible silently skips entries with unparseable
 	 * date strings.
 	 *
 	 * @return void
 	 */
-	public function testResolveLatestEligibleStatusSkipsUnparseableDates(): void {
+	public function testLatestEligibleSkipsUnparseableDates(): void {
 		$service = $this->makeService();
-		$reflection = new \ReflectionMethod($service, 'resolveLatestEligibleStatus');
-		$reflection->setAccessible(true);
 
-		[$status, $date] = $reflection->invoke(
-			$service,
+		[$status, $date] = $service->latestEligible(
 			['Acquisition' => '2024-01-01', 'Planned' => 'not-a-date'],
 			'gebruik-uuid'
 		);
@@ -157,15 +139,15 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 		$this->assertSame('Acquisition', $status);
 		$this->assertSame('2024-01-01', $date->format('Y-m-d'));
 
-	}//end testResolveLatestEligibleStatusSkipsUnparseableDates()
+	}//end testLatestEligibleSkipsUnparseableDates()
 
 	/**
-	 * resolveLatestEligibleStatus logs an unparseable date with its status, and keeps the first status of
+	 * latestEligible logs an unparseable date with its status, and keeps the first status of
 	 * two with the same date.
 	 *
 	 * @return void
 	 */
-	public function testResolveLatestEligibleStatusLogsAndKeepsTheFirstOfATie(): void {
+	public function testLatestEligibleLogsAndKeepsTheFirstOfATie(): void {
 		$logger = new class extends \Psr\Log\AbstractLogger {
 			/**
 			 * @var array<int, array{0: mixed, 1: string, 2: array}>
@@ -183,16 +165,9 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 				$this->records[] = [$level, (string)$message, $context];
 			}
 		};
-		$service = new GebruikSyncService(
-			$logger,
-			$this->createMock(SettingsService::class),
-			objectService: $this->createMock(ObjectServiceInterface::class),
-		);
-		$reflection = new \ReflectionMethod($service, 'resolveLatestEligibleStatus');
-		$reflection->setAccessible(true);
+		$service = new GebruikStatusDates(logger: $logger);
 
-		[$status, $date] = $reflection->invoke(
-			$service,
+		[$status, $date] = $service->latestEligible(
 			['Acquisition' => '2001-05-05', 'Planned' => '2001-05-05', 'In production' => 'soon', 'Phased out' => '', 'To be phased out' => '2000-01-01'],
 			'gebruik-uuid'
 		);
@@ -209,6 +184,6 @@ class GebruikSyncServiceDecompositionTest extends TestCase {
 		);
 		$this->assertStringContainsString('soon', $logger->records[0][2]['error']);
 
-	}//end testResolveLatestEligibleStatusLogsAndKeepsTheFirstOfATie()
+	}//end testLatestEligibleLogsAndKeepsTheFirstOfATie()
 
 }//end class
