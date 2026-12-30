@@ -656,13 +656,12 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException MISSING_COLUMN.
 	 */
 	private function resolveSheets(array $worksheets, CmdbImportProfile $profile): array {
-		$referenced = $profile->referencedColumns();
 		$mapped = $this->packSources(profile: $profile);
 		$required = $profile->requiredColumns();
 		$columnsPerSheet = [];
 		$warnings = [];
 		foreach ($worksheets as $sheetName => $worksheet) {
-			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $referenced);
+			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $profile->referencedColumns());
 			(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
 			$optional = array_diff($mapped, $columns, $required, $profile->absentColumns(sheetName: $sheetName));
 			array_push($warnings, ...(new CmdbColumnMatcher())->missingOptionalColumns(sheetName: $sheetName, missing: $optional));
@@ -715,8 +714,7 @@ class CmdbWorkbookReader {
 		for ($rowNumber = 2; $rowNumber <= $lastRow; $rowNumber++) {
 			$read = (new CmdbCellReader())->readSourceRow(source: $source, rowNumber: $rowNumber);
 			if ($read['empty'] === false) {
-				$source->plan->assertRoomFor(count: count($rows));
-				$rows[] = ['sheet' => $source->plan->sheetName, 'row' => $rowNumber, 'cells' => $read['cells'], 'uncached' => $read['uncached']];
+				$rows[] = self::sourceRow(plan: $source->plan, read: $read + ['row' => $rowNumber, 'count' => count($rows)]);
 			} else if ($read['unseen'] === true) {
 				$unseen[] = $rowNumber;
 			}
@@ -724,6 +722,22 @@ class CmdbWorkbookReader {
 
 		return ['rows' => $rows, 'unseen' => $unseen];
 	}//end readRows()
+
+	/**
+	 * The entry of one non-empty data row, refused when the sheet already holds the most rows allowed.
+	 *
+	 * @param SheetReadPlan        $plan The sheet name and the most rows a sheet may hold.
+	 * @param array<string, mixed> $read The row as the cell reader read it, plus its `row` number and the `count` of rows collected so far.
+	 *
+	 * @return array<string, mixed> The sheet, row, cells and uncached columns.
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 */
+	private static function sourceRow(SheetReadPlan $plan, array $read): array {
+		$plan->assertRoomFor(count: $read['count']);
+
+		return ['sheet' => $plan->sheetName, 'row' => $read['row'], 'cells' => $read['cells'], 'uncached' => $read['uncached']];
+	}//end sourceRow()
 
 	/**
 	 * The sources of every sheet-mapped pack field.
