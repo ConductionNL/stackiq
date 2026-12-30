@@ -568,9 +568,18 @@ class RoleGroupMap {
 				continue;
 			}
 
-			$canonicalRole = $this->canonicalRoleOf(role: $role);
+			$canonicalRole = null;
+			if (is_string($role) === true) {
+				$canonicalRole = $this->canonicalRole(roleOrGroup: $role);
+			}
+
 			if ($canonicalRole === null) {
-				$errors[] = $this->translate(text: '%s is not a catalogue role.', parameters: [self::shownValue(value: $role)]);
+				$shown = gettype($role);
+				if (is_scalar($role) === true) {
+					$shown = (string) $role;
+				}
+
+				$errors[] = $this->translate(text: '%s is not a catalogue role.', parameters: [$shown]);
 				continue;
 			}
 
@@ -579,36 +588,6 @@ class RoleGroupMap {
 
 		return [$roles, $errors];
 	}//end validateOrganisationTypeRoles()
-
-	/**
-	 * The catalogue role a submitted value names, or null when it names none.
-	 *
-	 * @param mixed $role The submitted value.
-	 *
-	 * @return string|null The canonical role.
-	 */
-	private function canonicalRoleOf(mixed $role): ?string {
-		if (is_string($role) === false) {
-			return null;
-		}
-
-		return $this->canonicalRole(roleOrGroup: $role);
-	}//end canonicalRoleOf()
-
-	/**
-	 * A submitted value as shown in an error: the value itself when scalar, else its type.
-	 *
-	 * @param mixed $value The submitted value.
-	 *
-	 * @return string The text to show.
-	 */
-	private static function shownValue(mixed $value): string {
-		if (is_scalar($value) === true) {
-			return (string) $value;
-		}
-
-		return gettype($value);
-	}//end shownValue()
 
 	/**
 	 * The submitted review interval when it is a whole number of days in range.
