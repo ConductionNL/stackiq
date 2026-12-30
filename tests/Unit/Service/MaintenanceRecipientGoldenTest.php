@@ -41,6 +41,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\MaintenanceOwnerLookup;
+use OCA\Stackiq\Service\MaintenanceWindowRecorder;
+use OCA\Stackiq\Service\WindowAddress;
 
 /**
  * Golden cases for resolving and recording the owners of a product's usages.
@@ -49,6 +52,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  */
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[UsesClass(MaintenanceOwnerLookup::class)]
+#[UsesClass(MaintenanceWindowRecorder::class)]
+#[UsesClass(WindowAddress::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]

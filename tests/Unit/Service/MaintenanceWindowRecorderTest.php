@@ -28,6 +28,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  */
 #[CoversClass(MaintenanceWindowRecorder::class)]
+#[UsesClass(WindowAddress::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 #[UsesClass(\OCA\Stackiq\Service\RecipientRecording::class)]
 #[UsesClass(\OCA\Stackiq\Service\RelationReference::class)]
