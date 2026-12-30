@@ -323,23 +323,17 @@ class OrganisationProfileReader {
 	 */
 	private function profileIds(): ?array {
 		try {
-			$ids = $this->lookupProfileIds();
+			return $this->lookupProfileIds();
 		} catch (Throwable $e) {
 			$this->logger->debug('Organisation profiles: no profile schema to read', ['error' => $e->getMessage()]);
 			return null;
 		}
-
-		if ($ids === null || $ids['register'] === null) {
-			return null;
-		}
-
-		return $ids;
 	}//end profileIds()
 
 	/**
-	 * Look the register and profile schema ids up; null while organisations are local.
+	 * Look the register and profile schema ids up; null while organisations are local or no register is configured.
 	 *
-	 * @return array{register: int|null, schema: int}|null The ids (register null when not configured), or null.
+	 * @return array{register: int, schema: int}|null The ids, or null.
 	 *
 	 * @throws Throwable When OpenRegister's schema mapper or a schema cannot be resolved.
 	 */
@@ -352,6 +346,10 @@ class OrganisationProfileReader {
 
 		$profile  = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
 		$register = $this->registerConfig->getVoorzieningenRegisterId();
+		if ($register === null) {
+			return null;
+		}
+
 		return ['register' => $register, 'schema' => $profile];
 	}//end lookupProfileIds()
 
