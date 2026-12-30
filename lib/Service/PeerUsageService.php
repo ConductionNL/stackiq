@@ -322,19 +322,36 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	private function usersByComponent(array $usages, array $modules): array {
 		$users = [];
 		foreach ($usages as $usage) {
-			$moduleId = $this->relations->resolveRelationId(value: ($usage['module'] ?? null));
-			$consumer = $this->relations->resolveRelationId(value: ($usage['consumer'] ?? null));
-			if ($moduleId === '' || $consumer === '' || isset($modules[$moduleId]) === false) {
+			$pair = $this->moduleAndConsumer(usage: $usage, modules: $modules);
+			if ($pair === null) {
 				continue;
 			}
 
-			foreach ($this->referenceComponentIds(module: $modules[$moduleId]) as $componentId) {
-				$users[$componentId][$moduleId][$consumer] = true;
+			foreach ($this->referenceComponentIds(module: $modules[$pair['moduleId']]) as $componentId) {
+				$users[$componentId][$pair['moduleId']][$pair['consumer']] = true;
 			}
 		}
 
 		return $users;
 	}//end usersByComponent()
+
+	/**
+	 * The module and the consumer a usage names, when both are there and the module is a known one.
+	 *
+	 * @param array<string, mixed>                $usage   The usage.
+	 * @param array<string, array<string, mixed>> $modules The modules by id.
+	 *
+	 * @return array{moduleId: string, consumer: string}|null The ids, or null when the usage is not countable.
+	 */
+	private function moduleAndConsumer(array $usage, array $modules): ?array {
+		$moduleId = $this->relations->resolveRelationId(value: ($usage['module'] ?? null));
+		$consumer = $this->relations->resolveRelationId(value: ($usage['consumer'] ?? null));
+		if ($moduleId === '' || $consumer === '' || isset($modules[$moduleId]) === false) {
+			return null;
+		}
+
+		return ['moduleId' => $moduleId, 'consumer' => $consumer];
+	}//end moduleAndConsumer()
 
 	/**
 	 * The applications of one component, most used first, counts below the minimum withheld.
