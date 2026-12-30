@@ -1626,13 +1626,15 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 		$totalSaveTime = microtime(true) - $saveStartTime;
 
 		$this->lastSaveTiming = $this->saveTiming(
-			objectCount: count($objects),
 			savedCounts: $aggregatedStats,
-			seconds: [
-				'total' => $totalSaveTime,
-				'serviceInit' => $serviceInitTime,
-				'gemma' => $gemmaProcessingTime,
-				'batch' => $batchProcessingTime,
+			run: [
+				'objectCount' => count($objects),
+				'seconds' => [
+					'total' => $totalSaveTime,
+					'serviceInit' => $serviceInitTime,
+					'gemma' => $gemmaProcessingTime,
+					'batch' => $batchProcessingTime,
+				],
 			]
 		);
 
@@ -1659,27 +1661,27 @@ class ArchiMateImportService implements ArchiMateImportServiceInterface {
 	/**
 	 * The timing breakdown of one database save, for the performance metrics.
 	 *
-	 * @param int                  $objectCount The number of objects sent to the save
-	 * @param array                $savedCounts The aggregated statistics (saved, updated, unchanged lists)
-	 * @param array<string, float> $seconds     Seconds spent: total, serviceInit, gemma and batch
+	 * @param array                                                  $savedCounts The aggregated statistics (saved, updated, unchanged lists)
+	 * @param array{objectCount: int, seconds: array<string, float>} $run         The number of objects sent to the save and the
+	 *                                                                            seconds spent: total, serviceInit, gemma and batch
 	 *
 	 * @return array<string, int|float> The timing breakdown
 	 */
-	private function saveTiming(int $objectCount, array $savedCounts, array $seconds): array {
+	private function saveTiming(array $savedCounts, array $run): array {
 		// Count from the aggregated statistics: the result list may be empty after bulk operations.
 		$totalSavedCount = count($savedCounts['saved'] ?? []) + count($savedCounts['updated'] ?? []) + count($savedCounts['unchanged'] ?? []);
-		$objectsSavedValue = $objectCount;
+		$objectsSavedValue = $run['objectCount'];
 		if ($totalSavedCount > 0) {
 			$objectsSavedValue = $totalSavedCount;
 		}
 
 		return [
-			'total_save_seconds' => round($seconds['total'], 3),
-			'service_init_seconds' => round($seconds['serviceInit'], 3),
-			'gemma_processing_seconds' => round($seconds['gemma'], 3),
-			'batch_processing_seconds' => round($seconds['batch'], 3),
+			'total_save_seconds' => round($run['seconds']['total'], 3),
+			'service_init_seconds' => round($run['seconds']['serviceInit'], 3),
+			'gemma_processing_seconds' => round($run['seconds']['gemma'], 3),
+			'batch_processing_seconds' => round($run['seconds']['batch'], 3),
 			'objects_saved' => $objectsSavedValue,
-			'save_rate_objects_per_second' => round((float) $objectCount / max($seconds['total'], 0.001), 1),
+			'save_rate_objects_per_second' => round((float) $run['objectCount'] / max($run['seconds']['total'], 0.001), 1),
 		];
 	}//end saveTiming()
 
