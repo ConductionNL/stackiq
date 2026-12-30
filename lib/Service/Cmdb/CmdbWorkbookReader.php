@@ -392,13 +392,7 @@ class CmdbWorkbookReader {
 	 */
 	private function readArchiveSheet(object $spreadsheet, array $parts): array {
 		$profile = $parts['profile'];
-		$archive = [
-			'sheet' => (string)$profile->archiveSheetName(),
-			'present' => false,
-			'keyColumnMissing' => false,
-			'appIds' => [],
-			'uncachedRows' => [],
-		];
+		$archive = ['sheet' => (string)$profile->archiveSheetName(), 'present' => false, 'keyColumnMissing' => false, 'appIds' => [], 'uncachedRows' => []];
 		if ($parts['archiveColumns'] === []) {
 			return $archive;
 		}
@@ -426,7 +420,7 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException NOT_XLSX when the sheet list cannot be read, NO_SOURCE_SHEET when no source sheet is there.
 	 */
 	private function sourceSheets(string $path, CmdbImportProfile $profile): array {
-		$available = $this->availableSheetNames(path: $path);
+		$available = $this->sheetListing(path: $path, listing: 'listWorksheetNames');
 		$expected = $profile->sheetNames();
 		$present = array_values(array_intersect($expected, $available));
 		if ($present === []) {
@@ -441,17 +435,18 @@ class CmdbWorkbookReader {
 	}//end sourceSheets()
 
 	/**
-	 * The names of every worksheet in the workbook.
+	 * The workbook's sheet list, read without loading a sheet.
 	 *
-	 * @param string $path The xlsx file.
+	 * @param string $path    The xlsx file.
+	 * @param string $listing The reader call: `listWorksheetNames` for the names, `listWorksheetInfo` for each sheet's size.
 	 *
-	 * @return array<int, string> The sheet names.
+	 * @return array<int, mixed> The sheet names, or the info of each sheet.
 	 *
 	 * @throws CmdbImportException NOT_XLSX when the sheet list cannot be read.
 	 */
-	private function availableSheetNames(string $path): array {
+	private function sheetListing(string $path, string $listing): array {
 		try {
-			return $this->newReader(sheetNames: null)->listWorksheetNames($path);
+			return $this->newReader(sheetNames: null)->{$listing}($path);
 		} catch (Throwable $e) {
 			throw new CmdbImportException(
 				errorCode: CmdbImportException::NOT_XLSX,
@@ -459,7 +454,7 @@ class CmdbWorkbookReader {
 				previous: $e
 			);
 		}
-	}//end availableSheetNames()
+	}//end sheetListing()
 
 	/**
 	 * The data rows of the source sheets, in sheet order.
@@ -539,17 +534,7 @@ class CmdbWorkbookReader {
 	 * @throws CmdbImportException NOT_XLSX when the sheets cannot be listed, TOO_MANY_ROWS beyond the last row.
 	 */
 	private function assertRowSpan(string $path, array $sheetNames, int $lastRow, int $limit): void {
-		try {
-			$info = $this->newReader(sheetNames: null)->listWorksheetInfo($path);
-		} catch (Throwable $e) {
-			throw new CmdbImportException(
-				errorCode: CmdbImportException::NOT_XLSX,
-				message: 'The workbook cannot be read: ' . get_class($e),
-				previous: $e
-			);
-		}
-
-		foreach ($info as $sheet) {
+		foreach ($this->sheetListing(path: $path, listing: 'listWorksheetInfo') as $sheet) {
 			$name = (string)($sheet['worksheetName'] ?? '');
 			if (in_array($name, $sheetNames, true) === true && (int)($sheet['totalRows'] ?? 0) > $lastRow) {
 				throw new CmdbImportException(
