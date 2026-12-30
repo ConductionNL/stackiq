@@ -445,15 +445,11 @@ class EolSyncService implements EolSyncServiceInterface {
 	 * @return array The matching rows (normalised arrays).
 	 */
 	private function cyclesOfProduct(array $rows, string $productSlug): array {
-		$cycles = [];
-		foreach ($rows as $row) {
-			$data = $this->normalizeRow(row: $row);
-			if ((string)($data['product'] ?? '') === $productSlug) {
-				$cycles[] = $data;
-			}
-		}
+		$normalised = array_map(fn (mixed $row): array => $this->normalizeRow(row: $row), $rows);
 
-		return $cycles;
+		return array_values(
+			array_filter($normalised, static fn (array $data): bool => (string)($data['product'] ?? '') === $productSlug)
+		);
 	}//end cyclesOfProduct()
 
 	/**
