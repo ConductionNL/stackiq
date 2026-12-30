@@ -393,6 +393,7 @@ class EntryTypeFakeMove {
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryReferences::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryTypeRefusal::class)]
 #[CoversClass(\OCA\Stackiq\Service\EntryType\EntryShape::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(EntryMove::class)]
 #[UsesClass(ObjectSaver::class)]
 #[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
