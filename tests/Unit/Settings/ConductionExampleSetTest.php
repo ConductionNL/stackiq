@@ -151,6 +151,21 @@ class ConductionExampleSetTest extends TestCase {
 		}
 	}//end testTheBoardsThreeEnvironments()
 
+	/**
+	 * Pipelinq's ticket T-2026-0880 is linked to Veldhuis's environment from this side of the install order.
+	 */
+	public function testTheVeldhuisTicketIsLinkedToItsEnvironment(): void {
+		$set     = $this->set();
+		$changes = $set['changes'] ?? [];
+		$this->assertCount(1, $changes);
+
+		$change = $changes[0];
+		$this->assertSame(['pipelinq', 'ticket', ['reference' => 'T-2026-0880']], [$change['register'], $change['schema'], $change['where']]);
+		$this->assertTrue($change['optional']);
+		$this->assertSame(['environment' => '{{object:cd-env-veldhuis.id}}'], $change['set']);
+		$this->assertArrayHasKey('cd-env-veldhuis', $this->objectsOf('clientEnvironment'), 'the environment the change points at is declared in this fragment');
+	}//end testTheVeldhuisTicketIsLinkedToItsEnvironment()
+
 	public function testAvailabilityMatchesTheBoards(): void {
 		$days = $this->objectsOf('availabilityDay');
 		$down = ['zd' => 0, 'nw' => 0];
