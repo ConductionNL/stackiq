@@ -68,11 +68,23 @@ class ModuleComponentGuard {
 	 * @spec openspec/changes/archive/2026-11-25-landscape-application-components/specs/application-components/spec.md#requirement-req-acm-001-an-application-can-name-the-application-it-is-a-component-of
 	 */
 	public function refusal(array $data, ?string $moduleUuid): ?string {
-		$parent = self::reference(value: ($data['partOf'] ?? null));
-		if ($parent === null || $moduleUuid === null || $moduleUuid === '') {
+		$parent = self::parentToCheck(data: $data, moduleUuid: $moduleUuid);
+		if ($parent === null) {
 			return null;
 		}
 
+		return $this->cycleRefusal(moduleUuid: (string) $moduleUuid, parent: $parent);
+	}//end refusal()
+
+	/**
+	 * Why the module may not be part of this parent: itself, or one of its own components.
+	 *
+	 * @param string $moduleUuid The module's own uuid.
+	 * @param string $parent     The `partOf` uuid.
+	 *
+	 * @return string|null The message, or null when there is no cycle.
+	 */
+	private function cycleRefusal(string $moduleUuid, string $parent): ?string {
 		if ($parent === $moduleUuid) {
 			return 'An application cannot be part of itself.';
 		}
@@ -82,7 +94,23 @@ class ModuleComponentGuard {
 		}
 
 		return null;
-	}//end refusal()
+	}//end cycleRefusal()
+
+	/**
+	 * The `partOf` uuid to check, or null when there is none or the module has no uuid yet.
+	 *
+	 * @param array<string,mixed> $data       The module as it would be saved.
+	 * @param string|null         $moduleUuid The module's own uuid.
+	 *
+	 * @return string|null The parent uuid.
+	 */
+	private static function parentToCheck(array $data, ?string $moduleUuid): ?string {
+		if ($moduleUuid === null || $moduleUuid === '') {
+			return null;
+		}
+
+		return self::reference(value: ($data['partOf'] ?? null));
+	}//end parentToCheck()
 
 	/**
 	 * Whether walking up from $parent, at most MAX_DEPTH steps and without looping, reaches the module.

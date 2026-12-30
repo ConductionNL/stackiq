@@ -228,6 +228,33 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	}//end testThePreviewReadsTheUploadAndDecidesItsRows()
 
 	/**
+	 * Applying counts every row that is not written as skipped and lists it with its reason, without touching the writer.
+	 *
+	 * @return void
+	 */
+	public function testApplyListsTheRowsItSkipsWithTheirReasons(): void {
+		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader->method('read')->willReturn(
+			[
+				'rows' => [
+					self::row(row: 4, cells: ['ID' => 'swc-1', 'Leverancier' => 'Ander Leverancier B.V.', 'Applicatie' => 'Burgerzaken']),
+					self::row(row: 5, cells: ['ID' => 'swc-1', 'Leverancier' => 'Ander Leverancier B.V.', 'Applicatie' => 'Burgerzaken']),
+				],
+				'warnings' => [],
+			]
+		);
+
+		$result = $this->service(options: ['reader' => $reader])->apply(path: '/tmp/upload-1', fileName: 'export.xlsx', leftOut: ['swc-1']);
+
+		$this->assertSame(expected: 0, actual: $result['created']);
+		$this->assertSame(expected: 0, actual: $result['updated']);
+		$this->assertSame(expected: 2, actual: $result['skipped']);
+		$this->assertSame(expected: [4, 5], actual: array_column($result['skippedRows'], 'row'));
+		$this->assertSame(expected: ['swc-1', 'swc-1'], actual: array_column($result['skippedRows'], 'legacyId'));
+		$this->assertSame(expected: ['left-out', 'left-out'], actual: array_column($result['skippedRows'], 'reason'));
+	}//end testApplyListsTheRowsItSkipsWithTheirReasons()
+
+	/**
 	 * A spreadsheet without the expected columns stops the preview and names the missing column.
 	 *
 	 * @return void

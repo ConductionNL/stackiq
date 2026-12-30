@@ -29,7 +29,6 @@ use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -79,7 +78,6 @@ final class SettingsServiceUserGroupsTest extends TestCase {
 		return new SettingsService(
 			catalogue: $this->createMock(CatalogueLocator::class),
 			config: $this->createMock(IAppConfig::class),
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->roleGroups,
 			container: $this->container,
 			appManager: $this->createMock(IAppManager::class),

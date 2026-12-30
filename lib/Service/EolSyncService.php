@@ -433,16 +433,24 @@ class EolSyncService implements EolSyncServiceInterface {
 		// No `is_array($rows)` guard: `ObjectServiceInterface::findAll()` declares
 		// `array`, and the only non-array outcome — a throw — is already handled
 		// above. The check could never be true.
-		$cycles = [];
-		foreach ($rows as $row) {
-			$data = $this->normalizeRow(row: $row);
-			if ((string)($data['product'] ?? '') === $parts['productSlug']) {
-				$cycles[] = $data;
-			}
-		}
-
-		return $cycles;
+		return $this->cyclesOfProduct(rows: $rows, productSlug: $parts['productSlug']);
 	}//end fetchCycles()
+
+	/**
+	 * The normalised rows that belong to exactly one product.
+	 *
+	 * @param array  $rows        The rows the register returned.
+	 * @param string $productSlug The product's slug.
+	 *
+	 * @return array The matching rows (normalised arrays).
+	 */
+	private function cyclesOfProduct(array $rows, string $productSlug): array {
+		$normalised = array_map(fn (mixed $row): array => $this->normalizeRow(row: $row), $rows);
+
+		return array_values(
+			array_filter($normalised, static fn (array $data): bool => (string)($data['product'] ?? '') === $productSlug)
+		);
+	}//end cyclesOfProduct()
 
 	/**
 	 * Fetch the `moduleVersie` rows belonging to one module.

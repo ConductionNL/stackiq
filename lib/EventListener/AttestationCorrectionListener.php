@@ -72,25 +72,52 @@ class AttestationCorrectionListener implements IEventListener {
 
 		$object      = $event->getNewObject();
 		$entrySchema = $this->entrySchema(schemaId: $object->getSchema());
+		$uid         = $this->handEditor(event: $event, entrySchema: $entrySchema);
+		if ($uid === null) {
+			return;
+		}
+
+		$this->markCorrected(object: $object, correction: ['entrySchema' => (string) $entrySchema, 'uid' => $uid]);
+	}//end handle()
+
+	/**
+	 * The signed-in user whose hand edit of an attested entry this event is, or null when it is no such edit.
+	 *
+	 * @param ObjectUpdatedEvent $event       The updated object.
+	 * @param string|null        $entrySchema The entry type of the object's schema, or null when no round asks about it.
+	 *
+	 * @return string|null The user id.
+	 */
+	private function handEditor(ObjectUpdatedEvent $event, ?string $entrySchema): ?string {
 		if ($entrySchema === null) {
-			return;
+			return null;
 		}
 
-		$answers = $this->container->get(AttestationAnswerServiceInterface::class);
-		if ($answers->isChangedByHand(before: (array) $event->getOldObject()->getObject(), after: (array) $object->getObject()) === false) {
-			return;
+		$changed = $this->container->get(AttestationAnswerServiceInterface::class)->isChangedByHand(
+			before: (array) $event->getOldObject()->getObject(),
+			after: (array) $event->getNewObject()->getObject()
+		);
+		if ($changed === false) {
+			return null;
 		}
 
-		$user = $this->container->get(IUserSession::class)->getUser();
-		if ($user === null) {
-			return;
-		}
+		return $this->container->get(IUserSession::class)->getUser()?->getUID();
+	}//end handEditor()
 
+	/**
+	 * Mark the user's open request for the entry corrected; a failure is logged, never thrown into the save.
+	 *
+	 * @param object                                  $object     The updated entry.
+	 * @param array{entrySchema: string, uid: string} $correction The entry type (`usage` or `module`) and the saving user.
+	 *
+	 * @return void
+	 */
+	private function markCorrected(object $object, array $correction): void {
 		try {
-			$answers->markCorrected(
-				entrySchema: $entrySchema,
+			$this->container->get(AttestationAnswerServiceInterface::class)->markCorrected(
+				entrySchema: $correction['entrySchema'],
 				entryId: (string) $object->getUuid(),
-				uid: $user->getUID()
+				uid: $correction['uid']
 			);
 		} catch (\Throwable $exception) {
 			$this->container->get(LoggerInterface::class)->error(
@@ -98,7 +125,7 @@ class AttestationCorrectionListener implements IEventListener {
 				['objectId' => $object->getUuid(), 'exception' => $exception->getMessage()]
 			);
 		}
-	}//end handle()
+	}//end markCorrected()
 
 	/**
 	 * The entry type of a schema id, when it is one a round asks about.

@@ -347,14 +347,19 @@ class RenameDutchCatalogColumns implements IRepairStep {
 			return;
 		}
 
-		$totals = [
-			'renamed' => 0,
-			'copied' => 0,
-			'refused' => 0,
-			'deferred' => 0,
-			'skippedTables' => 0,
-		];
+		$totals = $this->migrateTables(tables: $tables);
+		$output->info(self::summary(totals: $totals, tableCount: count($tables)));
+	}//end run()
 
+	/**
+	 * Migrate every in-scope shard table and count what happened.
+	 *
+	 * @param array<string, mixed> $tables The shard tables, each with its schema id.
+	 *
+	 * @return array{renamed: int, copied: int, refused: int, deferred: int, skippedTables: int} The totals.
+	 */
+	private function migrateTables(array $tables): array {
+		$totals = ['renamed' => 0, 'copied' => 0, 'refused' => 0, 'deferred' => 0, 'skippedTables' => 0];
 		foreach ($tables as $table => $schemaId) {
 			$declared = $this->declaredColumnsOf(schemaId: $schemaId);
 			if ($declared === null) {
@@ -370,15 +375,24 @@ class RenameDutchCatalogColumns implements IRepairStep {
 			}
 		}
 
-		$output->info(
-			'RenameDutchCatalogColumns: ' . $totals['renamed'] . ' column(s) renamed, '
+		return $totals;
+	}//end migrateTables()
+
+	/**
+	 * The one-line summary of a run.
+	 *
+	 * @param array{renamed: int, copied: int, refused: int, deferred: int, skippedTables: int} $totals     The totals.
+	 * @param int                                                                                 $tableCount The number of in-scope shard tables.
+	 *
+	 * @return string The summary.
+	 */
+	private static function summary(array $totals, int $tableCount): string {
+		return 'RenameDutchCatalogColumns: ' . $totals['renamed'] . ' column(s) renamed, '
 			. $totals['copied'] . ' back-filled, ' . $totals['refused'] . ' refused for ambiguity, '
 			. $totals['deferred'] . ' deferred because the register still declares the Dutch name, '
 			. $totals['skippedTables'] . ' table(s) skipped for an unreadable schema, across '
-			. count($tables) . ' shard table(s).'
-		);
-
-	}//end run()
+			. $tableCount . ' shard table(s).';
+	}//end summary()
 
 	/**
 	 * Move every migratable column of one shard table.
