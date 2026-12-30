@@ -107,6 +107,27 @@ class MaintenanceWindowRecorder {
 	}//end save()
 
 	/**
+	 * Load the maintenance window with this id, register and schema and record the owners to notify on it.
+	 *
+	 * @param string          $uuid     The window's id.
+	 * @param string|int|null $register The register it lives in.
+	 * @param string|int|null $schema   Its schema.
+	 *
+	 * @return array<int, string>|null The user ids recorded, or null when no owners were recorded.
+	 *
+	 * @throws \Throwable As recordFor().
+	 *
+	 * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
+	 */
+	public function recordAt(string $uuid, string|int|null $register, string|int|null $schema): ?array {
+		$address           = new WindowAddress();
+		$address->uuid     = $uuid;
+		$address->register = $register;
+		$address->schema   = $schema;
+		return $this->recordFor(address: $address);
+	}//end recordAt()
+
+	/**
 	 * Load a maintenance window and record the owners to notify on it.
 	 *
 	 * @param WindowAddress $address Where the window lives.

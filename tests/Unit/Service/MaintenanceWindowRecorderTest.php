@@ -110,6 +110,25 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	}//end testRecordForIsNullWhenOpenRegisterIsAbsent()
 
 	/**
+	 * recordAt loads the window from the id, register and schema it is given; a window that is gone records nothing.
+	 *
+	 * @return void
+	 */
+	public function testRecordAtLoadsTheWindowAtItsAddress(): void {
+		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects->expects($this->once())
+			->method('find')
+			->with(
+				$this->identicalTo('window-1'),
+				$this->callback(static fn ($options): bool => $options->register === 'reg-w' && $options->schema === 'schema-w')
+			)
+			->willReturn(null);
+		$objects->expects($this->never())->method('saveObject');
+
+		self::assertNull(actual: $this->recorder(objects: $objects)->recordAt(uuid: 'window-1', register: 'reg-w', schema: 'schema-w'));
+	}//end testRecordAtLoadsTheWindowAtItsAddress()
+
+	/**
 	 * Saving writes the data under the window's own uuid, register and schema, without RBAC.
 	 *
 	 * @return void
