@@ -147,27 +147,30 @@ class LegacyCatalogueImportController extends Controller {
 	public function apply(): JSONResponse {
 		try {
 			$this->service->assertMayImport();
-			$input = $this->applyInput();
-			if ($input instanceof JSONResponse) {
-				return $input;
-			}
-
-			$result = $this->service->apply(path: $input[1]['tmp_name'], fileName: $input[1]['name'], leftOut: $input[0]);
+			$result = $this->applyRequest();
 		} catch (CmdbImportException $e) {
 			return self::error(code: $e->getErrorCode(), status: $e->getHttpStatus(), details: $e->getDetails());
 		} catch (Throwable $e) {
 			return $this->applyFailure(error: $e);
 		}
 
+		if ($result instanceof JSONResponse) {
+			return $result;
+		}
+
 		return new JSONResponse(data: $result, statusCode: Http::STATUS_OK);
 	}//end apply()
 
 	/**
-	 * The left-out ids and the stored upload of an apply request, or the error for the first one that is not valid.
+	 * Apply the request's upload, leaving out the ids it names, or the error for the first input that is not valid.
 	 *
-	 * @return array{0: array<int, string>, 1: array{tmp_name: string, name: string}}|JSONResponse
+	 * The two inputs stay separate values so the request's ids never reach the file path the service opens.
+	 *
+	 * @return array<string, mixed>|JSONResponse The service's result, or the 400 for an invalid input.
+	 *
+	 * @throws CmdbImportException From the service, as apply() answers them.
 	 */
-	private function applyInput(): array|JSONResponse {
+	private function applyRequest(): array|JSONResponse {
 		$leftOut = $this->leftOut();
 		if ($leftOut instanceof JSONResponse) {
 			return $leftOut;
@@ -178,8 +181,8 @@ class LegacyCatalogueImportController extends Controller {
 			return $upload;
 		}
 
-		return [$leftOut, $upload];
-	}//end applyInput()
+		return $this->service->apply(path: $upload['tmp_name'], fileName: $upload['name'], leftOut: $leftOut);
+	}//end applyRequest()
 
 	/**
 	 * Log an unexpected apply failure and answer with a generic error.

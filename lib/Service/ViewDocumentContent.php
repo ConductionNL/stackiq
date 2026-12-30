@@ -100,7 +100,7 @@ class ViewDocumentContent {
 
 		uksort(
 			$counts,
-			static fn (string $one, string $other): int => [$counts[$other], $one] <=> [$counts[$one], $other]
+			static fn (int|string $one, int|string $other): int => [$counts[$other], (string) $one] <=> [$counts[$one], (string) $other]
 		);
 
 		$legend = [];

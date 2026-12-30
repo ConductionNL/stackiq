@@ -403,15 +403,22 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	/**
 	 * Build every flow and run OpenRegister's preflight on them; nothing is saved here.
 	 *
-	 * @param array<string, mixed>  $found The preconditions' answer: the organisation and the source.
-	 * @param array<string, string> $setUp The desk key, the organisation's uuid, the user the imports run as and the asset template.
+	 * @param array<string, mixed>                                                      $found The preconditions' answer: organisation and source.
+	 * @param array{desk: string, organisation: string, runAs: string, templateId: string} $setUp The desk key, the organisation's uuid,
+	 *                                                                                           the importing user and the asset template.
 	 *
 	 * @return array<string, mixed> `flows`, or `refusal` (the refused result) when a check fails or blocks.
 	 */
 	private function checkedFlows(array $found, array $setUp): array {
 		$location = (string) ($found['source']['location'] ?? '');
 		try {
-			$flows    = $this->buildFlows(...array_merge($setUp, ['location' => $location]));
+			$flows    = $this->buildFlows(
+				desk: $setUp['desk'],
+				organisation: $setUp['organisation'],
+				runAs: $setUp['runAs'],
+				location: $location,
+				templateId: $setUp['templateId']
+			);
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
 			$this->logger->error('[ItsmExchangeService] Checking the exchange flows failed', ['exception' => $e]);
