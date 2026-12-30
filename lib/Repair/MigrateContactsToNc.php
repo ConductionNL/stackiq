@@ -360,8 +360,7 @@ class MigrateContactsToNc implements IRepairStep {
 
 			$this->persistContactsUid(
 				objectService: $objectService,
-				data: $data,
-				place: ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]
+				write: ['data' => $data, 'place' => ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]]
 			);
 
 			$statKey = 'created';
@@ -386,22 +385,22 @@ class MigrateContactsToNc implements IRepairStep {
 	 * Without elevation OpenRegister RBAC denies the write as 'Anonymous'. The
 	 * elevation is probed, so released OpenRegister versions without runAsSystem() still work.
 	 *
-	 * @param object               $objectService The OpenRegister ObjectService
-	 * @param array                $data          The object data, contactsUid already set
-	 * @param array<string, mixed> $place         The register, schema and uuid of the object
+	 * @param object                                          $objectService The OpenRegister ObjectService
+	 * @param array{data: array, place: array<string, mixed>} $write         The object data (contactsUid already set)
+	 *                                                                       and the register, schema and uuid of the object
 	 *
 	 * @return void
 	 *
 	 * @spec exclude system-context adoption
 	 */
-	private function persistContactsUid(object $objectService, array $data, array $place): void {
-		$saveObject = function () use ($objectService, $data, $place) {
+	private function persistContactsUid(object $objectService, array $write): void {
+		$saveObject = function () use ($objectService, $write) {
 			$saver = new ObjectSaver();
 
 			return $saver->save(
 				objectService: $objectService,
-				object: $data,
-				target: $saver->target(place: $place),
+				object: $write['data'],
+				target: $saver->target(place: $write['place']),
 				checks: ['rbac' => false, 'multitenancy' => false]
 			);
 		};
