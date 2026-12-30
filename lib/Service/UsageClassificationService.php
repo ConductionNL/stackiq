@@ -106,11 +106,24 @@ class UsageClassificationService {
 			return null;
 		}
 
-		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
-		if ($components === [] && is_string($usage['module'] ?? null) === true && $usage['module'] !== '') {
-			$components = self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
-		}
+		$components = $this->componentsOf(usage: $usage);
+		[$highest, $scored] = $this->highestScores(components: $components);
 
+		return [
+			'levels'     => array_map(static fn (int $score): ?string => self::LEVELS[$score - 1] ?? null, $highest),
+			'scored'     => $scored,
+			'components' => count($components),
+		];
+	}//end suggestion()
+
+	/**
+	 * The highest score per aspect over the components, and how many components have scores.
+	 *
+	 * @param array<int, string> $components The component ids.
+	 *
+	 * @return array{0: array<string, int>, 1: int} The highest scores and the scored count.
+	 */
+	private function highestScores(array $components): array {
 		$highest = array_fill_keys(array_keys(self::ASPECTS), 0);
 		$scored  = 0;
 		foreach ($components as $componentId) {
@@ -121,12 +134,24 @@ class UsageClassificationService {
 			}
 		}
 
-		return [
-			'levels'     => array_map(static fn (int $score): ?string => self::LEVELS[$score - 1] ?? null, $highest),
-			'scored'     => $scored,
-			'components' => count($components),
-		];
-	}//end suggestion()
+		return [$highest, $scored];
+	}//end highestScores()
+
+	/**
+	 * The reference components of a usage: its own, else those of its application.
+	 *
+	 * @param array<string, mixed> $usage The usage.
+	 *
+	 * @return array<int, string> The component ids.
+	 */
+	private function componentsOf(array $usage): array {
+		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
+		if ($components !== [] || is_string($usage['module'] ?? null) === false || $usage['module'] === '') {
+			return $components;
+		}
+
+		return self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
+	}//end componentsOf()
 
 	/**
 	 * How many organisations classified an application, and at three or more, per level.
