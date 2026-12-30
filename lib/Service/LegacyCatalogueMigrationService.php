@@ -151,8 +151,8 @@ class LegacyCatalogueMigrationService {
 		foreach ($rows as $row) {
 			$reason = self::skipReason(row: $row, leftOut: $leftOut, seen: $seen);
 			$seen[$row['legacyId']] = true;
-			$outcome = self::written(writer: $writer, row: $row, consumer: $consumer, reason: $reason);
-			$result  = self::tally(result: $result, row: $row, outcome: $outcome);
+			$outcome = self::written(writer: $writer, subject: ['row' => $row, 'consumer' => $consumer, 'reason' => $reason]);
+			$result  = self::tally(result: $result, entry: ['row' => $row, 'outcome' => $outcome]);
 		}
 
 		return $result;
@@ -161,31 +161,31 @@ class LegacyCatalogueMigrationService {
 	/**
 	 * What became of a row: written by the writer, or skipped with its reason.
 	 *
-	 * @param LegacyCatalogueWriter $writer The writer.
-	 * @param array<string, mixed> $row The previewed row.
-	 * @param string $consumer The caller's active organisation.
-	 * @param string|null $reason Why the row is not written, or null when it is.
+	 * @param LegacyCatalogueWriter $writer  The writer.
+	 * @param array<string, mixed>  $subject `row` (the previewed row), `consumer` (the caller's active organisation)
+	 *                                       and `reason` (why the row is not written, or null when it is).
 	 *
 	 * @return array<string, mixed> `outcome` and, when skipped, `reason`.
 	 */
-	private static function written(LegacyCatalogueWriter $writer, array $row, string $consumer, ?string $reason): array {
-		if ($reason !== null) {
-			return ['outcome' => 'skipped', 'reason' => $reason];
+	private static function written(LegacyCatalogueWriter $writer, array $subject): array {
+		if ($subject['reason'] !== null) {
+			return ['outcome' => 'skipped', 'reason' => $subject['reason']];
 		}
 
-		return $writer->write(row: $row, consumer: $consumer);
+		return $writer->write(row: $subject['row'], consumer: $subject['consumer']);
 	}//end written()
 
 	/**
 	 * The running counts with one row's outcome added; a skipped row is listed with its reason.
 	 *
 	 * @param array<string, mixed> $result The counts so far.
-	 * @param array<string, mixed> $row The previewed row.
-	 * @param array<string, mixed> $outcome What became of the row: `outcome` and, when skipped, `reason`.
+	 * @param array<string, mixed> $entry  `row` (the previewed row) and `outcome` (what became of it: `outcome` and, when skipped, `reason`).
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function tally(array $result, array $row, array $outcome): array {
+	private static function tally(array $result, array $entry): array {
+		$row              = $entry['row'];
+		$outcome          = $entry['outcome'];
 		$counter          = (string) $outcome['outcome'];
 		$result[$counter] = ((int) $result[$counter]) + 1;
 		if ($counter === 'skipped') {
