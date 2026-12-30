@@ -161,18 +161,19 @@ class UsageProviderSync {
 	 * @return bool Whether the usage was saved.
 	 */
 	private function writePatch(object $objects, array $write): bool {
-		$target = $write['target'];
+		$uuid   = $write['uuid'];
+		$target = new ObjectFindTarget(register: $write['target']['register'], schema: $write['target']['schema']);
 		try {
 			$objects->saveObject(
 				object: $write['object'],
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $write['uuid'], extend: []),
+				options: new ObjectSaveOptions(target: $target, uuid: $uuid, extend: []),
 				_rbac: false,
 				_multitenancy: false
 			);
 
 			return true;
 		} catch (Throwable $exception) {
-			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $write['uuid'], 'exception' => $exception->getMessage()]);
+			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
 
 			return false;
 		}//end try
