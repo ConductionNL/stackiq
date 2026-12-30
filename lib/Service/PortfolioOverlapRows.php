@@ -58,7 +58,10 @@ final class PortfolioOverlapRows {
 		foreach ($rows as $index => $row) {
 			$overlaps = [];
 			if ($counting[$index] === true) {
-				$overlaps = $this->overlapsOf(application: ['componentIds' => $componentIds[$index], 'moduleId' => (string)$row['moduleId']], applications: $applications);
+				$overlaps = $this->overlapsOf(
+					application: ['componentIds' => $componentIds[$index], 'moduleId' => (string)$row['moduleId']],
+					applications: $applications
+				);
 			}
 
 			$rows[$index]['referenceComponents'] = $this->componentLabels(componentIds: $componentIds[$index], componentNames: $componentNames);
