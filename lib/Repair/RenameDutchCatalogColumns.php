@@ -230,7 +230,12 @@ class RenameDutchCatalogColumns implements IRepairStep {
 		'implicaties' => 'implications',
 		'integriteit' => 'integrity',
 		'integriteit(belangrijkste_reden)' => 'integrity_primary_reason',
-		'interne_aantekening' => 'interne_annotation',
+		'interne_aantekening' => 'internal_annotation',
+		// The usage schema's last four Dutch names; the schema guard keeps module, catalogService and software-review as they are.
+		'interne_annotation' => 'internal_annotation',
+		'cloud_dienstverleningsmodel' => 'cloud_service_model',
+		'koppelingen' => 'connections',
+		'diensten' => 'services',
 		'koppeling_type' => 'integration_type',
 		'kosten' => 'cost',
 		'kosten_periode' => 'cost_period',

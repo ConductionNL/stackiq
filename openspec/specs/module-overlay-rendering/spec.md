@@ -52,6 +52,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 Application nodes MUST look different from GEMMA elements, and a shared application MUST be told apart from an own one by more than colour: a dashed border, the badge "Shared" and an accessible name that names the partner.
 
 #### Scenario: Module node receives distinct fill color
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'marks a shared node by class, badge and accessible name, not by colour' and tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the own node carries `usage-node--own` and renders as `view-editor__usage-node`, never as an element card; the fill and border values themselves are CSS and are not asserted -->
 - GIVEN an own application node and the GEMMA reference component it sits in
 - WHEN the view renders
 - THEN the application node MUST carry the class `usage-node usage-node--own` and be drawn as a compact row (`view-editor__usage-node`), not as a GEMMA element card
@@ -64,6 +65,7 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 - AND an own application on the same view MUST NOT
 
 #### Scenario: Module node displays application name
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the name is shown and the node's title holds it; the ellipsis is CSS and is not asserted -->
 - GIVEN an application node for "Topdesk"
 - WHEN it renders
 - THEN the text "Topdesk" MUST be visible inside the node
@@ -90,6 +92,7 @@ An application node MUST open the usage it stands for.
 - THEN the app MUST navigate to that usage's detail page (route `GebruikDetail` with the usage id)
 
 #### Scenario: Click on deelnames module node shows source organization
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'names the partner on a shared application before the click, and the click opens its usage' (vitest): the shared node's accessible name and title read the application and its partner, and selecting it opens GebruikDetail for that usage; a click handler that skips shared nodes fails it -->
 - GIVEN a rendered shared application node for "Topdesk" from "Gemeente Utrecht"
 - WHEN the user clicks it
 - THEN the app MUST navigate to that usage's detail page
@@ -152,6 +155,7 @@ Application nodes MUST meet WCAG AA.
 - AND the contrast between its border and the canvas background MUST be at least 3:1
 
 #### Scenario: Module nodes are keyboard navigable
+@e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'opens the usage detail page on Enter or Space on a focused application while read-only' (Enter and Space on a focused node open its usage; a Tab key and the component node open nothing) and 'opens the usage detail page for the canvas node-activate event' (the same in edit mode) (vitest); the visible focus indicator is the library's `.cn-flow-node:focus-visible` rule on the focusable `CnFlowNode`, which stackiq does not restyle
 - GIVEN a view with application nodes, read-only or in edit mode
 - WHEN the user moves focus to an application node with the keyboard
 - THEN the focused node MUST show a visible focus indicator

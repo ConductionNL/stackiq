@@ -1602,21 +1602,21 @@ class CmdbExportImportService implements CmdbExportImportServiceInterface {
 	}//end upsertUsage()
 
 	/**
-	 * Drop the empty parts the concat mapping leaves in a usage's interneAnnotation.
+	 * Drop the empty parts the concat mapping leaves in a usage's internalAnnotation.
 	 *
 	 * @param array<string, mixed> $data The mapped usage fields.
 	 *
-	 * @return array<string, mixed> The fields, interneAnnotation without empty parts.
+	 * @return array<string, mixed> The fields, internalAnnotation without empty parts.
 	 */
 	private function withoutEmptyAnnotationParts(array $data): array {
-		$separator = $this->profile->concatSeparator(target: 'usage', field: 'interneAnnotation');
-		if ($separator !== null && isset($data['interneAnnotation']) === true && is_string($data['interneAnnotation']) === true) {
+		$separator = $this->profile->concatSeparator(target: 'usage', field: 'internalAnnotation');
+		if ($separator !== null && isset($data['internalAnnotation']) === true && is_string($data['internalAnnotation']) === true) {
 			// The concat mapping leaves an empty part for every empty column; drop those.
 			$parts = array_filter(
-				array_map('trim', explode($separator, $data['interneAnnotation'])),
+				array_map('trim', explode($separator, $data['internalAnnotation'])),
 				fn (string $part): bool => $part !== ''
 			);
-			$data['interneAnnotation'] = implode($separator, $parts);
+			$data['internalAnnotation'] = implode($separator, $parts);
 		}
 
 		return $data;

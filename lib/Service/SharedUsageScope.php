@@ -233,7 +233,7 @@ final class SharedUsageScope {
 
 			$others  = array_values(array_diff($involved, [$organisation]));
 			$usageId = self::idOf(usage: $usage);
-			foreach (RelationRefs::refs(values: ($usage['koppelingen'] ?? [])) as $connection) {
+			foreach (RelationRefs::refs(values: ($usage['connections'] ?? [])) as $connection) {
 				$entry = $connections[$connection] ?? ['sharedWith' => [], 'usages' => []];
 				$entry['sharedWith'] = array_values(array_unique(array_merge($entry['sharedWith'], $others)));
 				if ($usageId !== null && in_array($usageId, $entry['usages'], true) === false) {

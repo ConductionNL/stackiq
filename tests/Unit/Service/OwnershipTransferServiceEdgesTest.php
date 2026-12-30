@@ -155,7 +155,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testAUsageThatCannotBeReadAgainLeavesNothingBehind(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => ['con-1']]), null],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => ['con-1']]), null],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 
@@ -173,7 +173,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testOddAndRepeatedLinksAreListedOnce(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 

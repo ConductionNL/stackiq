@@ -84,6 +84,49 @@ class SettingsServiceDelegationTest extends TestCase {
 		$service->clearConfigurationCache();
 	}
 
+	/**
+	 * Fully configured needs a schema for both the organisation and the contact
+	 * person; either one missing answers false.
+	 *
+	 * @return void
+	 */
+	public function testIsFullyConfiguredNeedsBothOrganisationAndContactSchemas(): void {
+		$ids = ['organization' => 3, 'contactPerson' => 4];
+		$catalogue = $this->createMock(CatalogueLocator::class);
+		$catalogue->method('getSchemaIdForObjectType')->willReturnCallback(
+			static function (string $objectType) use (&$ids): ?int {
+				return $ids[$objectType] ?? null;
+			}
+		);
+		$service = $this->makeService(['catalogue' => $catalogue]);
+
+		$this->assertTrue($service->isFullyConfigured());
+
+		$ids['contactPerson'] = null;
+		$this->assertFalse($service->isFullyConfigured());
+
+		$ids = ['organization' => null, 'contactPerson' => 4];
+		$this->assertFalse($service->isFullyConfigured());
+	}//end testIsFullyConfiguredNeedsBothOrganisationAndContactSchemas()
+
+	/**
+	 * Auto-configure hands its force flag to the consolidated run and returns
+	 * that run's summary.
+	 *
+	 * @return void
+	 */
+	public function testAutoConfigureForwardsForceAndReturnsTheSummary(): void {
+		$service = $this->getMockBuilder(SettingsService::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['performConsolidatedAutoConfiguration'])
+			->getMock();
+		$service->expects($this->exactly(2))->method('performConsolidatedAutoConfiguration')
+			->willReturnCallback(static fn (bool $force): array => ['success' => true, 'force' => $force]);
+
+		$this->assertSame(['success' => true, 'force' => true], $service->autoConfigure(true));
+		$this->assertSame(['success' => true, 'force' => false], $service->autoConfigure());
+	}//end testAutoConfigureForwardsForceAndReturnsTheSummary()
+
 	public function testSetCatalogLocationWritesTheAppConfigString(): void {
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->once())->method('setValueString')

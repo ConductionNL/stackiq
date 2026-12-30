@@ -128,6 +128,21 @@ final class ModerationServiceTest extends TestCase {
 	}
 
 	/**
+	 * A rejected review is saved as rejected, and its organisation status is untouched.
+	 *
+	 * @return void
+	 */
+	public function testARejectedReviewIsSavedAsRejected(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-2', 'rating' => 2, 'status' => 'pending']);
+
+		$moderation->reject('review-2', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertCount(expectedCount: 1, haystack: $this->saved);
+		$this->assertSame(expected: 'rejected', actual: $this->saved[0]['status']);
+		$this->assertArrayNotHasKey(key: 'registrationStatus', array: $this->saved[0]);
+	}
+
+	/**
 	 * The active value is one the organisation schema allows.
 	 *
 	 * @return void

@@ -20,7 +20,7 @@ A CISO or functional administrator of a municipality classifies each application
 - **AND** it SHALL show today and their name as classified at and by
 
 #### Scenario: The supplier does not see the classification
-@e2e exclude A property rule held by OpenRegister; tests/Unit/Settings/BaselineClassificationDeclarationTest.php asserts every new property carries the owning-organisation read and update rule of usage.interneAnnotation.
+@e2e exclude A property rule held by OpenRegister; tests/Unit/Settings/BaselineClassificationDeclarationTest.php asserts every new property carries the owning-organisation read and update rule of usage.internalAnnotation.
 
 - **GIVEN** a classified usage of a product
 - **WHEN** a user of the product's supplier reads that usage

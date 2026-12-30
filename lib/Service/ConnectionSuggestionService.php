@@ -219,7 +219,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	private static function unseen(array $usage, array $candidates): array {
 		$skip = array_flip(
 			array_merge(
-				RelationRefs::refs(values: ($usage['koppelingen'] ?? [])),
+				RelationRefs::refs(values: ($usage['connections'] ?? [])),
 				RelationRefs::refs(values: ($usage['dismissedConnectionSuggestions'] ?? []))
 			)
 		);
@@ -257,7 +257,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		}
 
 		if ($added !== []) {
-			$usage['koppelingen'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['koppelingen'] ?? [])), $added)));
+			$usage['connections'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['connections'] ?? [])), $added)));
 			$this->saveUsage(usage: $usage);
 		}
 
@@ -350,7 +350,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 				continue;
 			}
 
-			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['koppelingen'] ?? []))) as $connection) {
+			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['connections'] ?? []))) as $connection) {
 				$suggestions[] = $this->shape->carried(connection: $connection, carry: $carry);
 			}
 		}

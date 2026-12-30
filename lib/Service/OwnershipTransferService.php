@@ -58,7 +58,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @var array<string, array{field: string, schema: string}>
 	 */
 	private const LINKED = [
-		'usage' => ['field' => 'koppelingen', 'schema' => 'connection'],
+		'usage' => ['field' => 'connections', 'schema' => 'connection'],
 	];
 
 	/**
