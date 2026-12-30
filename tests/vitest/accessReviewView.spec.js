@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The Access review page: a custom page under Organisations, and the view
+ * The Access review page: a custom page under Reports & Compliance, and the view
  * that lists one organisation's people, keeps or withdraws their access and,
  * for a Nextcloud admin, disables an account.
  *
@@ -176,9 +176,9 @@ describe('Access review page in the manifest', () => {
 		})
 	})
 
-	it('is a child of Organisations gated on access.review, with a registered icon and component', () => {
-		const organisations = merged.menu.find((m) => m.id === 'Organisaties')
-		const entry = (organisations.children || []).find(
+	it('is a child of Reports & Compliance gated on access.review, with a registered icon and component', () => {
+		const group = merged.menu.find((m) => m.id === 'ReportsCompliance')
+		const entry = (group.children || []).find(
 			(c) => c.id === 'AccessReview',
 		)
 		expect(entry).toMatchObject({
