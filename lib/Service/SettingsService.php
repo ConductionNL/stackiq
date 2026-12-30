@@ -1067,33 +1067,39 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// Load settings from file if needed (do this first).
 		$loadStart = microtime(true);
 		try {
-			$shouldLoad = $this->shouldLoadSettings() === true;
-			if ($shouldLoad === false) {
-				$results['settingsLoaded'] = true;
-				// Already up to date.
-				$this->logger->info('SettingsService: Settings already up to date');
-			}
-
-			if ($shouldLoad === true) {
-				$this->logger->info('SettingsService: Loading settings from file');
-				$loadResult = $this->loadSettings();
-				$results['settingsLoaded'] = true;
-				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
-				$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
-			}
+			$this->loadSettingsWhenOutOfDate(results: $results);
 		} catch (\Exception $e) {
 			$error = 'Settings loading failed: ' . $e->getMessage();
 			$results['errors'][] = $error;
-			$this->logger->error(
-				'SettingsService: ' . $error,
-				[
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsService: ' . $error, ['exception' => $e]);
 		}//end try
 
 		$results['timing']['settings_load'] = (string) round((microtime(true) - $loadStart) * 1000.0, 2) . 'ms';
 	}//end initializeLoadSettings()
+
+	/**
+	 * Loads the settings from file when they are out of date.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @throws \Exception When the settings cannot be loaded.
+	 */
+	private function loadSettingsWhenOutOfDate(array &$results): void {
+		if ($this->shouldLoadSettings() !== true) {
+			$results['settingsLoaded'] = true;
+			// Already up to date.
+			$this->logger->info('SettingsService: Settings already up to date');
+			return;
+		}
+
+		$this->logger->info('SettingsService: Loading settings from file');
+		$loadResult = $this->loadSettings();
+		$results['settingsLoaded'] = true;
+		$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
+		$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
+	}//end loadSettingsWhenOutOfDate()
 
 	/**
 	 * Auto-configures the app after import when it is not fully configured, and records the outcome.
@@ -1118,12 +1124,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			} catch (\Exception $e) {
 				$error = 'Auto-configuration failed: ' . $e->getMessage();
 				$results['errors'][] = $error;
-				$this->logger->error(
-					'SettingsService: ' . $error,
-					[
-						'exception' => $e,
-					]
-				);
+				$this->logger->error('SettingsService: ' . $error, ['exception' => $e]);
 			}//end try
 		}//end if
 
@@ -3123,13 +3124,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
 			}
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'SettingsService: Auto-configuration failed after import',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$context = ['exception_message' => $e->getMessage(), 'exception' => $e];
+			$this->logger->warning('SettingsService: Auto-configuration failed after import', $context);
 			// Don't fail the entire import if auto-configuration fails.
 		}//end try
 
