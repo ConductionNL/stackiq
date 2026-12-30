@@ -376,13 +376,16 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 		// The flows compare this with a usage's consumer uuid, so store the uuid
 		// even when the admin gave an id or a slug.
 		$organisation = $found['organisation'];
-		$checked      = $this->checkedFlows(found: $found, organisation: $organisation, setUp: ['desk' => $desk, 'runAs' => $runAs, 'templateId' => $templateId]);
+		$checked      = $this->checkedFlows(
+			found: $found,
+			setUp: ['desk' => $desk, 'organisation' => $organisation, 'runAs' => $runAs, 'templateId' => $templateId]
+		);
 		if (isset($checked['refusal']) === true) {
 			return $checked['refusal'];
 		}
 
 		$flows = $checked['flows'];
-		$published = $this->publishFlows(flows: $flows, desk: $desk, organisation: $organisation);
+		$published = $this->publishFlows(flows: $flows, target: ['desk' => $desk, 'organisation' => $organisation]);
 		if (isset($published['refusal']) === true) {
 			return $published['refusal'];
 		}
@@ -400,45 +403,49 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 	/**
 	 * Build every flow and run OpenRegister's preflight on them; nothing is saved here.
 	 *
-	 * @param array<string, mixed> $found        The preconditions' answer: the organisation and the source.
-	 * @param string               $organisation The organisation's uuid.
-	 * @param array<string, string> $setUp       The desk key, the user the imports run as and the asset template.
+	 * @param array<string, mixed>  $found The preconditions' answer: the organisation and the source.
+	 * @param array<string, string> $setUp The desk key, the organisation's uuid, the user the imports run as and the asset template.
 	 *
 	 * @return array<string, mixed> `flows`, or `refusal` (the refused result) when a check fails or blocks.
 	 */
-	private function checkedFlows(array $found, string $organisation, array $setUp): array {
+	private function checkedFlows(array $found, array $setUp): array {
+		$location = (string) ($found['source']['location'] ?? '');
 		try {
-			$flows = $this->buildFlows(
-				desk: $setUp['desk'],
-				organisation: $organisation,
-				runAs: $setUp['runAs'],
-				location: (string) ($found['source']['location'] ?? ''),
-				templateId: $setUp['templateId']
-			);
-
+			$flows    = $this->buildFlows(...array_merge($setUp, ['location' => $location]));
 			$blocking = $this->blockingFindings(flows: $flows);
 		} catch (Throwable $e) {
 			$this->logger->error('[ItsmExchangeService] Checking the exchange flows failed', ['exception' => $e]);
 			return ['refusal' => $this->refuse(message: 'Nothing was created. The flows could not be checked: ' . $e->getMessage())];
 		}
 
+		return $this->flowsUnlessBlocked(flows: $flows, blocking: $blocking);
+	}//end checkedFlows()
+
+	/**
+	 * The checked flows, or the refusal naming what OpenRegister's preflight blocked.
+	 *
+	 * @param array<string, mixed> $flows    The flows by key.
+	 * @param array<string, mixed> $blocking The blocking findings per flow key.
+	 *
+	 * @return array<string, mixed> `flows`, or `refusal` when something blocks.
+	 */
+	private function flowsUnlessBlocked(array $flows, array $blocking): array {
 		if ($blocking !== []) {
 			return ['refusal' => $this->refuse(message: self::blockingMessage(blocking: $blocking), blocking: $blocking)];
 		}
 
 		return ['flows' => $flows];
-	}//end checkedFlows()
+	}//end flowsUnlessBlocked()
 
 	/**
 	 * Save and publish every flow and keep what was saved; a failure keeps the flows saved so far and refuses.
 	 *
-	 * @param array<string, mixed> $flows        The flows by key.
-	 * @param string               $desk         The desk key.
-	 * @param string               $organisation The organisation's uuid.
+	 * @param array<string, mixed>  $flows  The flows by key.
+	 * @param array<string, string> $target `desk` (the desk key) and `organisation` (the organisation's uuid).
 	 *
 	 * @return array<string, mixed> `saved` (flow uuids by key), or `refusal` (the refused result).
 	 */
-	private function publishFlows(array $flows, string $desk, string $organisation): array {
+	private function publishFlows(array $flows, array $target): array {
 		$stored = (array) ($this->config()['flows'] ?? []);
 		$saved  = [];
 		try {
@@ -447,12 +454,12 @@ class ItsmExchangeService implements ItsmExchangeServiceInterface {
 			}
 		} catch (Throwable $e) {
 			$this->logger->error('[ItsmExchangeService] Saving the exchange flows failed', ['exception' => $e]);
-			$this->storeConfig(desk: $desk, organisation: $organisation, flows: array_merge($stored, $saved));
+			$this->storeConfig(desk: $target['desk'], organisation: $target['organisation'], flows: array_merge($stored, $saved));
 
 			return ['refusal' => $this->refuse(message: 'Saving the flows failed after ' . count($saved) . ' of ' . count($flows) . ': ' . $e->getMessage())];
 		}
 
-		$this->storeConfig(desk: $desk, organisation: $organisation, flows: $saved);
+		$this->storeConfig(desk: $target['desk'], organisation: $target['organisation'], flows: $saved);
 
 		return ['saved' => $saved];
 	}//end publishFlows()
