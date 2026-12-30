@@ -155,7 +155,8 @@ class UsageProviderSync {
 	 * Save one usage with its patch applied; a failed save is logged and does not stop the run.
 	 *
 	 * @param object               $objects The OpenRegister object service.
-	 * @param array<string, mixed> $write   `target` (the usage register and schema), `uuid` (the usage's uuid) and `object` (the usage with its patch applied).
+	 * @param array<string, mixed> $write   `target` (the usage register and schema), `uuid` (the usage's uuid)
+	 *                                      and `object` (the usage with its patch applied).
 	 *
 	 * @return bool Whether the usage was saved.
 	 */
