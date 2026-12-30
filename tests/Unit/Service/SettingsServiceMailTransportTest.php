@@ -26,7 +26,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -66,7 +65,6 @@ final class SettingsServiceMailTransportTest extends TestCase {
 		$service = new SettingsService(
 			$this->createMock(CatalogueLocator::class),
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),

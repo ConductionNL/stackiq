@@ -27,7 +27,6 @@ use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -49,7 +48,6 @@ final class SettingsServiceRequiredGroupsTest extends TestCase {
 		$service = new SettingsService(
 			$this->createMock(CatalogueLocator::class),
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$roles,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),

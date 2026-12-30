@@ -45,7 +45,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Creating an active organisation's group and turning its contact persons into contactgegevens.
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
+#[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
+#[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]
 #[CoversClass(\OCA\Stackiq\Service\Stackiq\OrganizationHandler::class)]
 #[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(\OCA\Stackiq\Service\Stackiq\ContactgegevensWriter::class)]

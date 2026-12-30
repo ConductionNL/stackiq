@@ -93,27 +93,35 @@ class UserChangedContactSyncListener implements IEventListener {
 		}
 
 		try {
-			$logger = $this->container->get(LoggerInterface::class);
-			$logger->info(
-				'[UserChangedContactSyncListener] Syncing account change to contactpersoon',
-				[
-					'userId' => $event->getUser()->getUID(),
-					'feature' => $event->getFeature(),
-				]
-			);
-
-			$sync = $this->startContactPersonSync(event: $event, logger: $logger);
-			if ($sync === null) {
-				return;
-			}
-
-			$sync->contactField = ($contactField ?? '');
-			$sync->cardProperty = ($cardProperty ?? '');
-			$this->syncToContactPerson(sync: $sync);
+			$this->syncFeature(event: $event, fields: [($contactField ?? ''), ($cardProperty ?? '')]);
 		} catch (\Throwable $e) {
 			$this->logFailure(event: $event, error: $e);
-		}//end try
+		}
 	}//end handle()
+
+	/**
+	 * Sync one mapped account change to the contactpersoon and its contact card.
+	 *
+	 * @param UserChangedEvent $event The account change.
+	 * @param array{0: string, 1: string} $fields The contactpersoon field and the card property ('' when unmapped).
+	 *
+	 * @return void
+	 */
+	private function syncFeature(UserChangedEvent $event, array $fields): void {
+		$logger = $this->container->get(LoggerInterface::class);
+		$logger->info(
+			'[UserChangedContactSyncListener] Syncing account change to contactpersoon',
+			['userId' => $event->getUser()->getUID(), 'feature' => $event->getFeature()]
+		);
+
+		$sync = $this->startContactPersonSync(event: $event, logger: $logger);
+		if ($sync === null) {
+			return;
+		}
+
+		[$sync->contactField, $sync->cardProperty] = $fields;
+		$this->syncToContactPerson(sync: $sync);
+	}//end syncFeature()
 
 	/**
 	 * Log a failed sync; a logger that cannot be resolved is ignored.
@@ -181,6 +189,18 @@ class UserChangedContactSyncListener implements IEventListener {
 			return;
 		}
 
+		$this->writeContactCard(sync: $sync, contactsUid: $contactsUid);
+	}//end syncContactCard()
+
+	/**
+	 * Write the changed value to the given contact card, logging the outcome.
+	 *
+	 * @param ProfileContactSync $sync The sync, with the card property and the logger.
+	 * @param string $contactsUid The UID of the linked contact card.
+	 *
+	 * @return void
+	 */
+	private function writeContactCard(ProfileContactSync $sync, string $contactsUid): void {
 		$context = ['userId' => $sync->userId, 'contactsUid' => $contactsUid, 'property' => $sync->cardProperty];
 		try {
 			$written = $this->container->get(ContactCardUpdater::class)->update(
@@ -191,12 +211,10 @@ class UserChangedContactSyncListener implements IEventListener {
 			);
 			$sync->logger->info('[UserChangedContactSyncListener] Contact card sync done', $context + ['written' => $written]);
 		} catch (\Throwable $e) {
-			$sync->logger->warning(
-				'[UserChangedContactSyncListener] Error syncing account change to contact card',
-				$context + ['exception' => $e->getMessage()]
-			);
+			$message = '[UserChangedContactSyncListener] Error syncing account change to contact card';
+			$sync->logger->warning($message, $context + ['exception' => $e->getMessage()]);
 		}
-	}//end syncContactCard()
+	}//end writeContactCard()
 
 	/**
 	 * Start a sync from the voorzieningen configuration, or stop when its register or schema is missing.
@@ -264,33 +282,28 @@ class UserChangedContactSyncListener implements IEventListener {
 	 * @return void
 	 */
 	private function storeContactPatch(ProfileContactSync $sync, object $contactPerson): void {
-		$sync->logger->info(
-			'[UserChangedContactSyncListener] Patching contactpersoon object',
-			[
-				'userId' => $sync->userId,
-				'contactpersoonId' => $contactPerson->getUuid(),
-				'patch' => $sync->patch,
-			]
-		);
+		$context = $this->patchContext(sync: $sync, contactPerson: $contactPerson);
+		$sync->logger->info('[UserChangedContactSyncListener] Patching contactpersoon object', $context + ['patch' => $sync->patch]);
 
-		// `saveObject()` is PUT-semantic, so the FULL payload is carried
-		// forward, not only the changed keys. Validation is skipped because
-		// schema validation can reject legacy values this sync never touched.
-		$this->persistContactPersonPatch(
-			sync:          $sync,
-			contactPerson: $contactPerson,
-			object:        array_merge($sync->contactData, $sync->patch)
-		);
+		$this->persistContactPersonPatch(sync: $sync, contactPerson: $contactPerson);
 
 		$sync->logger->info(
 			'[UserChangedContactSyncListener] Successfully synced account change to contactpersoon',
-			[
-				'userId' => $sync->userId,
-				'contactpersoonId' => $contactPerson->getUuid(),
-				'patchedFields' => array_keys($sync->patch),
-			]
+			$context + ['patchedFields' => array_keys($sync->patch)]
 		);
 	}//end storeContactPatch()
+
+	/**
+	 * The log context naming the user and the contactpersoon being patched.
+	 *
+	 * @param ProfileContactSync $sync The sync.
+	 * @param object $contactPerson The contactpersoon entity.
+	 *
+	 * @return array{userId: string, contactpersoonId: mixed}
+	 */
+	private function patchContext(ProfileContactSync $sync, object $contactPerson): array {
+		return ['userId' => $sync->userId, 'contactpersoonId' => $contactPerson->getUuid()];
+	}//end patchContext()
 
 	/**
 	 * Build the contactpersoon patch: the changed field, plus a username
@@ -322,15 +335,18 @@ class UserChangedContactSyncListener implements IEventListener {
 	 * Persist the patched contactpersoon payload through the published
 	 * OpenRegister contract. `saveObject()` regenerates the `_name` metadata.
 	 *
-	 * @param ProfileContactSync $sync The sync, with the object service.
+	 * `saveObject()` is PUT-semantic, so the FULL payload (the contact data with
+	 * the patch merged in) is stored, not only the changed keys. Validation is
+	 * skipped because schema validation can reject legacy values this sync never touched.
+	 *
+	 * @param ProfileContactSync $sync The sync, with the object service, the contact data and the patch.
 	 * @param object $contactPerson The contactpersoon entity (read for its coordinates).
-	 * @param array $object The full merged payload to store (PUT-semantic).
 	 *
 	 * @return void
 	 */
-	private function persistContactPersonPatch(ProfileContactSync $sync, object $contactPerson, array $object): void {
+	private function persistContactPersonPatch(ProfileContactSync $sync, object $contactPerson): void {
 		$sync->objectService->saveObject(
-			object: $object,
+			object: array_merge($sync->contactData, $sync->patch),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(
 					register: $contactPerson->getRegister(),

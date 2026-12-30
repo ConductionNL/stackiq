@@ -118,7 +118,7 @@ class ProbeExpectation {
 		}
 
 		if ($expect['json'] !== null) {
-			return $this->jsonValue(body: $body, path: $expect['json']['path'], equals: $expect['json']['equals']);
+			return $this->jsonValue(body: $body, json: $expect['json']);
 		}
 
 		return ['state' => 'ok', 'text' => ''];
@@ -188,13 +188,13 @@ class ProbeExpectation {
 	/**
 	 * Judge one value of a JSON answer, found by a dotted path.
 	 *
-	 * @param string $body   The response body.
-	 * @param string $path   The dotted path, e.g. `status.database`.
-	 * @param mixed  $equals The value it must have.
+	 * @param string                             $body The response body.
+	 * @param array{path: string, equals: mixed} $json The dotted path (e.g. `status.database`) and the value it must have.
 	 *
 	 * @return array{state: string, text: string}
 	 */
-	private function jsonValue(string $body, string $path, mixed $equals): array {
+	private function jsonValue(string $body, array $json): array {
+		['path' => $path, 'equals' => $equals] = $json;
 		$value = json_decode($body, true);
 		foreach (explode('.', $path) as $key) {
 			if (is_array($value) === false || array_key_exists($key, $value) === false) {

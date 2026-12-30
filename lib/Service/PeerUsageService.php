@@ -104,6 +104,24 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	}//end band()
 
 	/**
+	 * The type and inhabitant band of the organisation asked about, by which peers are compared.
+	 *
+	 * @param array<string, mixed> $source           The configured registers and schemas.
+	 * @param string               $organisationUuid The organisation.
+	 *
+	 * @return array{type: string, band: array{min: int, max: int|null}|null} The organisation's type and band.
+	 */
+	private function ownComparable(array $source, string $organisationUuid): array {
+		$own = $this->profiles->join(organisations: $this->lookup(query: [
+			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
+			'id' => $organisationUuid,
+			'_limit' => 1,
+		]));
+
+		return ['type' => (string)($own[0]['type'] ?? ''), 'band' => self::band(inhabitants: ($own[0]['inhabitants'] ?? null))];
+	}//end ownComparable()
+
+	/**
 	 * The peer applications per reference component for one organisation.
 	 *
 	 * @param string $organisationUuid The organisation the caller may read.
@@ -117,22 +135,15 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	#[Override]
 	public function build(string $organisationUuid): array {
 		$source = $this->source();
-		$own = $this->profiles->join(organisations: $this->lookup(query: [
-			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
-			'id' => $organisationUuid,
-			'_limit' => 1,
-		]));
-		$type = (string)($own[0]['type'] ?? '');
-		$band = self::band(inhabitants: ($own[0]['inhabitants'] ?? null));
-
-		$peerIds = $this->comparableOrganisations(source: $source, ownId: $organisationUuid, type: $type, band: $band);
+		$own = $this->ownComparable(source: $source, organisationUuid: $organisationUuid);
+		$peerIds = $this->comparableOrganisations(source: $source, ownId: $organisationUuid, type: $own['type'], band: $own['band']);
 		$usages = $this->peerUsages(source: $source, peerIds: $peerIds);
 		$modules = $this->modules(source: $source, usages: $usages['usages']);
 
 		return [
 			'organisation' => $organisationUuid,
 			'generatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
-			'comparable' => ['type' => $type, 'band' => $band, 'organisations' => count($peerIds)],
+			'comparable' => ($own + ['organisations' => count($peerIds)]),
 			'components' => $this->components(usages: $usages['usages'], modules: $modules),
 			'truncated' => $usages['truncated'],
 		];
@@ -276,6 +287,39 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @return array<int, array{referenceComponent: string, applications: array<int, array<string, mixed>>}>
 	 */
 	private function components(array $usages, array $modules): array {
+		$rows = [];
+		foreach ($this->usersByComponent(usages: $usages, modules: $modules) as $componentId => $byModule) {
+			$rows[] = ['referenceComponent' => (string)$componentId, 'applications' => $this->applications(byModule: $byModule, modules: $modules)];
+		}
+
+		return $rows;
+	}//end components()
+
+	/**
+	 * The ids of the reference components a module realises.
+	 *
+	 * @param array<string, mixed> $module The module.
+	 *
+	 * @return array<int, string> The component ids, without empty ones.
+	 */
+	private function referenceComponentIds(array $module): array {
+		$ids = array_map(
+			fn (mixed $component): string => $this->relations->resolveRelationId(value: $component),
+			(array)($module['referenceComponents'] ?? [])
+		);
+
+		return array_values(array_filter($ids, static fn (string $id): bool => $id !== ''));
+	}//end referenceComponentIds()
+
+	/**
+	 * The organisations using each module, per reference component of the module.
+	 *
+	 * @param array<int, array<string, mixed>>    $usages  The comparable organisations' usages.
+	 * @param array<string, array<string, mixed>> $modules The modules by id.
+	 *
+	 * @return array<string, array<string, array<string, true>>> Component id => module id => consumer id => true.
+	 */
+	private function usersByComponent(array $usages, array $modules): array {
 		$users = [];
 		foreach ($usages as $usage) {
 			$moduleId = $this->relations->resolveRelationId(value: ($usage['module'] ?? null));
@@ -284,21 +328,13 @@ class PeerUsageService implements PeerUsageServiceInterface {
 				continue;
 			}
 
-			foreach ((array)($modules[$moduleId]['referenceComponents'] ?? []) as $component) {
-				$componentId = $this->relations->resolveRelationId(value: $component);
-				if ($componentId !== '') {
-					$users[$componentId][$moduleId][$consumer] = true;
-				}
+			foreach ($this->referenceComponentIds(module: $modules[$moduleId]) as $componentId) {
+				$users[$componentId][$moduleId][$consumer] = true;
 			}
 		}
 
-		$rows = [];
-		foreach ($users as $componentId => $byModule) {
-			$rows[] = ['referenceComponent' => (string)$componentId, 'applications' => $this->applications(byModule: $byModule, modules: $modules)];
-		}
-
-		return $rows;
-	}//end components()
+		return $users;
+	}//end usersByComponent()
 
 	/**
 	 * The applications of one component, most used first, counts below the minimum withheld.
