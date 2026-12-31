@@ -83,7 +83,7 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 	 * @return IGroup
 	 */
 	private function group(string $gid): IGroup {
-		$group = $this->createMock(originalClassName: IGroup::class);
+		$group = $this->createMock(type: IGroup::class);
 		$group->method('inGroup')->willReturnCallback(
 			function () use ($gid) {
 				$this->trace[] = ['inGroup', $gid];
@@ -118,7 +118,7 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 		$this->trace = [];
 		$this->plan  = array_merge(['existing' => [], 'uncreatable' => [], 'failing' => [], 'configured' => '', 'memberOf' => []], $plan);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default='') {
 				$this->trace[] = ['getValueString', $app, $key];
@@ -126,7 +126,7 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 			}
 		);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('get')->willReturnCallback(
 			function (string $gid) {
 				$this->trace[] = ['get', $gid];
@@ -180,10 +180,10 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 
 		return new GroupHandler(
 			_groupManager: $groups,
-			_userManager: $this->createMock(originalClassName: IUserManager::class),
+			_userManager: $this->createMock(type: IUserManager::class),
 			_appConfig: $config,
-			_container: $this->createMock(originalClassName: ContainerInterface::class),
-			_appManager: $this->createMock(originalClassName: IAppManager::class),
+			_container: $this->createMock(type: ContainerInterface::class),
+			_appManager: $this->createMock(type: IAppManager::class),
 			_logger: $logger,
 			_roleGrantSync: $roleGrantSync
 		);
@@ -196,7 +196,7 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		return $user;
 
@@ -307,7 +307,7 @@ class GroupHandlerGroupsGoldenTest extends TestCase {
 		$user = $this->user();
 		$objectData = ['roles' => [' Aanbod-Beheerder', 'gebruik-beheerder', 42, 'Ambtenaar ']];
 
-		$sync = $this->createMock(originalClassName: RoleGrantSync::class);
+		$sync = $this->createMock(type: RoleGrantSync::class);
 		$sync->expects($this->once())
 			->method('sync')
 			->with($user, $objectData)

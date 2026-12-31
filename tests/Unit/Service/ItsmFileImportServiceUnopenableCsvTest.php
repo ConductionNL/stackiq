@@ -35,7 +35,6 @@ use RuntimeException;
 
 #[CoversClass(ItsmFileImportService::class)]
 #[UsesClass(CsvRowReader::class)]
-#[CoversClass(\OCA\Stackiq\Service\ItsmFileImportService::class)]
 final class ItsmFileImportServiceUnopenableCsvTest extends TestCase {
 
 	/**

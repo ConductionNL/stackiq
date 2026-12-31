@@ -31,8 +31,6 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PortfolioReportCsv::class)]
 #[UsesClass(PortfolioReportDerivation::class)]
-#[CoversClass(\OCA\Stackiq\Service\PortfolioReportCsv::class)]
-#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
 final class PortfolioReportServiceCsvBufferTest extends TestCase {
 
 	/**

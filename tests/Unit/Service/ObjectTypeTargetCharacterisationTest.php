@@ -133,7 +133,7 @@ class ObjectTypeTargetCharacterisationTest extends TestCase {
 	 */
 	private function resolve(string $class, string $method, ?string $argument, array $ids): array {
 		$asked   = new \ArrayObject();
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			static function (string $type) use ($asked, $ids): ?int {
 				$asked[] = ['register', $type];

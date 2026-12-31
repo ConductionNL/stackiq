@@ -30,11 +30,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
+use OCA\Stackiq\Service\GebruikStatusDates;
 
 /**
  * Pins how GebruikSyncService reports a gebruik it cannot process.
  */
 #[CoversClass(\OCA\Stackiq\Service\GebruikSyncService::class)]
+#[UsesClass(GebruikStatusDates::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class GebruikSyncServiceFailurePathsTest extends TestCase {

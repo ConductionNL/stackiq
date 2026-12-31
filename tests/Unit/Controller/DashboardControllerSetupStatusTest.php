@@ -53,24 +53,24 @@ final class DashboardControllerSetupStatusTest extends TestCase {
 	private function render(bool $isAdmin, ?JSONResponse $status, bool $signedIn=true): array {
 		$user = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn('sanne');
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($isAdmin);
-		$setup = $this->createMock(originalClassName: SetupController::class);
+		$setup = $this->createMock(type: SetupController::class);
 		if ($status !== null) {
 			$setup->method('status')->willReturn($status);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnMap([[IGroupManager::class, $groups], [SetupController::class, $setup]]);
 
 		$closures     = [];
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->method('provideLazyInitialState')->willReturnCallback(
 			static function (string $key, \Closure $fn) use (&$closures): void {
 				$closures[$key] = $fn;
@@ -79,7 +79,7 @@ final class DashboardControllerSetupStatusTest extends TestCase {
 
 		$controller = new DashboardController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			initialState: $initialState,
 			shellState: null,

@@ -120,6 +120,36 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 	}//end testModelNameAndDocumentationAsTextOrWithLanguage()
 
 	/**
+	 * The xml field wins over the flat field, the first language key the import writes wins,
+	 * and a text array without a value leaves its node empty.
+	 *
+	 * @return void
+	 */
+	public function testModelNamePrefersTheXmlFieldAndItsFirstLanguageKey(): void {
+		$xml = new \SimpleXMLElement(data: '<model/>');
+		self::call(
+			method: 'addModelMetadataToXml',
+			args: [
+				$xml,
+				[
+					'name' => 'Flat',
+					'documentation' => 'Flat doc',
+					'xml' => [
+						'name' => ['_value' => 'GEMMA', 'xml_lang' => 'en', '_xml__lang' => 'nl'],
+						'documentation' => ['lang' => 'nl'],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(expected: 'GEMMA', actual: (string) $xml->name);
+		$this->assertSame(expected: 'nl', actual: (string) $xml->name->attributes(self::XML_NS)['lang']);
+		$this->assertSame(expected: 1, actual: $xml->documentation->count());
+		$this->assertSame(expected: '', actual: (string) $xml->documentation);
+		$this->assertSame(expected: 0, actual: $xml->documentation->attributes(self::XML_NS)->count());
+	}//end testModelNamePrefersTheXmlFieldAndItsFirstLanguageKey()
+
+	/**
 	 * An existing "Bron" property definition is reused by its identifier; otherwise the fixed id is answered.
 	 *
 	 * @return void
@@ -151,6 +181,39 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 	}//end testTheSwcViewTitle()
 
 	/**
+	 * A matching property without a value is passed over for the next one, and the name matches in any case.
+	 *
+	 * @return void
+	 */
+	public function testTheSwcViewTitleSkipsAPropertyWithoutValue(): void {
+		$view = ['properties' => [['name' => 'Titel view SWC'], ['_name' => 'titel VIEW swc', 'value' => 'Later']]];
+
+		$this->assertSame(expected: 'Later', actual: self::call(method: 'getViewSwcTitle', args: [$view]));
+	}//end testTheSwcViewTitleSkipsAPropertyWithoutValue()
+
+	/**
+	 * The written attributes: the identifier, the relationship attributes by name, type as xsi:type
+	 * outside a property definition, and nothing for other keys.
+	 *
+	 * @return void
+	 */
+	public function testTheDeclaredAttributesOfARelationship(): void {
+		$data = [
+			'identifier' => 'id-r1',
+			'_attributes' => ['isDirected' => 'true', 'accessType' => 'Read', 'name' => 'not written', 'type' => 'Flow'],
+		];
+
+		$this->assertSame(
+			expected: ['identifier' => 'id-r1', 'isDirected' => 'true', 'accessType' => 'Read', 'xsi:type' => 'Flow'],
+			actual: self::call(method: 'declaredAttributes', args: [$data, false])
+		);
+		$this->assertSame(
+			expected: ['type' => 'string'],
+			actual: self::call(method: 'declaredAttributes', args: [['_attributes' => ['xsi:type' => 'string']], true])
+		);
+	}//end testTheDeclaredAttributesOfARelationship()
+
+	/**
 	 * A view is named by its value, its plain name, or "View".
 	 *
 	 * @return void
@@ -175,4 +238,33 @@ final class ArchiMateExportViewHelpersTest extends TestCase {
 		$this->assertSame(['pd-1', 'pd-2', 'pd-bron'], array_column($list['properties']['property'], '_propertyDefinitionRef'));
 		$this->assertSame(['pd-bron'], array_column($other['properties']['property'], '_propertyDefinitionRef'));
 	}//end testTheSourcePropertyJoinsEveryPropertyShape()
+
+	/**
+	 * A reference component's entries carry the application's partner, and 'Module' and own
+	 * for an application without a name or kind, also one that is not among the elements.
+	 *
+	 * @return void
+	 */
+	public function testTheReferenceComponentEntriesFallBackToModuleAndOwn(): void {
+		$entries = self::call(
+			method: 'buildRefCompApps',
+			args: [
+				[['identifier' => 'id-a', 'kind' => 'shared', 'partner' => 'Gemeente A', 'moduleId' => 'm2']],
+				[
+					['identifier' => 'id-swc-rel-1', 'source' => 'id-a', 'target' => 'id-rc'],
+					['identifier' => 'id-swc-rel-2', 'source' => 'id-unknown', 'target' => 'id-rc'],
+				],
+			]
+		);
+
+		$this->assertSame(
+			expected: [
+				'id-rc' => [
+					['appIdentifier' => 'id-a', 'relIdentifier' => 'id-swc-rel-1', 'name' => 'Module', 'kind' => 'shared', 'partner' => 'Gemeente A'],
+					['appIdentifier' => 'id-unknown', 'relIdentifier' => 'id-swc-rel-2', 'name' => 'Module', 'kind' => 'own', 'partner' => null],
+				],
+			],
+			actual: $entries
+		);
+	}//end testTheReferenceComponentEntriesFallBackToModuleAndOwn()
 }//end class

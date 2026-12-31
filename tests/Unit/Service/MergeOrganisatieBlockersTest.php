@@ -145,7 +145,7 @@ class MergeOrganisatieBlockersTest extends TestCase {
 	private function service(array $organisations, array $objects): MergeOrganisatieService {
 		$this->trace = [];
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturnCallback(
 			function ($id) use ($organisations) {
 				$this->trace[] = ['find', $id];
@@ -178,25 +178,25 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objectService);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(100);
 		// The organisation is read from the register its schema lives in (REQ-SSO-104).
 		$settings->method('getRegisterIdForObjectType')->willReturn(100);
 		$schemaIds = ['organization' => 1, 'usage' => 2, 'contactPerson' => 4, 'connection' => 5];
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ($schemaIds[$type] ?? null));
 
-		$events = $this->createMock(originalClassName: IEventDispatcher::class);
+		$events = $this->createMock(type: IEventDispatcher::class);
 		$events->method('dispatchTyped')->willReturnCallback(
 			function ($event) {
 				$this->trace[] = ['audit', get_class($event)];
 			}
 		);
 
-		$progress = $this->createMock(originalClassName: ProgressTracker::class);
+		$progress = $this->createMock(type: ProgressTracker::class);
 		$progress->method('startOperation')->willReturn('op-1');
 
 		$trace  = &$this->trace;
@@ -223,7 +223,7 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			}
 		};
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 
 		return new MergeOrganisatieService(
 			$container,
@@ -232,9 +232,9 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			$logger,
 			$events,
 			$settings,
-			$this->createMock(originalClassName: \OCA\Stackiq\Service\OrganisatieService::class),
+			$this->createMock(type: \OCA\Stackiq\Service\OrganisatieService::class),
 			$progress,
-			$this->createMock(originalClassName: OrganizationHandler::class)
+			$this->createMock(type: OrganizationHandler::class)
 		);
 
 	}//end service()

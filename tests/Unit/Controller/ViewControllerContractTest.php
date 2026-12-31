@@ -279,7 +279,7 @@ class ViewControllerContractTest extends TestCase {
 
 		$this->viewService->expects($this->once())
 			->method('getView')
-			->with('view-42', $this->isType('array'))
+			->with('view-42', $this->isArray())
 			->willReturn(
 				[
 					'success' => true,

@@ -6,7 +6,7 @@
  * yearly cost of its contracts and who bought it (capability-rows-the-code-does-
  * not-yet-meet, REQ-CLR-001).
  *
- * A subscription is a usage whose `cloudDienstverleningsmodel` includes SaaS,
+ * A subscription is a usage whose `cloudServiceModel` includes SaaS,
  * whatever its lifecycle phase: a subscription a department pays for is spend,
  * also before it is in production. The yearly cost CONSUMES
  * contract-administration's `totalAnnualisedCost` over the contracts linked to
@@ -30,7 +30,7 @@ export const SAAS = 'SaaS'
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/saas-subscriptions/spec.md#requirement-the-licences-page-lists-saas-subscriptions-with-their-yearly-cost-including-ones-bought-outside-it-req-clr-001
  */
 export function isSaas(usage) {
-	const hosting = dataOf(usage).cloudDienstverleningsmodel
+	const hosting = dataOf(usage).cloudServiceModel
 	const values = Array.isArray(hosting) ? hosting : [hosting]
 	return values.includes(SAAS)
 }

@@ -218,7 +218,7 @@ class ConnectionsDeclarationTest extends TestCase {
 			$this->assertMatchesRegularExpression(pattern: '/^[a-z0-9]+(-[a-z0-9]+)*$/', string: $key);
 			$this->assertNotSame(expected: '', actual: trim((string) ($connection['title'] ?? '')), message: $key . ' has no title');
 			$this->assertStringStartsWith(prefix: '/', string: (string) ($connection['settingsUrl'] ?? '/'), message: $key);
-			$this->assertGreaterThan(expected: $previousOrder, actual: $connection['order'], message: $key . ' breaks the page order');
+			$this->assertGreaterThan(minimum: $previousOrder, actual: $connection['order'], message: $key . ' breaks the page order');
 			$previousOrder = $connection['order'];
 		}
 	}//end testEveryEntryHasTheShapeIntegriqValidates()

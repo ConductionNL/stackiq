@@ -118,12 +118,12 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @return RoleGrantSync
 	 */
 	private function sync(): RoleGrantSync {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->stored[$key] ?? $default
 		);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('get')->willReturnCallback(fn (string $gid): ?IGroup => $this->groupDouble(gid: $gid));
 		$groupManager->method('createGroup')->willReturnCallback(
 			function (string $gid): ?IGroup {
@@ -149,12 +149,12 @@ final class RoleGrantSyncTest extends TestCase {
 			}
 		);
 
-		$organisation = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$organisation = $this->createMock(type: ObjectEntityInterface::class);
 		$organisation->method('getObject')->willReturnCallback(fn (): array => ['id' => self::ORG, 'type' => $this->organisationType]);
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objectService->method('find')->willReturnCallback(fn (): ?ObjectEntityInterface => $this->organisationFound === true ? $organisation : null);
 
-		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registerConfig = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturn($this->objectService);
 		$registerConfig->method('getRegisterIdForObjectType')->willReturnCallback(fn (): ?int => $this->whenConfigured(id: 1));
 		$registerConfig->method('getSchemaIdForObjectType')->willReturnCallback(
@@ -165,7 +165,7 @@ final class RoleGrantSyncTest extends TestCase {
 			roleGroupMap: new RoleGroupMap(appConfig: $config),
 			groupManager: $groupManager,
 			registerConfig: $registerConfig,
-			logger: $this->logger = $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->logger = $this->createMock(type: LoggerInterface::class)
 		);
 	}//end sync()
 
@@ -181,7 +181,7 @@ final class RoleGrantSyncTest extends TestCase {
 			return null;
 		}
 
-		$group = $this->createMock(originalClassName: IGroup::class);
+		$group = $this->createMock(type: IGroup::class);
 		$group->method('getGID')->willReturn($gid);
 		$group->method('inGroup')->willReturnCallback(fn (IUser $user): bool => in_array($user->getUID(), $this->groups[$gid], true));
 		$group->method('addUser')->willReturnCallback(
@@ -205,7 +205,7 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('ann');
 		return $user;
 	}//end user()
@@ -288,6 +288,8 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @param string $type      The organisation type.
 	 * @param string $roleGroup The role group it grants.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-new-supplier-contact-gets-the-supplier-role
+	 *
 	 * @return void
 	 */
 	#[DataProvider('organisationTypes')]
@@ -305,6 +307,7 @@ final class RoleGrantSyncTest extends TestCase {
 	/**
 	 * Leaving the mapped group ends the role, and every non-role group is kept.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-leaving-the-mapped-group-ends-the-role
 	 * @return void
 	 */
 	public function testLeavingTheMappedGroupEndsTheRoleAndKeepsOtherGroups(): void {
@@ -423,7 +426,7 @@ final class RoleGrantSyncTest extends TestCase {
 		$this->roleGroupsExist();
 		$sync = $this->sync();
 
-		$contact = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$contact = $this->createMock(type: ObjectEntityInterface::class);
 		$contact->method('getObject')->willReturn(['username' => 'ann', 'roles' => ['VNG-raadpleger']]);
 		$this->objectService->expects($this->once())
 			->method('searchObjects')
@@ -444,7 +447,7 @@ final class RoleGrantSyncTest extends TestCase {
 		$this->groups['aanbod-beheerder'] = ['ann'];
 		$sync = $this->sync();
 
-		$contact = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$contact = $this->createMock(type: ObjectEntityInterface::class);
 		$contact->method('getObject')->willReturn(['username' => 'ann', 'roles' => ['VNG-raadpleger']]);
 		$this->objectService->method('searchObjects')->willReturn([$contact]);
 

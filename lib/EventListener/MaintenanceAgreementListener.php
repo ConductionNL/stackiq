@@ -118,12 +118,33 @@ class MaintenanceAgreementListener implements IEventListener {
 			return;
 		}
 
-		$request = MaintenanceAgreementTicket::approvedRequest(message: $data);
-		if ($created === true && $request !== null) {
-			$message = ['occurredAt' => ($data['occurredAt'] ?? null), 'reporterName' => ($data['reporterName'] ?? null)];
-			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
+		if ($created === true) {
+			$this->queueForNewTicket(object: $object, data: $data);
 		}
 	}//end queueFor()
+
+	/**
+	 * Queue the write-back for a new approval message, or the move check for a new ticket linked to a window.
+	 *
+	 * @param ObjectEntityInterface $object The newly created ticket.
+	 * @param array<string, mixed>  $data   Its data.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceAgreementTicket holds the pure rules.
+	 */
+	private function queueForNewTicket(ObjectEntityInterface $object, array $data): void {
+		$request = MaintenanceAgreementTicket::approvedRequest(message: $data);
+		if ($request !== null) {
+			$message = ['occurredAt' => ($data['occurredAt'] ?? null), 'reporterName' => ($data['reporterName'] ?? null)];
+			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::AGREED, 'request' => $request, 'message' => $message]);
+			return;
+		}
+
+		if (MaintenanceAgreementTicket::windowOf(request: $data) !== null) {
+			$this->jobList->add(MaintenanceAgreementJob::class, ['kind' => MaintenanceAgreementJob::MOVE, 'ticket' => (string) $object->getUuid()]);
+		}
+	}//end queueForNewTicket()
 
 	/**
 	 * Whether the object's schema is the maintenance window's.

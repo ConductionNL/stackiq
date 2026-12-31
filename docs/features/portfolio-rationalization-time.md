@@ -10,7 +10,7 @@ Adds Gartner TIME classification (**T**olerate / **I**nvest / **M**igrate /
 per-organisation **portfolio rationalization report** that combines TIME
 quadrant counts with existing end-of-support exposure
 (`application-lifecycle-tracking`), cloud-transition share (the existing
-`cloudDienstverleningsmodel` field), and annualised cost overlay
+`cloudServiceModel` field), and annualised cost overlay
 (`contract-administration`). See
 [VNG Softwarecatalogus issue #54](https://github.com/VNG-Realisatie/Softwarecatalogus/issues/54).
 
@@ -51,7 +51,7 @@ omitted fields would otherwise be nulled out.
 ## Cloud-transition share reuses the existing Hosting field
 
 No new deployment-model field is introduced. `gebruik` already carries
-`cloudDienstverleningsmodel` ("Hosting": On-premises (self-managed) / IaaS
+`cloudServiceModel` ("Hosting": On-premises (self-managed) / IaaS
 / PaaS / SaaS, `facetable: true`) — the report's cloud-transition metric
 reads that field directly, so the existing Hosting column and this report
 never fork into two competing sources of the same fact.
@@ -92,7 +92,7 @@ forking a second implementation:
 - **EOL exposure** — reusing the `application-lifecycle-tracking`
   end-of-support rule (a moduleVersie's `datumEindeOndersteuning` passed, or
   within the 180-day approaching window).
-- **Cloud-transition share** — from `cloudDienstverleningsmodel`.
+- **Cloud-transition share** — from `cloudServiceModel`.
 - **Annualised cost overlay** — reusing the `contract-administration` cost
   derivation (`kosten` × `kostenPeriode`) over each gebruik's linked
   contracts.

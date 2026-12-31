@@ -132,6 +132,7 @@ function structuralLint(manifest) {
 		'map',
 		'roadmap',
 		'search',
+		'store',
 		'custom',
 	])
 	const seenIds = new Set()
@@ -166,9 +167,8 @@ function structuralLint(manifest) {
 /**
  * App rules the schema cannot express.
  *
- * REQ-FRM-002 (features-roadmap-page): the store has one entry. The Store
- * page only redirects to FeaturesRoadmap's Extensions tab, the StoreMenu
- * entry routes there, and FeaturesRoadmap renders the tabs.
+ * REQ-FRM-001 and REQ-FRM-002: FeaturesRoadmap is a declarative roadmap page,
+ * Store is a declarative store page, and the StoreMenu entry routes to one of them.
  *
  * @param {object} manifest The manifest.
  * @return {string[]} The violations.
@@ -178,25 +178,13 @@ function appRules(manifest) {
 	const pages = new Map((manifest.pages || []).map((page) => [page.id, page]))
 	const roadmap = pages.get('FeaturesRoadmap')
 	const store = pages.get('Store')
-	if (
-		!roadmap
-		|| roadmap.type !== 'custom'
-		|| roadmap.component !== 'FeaturesRoadmapTabs'
-	) {
-		errors.push(
-			'FeaturesRoadmap: must be type=custom with component FeaturesRoadmapTabs (REQ-FRM-002)',
-		)
+	if (!roadmap || roadmap.type !== 'roadmap') {
+		errors.push('FeaturesRoadmap: must be type=roadmap (REQ-FRM-001)')
 	} else if (!/REQ-FRM-001/.test(roadmap._note || '')) {
 		errors.push('FeaturesRoadmap: _note must cite REQ-FRM-001')
 	}
-	if (
-		!store
-		|| store.component !== 'FeaturesRoadmapTabs'
-		|| store.config?.redirectToTab !== 'extensions'
-	) {
-		errors.push(
-			'Store: must redirect to the FeaturesRoadmap extensions tab (config.redirectToTab = "extensions")',
-		)
+	if (!store || store.type !== 'store' || !store.config?.app) {
+		errors.push('Store: must be type=store with config.app (REQ-FRM-002)')
 	}
 	const storeMenu = (manifest.menu || []).find((item) => item.id === 'StoreMenu')
 	if (
@@ -205,7 +193,7 @@ function appRules(manifest) {
 		&& storeMenu.route !== 'FeaturesRoadmap'
 	) {
 		errors.push(
-			'StoreMenu: must route to Store (which redirects) or FeaturesRoadmap',
+			'StoreMenu: must route to Store or FeaturesRoadmap',
 		)
 	}
 	return errors

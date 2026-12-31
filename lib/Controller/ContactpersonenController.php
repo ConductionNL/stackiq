@@ -33,7 +33,7 @@ use OCA\Stackiq\Kernel\Contracts\ContactPersonHandlerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactPersonOrganisationGuardInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersonenControllerInterface;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
-use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use OCA\Stackiq\Service\ContactPersonUserDetailsAnswer;
 use OCA\Stackiq\Service\SyncAccessPolicy;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -44,7 +44,6 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use OCP\Security\ISecureRandom;
 use Override;
 use Psr\Log\LoggerInterface;
 
@@ -77,13 +76,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	use SwitchesContactUser;
 
 	/**
-	 * Settings service for configuration access.
-	 *
-	 * @var RegisterConfigReaderInterface
-	 */
-	private RegisterConfigReaderInterface $settingsService;
-
-	/**
 	 * Contact person handler for user operations.
 	 *
 	 * @var ContactPersonHandlerInterface
@@ -103,13 +95,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 * @var IGroupManager
 	 */
 	private IGroupManager $groupManager;
-
-	/**
-	 * Secure random generator for passwords.
-	 *
-	 * @var ISecureRandom
-	 */
-	private ISecureRandom $secureRandom;
 
 	/**
 	 * Logger instance.
@@ -137,13 +122,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	 *
 	 * @param string $appName The app name
 	 * @param IRequest $request The request object
-	 * @param RegisterConfigReaderInterface $settingsService Settings service
 	 * @param ContactPersonHandlerInterface $contactPersonHandler Contact person handler
 	 * @param ContactpersoonServiceInterface $contactSvc Contactpersoon service
 	 * @param IUserManager $userManager User manager
 	 * @param IGroupManager $groupManager Group manager
 	 * @param IUserSession $userSession User session
-	 * @param ISecureRandom $secureRandom Secure random generator
 	 * @param LoggerInterface $logger Logger instance
 	 * @param ObjectServiceInterface $objectService OpenRegister object access (ADR-022/ADR-084 —
 	 *                                              the published contract, not the concrete service)
@@ -156,13 +139,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		RegisterConfigReaderInterface $settingsService,
 		ContactPersonHandlerInterface $contactPersonHandler,
 		ContactpersoonServiceInterface $contactSvc,
 		IUserManager $userManager,
 		IGroupManager $groupManager,
 		IUserSession $userSession,
-		ISecureRandom $secureRandom,
 		LoggerInterface $logger,
 		private readonly ObjectServiceInterface $objectService,
 		private readonly OrganisationService $organisationService,
@@ -170,13 +151,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		private readonly ?ContactPersonEmailInterface $contactPersonEmail = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
-		$this->settingsService = $settingsService;
 		$this->contactPersonHandler = $contactPersonHandler;
 		$this->contactSvc = $contactSvc;
 		$this->userManager = $userManager;
 		$this->groupManager = $groupManager;
 		$this->userSession = $userSession;
-		$this->secureRandom = $secureRandom;
 		$this->logger = $logger;
 	}//end __construct()
 
@@ -438,6 +417,51 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end convertPreconditionError()
 
 	/**
+	 * Find the contactpersoon object, bound to the current tenant, and log what was found.
+	 *
+	 * @param string $contactPersonId The contactpersoon ID.
+	 *
+	 * @return mixed The object, or null when none matches.
+	 *
+	 * @throws DoesNotExistException When the id names no object.
+	 */
+	private function findContactForConversion(string $contactPersonId): mixed {
+		$options = new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson');
+		$contactPersonObject = $this->objectService->find(id: $contactPersonId, options: $options, _rbac: true, _multitenancy: true);
+		if ($contactPersonObject === null) {
+			return null;
+		}
+
+		$this->logger->info(
+			'ContactpersonenController: Found contactpersoon object',
+			['contactpersoonId' => $contactPersonId, 'registerId' => $contactPersonObject->getRegister(), 'schemaId' => $contactPersonObject->getSchema()]
+		);
+
+		return $contactPersonObject;
+	}//end findContactForConversion()
+
+	/**
+	 * Build the answer for a converted contactpersoon: the saved object with its groups.
+	 *
+	 * @param mixed $contactPersonObject The converted contactpersoon object.
+	 * @param \OCP\IUser $user          The created user account.
+	 *
+	 * @return JSONResponse The success answer.
+	 */
+	private function convertSuccessResponse(mixed $contactPersonObject, \OCP\IUser $user): JSONResponse {
+		$groups = $this->projectCatalogGroupsForUser(user: $user);
+
+		return new JSONResponse(
+			[
+				'success' => true,
+				'message' => 'User account created successfully',
+				'username' => $user->getUID(),
+				'contactPerson' => array_merge($contactPersonObject->jsonSerialize(), ['groups' => $groups]),
+			]
+		);
+	}//end convertSuccessResponse()
+
+	/**
 	 * Convert a contactpersoon to a user account.
 	 *
 	 * @param string $contactPersonId The contactpersoon ID.
@@ -458,29 +482,10 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 		}
 
 		try {
-			// Find the contactpersoon object, bound to the current tenant.
-			$contactPersonObject = $this->objectService->find(
-				id: $contactPersonId,
-				options: new ObjectFindOptions(register: 'stackiq', schema: 'contactPerson'),
-				_rbac: true,
-				_multitenancy: true
-			);
-
+			$contactPersonObject = $this->findContactForConversion(contactPersonId: $contactPersonId);
 			if ($contactPersonObject === null) {
 				return $this->convertFailure(message: 'Contactpersoon not found', status: 404);
 			}
-
-			$registerId = $contactPersonObject->getRegister();
-			$schemaId   = $contactPersonObject->getSchema();
-
-			$this->logger->info(
-				'ContactpersonenController: Found contactpersoon object',
-				[
-					'contactpersoonId' => $contactPersonId,
-					'registerId' => $registerId,
-					'schemaId' => $schemaId,
-				]
-			);
 
 			$preconditionError = $this->convertPreconditionError(contactData: $contactPersonObject->getObject());
 			if ($preconditionError !== null) {
@@ -497,22 +502,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$contactData = $this->linkConvertedUser(contactPersonObject: $contactPersonObject, user: $user);
 			$this->saveConvertedContact(contactPersonObject: $contactPersonObject, contactData: $contactData);
 
-			$userGroupNames = $this->projectCatalogGroupsForUser(user: $user);
-
-			// Return the updated contactpersoon object with groups.
-			return new JSONResponse(
-				[
-					'success' => true,
-					'message' => 'User account created successfully',
-					'username' => $user->getUID(),
-					'contactPerson' => array_merge(
-						$contactPersonObject->jsonSerialize(),
-						[
-							'groups' => $userGroupNames,
-						]
-					),
-				]
-			);
+			return $this->convertSuccessResponse(contactPersonObject: $contactPersonObject, user: $user);
 		} catch (DoesNotExistException $e) {
 			// An unknown id is the caller's mistake, not a server failure.
 			return $this->convertFailure(message: 'Contactpersoon not found', status: Http::STATUS_NOT_FOUND);
@@ -816,9 +806,8 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 
 			$this->syncUserCatalogGroups(parts: ['user' => $user, 'username' => $username, 'requestedGroups' => $groups]);
 
-			return new JSONResponse(
-				['success' => true, 'message' => 'User groups updated successfully', 'groups' => $this->resolveCatalogGroupNames(user: $user)]
-			);
+			$groupIds = array_map(static fn ($group) => $group->getGID(), $this->groupManager->getUserGroups($user));
+			return new JSONResponse(['success' => true, 'message' => 'User groups updated successfully', 'groups' => $groupIds]);
 		} catch (\Exception $e) {
 			$this->logger->error(
 				'Failed to update user groups: ' . $e->getMessage(),
@@ -976,20 +965,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 	}//end syncUserCatalogGroups()
 
 	/**
-	 * Return the IDs of the user's current software-catalog group memberships.
-	 *
-	 * @param \OCP\IUser $user The Nextcloud user object.
-	 *
-	 * @return string[] The group IDs.
-	 *
-	 * @spec openspec/changes/method-decomposition/tasks.md#task-5
-	 */
-	private function resolveCatalogGroupNames(\OCP\IUser $user): array {
-		$updatedGroups = $this->groupManager->getUserGroups($user);
-		return array_map(static fn ($group) => $group->getGID(), $updatedGroups);
-	}//end resolveCatalogGroupNames()
-
-	/**
 	 * Get contact persons for an organization with user details.
 	 *
 	 * Returns all contact persons linked to a specific organization,
@@ -1041,18 +1016,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$contactPersons = $this->contactSvc->getContactPersonsWithUserDetailsForOrganization($organizationUuid);
 
 			// Convert objects to arrays for JSON response.
-			$contactPersonsData = [];
-			foreach ($contactPersons as $contactPerson) {
-				$contactPersonsData[] = [
-					'id' => $contactPerson->getId(),
-					'uuid' => $contactPerson->getUuid(),
-					'object' => $contactPerson->getObject(),
-					'register' => $contactPerson->getRegister(),
-					'schema' => $contactPerson->getSchema(),
-					'created' => $contactPerson->getCreated(),
-					'modified' => $contactPerson->getModified(),
-				];
-			}
+			$contactPersonsData = (new ContactPersonUserDetailsAnswer(logger: $this->logger))->rows(contactPersons: $contactPersons);
 
 			$this->logger->info(
 				'ContactpersonenController: Successfully retrieved contact persons with user details',
@@ -1071,22 +1035,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 				]
 			);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'ContactpersonenController: Failed to get contact persons with user details for organization',
-				[
-					'organizationUuid' => $organizationUuid,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				[
-					'success' => false,
-					'message' => 'Failed to get contact persons with user details: ' . $e->getMessage(),
-				],
-				500
-			);
+			return (new ContactPersonUserDetailsAnswer(logger: $this->logger))->failure(exception: $e, organizationUuid: $organizationUuid);
 		}//end try
 	}//end getContactPersonsWithUserDetailsForOrganization()
 
@@ -1174,7 +1123,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			$user = $this->userManager->get($username);
 			if ($user !== null) {
 				$catalogGroups = ['gebruik-beheerder', 'aanbod-beheerder', 'gebruik-raadpleger'];
-				$allGroups = $this->resolveCatalogGroupNames(user: $user);
+				$allGroups = array_map(static fn ($group) => $group->getGID(), $this->groupManager->getUserGroups($user));
 				$userInfo['groups'] = array_values(array_filter($allGroups, static fn ($groupName) => in_array($groupName, $catalogGroups, true)));
 				$userInfo['disabled'] = ($user->isEnabled() === false);
 			}
@@ -1408,7 +1357,8 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			// Try to get contactpersoon data for additional profile info.
 			$this->enrichMeWithContactPersonData(response: $response, userId: $userId, userEmail: $userEmail);
 
-			// Get organisation data from OpenRegister.
+			// Get organisation data from OpenRegister; an organisation without a slug gets one from its name.
+			$slugOf = static fn (string $name): string => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
 			try {
 				// Get active organisation.
 				$activeOrg = $this->organisationService->getActiveOrganisation();
@@ -1417,7 +1367,7 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						'uuid' => $activeOrg->getUuid(),
 						'name' => $activeOrg->getName(),
 						'id' => (string)$activeOrg->getId(),
-						'slug' => $activeOrg->getSlug() ?? $this->createSlug(name: $activeOrg->getName()),
+						'slug' => $activeOrg->getSlug() ?? $slugOf($activeOrg->getName()),
 					];
 				}
 
@@ -1428,17 +1378,11 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 						'uuid' => $org->getUuid(),
 						'name' => $org->getName(),
 						'id' => (string)$org->getId(),
-						'slug' => $org->getSlug() ?? $this->createSlug(name: $org->getName()),
+						'slug' => $org->getSlug() ?? $slugOf($org->getName()),
 					];
 				}
 			} catch (\Exception $e) {
-				$this->logger->warning(
-					'ContactpersonenController: Could not get organisation data',
-					[
-						'userId' => $userId,
-						'error' => $e->getMessage(),
-					]
-				);
+				$this->logger->warning('ContactpersonenController: Could not get organisation data', ['userId' => $userId, 'error' => $e->getMessage()]);
 			}//end try
 
 			return new JSONResponse($response);
@@ -1460,23 +1404,6 @@ class ContactpersonenController extends Controller implements ContactpersonenCon
 			);
 		}//end try
 	}//end getMe()
-
-	/**
-	 * Create a URL-friendly slug from a name.
-	 *
-	 * @param string $name The name to convert.
-	 *
-	 * @return string The slug.
-	 */
-	private function createSlug(string $name): string {
-		// Convert to lowercase.
-		$slug = strtolower($name);
-		// Replace spaces and special chars with hyphens.
-		$slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
-		// Remove leading/trailing hyphens.
-		$slug = trim($slug, '-');
-		return $slug;
-	}//end createSlug()
 
 	/**
 	 * Builds the empty /me response skeleton with the supplied email defaulted

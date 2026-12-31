@@ -261,12 +261,10 @@ class FacetService implements FacetServiceInterface {
 
 		$supplierIds = $this->addSupplierDimension(baseObjects: $baseObjects, dimValsByObjId: $dimValsByObjId);
 
-		$facets = $this->computeFacets(
-			dimValsByObjId: $dimValsByObjId,
-			selectedFilters: $request['filters'],
-			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $supplierIds)]
+		$facets = $this->definedFacets(
+			objectService: $objectService,
+			dimensions: ['values' => $dimValsByObjId, 'supplierIds' => $supplierIds, 'definitions' => $definitions, 'filters' => $request['filters']]
 		);
-		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $definitions);
 
 		$matchedObjectIds = $this->filterObjectIds(dimValsByObjId: $dimValsByObjId, selectedFilters: $request['filters'], excludeDimension: null);
 
@@ -279,18 +277,50 @@ class FacetService implements FacetServiceInterface {
 			truncated: $fetched['truncated']
 		);
 
+		$this->logComputed(schema: $schema, computed: ['candidateObjects' => count($baseObjects), 'meta' => $result['_meta']]);
+
+		return $result;
+	}//end computeFacetsForRequest()
+
+	/**
+	 * The disjunctive facet counts, with the reference component buckets carrying their definitions.
+	 *
+	 * @param ObjectServiceInterface $objectService OpenRegister object service.
+	 * @param array                  $dimensions    `values` (dimension values by object id), `supplierIds`, `definitions` and
+	 *                                              `filters` (the selected filters of the normalized request).
+	 *
+	 * @return array The facets by dimension.
+	 */
+	private function definedFacets(ObjectServiceInterface $objectService, array $dimensions): array {
+		$facets = $this->computeFacets(
+			dimValsByObjId: $dimensions['values'],
+			selectedFilters: $dimensions['filters'],
+			labels: ['supplier' => $this->organisationNames(objectService: $objectService, identifiers: $dimensions['supplierIds'])]
+		);
+		$facets['referenceComponent'] = self::withDefinitions(buckets: $facets['referenceComponent'], definitions: $dimensions['definitions']);
+
+		return $facets;
+	}//end definedFacets()
+
+	/**
+	 * Log a computed facet response.
+	 *
+	 * @param string $schema   The requested schema.
+	 * @param array  $computed `candidateObjects` (the size of the base object set) and `meta` (the response's `_meta` block).
+	 *
+	 * @return void
+	 */
+	private function logComputed(string $schema, array $computed): void {
 		$this->logger->debug(
 			message: 'FacetService: computed facets',
 			context: [
 				'schema' => $schema,
-				'candidateObjects' => count($baseObjects),
-				'totalMatched' => $result['_meta']['totalMatched'],
-				'processingTimeMs' => $processingTimeMs,
+				'candidateObjects' => $computed['candidateObjects'],
+				'totalMatched' => $computed['meta']['totalMatched'],
+				'processingTimeMs' => $computed['meta']['processingTimeMs'],
 			]
 		);
-
-		return $result;
-	}//end computeFacetsForRequest()
+	}//end logComputed()
 
 	/**
 	 * The `_meta` block of a computed facet response.
@@ -752,14 +782,24 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
+		return $this->indexByIdentifier(results: $results);
+	}//end fetchModulesByIdentifiers()
+
+	/**
+	 * Normalise search results and key them by their object identifier.
+	 *
+	 * @param array $results The search results, arrays or serialisable objects.
+	 *
+	 * @return array<string,array> Identifier => normalised object.
+	 */
+	private function indexByIdentifier(array $results): array {
 		$byId = [];
-		foreach (array_map(fn (mixed $entry): array => $this->normalizeObject(object: $entry), $results) as $module) {
-			$key = $this->objectIdentifier(object: $module);
-			$byId[$key] = $module;
+		foreach (array_map(fn (mixed $entry): array => $this->normalizeObject(object: $entry), $results) as $object) {
+			$byId[$this->objectIdentifier(object: $object)] = $object;
 		}
 
 		return $byId;
-	}//end fetchModulesByIdentifiers()
+	}//end indexByIdentifier()
 
 	/**
 	 * Build the per-object GEMMA dimension value map: for every base object,
@@ -1350,6 +1390,18 @@ class FacetService implements FacetServiceInterface {
 			return $names;
 		}
 
+		return $this->namesFromResults(names: $names, results: $results);
+	}//end organisationNames()
+
+	/**
+	 * Replace the identifier fallback of each requested supplier with its organisation's display name.
+	 *
+	 * @param array<string, string> $names   The names by identifier, each starting as the identifier itself.
+	 * @param array                 $results The organisation objects the lookup returned.
+	 *
+	 * @return array<string, string> The names; an identifier nobody returned keeps its fallback.
+	 */
+	private function namesFromResults(array $names, array $results): array {
 		foreach ($results as $entry) {
 			$organisation = $this->normalizeObject(object: $entry);
 			$id = $this->objectIdentifier(object: $organisation);
@@ -1359,7 +1411,7 @@ class FacetService implements FacetServiceInterface {
 		}
 
 		return $names;
-	}//end organisationNames()
+	}//end namesFromResults()
 
 	/**
 	 * Extract related-object identifiers from an array/relation field, tolerant
@@ -1376,10 +1428,6 @@ class FacetService implements FacetServiceInterface {
 	 */
 	private function extractRelatedIdentifiers(array $object, string $field): array {
 		$value = $object[$field] ?? null;
-		if ($value === null) {
-			return [];
-		}
-
 		if (is_string($value) === true) {
 			return [$value];
 		}
@@ -1388,20 +1436,34 @@ class FacetService implements FacetServiceInterface {
 			return [];
 		}
 
-		$identifiers = [];
-		foreach ($value as $entry) {
-			if (is_string($entry) === true) {
-				$identifiers[] = $entry;
-			} elseif (is_array($entry) === true) {
-				$id = $entry['id'] ?? $entry['identifier'] ?? $entry['@self']['id'] ?? null;
-				if (is_string($id) === true || is_int($id) === true) {
-					$identifiers[] = (string)$id;
-				}
-			}
+		$identifiers = array_map(fn (mixed $entry): ?string => $this->relationEntryIdentifier(entry: $entry), $value);
+		return array_values(array_filter($identifiers, static fn (?string $identifier): bool => $identifier !== null));
+	}//end extractRelatedIdentifiers()
+
+	/**
+	 * The identifier of one relation entry: the string itself, or an object's id, identifier
+	 * or @self id when that is a string or an integer.
+	 *
+	 * @param mixed $entry The relation entry.
+	 *
+	 * @return string|null The identifier, or null when the entry has none.
+	 */
+	private function relationEntryIdentifier(mixed $entry): string|null {
+		if (is_string($entry) === true) {
+			return $entry;
 		}
 
-		return $identifiers;
-	}//end extractRelatedIdentifiers()
+		$id = null;
+		if (is_array($entry) === true) {
+			$id = $entry['id'] ?? $entry['identifier'] ?? $entry['@self']['id'] ?? null;
+		}
+
+		if (is_string($id) === true || is_int($id) === true) {
+			return (string)$id;
+		}
+
+		return null;
+	}//end relationEntryIdentifier()
 
 	/**
 	 * Extract related-object display names (falling back to the identifier)

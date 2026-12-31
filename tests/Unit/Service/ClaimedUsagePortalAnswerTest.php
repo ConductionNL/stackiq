@@ -46,6 +46,7 @@ use RuntimeException;
 #[CoversClass(\OCA\Stackiq\Service\ClaimedUsageService::class)]
 #[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 #[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ClaimedUsagePortalAnswerTest extends TestCase {
 
 	private const SUPPLIER = 'org-centric';
@@ -81,17 +82,17 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => 2, 'gebruik_schema' => 10]);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn(['openregister']);
 
-		$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$mapper = $this->createMock(type: OrganisationMapper::class);
 		$mapper->method('findByUuid')->willReturnCallback(
 			function (string $uuid): Organisation {
 				if (isset($this->members[$uuid]) === false) {
@@ -105,7 +106,7 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id): object => match ($id) {
 				'OCA\OpenRegister\Service\ObjectService' => $this->objectService,
@@ -117,7 +118,7 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 			appManager: $appManager,
 			container: $container,
 			userSession: $session,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			settings: $settings
 		);
 
@@ -132,7 +133,7 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 	 * @return ObjectEntity&MockObject
 	 */
 	private function usage(array $data, string $organisation): ObjectEntity&MockObject {
-		$usage = $this->createMock(originalClassName: ObjectEntity::class);
+		$usage = $this->createMock(type: ObjectEntity::class);
 		$usage->method('getObject')->willReturn($data);
 		$usage->method('getUuid')->willReturn('usage-1');
 		$usage->method('getRegister')->willReturn('2');
@@ -215,18 +216,18 @@ class ClaimedUsagePortalAnswerTest extends TestCase {
 			'OpenRegister not installed' => [['register' => 2, 'gebruik_schema' => 10], ['files']],
 		];
 		foreach ($cases as $name => [$config, $apps]) {
-			$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+			$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 			$settings->method('getVoorzieningenConfig')->willReturn($config);
-			$appManager = $this->createMock(originalClassName: IAppManager::class);
+			$appManager = $this->createMock(type: IAppManager::class);
 			$appManager->method('getInstalledApps')->willReturn($apps);
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->expects($this->never())->method('get');
 
 			$service = new ClaimedUsageService(
 				appManager: $appManager,
 				container: $container,
-				userSession: $this->createMock(originalClassName: IUserSession::class),
-				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				userSession: $this->createMock(type: IUserSession::class),
+				logger: $this->createMock(type: LoggerInterface::class),
 				settings: $settings
 			);
 

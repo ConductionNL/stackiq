@@ -104,7 +104,7 @@ final class UsageClassificationSubscriberTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function usage(array $data, int $schema=12): ObjectEntity {
-		$entity = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$entity = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$entity->method('getUuid')->willReturn('usage-1');
 		$entity->method('getId')->willReturn(7);
 		$entity->method('getRegister')->willReturn('3');

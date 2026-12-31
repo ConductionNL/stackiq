@@ -38,7 +38,6 @@ use Psr\Log\AbstractLogger;
 /**
  * Tests for the whole run of the catalog column migration.
  */
-#[CoversClass(RenameDutchCatalogColumns::class)]
 #[UsesClass(RenameDutchCatalogDecisions::class)]
 #[UsesClass(RenameDutchShardTables::class)]
 class RenameDutchCatalogColumnsRunTest extends TestCase {

@@ -11,12 +11,14 @@ Provides the stackiq view enrichment API that augments base GEMMA architecture v
 The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`) instead of the OpenRegister direct API (`/openregister/api/objects/vng-gemma/view/{id}`) for all view rendering.
 
 #### Scenario: Beheer view loads with enrichment
+@e2e exclude spec drift: the app has no `/beheer/view/{id}` route; a view opens at `/views/:id` (src/manifest.d/architecture-views.json), which tests/vitest/architectureViewEditorUsageOverlay.spec.js drives (vitest): switching a toggle on asks `GET /apps/stackiq/api/views/{id}` with exactly that toggle's enrichment parameter. The scenario holds once it names the route the app has
 - GIVEN a user navigates to `/beheer/view/{id}`
 - WHEN the view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
 - AND the request MUST include enrichment parameters based on active filter toggles
 
 #### Scenario: Public view loads with enrichment
+@e2e exclude covered in part by tests/vitest/architectureViewEditorUsageOverlay.spec.js (vitest): on `/views/:id` the request goes to `GET /apps/stackiq/api/views/{id}` with the enrichment parameters of the active toggles; no test opens the page as a visitor who is not signed in
 - GIVEN a visitor navigates to `/views/{id}`
 - WHEN the public view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
@@ -126,6 +128,8 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - THEN each module node MUST have `x`, `y`, `width`, `height` values that fit within R1's bounds
 - AND the 3 modules MUST be stacked vertically without overlap
 - AND module width MUST match R1's width minus padding
+- not yet implemented: ViewModuleExpander places a module 150 by 50 to the right of its component, so modules do not stack inside it; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Deelnames module nodes include type marker
 <!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
@@ -153,6 +157,8 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called without an `organization` parameter
 - THEN the enrichment MUST use the active organization's UUID
 - AND module mappings MUST be fetched for that organization
+- not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Organization parameter overrides active organization
 <!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testTheOrganizationParameterOverridesTheActiveOrganisation (phpunit) and tests/Unit/Service/ViewOpenRegisterAccessTest.php::testUseOrganisationOverridesTheActiveOneOnlyWithAccess (phpunit) — the controller hands the parameter to ViewOpenRegisterAccess::useOrganisation, which every enrichment reads through currentOrganisation() for the rest of the request -->
@@ -232,6 +238,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
 
 #### Scenario: Base relationships are included unchanged
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceTransformCoverageTest.php (phpunit): the view's relationships keep their fields and gain `identifier`, `properties` and `bendpoints`; so 'identical to the raw OpenRegister response' does not hold as written, and no test builds a view with 50 relationships and counts them
 - GIVEN a view with 50 base GEMMA relationships
 - WHEN the enrichment API returns the view
 - THEN all 50 relationships MUST be present in the `viewRelationships` array
@@ -242,8 +249,10 @@ The enrichment API MUST include both base GEMMA relationships and any enrichment
 - WHEN the enrichment API returns the view with `include_modules=true`
 - THEN the `viewRelationships` array MUST contain 5 additional specialization relationships
 - AND each relationship MUST link a module viewNode to its parent referentiecomponent viewNode
+@e2e exclude not built yet: ViewModuleExpander adds module nodes only and no relationship; ConductionNL/stackiq#3365 builds it with its test, which replaces this marker
 
 #### Scenario: No enrichment returns only base relationships
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit): with no enrichment option `enrichView` returns the view exactly as given, so nothing is added to it, relationships included
 - GIVEN a view requested without enrichment parameters
 - WHEN the enrichment API returns the view
 - THEN the `viewRelationships` array MUST contain only base GEMMA relationships
@@ -257,8 +266,11 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 - WHEN all requests are processed
 - THEN all 5 responses MUST be identical
 - AND the backend MUST NOT execute 5 separate enrichment computations (cache should serve 4 of 5)
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Different organizations request the same view
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceEnrichmentDataGoldenTest.php::testModulesQueryEachConfiguredSchemaAndFilterRows (phpunit): the module data of one active organisation holds its own rows and the unowned ones, and drops another organisation's; the two users requesting concurrently and the responses not mixing are not tested, and the `organization` parameter is not built yet (ConductionNL/stackiq#3215)
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
 - WHEN both requests are processed concurrently
 - THEN user A's response MUST contain Zeist's module mappings

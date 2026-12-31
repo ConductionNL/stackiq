@@ -48,11 +48,11 @@ class ContactsUidLinkTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnTheProfileTheLinkIsReadAndWrittenThere(): void {
-		$profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
+		$profiles = $this->createMock(type: OrganisationProfileWriter::class);
 		$profiles->method('isOnProfile')->willReturn(true);
 		$profiles->method('read')->with('org-1', ['id' => 'org-1'])->willReturn(['id' => 'org-1', 'contactsUid' => 'old']);
 		$profiles->expects($this->once())->method('save')->with('org-1', ['contactsUid' => 'new']);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObject');
 
 		$link = new ContactsUidLink(profiles: $profiles);
@@ -71,10 +71,10 @@ class ContactsUidLinkTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnTheRecordItIsSavedAsASystemWrite(): void {
-		$profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
+		$profiles = $this->createMock(type: OrganisationProfileWriter::class);
 		$profiles->expects($this->never())->method('read');
 		$profiles->expects($this->never())->method('save');
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->once())->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true): ObjectEntity {
 				self::assertSame(expected: ['contactsUid' => 'new'], actual: $object);
@@ -82,7 +82,7 @@ class ContactsUidLinkTest extends TestCase {
 					expected: [2, 9, 'p-1', false, false],
 					actual: [$options->target->register, $options->target->schema, $options->uuid, $_rbac, $_multitenancy]
 				);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -99,12 +99,12 @@ class ContactsUidLinkTest extends TestCase {
 	 */
 	public function testWithoutProfilesOrAUuidTheRecordIsSavedItself(): void {
 		$uuids = [];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options) use (&$uuids): ObjectEntity {
 				self::assertSame(expected: 7, actual: $options->target->register);
 				$uuids[] = $options->uuid;
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -113,7 +113,7 @@ class ContactsUidLinkTest extends TestCase {
 		self::assertSame(expected: ['a' => 1], actual: $link->read(data: ['a' => 1], uuid: 'org-1', target: self::ON_PROFILE));
 		$link->save(objectService: $objects, data: [], uuid: 'org-1', target: self::ON_PROFILE);
 
-		$profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
+		$profiles = $this->createMock(type: OrganisationProfileWriter::class);
 		$profiles->expects($this->never())->method('save');
 		(new ContactsUidLink(profiles: $profiles))->save(objectService: $objects, data: [], uuid: '', target: self::ON_PROFILE);
 

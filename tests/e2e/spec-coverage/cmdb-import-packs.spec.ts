@@ -439,7 +439,7 @@ test.describe.serial('CMDB import packs in OpenRegister', () => {
 					expect(usages).toHaveLength(2)
 					const fromSheet = (constant: string) =>
 						usages.find((usage) =>
-							String(usage.interneAnnotation ?? '').startsWith(
+							String(usage.internalAnnotation ?? '').startsWith(
 								constant,
 							),
 						)

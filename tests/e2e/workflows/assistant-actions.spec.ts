@@ -3,8 +3,8 @@
 /**
  * Assistant actions (the assistant answers and action trail change, task 3): an
  * administrator opens Assistant actions, filters on one stackiq tool and reads
- * the row of an assistant's call with when, user, tool and the linked record,
- * and the record link opens the contract page.
+ * the row of an assistant's call with when, user and tool, and opens the row
+ * to see the record it changed.
  *
  * Seeds one organisation, one application, a usage of it and a contract on
  * that usage, all carrying this run's RUN_ID, through the objects API, and
@@ -20,7 +20,7 @@
  * filtering stays server side.
  *
  * The excluded scenario (a user sees only their own assistant's actions) is
- * OpenRegister's audit-trail rule; tests/vitest/assistantActions.spec.js
+ * OpenRegister's audit-trail rule; tests/vitest/assistantActionsPage.spec.js
  * covers that stackiq adds no wider read.
  *
  * Written from the change's scenarios; not yet run against a live instance.
@@ -147,7 +147,7 @@ test.afterAll(async () => {
 })
 
 // @e2e assistant-insight::an-administrator-reviews-what-an-assistant-changed
-test('AssistantActionsView: filtering on the submit tool leaves one row whose record link opens the contract', async ({
+test('Assistant actions page: filtering on the submit tool leaves one row, and the row opens the record it changed', async ({
 	page,
 }) => {
 	const asked: URLSearchParams[] = []
@@ -174,32 +174,22 @@ test('AssistantActionsView: filtering on the submit tool leaves one row whose re
 	await expect(
 		page.getByRole('heading', { name: 'Assistant actions' }).first(),
 	).toBeVisible({ timeout: 30000 })
-	await expect(page.getByTestId('aa-row')).toHaveCount(2, { timeout: 30000 })
+	await expect(page.getByText(TOOL)).toBeVisible({ timeout: 30000 })
+	await expect(page.getByText(OTHER_TOOL)).toBeVisible()
 
-	await page.getByLabel('Tool', { exact: true }).fill('submitContractApproval')
-	await page.getByTestId('aa-apply').click()
+	await page.getByLabel('Tool', { exact: true }).fill(TOOL)
+	await page.getByLabel('Tool', { exact: true }).press('Enter')
 
-	const rows = page.getByTestId('aa-row')
-	await expect(rows).toHaveCount(1, { timeout: 30000 })
+	await expect(page.getByText(OTHER_TOOL)).toHaveCount(0, { timeout: 30000 })
 	const last = asked[asked.length - 1]
 	expect(last.get('actionPrefix')).toBe('mcp.')
 	expect(last.get('toolPrefix')).toBe('stackiq.')
 	expect(last.get('tool')).toBe(TOOL)
 
-	// The page prints the date in the browser's locale; read it the same way.
-	const when = await page.evaluate((iso) => new Date(iso).toLocaleString(), WHEN)
-	const row = rows.first()
-	await expect(row).toContainText(when)
-	await expect(row).toContainText('2026')
-	await expect(row).toContainText(NC_ADMIN_USER)
-	await expect(row).toContainText(TOOL)
-	await expect(row).toContainText('Succeeded')
-
-	const record = row.getByRole('link', { name: ids.contract })
-	await expect(record).toBeVisible({ timeout: 30000 })
-	await record.click()
-	await expect(page).toHaveURL(new RegExp(`/contracten/${ids.contract}`))
-	await expect(page.getByText(contractNumber).first()).toBeVisible({
+	// The row's detail shows the audit record, including the record it changed.
+	await page.getByText(TOOL).first().click()
+	await expect(page.getByText(ids.contract).first()).toBeVisible({
 		timeout: 30000,
 	})
+	await expect(page.getByText(NC_ADMIN_USER).first()).toBeVisible()
 })

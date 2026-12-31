@@ -163,21 +163,21 @@ final class StackiqToolProviderDraftToolsTest extends TestCase {
 	 * @return StackiqToolProvider
 	 */
 	private function provider(bool $signedIn = true): StackiqToolProvider {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 		}
 
 		$session->method('getUser')->willReturn($user);
-		$this->drafts = $this->createMock(originalClassName: ArchitectureViewDraftService::class);
+		$this->drafts = $this->createMock(type: ArchitectureViewDraftService::class);
 
-		$gate = new McpAdminGate(userSession: $session, groupManager: $this->createMock(originalClassName: IGroupManager::class));
+		$gate = new McpAdminGate(userSession: $session, groupManager: $this->createMock(type: IGroupManager::class));
 
 		return new StackiqToolProvider(
-			contractTools: $this->createMock(originalClassName: McpContractTools::class),
-			readTools: $this->createMock(originalClassName: McpReadTools::class),
-			writeTools: $this->createMock(originalClassName: McpWriteTools::class),
+			contractTools: $this->createMock(type: McpContractTools::class),
+			readTools: $this->createMock(type: McpReadTools::class),
+			writeTools: $this->createMock(type: McpWriteTools::class),
 			draftTools: new McpDraftTools(session: $gate, validator: new McpArgumentValidator(), drafts: $this->drafts)
 		);
 	}//end provider()

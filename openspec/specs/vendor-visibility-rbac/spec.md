@@ -37,6 +37,7 @@ An authenticated user whose only relevant group membership is `aanbod-beheerder`
 An authenticated user whose group membership includes `gebruik-beheerder` but not `admin` or `ambtenaar` MUST see only gebruik objects owned by, or explicitly shared with (afnemer/deelnemer), their own active organisation, never another organisation's gebruik data, on every app-level read that bypasses OpenRegister's RBAC, such as an organisation report. The former `GET /api/gebruik`, which applied this scope, is removed: only the retired tilburg-woo-ui SPA called it.
 
 #### Scenario: Municipality user is denied another municipality's report
+<!-- @e2e exclude covered by tests/Unit/Service/OrganisationReportAccessTest.php::testMayRead ('another organisation' case) and tests/Unit/Controller/PortfolioReportControllerTest.php::testCrossOrganisationRequestIsDeniedBeforeQuery (phpunit): the refusal is the shared access check behind the report endpoints, answered 403 before any report query is built; not a screen -->
 - GIVEN a user in the `gebruik-beheerder` group whose active organisation is municipality A
 - WHEN the user asks for a report of municipality B
 - THEN the read MUST be refused and no gebruik data of B MUST be returned

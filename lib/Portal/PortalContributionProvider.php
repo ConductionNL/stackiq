@@ -237,10 +237,11 @@ class PortalContributionProvider {
 					'columns' => [
 						['field' => 'name', 'label' => 'App'],
 						['field' => 'installedVersion', 'label' => 'Versie'],
-						// The newest release and its state the portal adds from the
-						// app store (appStore above), and what the client does with
-						// the app (board conduction/PtEnvironment 'Apps').
-						['field' => 'availableVersion', 'label' => 'Beschikbaar'],
+						// The release to update to and its state the portal adds from
+						// the app store (appStore above), 'geen' when the app is
+						// current, and what the client does with the app (board
+						// conduction/PtEnvironment 'Apps').
+						['field' => 'updateVersion', 'label' => 'Beschikbaar', 'emptyText' => 'geen'],
 						[
 							'field' => 'availableVersionState',
 							'label' => 'Status',
@@ -259,6 +260,15 @@ class PortalContributionProvider {
 							'tones' => ['true' => 'success', 'false' => 'neutral'],
 						],
 						['field' => 'usage', 'label' => 'Gebruik'],
+						// Each app links to its page in the Nextcloud app store
+						// (board conduction/PtEnvironment 'Actie': Details).
+						[
+							'field' => 'appId',
+							'label' => 'Actie',
+							'render' => 'link',
+							'href' => 'https://apps.nextcloud.com/apps/{value}',
+							'text' => 'Details',
+						],
 					],
 				],
 			],
@@ -630,7 +640,7 @@ class PortalContributionProvider {
 				'provider',
 				'module',
 				'moduleVersion',
-				'diensten',
+				'services',
 			],
 		],
 		[

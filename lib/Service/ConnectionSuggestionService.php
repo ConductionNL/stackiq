@@ -34,6 +34,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\ConnectionSuggestionServiceInterface;
+use OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Override;
 use RuntimeException;
@@ -59,14 +60,14 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 *
 	 * @var string
 	 */
-	public const REASON_CARRY_OVER = 'carry-over';
+	public const REASON_CARRY_OVER = SuggestionShape::REASON_CARRY_OVER;
 
 	/**
 	 * Id prefix of a draft connection that does not exist yet.
 	 *
 	 * @var string
 	 */
-	public const DRAFT_PREFIX = 'draft:';
+	public const DRAFT_PREFIX = SuggestionShape::DRAFT_PREFIX;
 
 	/**
 	 * The most usages or connections one query reads.
@@ -76,20 +77,23 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	private const LIMIT = 500;
 
 	/**
-	 * The fields a draft connection copies from the connection it carries over.
+	 * Shapes suggestions and carried-over drafts.
 	 *
-	 * @var list<string>
+	 * @var SuggestionShape
 	 */
-	private const DRAFT_FIELDS = ['name', 'type', 'dataExchangeDirection', 'nonMunicipalProvision', 'integrationType', 'moduleA', 'moduleB'];
+	private readonly SuggestionShape $shape;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param RegisterConfigReaderInterface $config Locates the usage and connection schemas and OpenRegister.
+	 * @param SuggestionShape|null          $shape  Shapes suggestions and carried-over drafts.
 	 */
 	public function __construct(
 		private readonly RegisterConfigReaderInterface $config,
+		?SuggestionShape $shape = null,
 	) {
+		$this->shape = ($shape ?? new SuggestionShape());
 	}//end __construct()
 
 	/**
@@ -103,7 +107,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 */
 	#[Override]
 	public function findUsage(string $usageUuid): ?array {
-		$usage = $this->readUsage(usageUuid: $usageUuid);
+		$usage = $this->readObject(type: 'usage', uuid: $usageUuid);
 		if ($usage === null) {
 			return null;
 		}
@@ -112,25 +116,26 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	}//end findUsage()
 
 	/**
-	 * Read one usage object, or null when it cannot be read.
+	 * Read one object of a type, or null when it cannot be read.
 	 *
-	 * @param string $usageUuid The usage uuid.
+	 * @param string $type `usage` or `connection`.
+	 * @param string $uuid The object uuid.
 	 *
-	 * @return object|null The usage object.
+	 * @return object|null The object.
 	 */
-	private function readUsage(string $usageUuid): ?object {
+	private function readObject(string $type, string $uuid): ?object {
 		try {
 			return $this->objects()->find(
-				id: $usageUuid,
+				id: $uuid,
 				options: new ObjectFindOptions(
-					register: $this->config->getRegisterIdForObjectType('usage'),
-					schema: $this->config->getSchemaIdForObjectType('usage')
+					register: $this->config->getRegisterIdForObjectType($type),
+					schema: $this->config->getSchemaIdForObjectType($type)
 				)
 			);
 		} catch (\Throwable) {
 			return null;
 		}
-	}//end readUsage()
+	}//end readObject()
 
 	/**
 	 * Whether an organisation may change a usage: it is the usage's consumer or one of its participants.
@@ -174,28 +179,51 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 			return [];
 		}
 
-		$others = array_values(
+		$others = $this->otherUsages(usage: $usage, organisation: $organisation);
+
+		// Carry-over first: a connection the older usage already had is offered
+		// for that reason even when it also lies in the landscape (a national
+		// provision always does), so the more specific reason wins the dedupe.
+		$candidates = array_merge(
+			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
+			$this->landscapeSuggestions(module: $module, landscape: self::landscapeModules(others: $others))
+		);
+		return self::unseen(usage: $usage, candidates: $candidates);
+	}//end suggestFor()
+
+	/**
+	 * The organisation's usages other than this one.
+	 *
+	 * @param array<string, mixed> $usage        The usage.
+	 * @param string               $organisation The organisation that consumes it.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function otherUsages(array $usage, string $organisation): array {
+		return array_values(
 			array_filter(
 				$this->search(type: 'usage', filters: ['consumer' => $organisation]),
 				static fn (array $other): bool => ($other['id'] ?? null) !== ($usage['id'] ?? null)
 			)
 		);
+	}//end otherUsages()
 
+	/**
+	 * The candidates, first one per id, without the connections the usage already has or dismissed.
+	 *
+	 * @param array<string, mixed>       $usage      The usage.
+	 * @param list<array<string, mixed>> $candidates The candidate suggestions, the preferred reason first.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function unseen(array $usage, array $candidates): array {
 		$skip = array_flip(
 			array_merge(
-				RelationRefs::refs(values: ($usage['koppelingen'] ?? [])),
+				RelationRefs::refs(values: ($usage['connections'] ?? [])),
 				RelationRefs::refs(values: ($usage['dismissedConnectionSuggestions'] ?? []))
 			)
 		);
-
-		// Carry-over first: a connection the older usage already had is offered
-		// for that reason even when it also lies in the landscape (a national
-		// provision always does), so the more specific reason wins the dedupe.
 		$suggestions = [];
-		$candidates = array_merge(
-			$this->carryOverSuggestions(parts: ['usage' => $usage, 'module' => $module, 'others' => $others]),
-			$this->landscapeSuggestions(module: $module, others: $others)
-		);
 		foreach ($candidates as $suggestion) {
 			if (isset($skip[$suggestion['id']]) === false && isset($suggestions[$suggestion['id']]) === false) {
 				$suggestions[$suggestion['id']] = $suggestion;
@@ -203,7 +231,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		}
 
 		return array_values($suggestions);
-	}//end suggestFor()
+	}//end unseen()
 
 	/**
 	 * Accept suggestions: existing connections join the usage's connections; a
@@ -229,7 +257,7 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		}
 
 		if ($added !== []) {
-			$usage['koppelingen'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['koppelingen'] ?? [])), $added)));
+			$usage['connections'] = array_values(array_unique(array_merge(RelationRefs::refs(values: ($usage['connections'] ?? [])), $added)));
 			$this->saveUsage(usage: $usage);
 		}
 
@@ -262,36 +290,46 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	/**
 	 * The connections of the application whose other end the organisation uses, or that end at a national provision.
 	 *
-	 * @param string                     $module The usage's application.
-	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 * @param string              $module    The usage's application.
+	 * @param array<string, true> $landscape The applications the organisation's other usages use, as keys.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	private function landscapeSuggestions(string $module, array $others): array {
+	private function landscapeSuggestions(string $module, array $landscape): array {
+		$suggestions = [];
+		foreach ($this->connectionsOf(module: $module) as $connection) {
+			$otherEnd = $this->shape->otherEnd(connection: $connection, module: $module);
+			// Without another application the connection counts when it ends at a national provision.
+			$reached = isset($landscape[(string)$otherEnd]);
+			if ($otherEnd === null) {
+				$reached = (RelationRefs::ref(value: ($connection['nonMunicipalProvision'] ?? null)) !== null);
+			}
+
+			if ($reached === true) {
+				$context = ['otherModule' => $otherEnd, 'reason' => self::REASON_SHARED_LANDSCAPE, 'from' => null];
+				$suggestions[] = $this->shape->suggestion(connection: $connection, context: $context);
+			}
+		}
+
+		return $suggestions;
+	}//end landscapeSuggestions()
+
+	/**
+	 * The applications the organisation's other usages use, as keys.
+	 *
+	 * @param list<array<string, mixed>> $others The organisation's other usages.
+	 *
+	 * @return array<string, true>
+	 */
+	private static function landscapeModules(array $others): array {
 		$landscape = [];
 		foreach ($others as $other) {
 			$landscape[(string)RelationRefs::ref(value: ($other['module'] ?? null))] = true;
 		}
 
 		unset($landscape['']);
-		$suggestions = [];
-		foreach ($this->connectionsOf(module: $module) as $connection) {
-			$otherEnd = self::otherEnd(connection: $connection, module: $module);
-			$national = ($otherEnd === null && RelationRefs::ref(value: ($connection['nonMunicipalProvision'] ?? null)) !== null);
-			if ($national === true || ($otherEnd !== null && isset($landscape[$otherEnd]) === true)) {
-				$suggestions[] = self::suggestion(
-					connection: $connection,
-					context: [
-						'otherModule' => $otherEnd,
-						'reason'      => self::REASON_SHARED_LANDSCAPE,
-						'from'        => null,
-					]
-				);
-			}
-		}
-
-		return $suggestions;
-	}//end landscapeSuggestions()
+		return $landscape;
+	}//end landscapeModules()
 
 	/**
 	 * The connections of the organisation's usages this one replaces: the same
@@ -305,110 +343,60 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	private function carryOverSuggestions(array $parts): array {
-		$version = RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
 		$suggestions = [];
 		foreach ($parts['others'] as $other) {
-			$sameApplication = (RelationRefs::ref(value: ($other['module'] ?? null)) === $parts['module']
-				&& RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== $version);
-			$replaced = (RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) === $parts['module']);
-			if ($sameApplication === false && $replaced === false) {
+			$carry = self::carryFrom(other: $other, parts: $parts);
+			if ($carry === null) {
 				continue;
 			}
 
-			$replacedModule = (string)RelationRefs::ref(value: ($other['module'] ?? null));
-			$successor = $parts['module'];
-			if ($sameApplication === true) {
-				$successor = null;
-			}
-
-			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['koppelingen'] ?? []))) as $connection) {
-				$carried = $this->carried(
-					connection: $connection,
-					carry: ['replaced' => $replacedModule, 'successor' => $successor, 'from' => (string)($other['id'] ?? '')]
-				);
-				if ($carried !== null) {
-					$suggestions[] = $carried;
-				}
+			foreach ($this->connectionsByUuid(uuids: RelationRefs::refs(values: ($other['connections'] ?? []))) as $connection) {
+				$suggestions[] = $this->shape->carried(connection: $connection, carry: $carry);
 			}
 		}
 
-		return $suggestions;
+		return array_values(array_filter($suggestions, static fn (?array $suggestion): bool => $suggestion !== null));
 	}//end carryOverSuggestions()
 
 	/**
-	 * One carried-over connection: as it is for a new version of the same
-	 * application, or as a draft in which the successor takes the replaced
-	 * application's end. Null when the connection does not touch the replaced application.
+	 * What carries over from another usage: its application, the successor (null for a new version of the same
+	 * application) and its id. Null when the other usage is not replaced by this one.
 	 *
-	 * @param array<string, mixed>                                      $connection The original connection.
-	 * @param array{replaced: string, successor: ?string, from: string} $carry      The application of the usage it comes
-	 *                                                                              from, the successor application (null
-	 *                                                                              when the application is the same) and
-	 *                                                                              the usage it comes from.
+	 * @param array<string, mixed> $other The organisation's other usage.
+	 * @param array                $parts Keyed by usage and module: the usage and its application.
 	 *
-	 * @return array<string, mixed>|null
+	 * @return array{replaced: string, successor: ?string, from: string}|null
 	 */
-	private function carried(array $connection, array $carry): ?array {
-		$suggestion = self::suggestion(
-			connection: $connection,
-			context: [
-				'otherModule' => self::otherEnd(connection: $connection, module: $carry['replaced']),
-				'reason'      => self::REASON_CARRY_OVER,
-				'from'        => $carry['from'],
-			]
-		);
-		if ($carry['successor'] === null) {
-			return $suggestion;
-		}
-
-		$end = self::endOf(connection: $connection, module: $carry['replaced']);
-		if ($end === null) {
+	private static function carryFrom(array $other, array $parts): ?array {
+		$sameApplication = self::isNewVersion(other: $other, parts: $parts);
+		if ($sameApplication === false && RelationRefs::ref(value: ($other['plannedReplacement'] ?? null)) !== $parts['module']) {
 			return null;
 		}
 
-		$draft = self::draftOf(connection: $connection, end: $end, successor: $carry['successor']);
-
-		$suggestion['id'] = self::DRAFT_PREFIX . (string)($connection['id'] ?? '');
-		$suggestion['connection'] = null;
-		$suggestion['draft'] = true;
-		$suggestion['draftObject'] = $draft;
-		return $suggestion;
-	}//end carried()
-
-	/**
-	 * The side of the connection that points at the module, or null when neither does.
-	 *
-	 * @param array<string, mixed> $connection The connection.
-	 * @param string               $module     The module uuid.
-	 *
-	 * @return string|null
-	 */
-	private static function endOf(array $connection, string $module): ?string {
-		foreach (['moduleA', 'moduleB'] as $side) {
-			if (RelationRefs::ref(value: ($connection[$side] ?? null)) === $module) {
-				return $side;
-			}
+		$successor = $parts['module'];
+		if ($sameApplication === true) {
+			$successor = null;
 		}
 
-		return null;
-	}//end endOf()
+		$replaced = (string)RelationRefs::ref(value: ($other['module'] ?? null));
+		return ['replaced' => $replaced, 'successor' => $successor, 'from' => (string)($other['id'] ?? '')];
+	}//end carryFrom()
 
 	/**
-	 * The draft connection that moves one end to the successor application.
+	 * Whether another usage is the same application as this usage, at another version.
 	 *
-	 * @param array<string, mixed> $connection The original connection.
-	 * @param string               $end        The side that moves.
-	 * @param string               $successor  The successor application.
+	 * @param array<string, mixed> $other The organisation's other usage.
+	 * @param array                $parts Keyed by usage and module: the usage and its application.
 	 *
-	 * @return array<string, mixed>
+	 * @return bool
 	 */
-	private static function draftOf(array $connection, string $end, string $successor): array {
-		$draft = array_intersect_key($connection, array_flip(self::DRAFT_FIELDS));
-		$draft[$end] = $successor;
-		$draft['status'] = 'in development';
-		$draft['longDescription'] = 'Carried over from connection ' . (string)($connection['name'] ?? '') . ' (' . (string)($connection['id'] ?? '') . ').';
-		return $draft;
-	}//end draftOf()
+	private static function isNewVersion(array $other, array $parts): bool {
+		if (RelationRefs::ref(value: ($other['module'] ?? null)) !== $parts['module']) {
+			return false;
+		}
+
+		return RelationRefs::ref(value: ($other['moduleVersion'] ?? null)) !== RelationRefs::ref(value: ($parts['usage']['moduleVersion'] ?? null));
+	}//end isNewVersion()
 
 	/**
 	 * The current suggestions with the requested ids.
@@ -429,48 +417,6 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 
 		return $chosen;
 	}//end chosen()
-
-	/**
-	 * The suggestion shape.
-	 *
-	 * @param array<string, mixed>                                      $connection The connection.
-	 * @param array{otherModule: ?string, reason: string, from: ?string} $context    The other application (or null), why
-	 *                                                                            it is suggested, and the usage it
-	 *                                                                            carries over from (or null).
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function suggestion(array $connection, array $context): array {
-		return [
-			'id' => (string)($connection['id'] ?? ''),
-			'connection' => (string)($connection['id'] ?? ''),
-			'name' => (string)($connection['name'] ?? ''),
-			'otherModule' => $context['otherModule'],
-			'nationalProvision' => RelationRefs::ref(value: ($connection['nonMunicipalProvision'] ?? null)),
-			'type' => ($connection['type'] ?? null),
-			'direction' => ($connection['dataExchangeDirection'] ?? null),
-			'reason' => $context['reason'],
-			'draft' => false,
-			'from' => $context['from'],
-		];
-	}//end suggestion()
-
-	/**
-	 * The application at the other end of a connection, or null.
-	 *
-	 * @param array<string, mixed> $connection The connection.
-	 * @param string               $module     This end.
-	 *
-	 * @return string|null
-	 */
-	private static function otherEnd(array $connection, string $module): ?string {
-		$moduleA = RelationRefs::ref(value: ($connection['moduleA'] ?? null));
-		if ($moduleA === $module) {
-			return RelationRefs::ref(value: ($connection['moduleB'] ?? null));
-		}
-
-		return $moduleA;
-	}//end otherEnd()
 
 	/**
 	 * The readable connections with this application at either end.
@@ -500,25 +446,30 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 	private function connectionsByUuid(array $uuids): array {
 		$connections = [];
 		foreach ($uuids as $uuid) {
-			try {
-				$connection = $this->objects()->find(
-					id: $uuid,
-					options: new ObjectFindOptions(
-						register: $this->config->getRegisterIdForObjectType('connection'),
-						schema: $this->config->getSchemaIdForObjectType('connection')
-					)
-				);
-			} catch (\Throwable) {
-				continue;
-			}
-
+			$connection = $this->findConnection(uuid: $uuid);
 			if ($connection !== null) {
-				$connections[] = ['id' => (string)$connection->getUuid()] + $connection->getObject();
+				$connections[] = $connection;
 			}
 		}
 
 		return $connections;
 	}//end connectionsByUuid()
+
+	/**
+	 * One readable connection with its uuid as `id`, or null when it cannot be read.
+	 *
+	 * @param string $uuid The connection uuid.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function findConnection(string $uuid): ?array {
+		$connection = $this->readObject(type: 'connection', uuid: $uuid);
+		if ($connection === null) {
+			return null;
+		}
+
+		return ['id' => (string)$connection->getUuid()] + $connection->getObject();
+	}//end findConnection()
 
 	/**
 	 * Objects of one type matching the filters, as arrays with their uuid as `id`, under the caller's RBAC.
@@ -538,19 +489,25 @@ class ConnectionSuggestionService implements ConnectionSuggestionServiceInterfac
 		];
 		$results = ($this->objects()->searchObjectsPaginated(query: $query)['results'] ?? []);
 
-		$rows = [];
-		foreach ($results as $result) {
-			$row = $result;
-			if (is_array($row) === false) {
-				$row = $result->jsonSerialize();
-			}
+		return array_map(static fn (mixed $result): array => self::asRow(result: $result), array_values($results));
+	}//end search()
 
-			$row['id'] = (string)($row['id'] ?? $row['@self']['id'] ?? $row['uuid'] ?? '');
-			$rows[] = $row;
+	/**
+	 * One search result as an array with its uuid as `id`.
+	 *
+	 * @param mixed $result A result: an array, or an object that serialises to one.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function asRow(mixed $result): array {
+		$row = $result;
+		if (is_array($row) === false) {
+			$row = $result->jsonSerialize();
 		}
 
-		return $rows;
-	}//end search()
+		$row['id'] = (string)($row['id'] ?? $row['@self']['id'] ?? $row['uuid'] ?? '');
+		return $row;
+	}//end asRow()
 
 	/**
 	 * Create a draft connection and answer its uuid.

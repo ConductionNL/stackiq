@@ -257,29 +257,50 @@ class PortfolioReportDerivation {
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/application-value-assessment/spec.md#requirement-the-portfolio-report-shows-each-usage-s-yearly-cost-beside-its-value-and-risk-scores-req-clr-016
 	 */
 	public function normalizeResults(array $results): array {
-		return array_map(
-			static function ($object) {
-				if (is_array($object) === true) {
-					return $object;
-				}
-
-				if (is_object($object) === false || method_exists($object, 'getObject') === false) {
-					return [];
-				}
-
-				$data = $object->getObject();
-				if (isset($data['_organisation']) === false
-					&& isset($data['@self']['organisation']) === false
-					&& method_exists($object, 'getOrganisation') === true
-				) {
-					$data['_organisation'] = $object->getOrganisation();
-				}
-
-				return $data;
-			},
-			$results
-		);
+		return array_map(static fn (mixed $object): array => self::dataBag(object: $object), $results);
 	}//end normalizeResults()
+
+	/**
+	 * One search result as a data bag: an array as it is, an entity's properties
+	 * with its owning organisation, anything else as an empty bag.
+	 *
+	 * @param mixed $object A raw search result.
+	 *
+	 * @return array<string,mixed> The data bag.
+	 */
+	private static function dataBag(mixed $object): array {
+		if (is_array($object) === true) {
+			return $object;
+		}
+
+		if (is_object($object) === false || method_exists($object, 'getObject') === false) {
+			return [];
+		}
+
+		return self::withOrganisation(object: $object, data: $object->getObject());
+	}//end dataBag()
+
+	/**
+	 * The entity's properties with its owning organisation as `_organisation`,
+	 * unless the properties already name an organisation.
+	 *
+	 * @param object              $object The entity.
+	 * @param array<string,mixed> $data   Its properties.
+	 *
+	 * @return array<string,mixed> The properties.
+	 */
+	private static function withOrganisation(object $object, array $data): array {
+		if (isset($data['_organisation']) === true || isset($data['@self']['organisation']) === true) {
+			return $data;
+		}
+
+		if (method_exists($object, 'getOrganisation') === true) {
+			$data['_organisation'] = $object->getOrganisation();
+		}
+
+		return $data;
+	}//end withOrganisation()
+
 	/**
 	 * Read a 1 to 5 score, or null when it is absent or out of range.
 	 *
@@ -356,25 +377,49 @@ class PortfolioReportDerivation {
 		$value = $this->score(value: $usage['businessValue'] ?? null);
 		$fit   = $this->score(value: $usage['technicalFit'] ?? null);
 
-		$suggested = $storedSuggestion;
-		if ($suggested === null) {
-			$suggested = $this->suggestTimeClassification(businessValue: $value, technicalFit: $fit);
-		}
-
-		$scoredOn = null;
-		if (is_string($usage['scoredOn'] ?? null) === true && $usage['scoredOn'] !== '') {
-			$scoredOn = $usage['scoredOn'];
-		}
+		$suggested = $storedSuggestion ?? $this->suggestTimeClassification(businessValue: $value, technicalFit: $fit);
 
 		return [
 			'businessValue' => $value,
 			'technicalFit' => $fit,
 			'riskScore' => $this->score(value: $usage['riskScore'] ?? null),
-			'scoredOn' => $scoredOn,
+			'scoredOn' => self::scoredOn(usage: $usage),
 			'suggestedTimeClassification' => $suggested,
-			'timeMismatch' => $classification !== null && $suggested !== null && $classification !== $suggested,
+			'timeMismatch' => self::mismatch(classification: $classification, suggested: $suggested),
 		];
 	}//end valueAssessment()
+
+	/**
+	 * The date the gebruik was scored on, or null when it is not a filled text.
+	 *
+	 * @param array<string,mixed> $usage The gebruik data bag.
+	 *
+	 * @return string|null
+	 */
+	private static function scoredOn(array $usage): ?string {
+		$scoredOn = ($usage['scoredOn'] ?? null);
+		if (is_string($scoredOn) === false || $scoredOn === '') {
+			return null;
+		}
+
+		return $scoredOn;
+	}//end scoredOn()
+
+	/**
+	 * Whether a recorded TIME class differs from the suggested one; false while either is missing.
+	 *
+	 * @param string|null $classification The recorded class.
+	 * @param string|null $suggested      The suggested class.
+	 *
+	 * @return bool
+	 */
+	private static function mismatch(?string $classification, ?string $suggested): bool {
+		if ($classification === null || $suggested === null) {
+			return false;
+		}
+
+		return $classification !== $suggested;
+	}//end mismatch()
 
 	/**
 	 * A cell a spreadsheet opens as text, never as a formula.

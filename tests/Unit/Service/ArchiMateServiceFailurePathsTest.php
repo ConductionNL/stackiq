@@ -31,7 +31,6 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -71,7 +70,6 @@ final class ArchiMateServiceFailurePathsTest extends TestCase {
 
 		return new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$appManager,
 			$container,
 			$this->createMock(LoggerInterface::class),
@@ -93,4 +91,27 @@ final class ArchiMateServiceFailurePathsTest extends TestCase {
 
 		$this->service(installed: false)->checkRoundTrip('/tmp/model.xml', ArchiMateRoundTripService::MODE_AGAINST_IMPORTED);
 	}//end testARoundTripCheckAgainstTheImportedModelNeedsOpenRegister()
+
+	/**
+	 * Without OpenRegister a typed object read answers an empty list.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectReadWithoutOpenRegisterAnswersAnEmptyList(): void {
+		$this->assertSame([], $this->service(installed: false)->getElementObjects());
+	}//end testAnObjectReadWithoutOpenRegisterAnswersAnEmptyList()
+
+	/**
+	 * The pagination label is enabled only when the query asks for pagination.
+	 *
+	 * @return void
+	 */
+	public function testThePaginationLabelFollowsTheQuery(): void {
+		$method = new \ReflectionMethod(ArchiMateService::class, 'paginationLabel');
+		$service = $this->service(installed: false);
+
+		$this->assertSame('enabled', $method->invoke($service, ['use_pagination' => true]));
+		$this->assertSame('disabled', $method->invoke($service, ['use_pagination' => false]));
+		$this->assertSame('disabled', $method->invoke($service, []));
+	}//end testThePaginationLabelFollowsTheQuery()
 }//end class

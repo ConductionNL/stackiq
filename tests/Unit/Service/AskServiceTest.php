@@ -68,6 +68,13 @@ class AskServiceTest extends TestCase {
 	private array $rows = [];
 
 	/**
+	 * Whether the object service ignores the query's limit and returns every row.
+	 *
+	 * @var bool
+	 */
+	private bool $ignoreLimit = false;
+
+	/**
 	 * The service, with hermiq present or absent.
 	 *
 	 * @param bool   $hermiq Whether hermiq answers.
@@ -87,6 +94,10 @@ class AskServiceTest extends TestCase {
 			function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				$this->searches[] = ['query' => $query, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
 				$rows = ($this->rows[$query['@self']['schema']] ?? []);
+				if ($this->ignoreLimit === true) {
+					return ['results' => $rows];
+				}
+
 				return ['results' => array_slice($rows, 0, (int)$query['_limit'])];
 			}
 		);
@@ -207,6 +218,25 @@ class AskServiceTest extends TestCase {
 		$this->assertSame([20, 5], array_map(static fn (array $s): int => $s['query']['_limit'], $this->searches));
 		$this->assertSame(['E20'], array_column($answer['sources'], 'ref'));
 	}//end testAtMostTwentyEntriesAreSent()
+
+	/**
+	 * A search that returns more rows than it was asked for still gives at most 20 entries.
+	 *
+	 * @return void
+	 */
+	public function testRowsBeyondTheLimitAreDropped(): void {
+		$this->ignoreLimit = true;
+		$this->rows        = [
+			1 => array_map(static fn (int $i): array => ['id' => 'm-' . $i, 'name' => 'Module ' . $i], range(1, 25)),
+			2 => [['id' => 's-1', 'name' => 'Never reached']],
+		];
+
+		$answer = $this->service(reply: 'E1')->ask(question: 'alles', sessionId: null, userId: 'alice');
+
+		$this->assertCount(expectedCount: 20, haystack: $answer['searched']);
+		$this->assertSame(expected: 'Module 20', actual: $answer['searched'][19]['title']);
+		$this->assertCount(expectedCount: 1, haystack: $this->searches);
+	}//end testRowsBeyondTheLimitAreDropped()
 
 	/**
 	 * When nothing matches, the assistant is not called.

@@ -63,21 +63,21 @@ trait BuildsLegacyCatalogueService {
 		$mayCreate = ($options['mayCreate'] ?? true);
 		$reader = ($options['reader'] ?? null);
 		CmdbTestSupport::loadMigrationPack();
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$caller = null;
 		if ($user === true) {
-			$caller = $this->createMock(originalClassName: IUser::class);
+			$caller = $this->createMock(type: IUser::class);
 		}
 
 		$session->method('getUser')->willReturn($caller);
-		$lookup = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$lookup = $this->createMock(type: OpenRegisterLookupInterface::class);
 		$lookup->method('activeOrganisationUuid')->willReturn($organisation);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
 		$objectService = ($options['objectService'] ?? null);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
 			static fn (string $objectType): ?int => (self::LEGACY_SCHEMAS[$objectType] ?? null)
 		);
@@ -88,7 +88,7 @@ trait BuildsLegacyCatalogueService {
 			container: $this->legacyContainer(mayCreate: $mayCreate),
 			appManager: $apps,
 			settingsService: $settings,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		return new LegacyCatalogueMigrationService(openRegister: $openRegister, userSession: $session, lookup: $lookup, reader: $reader);
@@ -142,7 +142,7 @@ trait BuildsLegacyCatalogueService {
 			LegacyCatalogueOpenRegister::PERMISSIONS => $permissions,
 		];
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturnCallback(static fn (string $id): bool => isset($services[$id]) || $base->has($id));
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => ($services[$id] ?? $base->get($id)));
 		return $container;

@@ -174,7 +174,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 		$this->settings->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
 		$this->settings->method('getVoorzieningenRegisterId')->willReturn(5);
 
-		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+		$organisation = $this->createMock(type: ObjectEntity::class);
 		$organisation->method('getObject')->willReturn(['type' => 'Supplier']);
 		$asked = [];
 		$this->objectService->method('find')->willReturnCallback(
@@ -184,7 +184,7 @@ class ModuleRegistrationServiceTest extends TestCase {
 			}
 		);
 		$this->objectService->expects($this->once())->method('saveObject')
-			->willReturn($this->createMock(originalClassName: ObjectEntity::class));
+			->willReturn($this->createMock(type: ObjectEntity::class));
 
 		$this->service->handleModuleRegistration($this->module(organisation: 'org-uuid', data: ['name' => 'Mod']));
 
