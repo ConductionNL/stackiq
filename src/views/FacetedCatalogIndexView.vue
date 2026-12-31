@@ -755,10 +755,12 @@ export default {
 				const { objectStore } = await import('../store/store.js')
 				const { registerObjectTypeFromConfig } =
 					await import('../utils/objectTypeCollection.js')
-				for (const type of ['element', 'compliancy']) {
-					registerObjectTypeFromConfig(objectStore, type)
-					await objectStore.fetchCollection(type, { _limit: 1000 })
-				}
+				registerObjectTypeFromConfig(objectStore, 'element')
+				registerObjectTypeFromConfig(objectStore, 'compliancy')
+				await objectStore.fetchCollection('element', {
+					_limit: 1000,
+					gemmaType: 'standard_version',
+				})
 				if (names !== this.activeStandardNames) {
 					return
 				}
@@ -766,6 +768,17 @@ export default {
 					objectStore.getCollection('element')?.results,
 					names,
 				)
+				if (versions.length === 0) {
+					this.supportStates = new Map()
+					return
+				}
+				await objectStore.fetchCollection('compliancy', {
+					_limit: 1000,
+					standard_version: versions,
+				})
+				if (names !== this.activeStandardNames) {
+					return
+				}
 				this.supportStates = moduleSupportStates(
 					objectStore.getCollection('compliancy')?.results,
 					versions,
