@@ -106,6 +106,7 @@ final class SeedRolesFromGroupsTest extends TestCase {
 	/**
 	 * An unseeded instance is seeded and the counts are reported.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-the-upgrade-takes-nobodys-access
 	 * @return void
 	 */
 	public function testTheSeedingIsRunAndReported(): void {
