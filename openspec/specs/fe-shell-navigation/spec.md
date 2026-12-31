@@ -25,6 +25,7 @@ The directory and search sidebars SHALL let the user browse/filter the catalog a
 
 
 #### Scenario: Apply a directory filter
+<!-- @e2e exclude covered by tests/vitest/searchSideBar.spec.js::'runs one search 500 ms after the last of a burst of changes' and ::'watches the metadata and catalogi filters deeply' (a changed search criterion requests the results once, after the burst) and tests/vitest/directorySideBar.spec.js::'copies on a switch turned on and deletes on one turned off' (a directory entry switched on or off copies or removes its source) (vitest) - both sidebars are Vue components whose watchers and methods are driven directly; the tests go red when the debounce, the deep watch or the copy and delete dispatch changes -->
 - WHEN the user selects a directory entry or applies a search
 - THEN the sidebar MUST update the active object list accordingly
 

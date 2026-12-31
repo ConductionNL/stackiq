@@ -53,6 +53,17 @@ describe('module versions (REQ-MVR-001)', () => {
 		).toContain('in development')
 	})
 
+	it('lets a supplier register a version with its in-use date and shows both on the list', () => {
+		const properties = register.components.schemas.moduleVersion.properties
+		const columns = page('Moduleversies').config.columns.map((c) => c.key)
+
+		expect(properties.version.type).toBe('string')
+		expect(properties.dateInUse.type).toBe('string')
+		expect(properties.dateInUse.format).toBe('date')
+		expect(properties.module.inversedBy).toBe('moduleVersion')
+		expect(columns).toEqual(expect.arrayContaining(['module', 'version', 'dateInUse']))
+	})
+
 	it('records every column the page shows on the schema', () => {
 		const properties = Object.keys(
 			register.components.schemas.moduleVersion.properties,

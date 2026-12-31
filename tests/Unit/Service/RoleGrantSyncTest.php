@@ -288,6 +288,8 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @param string $type      The organisation type.
 	 * @param string $roleGroup The role group it grants.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-new-supplier-contact-gets-the-supplier-role
+	 *
 	 * @return void
 	 */
 	#[DataProvider('organisationTypes')]
@@ -305,6 +307,7 @@ final class RoleGrantSyncTest extends TestCase {
 	/**
 	 * Leaving the mapped group ends the role, and every non-role group is kept.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-leaving-the-mapped-group-ends-the-role
 	 * @return void
 	 */
 	public function testLeavingTheMappedGroupEndsTheRoleAndKeepsOtherGroups(): void {

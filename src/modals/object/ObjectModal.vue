@@ -1042,7 +1042,17 @@ export default {
 	padding: 12px;
 	background-color: var(--color-background-hover);
 	border-radius: 4px;
-	border-left: 3px solid var(--color-primary);
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.detail-item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: 4px;
+	border-inline-start: 3px solid var(--color-primary);
+	pointer-events: none;
 }
 
 .detail-label {
@@ -1071,8 +1081,8 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.detail-item.empty-value {
-	border-left-color: var(--color-warning);
+.detail-item.empty-value::before {
+	border-inline-start-color: var(--color-warning);
 }
 
 .edit-tabs {

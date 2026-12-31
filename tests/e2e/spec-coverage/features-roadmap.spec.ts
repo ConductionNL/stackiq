@@ -11,6 +11,9 @@
  * With app-side sentinel resolution + the in-memory manifest branch
  * (src/main.js), the resolved manifest is what the router serves, so the
  * roadmap page renders its real content.
+ *
+ * Scenarios covered here:
+ *   @e2e features-roadmap::the-footer-store-entry
  */
 import { expect, test } from '@playwright/test'
 import {
@@ -21,7 +24,7 @@ import {
 	gotoAppRoute,
 } from './_helpers.ts'
 
-test('FeaturesRoadmapTabs: deep-link route mounts the roadmap surface', async ({
+test('FeaturesRoadmap: deep-link route mounts the roadmap surface', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
@@ -50,7 +53,7 @@ test('FeaturesRoadmapTabs: deep-link route mounts the roadmap surface', async ({
 // deep-link-only here (see BUG LIST — roadmap nav entry not rendered). Asserting
 // it now means a future shell fix that adds the entry will surface as a failure
 // to revisit, rather than silently changing behaviour.
-test('FeaturesRoadmapTabs: roadmap nav entry is rendered by the deployed shell', async ({
+test('FeaturesRoadmap: roadmap nav entry is rendered by the deployed shell', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
@@ -71,38 +74,16 @@ test('FeaturesRoadmapTabs: roadmap nav entry is rendered by the deployed shell',
 	expectNoAppErrors(bag)
 })
 
-// REQ-FRM-002: one entry for the store. The page carries the tabs "Features
-// and roadmap" and "Extensions"; `?tab=extensions` opens the second, and the
-// old /store route (also the footer Store entry) lands on it.
-test('FeaturesRoadmapTabs: ?tab=extensions opens the Extensions tab', async ({
-	page,
-}) => {
-	const bag = collectAppErrors(page)
-	await gotoAppRoute(page, '/features-roadmap?tab=extensions')
-	const main = page.locator(APP_MAIN).first()
-	await expect(main.getByTestId('frm-tab-features')).toBeVisible({
-		timeout: 30000,
-	})
-	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute(
-		'aria-selected',
-		'true',
-	)
-	await expect(main.getByTestId('frm-panel-extensions')).toBeVisible()
-	await expect(main.getByTestId('frm-panel-features')).toBeHidden()
-	expectNoAppErrors(bag)
-})
-
-test('FeaturesRoadmapTabs: an old /store link redirects to the Extensions tab', async ({
-	page,
-}) => {
+// REQ-FRM-002: the store is its own page at /store (and the footer Store entry),
+// a declarative store page.
+test('Store: the /store route mounts the store page', async ({ page }) => {
 	const bag = collectAppErrors(page)
 	await gotoAppRoute(page, '/store')
 	const main = page.locator(APP_MAIN).first()
-	await expect(main.getByTestId('frm-tab-extensions')).toHaveAttribute(
-		'aria-selected',
-		'true',
-		{ timeout: 30000 },
-	)
-	await expect(page).toHaveURL(/features-roadmap\?tab=extensions/)
+	await expect(main).toBeVisible({ timeout: 30000 })
+	await expect(page).toHaveURL(/\/store/)
+	await expect(
+		main.getByRole('heading', { name: 'Marketplace' }).first(),
+	).toBeVisible({ timeout: 30000 })
 	expectNoAppErrors(bag)
 })

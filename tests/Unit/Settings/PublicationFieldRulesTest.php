@@ -139,8 +139,8 @@ class PublicationFieldRulesTest extends TestCase {
 		$merged = $this->register()['components']['schemas'];
 
 		$this->assertSame(
-			expected: $base['usage']['properties']['interneAnnotation']['authorization'],
-			actual: $merged['usage']['properties']['interneAnnotation']['authorization']
+			expected: $base['usage']['properties']['internalAnnotation']['authorization'],
+			actual: $merged['usage']['properties']['internalAnnotation']['authorization']
 		);
 		$this->assertSame(
 			expected: $base['organization']['properties']['contactpersonen']['authorization'],

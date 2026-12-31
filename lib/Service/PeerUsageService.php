@@ -104,6 +104,24 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	}//end band()
 
 	/**
+	 * The type and inhabitant band of the organisation asked about, by which peers are compared.
+	 *
+	 * @param array<string, mixed> $source           The configured registers and schemas.
+	 * @param string               $organisationUuid The organisation.
+	 *
+	 * @return array{type: string, band: array{min: int, max: int|null}|null} The organisation's type and band.
+	 */
+	private function ownComparable(array $source, string $organisationUuid): array {
+		$own = $this->profiles->join(organisations: $this->lookup(query: [
+			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
+			'id' => $organisationUuid,
+			'_limit' => 1,
+		]));
+
+		return ['type' => (string)($own[0]['type'] ?? ''), 'band' => self::band(inhabitants: ($own[0]['inhabitants'] ?? null))];
+	}//end ownComparable()
+
+	/**
 	 * The peer applications per reference component for one organisation.
 	 *
 	 * @param string $organisationUuid The organisation the caller may read.
@@ -117,22 +135,15 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	#[Override]
 	public function build(string $organisationUuid): array {
 		$source = $this->source();
-		$own = $this->profiles->join(organisations: $this->lookup(query: [
-			'@self' => ['register' => $source['organisationRegister'], 'schema' => $source['organisation']],
-			'id' => $organisationUuid,
-			'_limit' => 1,
-		]));
-		$type = (string)($own[0]['type'] ?? '');
-		$band = self::band(inhabitants: ($own[0]['inhabitants'] ?? null));
-
-		$peerIds = $this->comparableOrganisations(source: $source, ownId: $organisationUuid, type: $type, band: $band);
+		$own = $this->ownComparable(source: $source, organisationUuid: $organisationUuid);
+		$peerIds = $this->comparableOrganisations(source: $source, ownId: $organisationUuid, type: $own['type'], band: $own['band']);
 		$usages = $this->peerUsages(source: $source, peerIds: $peerIds);
 		$modules = $this->modules(source: $source, usages: $usages['usages']);
 
 		return [
 			'organisation' => $organisationUuid,
 			'generatedAt' => (new DateTimeImmutable())->format(DATE_ATOM),
-			'comparable' => ['type' => $type, 'band' => $band, 'organisations' => count($peerIds)],
+			'comparable' => ($own + ['organisations' => count($peerIds)]),
 			'components' => $this->components(usages: $usages['usages'], modules: $modules),
 			'truncated' => $usages['truncated'],
 		];
@@ -190,20 +201,75 @@ class PeerUsageService implements PeerUsageServiceInterface {
 			'_limit' => PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING,
 		]));
 		foreach ($organisations as $organisation) {
-			$id = $this->relations->resolveRelationId(value: ($organisation['id'] ?? ($organisation['@self']['id'] ?? null)));
-			if ($id === '' || $id === $ownId || (string)($organisation['type'] ?? '') !== $type) {
-				continue;
+			$id = $this->comparableId(organisation: $organisation, ownId: $ownId, type: $type, band: $band);
+			if ($id !== null) {
+				$ids[] = $id;
 			}
-
-			if ($band !== null && self::band(inhabitants: ($organisation['inhabitants'] ?? null)) !== $band) {
-				continue;
-			}
-
-			$ids[] = $id;
 		}
 
 		return array_values(array_unique($ids));
 	}//end comparableOrganisations()
+
+	/**
+	 * The id of an organisation when it is comparable, else null.
+	 *
+	 * @param array<string, mixed>                $organisation The organisation.
+	 * @param string                              $ownId        The organisation asking.
+	 * @param string                              $type         Its type.
+	 * @param array{min: int, max: int|null}|null $band         Its band.
+	 *
+	 * @return string|null The id, or null when it has none, is the asker, has another type or another band.
+	 */
+	private function comparableId(array $organisation, string $ownId, string $type, ?array $band): ?string {
+		$id = $this->peerId(organisation: $organisation, ownId: $ownId, type: $type);
+		if ($id === null) {
+			return null;
+		}
+
+		if (self::inBand(organisation: $organisation, band: $band) === false) {
+			return null;
+		}
+
+		return $id;
+	}//end comparableId()
+
+	/**
+	 * Whether an organisation is in the band; every organisation is when there is no band.
+	 *
+	 * @param array<string, mixed>                $organisation The organisation.
+	 * @param array{min: int, max: int|null}|null $band         The band.
+	 *
+	 * @return bool True when it is in the band or there is none.
+	 */
+	private static function inBand(array $organisation, ?array $band): bool {
+		if ($band === null) {
+			return true;
+		}
+
+		return self::band(inhabitants: ($organisation['inhabitants'] ?? null)) === $band;
+	}//end inBand()
+
+	/**
+	 * The id of an organisation of the given type that is not the asker, else null.
+	 *
+	 * @param array<string, mixed> $organisation The organisation.
+	 * @param string               $ownId        The organisation asking.
+	 * @param string               $type         Its type.
+	 *
+	 * @return string|null The id, or null when it has none, is the asker or has another type.
+	 */
+	private function peerId(array $organisation, string $ownId, string $type): ?string {
+		$id = $this->relations->resolveRelationId(value: ($organisation['id'] ?? ($organisation['@self']['id'] ?? null)));
+		if ($id === '' || $id === $ownId) {
+			return null;
+		}
+
+		if ((string) ($organisation['type'] ?? '') !== $type) {
+			return null;
+		}
+
+		return $id;
+	}//end peerId()
 
 	/**
 	 * The usages of the comparable organisations, bounded like the coverage report.
@@ -276,29 +342,71 @@ class PeerUsageService implements PeerUsageServiceInterface {
 	 * @return array<int, array{referenceComponent: string, applications: array<int, array<string, mixed>>}>
 	 */
 	private function components(array $usages, array $modules): array {
-		$users = [];
-		foreach ($usages as $usage) {
-			$moduleId = $this->relations->resolveRelationId(value: ($usage['module'] ?? null));
-			$consumer = $this->relations->resolveRelationId(value: ($usage['consumer'] ?? null));
-			if ($moduleId === '' || $consumer === '' || isset($modules[$moduleId]) === false) {
-				continue;
-			}
-
-			foreach ((array)($modules[$moduleId]['referenceComponents'] ?? []) as $component) {
-				$componentId = $this->relations->resolveRelationId(value: $component);
-				if ($componentId !== '') {
-					$users[$componentId][$moduleId][$consumer] = true;
-				}
-			}
-		}
-
 		$rows = [];
-		foreach ($users as $componentId => $byModule) {
+		foreach ($this->usersByComponent(usages: $usages, modules: $modules) as $componentId => $byModule) {
 			$rows[] = ['referenceComponent' => (string)$componentId, 'applications' => $this->applications(byModule: $byModule, modules: $modules)];
 		}
 
 		return $rows;
 	}//end components()
+
+	/**
+	 * The ids of the reference components a module realises.
+	 *
+	 * @param array<string, mixed> $module The module.
+	 *
+	 * @return array<int, string> The component ids, without empty ones.
+	 */
+	private function referenceComponentIds(array $module): array {
+		$ids = array_map(
+			fn (mixed $component): string => $this->relations->resolveRelationId(value: $component),
+			(array)($module['referenceComponents'] ?? [])
+		);
+
+		return array_values(array_filter($ids, static fn (string $id): bool => $id !== ''));
+	}//end referenceComponentIds()
+
+	/**
+	 * The organisations using each module, per reference component of the module.
+	 *
+	 * @param array<int, array<string, mixed>>    $usages  The comparable organisations' usages.
+	 * @param array<string, array<string, mixed>> $modules The modules by id.
+	 *
+	 * @return array<string, array<string, array<string, true>>> Component id => module id => consumer id => true.
+	 */
+	private function usersByComponent(array $usages, array $modules): array {
+		$users = [];
+		foreach ($usages as $usage) {
+			$pair = $this->moduleAndConsumer(usage: $usage, modules: $modules);
+			if ($pair === null) {
+				continue;
+			}
+
+			foreach ($this->referenceComponentIds(module: $modules[$pair['moduleId']]) as $componentId) {
+				$users[$componentId][$pair['moduleId']][$pair['consumer']] = true;
+			}
+		}
+
+		return $users;
+	}//end usersByComponent()
+
+	/**
+	 * The module and the consumer a usage names, when both are there and the module is a known one.
+	 *
+	 * @param array<string, mixed>                $usage   The usage.
+	 * @param array<string, array<string, mixed>> $modules The modules by id.
+	 *
+	 * @return array{moduleId: string, consumer: string}|null The ids, or null when the usage is not countable.
+	 */
+	private function moduleAndConsumer(array $usage, array $modules): ?array {
+		$moduleId = $this->relations->resolveRelationId(value: ($usage['module'] ?? null));
+		$consumer = $this->relations->resolveRelationId(value: ($usage['consumer'] ?? null));
+		if ($moduleId === '' || $consumer === '' || isset($modules[$moduleId]) === false) {
+			return null;
+		}
+
+		return ['moduleId' => $moduleId, 'consumer' => $consumer];
+	}//end moduleAndConsumer()
 
 	/**
 	 * The applications of one component, most used first, counts below the minimum withheld.

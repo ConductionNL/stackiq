@@ -222,28 +222,42 @@ class ContractStatusService implements ContractStatusServiceInterface {
 	public function updateContractStatuses(?DateTimeImmutable $now = null): array {
 		$now = ($now ?? new DateTimeImmutable());
 		$counts = ['expiring' => 0, 'expired' => 0, 'active' => 0];
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			$this->logger->info('ContractStatusService: ObjectService unavailable, skipping run');
-			return $counts;
-		}
-
-		$registerId = $this->settingsService->getRegisterIdForObjectType('catalogContract');
-		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
-		if ($registerId === null || $schemaId === null) {
-			$this->logger->info('ContractStatusService: contract register/schema not configured, skipping run');
+		$context = $this->runContext();
+		if ($context === null) {
 			return $counts;
 		}
 
 		foreach ([self::STATUS_ACTIVE, self::STATUS_EXPIRING] as $status) {
-			$query = ['register' => $registerId, 'schema' => $schemaId, 'status' => $status];
-			foreach ($this->moveContracts(contracts: $this->fetchContracts(objects: $objectService, query: $query), now: $now) as $moved) {
+			$query = ($context['query'] + ['status' => $status]);
+			foreach ($this->moveContracts(contracts: $this->fetchContracts(objects: $context['objects'], query: $query), now: $now) as $moved) {
 				$counts[$moved]++;
 			}
 		}
 
 		return $counts;
 	}//end updateContractStatuses()
+
+	/**
+	 * The object service and the register and schema to query, or null (logged) when the run cannot start.
+	 *
+	 * @return array{objects: ObjectServiceInterface, query: array{register: mixed, schema: mixed}}|null
+	 */
+	private function runContext(): ?array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			$this->logger->info('ContractStatusService: ObjectService unavailable, skipping run');
+			return null;
+		}
+
+		$registerId = $this->settingsService->getRegisterIdForObjectType('catalogContract');
+		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
+		if ($registerId === null || $schemaId === null) {
+			$this->logger->info('ContractStatusService: contract register/schema not configured, skipping run');
+			return null;
+		}
+
+		return ['objects' => $objectService, 'query' => ['register' => $registerId, 'schema' => $schemaId]];
+	}//end runContext()
 
 	/**
 	 * Fetch the contracts matching one status query, or none when the query fails.
@@ -395,46 +409,80 @@ class ContractStatusService implements ContractStatusServiceInterface {
 			return 0;
 		}
 
+		$contracts = $this->activeContracts(objectService: $objectService);
+		if ($contracts === null) {
+			return 0;
+		}
+
+		return $this->expireEligible(contracts: $contracts, run: ['objectService' => $objectService, 'now' => $now]);
+	}//end expirePastContracts()
+
+	/**
+	 * Every active contract, or null when the register is not configured or the query fails.
+	 *
+	 * @param ObjectServiceInterface $objectService The OpenRegister ObjectService.
+	 *
+	 * @return iterable<object>|null
+	 *
+	 */
+	private function activeContracts(ObjectServiceInterface $objectService): ?iterable {
+		$query = $this->activeContractQuery();
+		if ($query === null) {
+			return null;
+		}
+
+		try {
+			// System path (decision 409): the nightly expiry reads every organisation's
+			// contracts and returns none of their fields to a caller. The query carries its own `_limit`.
+			return $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
+		} catch (\Throwable $e) {
+			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
+			return null;
+		}
+	}//end activeContracts()
+
+	/**
+	 * The query for all active contracts, or null (logged) when the contract register/schema is not configured.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function activeContractQuery(): ?array {
 		$registerId = $this->settingsService->getRegisterIdForObjectType('catalogContract');
 		$schemaId = $this->settingsService->getSchemaIdForObjectType('catalogContract');
 		if ($registerId === null || $schemaId === null) {
 			$this->logger->info('ContractStatusService: contract register/schema not configured, skipping run');
-			return 0;
+			return null;
 		}
 
 		// This is a cron-driven scan that structurally needs "all active
 		// contracts" (to find every one eligible for expiry) — bounded at a
 		// documented safe ceiling rather than left unbounded.
-		$query = [
-			'register' => $registerId,
-			'schema' => $schemaId,
-			'status' => self::STATUS_ACTIVE,
-			'_limit' => 5000,
-		];
+		return ['register' => $registerId, 'schema' => $schemaId, 'status' => self::STATUS_ACTIVE, '_limit' => 5000];
+	}//end activeContractQuery()
 
-		try {
-			// System path (decision 409): the nightly expiry reads every organisation's
-			// contracts and returns none of their fields to a caller.
-			$contracts = $objectService->searchObjects(query: $query, _rbac: false, _multitenancy: false);
-		} catch (\Throwable $e) {
-			$this->logger->error('ContractStatusService: failed to query active contracts', ['error' => $e->getMessage()]);
-			return 0;
-		}
-
+	/**
+	 * Expire the contracts that are due; returns how many were transitioned.
+	 *
+	 * @param iterable<object>                                                  $contracts The active contracts.
+	 * @param array{objectService: ObjectServiceInterface, now: DateTimeImmutable} $run       The OpenRegister ObjectService and the logical "now".
+	 *
+	 * @return int
+	 */
+	private function expireEligible(iterable $contracts, array $run): int {
 		$transitioned = 0;
 		foreach ($contracts as $contract) {
 			$data = $contract->getObject();
-			if ($this->shouldExpire(contractData: $data, now: $now) === false) {
+			if ($this->shouldExpire(contractData: $data, now: $run['now']) === false) {
 				continue;
 			}
 
-			if ($this->expireContract(objectService: $objectService, contract: $contract, data: $data) === true) {
+			if ($this->expireContract(objectService: $run['objectService'], contract: $contract, data: $data) === true) {
 				$transitioned++;
 			}
 		}//end foreach
 
 		return $transitioned;
-	}//end expirePastContracts()
+	}//end expireEligible()
 
 	/**
 	 * Saves one contract as Verlopen; a failed save is logged, not thrown.
