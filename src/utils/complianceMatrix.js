@@ -354,6 +354,40 @@ export function moduleSupportStates(records, standardVersionUuids) {
 }
 
 /**
+ * The uuids of the standard versions a catalogue's standard facet names. The
+ * facet counts modules by the name their standard versions carry, while a
+ * compliancy record points at a standard version by uuid, so the filter's
+ * names are matched against the standard version elements here.
+ *
+ * @param {Array<object>} elements The element objects (or their data).
+ * @param {Array<string>} names The standard names the facet filters on.
+ * @return {Array<string>} The matching standard version uuids.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+export function standardVersionUuidsByName(elements, names) {
+	const wanted = new Set(
+		(names ?? []).filter((name) => typeof name === 'string' && name !== ''),
+	)
+	if (wanted.size === 0) {
+		return []
+	}
+	const uuids = []
+	for (const element of elements ?? []) {
+		const data = dataOf(element)
+		if (data.gemmaType !== 'standard_version') {
+			continue
+		}
+		const name = data.name ?? data.title
+		const uuid = resolveUuid(element.uuid ?? element.id ?? data.uuid ?? data.id)
+		if (uuid && wanted.has(name)) {
+			uuids.push(uuid)
+		}
+	}
+	return uuids
+}
+
+/**
  * The state one resolved entry gives its cell: not met when the record says
  * so, else verified with evidence and claimed without.
  *
