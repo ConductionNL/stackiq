@@ -32,7 +32,6 @@ The delete and lock dialogs SHALL confirm the action with the user and dispatch 
 
 #### Scenario: Confirm a delete
 
-<!-- @e2e exclude covered by tests/vitest/objectDialogsMounted.spec.js::'deletes, confirms, offers Close and closes itself after two seconds' (vitest) — the test clicks Delete in the mounted dialog and asserts the store's deleteObject was called with the object and the success message is shown, and the failure case is asserted in the next test -->
 - WHEN the user confirms deletion
 - THEN the dialog MUST dispatch the delete action and report the result
 
@@ -44,7 +43,6 @@ The bulk-operation modals SHALL apply an operation (delete, depublish, publish, 
 
 #### Scenario: Bulk publish selected objects
 
-<!-- @e2e exclude covered by tests/vitest/massObjectDialogsGolden.spec.js::'publish, all succeed, two selected' and 'publish, some fail, two selected' (vitest) — the test mounts MassPublishObjects over a selection, confirms, and compares the calls made to the publication endpoint and the reported outcome with the recorded result -->
 - WHEN the user confirms a bulk publish over the current selection
 - THEN the modal MUST dispatch the operation for each selected object and report the aggregate result
 
@@ -56,7 +54,6 @@ The selected-objects list SHALL display the current selection and allow removing
 
 #### Scenario: Remove an object from the selection
 
-<!-- @e2e exclude covered by tests/vitest/selectedObjectsList.spec.js::'removes the clicked object from the store selection' (vitest) — the test clicks the remove button of the second row and asserts the selection is set to the first object only -->
 - WHEN the user removes an item from the selected list
 - THEN it MUST be removed from the selection state
 

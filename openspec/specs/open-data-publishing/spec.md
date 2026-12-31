@@ -186,7 +186,6 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 
 #### Scenario: A supplier publishes three entries
 
-<!-- @e2e exclude covered by tests/vitest/publicationActions.spec.js::'calls the endpoint once per entry and splits succeeded from refused with the reason' (vitest), tests/vitest/publicationAction.spec.js::'publishes now through the endpoint and shows the Published badge' (vitest) and tests/Unit/Service/PublicationServiceTest.php::testPublishSetsPublicatiedatum (phpunit) — the first publishes three entries and asserts one call each, the second asserts the Published badge after a publish, and the third asserts the publication date is set; each goes red when its part is broken -->
 - GIVEN a supplier selects three of its own applications
 - WHEN it chooses Publish in the selection bar and confirms
 - THEN all three get a publication date of now and show the Published badge
@@ -198,7 +197,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 - THEN two are published, and the bar says one was refused because the user may not publish it
 
 #### Scenario: Locking for editing
-<!-- @e2e exclude covered in part by tests/vitest/publicationSelectionBar.spec.js::opens the withdraw and lock dialogs and tests/vitest/massObjectActions.spec.js::mass object dialogs (vitest): the selection bar opens the lock dialog and the dialog locks each selected object through the store. Not asserted: that others see the objects as locked until the hour has passed, which OpenRegister's lock decides -->
+
 - GIVEN three selected applications
 - WHEN the user chooses Lock for 1 hour
 - THEN the three objects are locked and others see them as locked until it expires
@@ -209,14 +208,12 @@ An application's or service's detail page SHALL offer Publish when the entry is 
 
 #### Scenario: Withdrawing a published application
 
-<!-- @e2e exclude covered by tests/vitest/publicationAction.spec.js::'withdraws through the endpoint and shows Not published' (vitest) and tests/Unit/Service/PublicationServiceTest.php::testDepublishClearsPublicatiedatum (phpunit) — the first withdraws a published entry and asserts the endpoint call and the Not published badge, the second asserts the publication date is cleared and the depublication date set; each goes red when its part is broken -->
 - GIVEN a published application of the user's organisation
 - WHEN the user chooses Withdraw in the actions menu and confirms
 - THEN the endpoint sets the depublication date, the badge changes to Not published and the entry leaves the public catalogue
 
 #### Scenario: A reader without rights
 
-<!-- @e2e exclude covered by tests/vitest/publicationAction.spec.js::'offers no actions to a reader the page does not let edit' and 'offers no actions on a read-only copy from another instance' (vitest) — the tests mount the action for a reader without edit rights and assert the badge shows and no Publish or Withdraw action is rendered -->
 - GIVEN a user who may not publish the entry
 - WHEN they open its actions menu
 - THEN Publish and Withdraw are not offered

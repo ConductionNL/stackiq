@@ -96,7 +96,6 @@ render; the selection SHALL be encoded in the page URL so a comparison
 is shareable.
 
 #### Scenario: Matrix renders the three cell states
-@e2e exclude covered by tests/vitest/complianceMatrixViewDom.spec.js 'renders verified, claimed and none cells for the selected standard' (vitest: a verified, a claimed and an unknown cell render with their own class and label); seen failing with the verified state mapped to claimed
 
 - **WHEN** a user selects standards in the matrix view covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, with verified and claimed visually distinct
@@ -110,13 +109,11 @@ is shareable.
 - **AND** an NC Files-referenced evidence document opens via Nextcloud Files
 
 #### Scenario: Matrix selection is shareable
-@e2e exclude covered by tests/vitest/complianceMatrixSelectionUrl.spec.js 'restores every part' and tests/vitest/complianceMatrixViewDom.spec.js 'renders verified, claimed and none cells for the selected standard' (vitest: a URL naming standards, BIO measures, column source and organisation restores that selection, and the matrix renders the named standard without re-picking); seen failing with the standards restore removed
 
 - **WHEN** a user opens a matrix URL containing an encoded standards/module selection
 - **THEN** the matrix renders that same selection without re-picking filters
 
 #### Scenario: Matrix renders BIO measure columns
-<!-- @e2e exclude covered by tests/vitest/complianceMatrix.spec.js::renders the three cell states for a BIO-measure matrix, same as the standards matrix, tests/vitest/complianceMatrixViewDom.spec.js::switches to the BIO scope from its radio and writes it to the URL and tests/vitest/complianceMatrixSelectionUrl.spec.js::writes the whole selection (vitest): evidenced, unevidenced and absent records render as verified, claimed and none in the BIO columns, and the scope and the selection are written to the page URL; the tests go red when a state is mixed up or the URL stops carrying the selection -->
 
 - **WHEN** a user switches the matrix's column source to BIO measures and selects one or more `bioMaatregel` entries covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, using the same visual states as the standards matrix

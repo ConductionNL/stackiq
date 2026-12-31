@@ -37,7 +37,6 @@ and that matches rows on the TOPdesk APPID so that a repeated import
 creates no duplicates.
 
 #### Scenario: A repeated import adds no objects
-<!-- @e2e exclude covered by tests/Unit/Service/CmdbExportImportServiceTest.php::testReimportingTheSameExportChangesNothing (phpunit): importing the same export a second time creates 0 objects, reports every row unchanged, makes no save call and leaves the object count of every type and the single municipality as they were; the test goes red when the match no longer finds the first import's objects -->
 
 - GIVEN a TOPdesk export imported once for a municipality
 - WHEN the same export is imported again for that municipality
@@ -661,7 +660,6 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 - **AND** when the endpoint fails, it SHALL name the shipped sheets and the mapping block SHALL show the error
 
 #### Scenario: The archive sheet in the help comes from the server
-<!-- @e2e exclude covered by tests/vitest/CmdbImport.spec.js::names the profile's archive sheet in the info panel, and no archive sheet when the profile names none (vitest): the info text, the too-large hint and the missing-records note name the sheet Archief when the mapping answers it, and name no archive sheet and say the import only archives when it answers null -->
 
 - **GIVEN** the mapping endpoint answers `profile.archiveSheet` `Archief`
 - **WHEN** the section renders its information panel and a too-large error
