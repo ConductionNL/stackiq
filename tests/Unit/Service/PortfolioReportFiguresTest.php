@@ -79,7 +79,7 @@ class PortfolioReportFiguresTest extends TestCase {
 	 * @return void
 	 */
 	public function testHostingModelKeepsOnlyNonEmptyStrings(): void {
-		$usage = ['cloudDienstverleningsmodel' => ['SaaS', '', 3, null, 'IaaS']];
+		$usage = ['cloudServiceModel' => ['SaaS', '', 3, null, 'IaaS']];
 
 		$this->assertSame(['SaaS', 'IaaS'], $this->figures->hostingModelOf(usage: $usage));
 	}//end testHostingModelKeepsOnlyNonEmptyStrings()
@@ -90,8 +90,8 @@ class PortfolioReportFiguresTest extends TestCase {
 	 * @return void
 	 */
 	public function testHostingModelNormalisesScalarAndMissingValues(): void {
-		$this->assertSame(['SaaS'], $this->figures->hostingModelOf(usage: ['cloudDienstverleningsmodel' => 'SaaS']));
-		$this->assertSame([], $this->figures->hostingModelOf(usage: ['cloudDienstverleningsmodel' => '']));
+		$this->assertSame(['SaaS'], $this->figures->hostingModelOf(usage: ['cloudServiceModel' => 'SaaS']));
+		$this->assertSame([], $this->figures->hostingModelOf(usage: ['cloudServiceModel' => '']));
 		$this->assertSame([], $this->figures->hostingModelOf(usage: []));
 	}//end testHostingModelNormalisesScalarAndMissingValues()
 

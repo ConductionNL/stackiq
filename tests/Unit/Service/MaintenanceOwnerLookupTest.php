@@ -34,14 +34,14 @@ class MaintenanceOwnerLookupTest extends TestCase {
 	 * @return MaintenanceOwnerLookup
 	 */
 	private function lookup(): MaintenanceOwnerLookup {
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(null);
 		$locator->method('getSchemaIdForObjectType')->willReturn(null);
 
 		return new MaintenanceOwnerLookup(
 			settingsService: $locator,
-			contacts: $this->createMock(originalClassName: StackiqContactSyncService::class),
-			userManager: $this->createMock(originalClassName: IUserManager::class)
+			contacts: $this->createMock(StackiqContactSyncService::class),
+			userManager: $this->createMock(IUserManager::class)
 		);
 	}//end lookup()
 
@@ -64,7 +64,7 @@ class MaintenanceOwnerLookupTest extends TestCase {
 	 * @return void
 	 */
 	public function testOwnerUserIdsIsEmptyWithoutAUsageRegister(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('searchObjects');
 
 		self::assertSame(expected: [], actual: $this->lookup()->ownerUserIds(objectService: $objects, moduleId: 'mod-1'));
@@ -76,7 +76,7 @@ class MaintenanceOwnerLookupTest extends TestCase {
 	 * @return void
 	 */
 	public function testContactUserIdsIsEmptyForNoContacts(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('searchObjects');
 
 		self::assertSame(expected: [], actual: $this->lookup()->contactUserIds(objectService: $objects, contactIds: []));
