@@ -126,6 +126,7 @@ class ContractExpiryRuleTest extends TestCase {
 	/**
 	 * REQ-CEW-002: every placeholder, filter field and dedupe field is a contract property.
 	 *
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-a-renamed-field-breaks-the-test-not-the-warning
 	 * @return void
 	 */
 	public function testEveryNameTheRuleReadsIsAContractProperty(): void {
@@ -136,6 +137,7 @@ class ContractExpiryRuleTest extends TestCase {
 	/**
 	 * REQ-CEW-002: the checker names a placeholder the schema does not have.
 	 *
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-a-renamed-field-breaks-the-test-not-the-warning
 	 * @return void
 	 */
 	public function testTheCheckerNamesAPlaceholderTheSchemaLacks(): void {
@@ -153,6 +155,8 @@ class ContractExpiryRuleTest extends TestCase {
 	/**
 	 * REQ-CEW-001: the status clause lists Active and Expiring, strictly as the enum spells them.
 	 *
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-an-active-contract-ending-in-30-days-is-warned-about
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-a-contract-in-negotiation-is-not-warned-about
 	 * @return void
 	 */
 	public function testTheStatusClauseMatchesActiveAndExpiringContracts(): void {
@@ -171,6 +175,10 @@ class ContractExpiryRuleTest extends TestCase {
 	/**
 	 * REQ-CEW-001 and REQ-CEW-003: a daily scan, 90 days ahead, once per end date.
 	 *
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-an-active-contract-ending-in-30-days-is-warned-about
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-a-contract-ending-in-200-days-is-not-warned-about-yet
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-a-daily-run-does-not-repeat-the-warning
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-an-extended-contract-warns-again-for-its-new-end-date
 	 * @return void
 	 */
 	public function testTheWarningComes90DaysAheadOncePerEndDate(): void {
@@ -187,6 +195,7 @@ class ContractExpiryRuleTest extends TestCase {
 	/**
 	 * REQ-CEW-002: the subject names the contract number and the end date in both locales.
 	 *
+	 * @spec openspec/specs/contract-expiry-warning/spec.md#scenario-the-warning-shows-the-contract-number-and-end-date
 	 * @return void
 	 */
 	public function testTheSubjectNamesTheContractNumberAndEndDate(): void {
