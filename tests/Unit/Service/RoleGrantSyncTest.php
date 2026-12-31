@@ -288,12 +288,11 @@ final class RoleGrantSyncTest extends TestCase {
 	 * @param string $type      The organisation type.
 	 * @param string $roleGroup The role group it grants.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-new-supplier-contact-gets-the-supplier-role
+	 *
 	 * @return void
 	 */
 	#[DataProvider('organisationTypes')]
-	/**
-	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-new-supplier-contact-gets-the-supplier-role
-	 */
 	public function testANewContactGetsTheRoleGroupOfTheirOrganisationType(string $type, string $roleGroup): void {
 		$this->organisationType = $type;
 		$this->roleGroupsExist();
