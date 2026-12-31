@@ -324,6 +324,36 @@ export function recordSupportState(record) {
 }
 
 /**
+ * The support state of every module that has a compliancy record for one of
+ * the given standard versions, so a catalogue filtered on a standard can say
+ * verified or claimed per module. A module with two records for the standard
+ * shows the strongest of them, as the matrix does; a module with none is left
+ * out.
+ *
+ * @param {Array<object>} records The compliancy objects (or their data).
+ * @param {Array<string>} standardVersionUuids The standard versions filtered on.
+ * @return {Map<string, CellState>} Module uuid to its support state.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+export function moduleSupportStates(records, standardVersionUuids) {
+	const wanted = new Set(standardVersionUuids)
+	const states = new Map()
+	for (const record of records ?? []) {
+		const data = dataOf(record)
+		const moduleUuid = resolveUuid(data.module)
+		if (!moduleUuid || !wanted.has(resolveUuid(data.standard_version))) {
+			continue
+		}
+		states.set(
+			moduleUuid,
+			strongest(states.get(moduleUuid) ?? CELL.NONE, recordSupportState(data)),
+		)
+	}
+	return states
+}
+
+/**
  * The state one resolved entry gives its cell: not met when the record says
  * so, else verified with evidence and claimed without.
  *
