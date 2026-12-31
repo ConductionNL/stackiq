@@ -26,7 +26,10 @@ vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() 
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('./stubs/nextcloud-vue.js')).CnDialog,
-	CnFacetSidebar: defineComponent({ name: 'CnFacetSidebar', render: () => h('div') }),
+	CnFacetSidebar: defineComponent({
+		name: 'CnFacetSidebar',
+		render: () => h('div'),
+	}),
 	CnIndexPage: defineComponent({ name: 'CnIndexPage', render: () => h('div') }),
 }))
 vi.mock('../../src/modals/SaveFacetViewModal.vue', () => ({
