@@ -656,6 +656,7 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 	 * The contactPerson schema lets only an admin write username through the object API, so the sync,
 	 * which runs in whoever's session triggered the event, writes it as the system.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-only-the-sync-and-an-admin-set-the-account-a-contact-person-signs-in-with
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
