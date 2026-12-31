@@ -59,7 +59,9 @@ describe('withSupportColumn', () => {
 	const columns = [{ key: 'name', label: 'Name' }]
 
 	it('leaves the columns as they are without states', () => {
-		expect(withSupportColumn(columns, null, 'Support')).toBe(columns)
+		expect(withSupportColumn(columns, { states: null, label: 'Support' })).toBe(
+			columns,
+		)
 	})
 
 	it('adds one Support column with the states while the filter is on', () => {
@@ -67,7 +69,10 @@ describe('withSupportColumn', () => {
 			['module-a', 'verified'],
 			['module-b', 'claimed'],
 		])
-		const shown = withSupportColumn(columns, states, 'Support')
+		const shown = withSupportColumn(columns, {
+			states,
+			label: 'Support',
+		})
 		expect(shown).toHaveLength(2)
 		expect(shown[1]).toEqual({
 			key: SUPPORT_COLUMN_KEY,
@@ -77,7 +82,9 @@ describe('withSupportColumn', () => {
 				states: { 'module-a': 'verified', 'module-b': 'claimed' },
 			},
 		})
-		expect(withSupportColumn(shown, states, 'Support')).toHaveLength(2)
+		expect(withSupportColumn(shown, { states, label: 'Support' })).toHaveLength(
+			2,
+		)
 	})
 })
 

@@ -339,18 +339,31 @@ export function recordSupportState(record) {
 export function moduleSupportStates(records, standardVersionUuids) {
 	const wanted = new Set(standardVersionUuids)
 	const states = new Map()
-	for (const record of records ?? []) {
-		const data = dataOf(record)
-		const moduleUuid = resolveUuid(data.module)
-		if (!moduleUuid || !wanted.has(resolveUuid(data.standard_version))) {
-			continue
+	for (const data of (records ?? []).map(dataOf)) {
+		const moduleUuid = wantedModule(data, wanted)
+		if (moduleUuid) {
+			const current = states.get(moduleUuid) ?? CELL.NONE
+			states.set(moduleUuid, strongest(current, recordSupportState(data)))
 		}
-		states.set(
-			moduleUuid,
-			strongest(states.get(moduleUuid) ?? CELL.NONE, recordSupportState(data)),
-		)
 	}
 	return states
+}
+
+/**
+ * The module a compliancy record is about, when it is for one of the wanted
+ * standard versions.
+ *
+ * @param {object} data The compliancy record's data.
+ * @param {Set<string>} wanted The standard version uuids filtered on.
+ * @return {string} The module uuid, or an empty string.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+function wantedModule(data, wanted) {
+	if (!wanted.has(resolveUuid(data.standard_version))) {
+		return ''
+	}
+	return resolveUuid(data.module) || ''
 }
 
 /**
@@ -366,25 +379,78 @@ export function moduleSupportStates(records, standardVersionUuids) {
  * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
  */
 export function standardVersionUuidsByName(elements, names) {
-	const wanted = new Set(
-		(names ?? []).filter((name) => typeof name === 'string' && name !== ''),
-	)
-	if (wanted.size === 0) {
-		return []
-	}
-	const uuids = []
-	for (const element of elements ?? []) {
-		const data = dataOf(element)
-		if (data.gemmaType !== 'standard_version') {
-			continue
-		}
-		const name = data.name ?? data.title
-		const uuid = resolveUuid(element.uuid ?? element.id ?? data.uuid ?? data.id)
-		if (uuid && wanted.has(name)) {
-			uuids.push(uuid)
-		}
-	}
-	return uuids
+	const wanted = new Set((names ?? []).filter(isName))
+	return (elements ?? [])
+		.filter(
+			(element) =>
+				isStandardVersion(element) && wanted.has(elementName(element)),
+		)
+		.map(elementUuid)
+		.filter(Boolean)
+}
+
+/**
+ * Whether a facet value is a name to match: a non-empty string.
+ *
+ * @param {*} name The value.
+ * @return {boolean} True for a usable name.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+function isName(name) {
+	return typeof name === 'string' && name !== ''
+}
+
+/**
+ * Whether an element is a standard version.
+ *
+ * @param {object} element The element object (or its data).
+ * @return {boolean} True for a standard version.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+function isStandardVersion(element) {
+	return dataOf(element).gemmaType === 'standard_version'
+}
+
+/**
+ * The name an element carries, as the standard facet counts it.
+ *
+ * @param {object} element The element object (or its data).
+ * @return {string|undefined} Its name, else its title.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+function elementName(element) {
+	const data = dataOf(element)
+	return data.name ?? data.title
+}
+
+/**
+ * The uuid of an element or of the row a list draws for it.
+ *
+ * @param {object} element The element object (or its data).
+ * @return {string} The uuid, or an empty string.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+export function elementUuid(element) {
+	const data = dataOf(element)
+	return resolveUuid(element?.uuid ?? element?.id ?? data.uuid ?? data.id)
+}
+
+/**
+ * The support state of one module row, read from the states of a
+ * standard-filtered catalogue; none for a module without a record.
+ *
+ * @param {Object<string, CellState>} states Support state per module uuid.
+ * @param {object} row The module row.
+ * @return {CellState} The state.
+ *
+ * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+ */
+export function rowSupportState(states, row) {
+	return states[elementUuid(row)] ?? CELL.NONE
 }
 
 /**

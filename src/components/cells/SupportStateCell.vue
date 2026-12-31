@@ -42,9 +42,8 @@ import CloseCircle from 'vue-material-design-icons/CloseCircle.vue'
 import HelpCircle from 'vue-material-design-icons/HelpCircle.vue'
 import {
 	CELL,
-	dataOf,
 	recordSupportState,
-	resolveUuid,
+	rowSupportState,
 } from '../../utils/complianceMatrix.js'
 
 export default {
@@ -83,11 +82,7 @@ export default {
 		 */
 		state() {
 			if (this.states) {
-				const data = dataOf(this.row)
-				const uuid = resolveUuid(
-					this.row?.uuid ?? this.row?.id ?? data.uuid ?? data.id,
-				)
-				return this.states[uuid] ?? CELL.NONE
+				return rowSupportState(this.states, this.row)
 			}
 			return recordSupportState(this.row)
 		},

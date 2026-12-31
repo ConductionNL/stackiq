@@ -16,13 +16,14 @@ export const SUPPORT_COLUMN_KEY = '_supportState'
  * known, else the columns unchanged.
  *
  * @param {Array<object>} columns The page's own column definitions.
- * @param {Map<string, string>|null} states Support state per module uuid.
- * @param {string} label The column label, already translated.
+ * @param {object} support The Support column's inputs.
+ * @param {Map<string, string>|null} support.states Support state per module uuid.
+ * @param {string} support.label The column label, already translated.
  * @return {Array<object>} The columns to draw.
  *
  * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
  */
-export function withSupportColumn(columns, states, label) {
+export function withSupportColumn(columns, { states, label }) {
 	const own = Array.isArray(columns) ? columns : []
 	if (!(states instanceof Map)) {
 		return own

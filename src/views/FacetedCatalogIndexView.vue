@@ -469,11 +469,10 @@ export default {
 		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
 		 */
 		shownColumns() {
-			return withSupportColumn(
-				this.columns,
-				this.supportStates,
-				t('stackiq', 'Support'),
-			)
+			return withSupportColumn(this.columns, {
+				states: this.supportStates,
+				label: t('stackiq', 'Support'),
+			})
 		},
 
 		/**
@@ -673,6 +672,12 @@ export default {
 		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
 		 */
 		activeStandardNames: {
+			/**
+			 * Reload the support states for the new standard filter.
+			 *
+			 * @return {void}
+			 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+			 */
 			handler() {
 				this.loadSupportStates()
 			},
