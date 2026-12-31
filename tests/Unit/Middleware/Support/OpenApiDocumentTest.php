@@ -45,6 +45,7 @@ class OpenApiDocumentTest extends TestCase {
 	/**
 	 * Every documented operation has a versioned route, and every versioned route is documented.
 	 *
+	 * @spec openspec/specs/generated-api-docs/spec.md#scenario-a-new-endpoint-cannot-ship-undocumented
 	 * @return void
 	 */
 	public function testTheDocumentMatchesTheRoutes(): void {
