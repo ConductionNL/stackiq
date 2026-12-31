@@ -6,7 +6,7 @@
  * Composes a per-organisation portfolio rationalization report: Gartner TIME
  * quadrant counts on `gebruik`, end-of-support exposure (reusing the
  * `application-lifecycle-tracking` derivation), cloud-transition share (from
- * the existing `cloudDienstverleningsmodel` field — no new deployment-model
+ * the existing `cloudServiceModel` field — no new deployment-model
  * field), and an annualised-cost overlay per quadrant (reusing the
  * `contract-administration` cost derivation). Every figure is computed at
  * query time and never persisted. Every query issued is bounded (explicit

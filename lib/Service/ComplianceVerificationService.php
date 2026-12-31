@@ -88,9 +88,8 @@ class ComplianceVerificationService {
 	 * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/module-compliance-assessment/spec.md#requirement-a-claim-reads-verified-only-after-a-reviewer-outside-the-supplier-checks-it-req-clr-022
 	 */
 	public function verify(string $id, string $reviewer, array $groups, string $organisation, string $now): array {
-		$compliancy = $this->target(objectType: 'compliancy');
-		$module     = $this->target(objectType: 'module');
-		if ($compliancy === null || $module === null) {
+		$scope = $this->scopeFor(id: $id, caller: ['groups' => $groups, 'organisation' => $organisation]);
+		if ($scope === null) {
 			return ['status' => 503, 'body' => ['message' => 'The compliance register is not configured']];
 		}
 
@@ -99,34 +98,98 @@ class ComplianceVerificationService {
 			return ['status' => 403, 'body' => ['message' => 'Only a reviewer may mark a claim verified']];
 		}
 
+		$stamp = ['verifiedBy' => $reviewer, 'verifiedAt' => $now, 'verifiedByOrganisation' => $organisation];
 		try {
-			$objects = $this->lookup->objectService();
-			$entity  = $objects->find(id: $id, options: new ObjectFindOptions(register: $compliancy['register'], schema: $compliancy['schema']));
-			if ($entity === null) {
-				return ['status' => 404, 'body' => ['message' => 'Claim not found']];
-			}
-
-			$record   = (array)$entity->getObject();
-			$supplier = $this->supplierOf(record: $record, target: $module);
-			$refusal  = ComplianceVerification::refusal(groups: $groups, organisation: $organisation, supplier: $supplier, record: $record);
-			if ($refusal !== null) {
-				return ['status' => $refusal[0], 'body' => ['message' => $refusal[1]]];
-			}
-
-			$stamp = ['verifiedBy' => $reviewer, 'verifiedAt' => $now, 'verifiedByOrganisation' => $organisation];
-			$this->saveStamped(objects: $objects, record: array_merge($record, $stamp), target: $compliancy, id: $id);
+			return $this->stampClaim(stamp: $stamp, scope: $scope) ?? ['status' => 200, 'body' => $stamp];
 		} catch (Throwable $exception) {
-			// OpenRegister throws its DoesNotExistException for an unknown id: the claim is missing, not the save failed.
-			if (str_ends_with(get_class($exception), 'DoesNotExistException') === true) {
-				return ['status' => 404, 'body' => ['message' => 'Claim not found']];
-			}
-
-			$this->logger->error('ComplianceVerificationService: could not mark the claim verified', ['id' => $id, 'exception' => $exception->getMessage()]);
-			return ['status' => 500, 'body' => ['message' => 'Could not mark the claim verified']];
-		}//end try
-
-		return ['status' => 200, 'body' => $stamp];
+			return $this->failureResponse(error: $exception, id: $id);
+		}
 	}//end verify()
+
+	/**
+	 * The reviewer's groups and organisation, the claim id and the compliancy and module targets, or null without a configured register.
+	 *
+	 * @param string               $id     The compliancy uuid.
+	 * @param array<string, mixed> $caller The reviewer's `groups` and active `organisation`.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function scopeFor(string $id, array $caller): ?array {
+		$compliancy = $this->target(objectType: 'compliancy');
+		$module     = $this->target(objectType: 'module');
+		if ($compliancy === null || $module === null) {
+			return null;
+		}
+
+		return ($caller + ['id' => $id, 'compliancy' => $compliancy, 'module' => $module]);
+	}//end scopeFor()
+
+	/**
+	 * Look the claim up, refuse it when the reviewer may not verify it, and save it stamped.
+	 *
+	 * @param array<string, string> $stamp The verification stamp (verifiedBy, verifiedAt, verifiedByOrganisation).
+	 * @param array<string, mixed>  $scope The claim `id`, the reviewer's `groups` and the `compliancy` and `module` targets.
+	 *
+	 * @return array{status: int, body: array<string, mixed>}|null The refusal, or null once the claim is saved.
+	 */
+	private function stampClaim(array $stamp, array $scope): ?array {
+		$objects = $this->lookup->objectService();
+		$entity  = $objects->find(id: $scope['id'], options: new ObjectFindOptions(...$scope['compliancy']));
+		if ($entity === null) {
+			return ['status' => 404, 'body' => ['message' => 'Claim not found']];
+		}
+
+		$record  = (array)$entity->getObject();
+		$refusal = $this->refusalFor(record: $record, scope: $scope);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$this->saveStamped(objects: $objects, record: array_merge($record, $stamp), target: $scope['compliancy'], id: $scope['id']);
+
+		return null;
+	}//end stampClaim()
+
+	/**
+	 * The refusal for a claim the reviewer may not verify, or null.
+	 *
+	 * @param array<string, mixed> $record The claim.
+	 * @param array<string, mixed> $scope  The reviewer's `groups` and `organisation`, and the `module` target.
+	 *
+	 * @return array{status: int, body: array<string, mixed>}|null
+	 */
+	private function refusalFor(array $record, array $scope): ?array {
+		$supplier = $this->supplierOf(record: $record, target: $scope['module']);
+		$refusal  = ComplianceVerification::refusal(
+			groups: $scope['groups'],
+			organisation: $scope['organisation'],
+			supplier: $supplier,
+			record: $record
+		);
+		if ($refusal === null) {
+			return null;
+		}
+
+		return ['status' => $refusal[0], 'body' => ['message' => $refusal[1]]];
+	}//end refusalFor()
+
+	/**
+	 * The answer for a verification that threw: not found for an unknown id, otherwise a logged failure.
+	 *
+	 * @param Throwable $error What was thrown.
+	 * @param string    $id    The compliancy uuid.
+	 *
+	 * @return array{status: int, body: array<string, mixed>}
+	 */
+	private function failureResponse(Throwable $error, string $id): array {
+		// OpenRegister throws its DoesNotExistException for an unknown id: the claim is missing, not the save failed.
+		if (str_ends_with(get_class($error), 'DoesNotExistException') === true) {
+			return ['status' => 404, 'body' => ['message' => 'Claim not found']];
+		}
+
+		$this->logger->error('ComplianceVerificationService: could not mark the claim verified', ['id' => $id, 'exception' => $error->getMessage()]);
+		return ['status' => 500, 'body' => ['message' => 'Could not mark the claim verified']];
+	}//end failureResponse()
 
 	/**
 	 * Saves the stamped claim system-wide, with the writing flag up so the

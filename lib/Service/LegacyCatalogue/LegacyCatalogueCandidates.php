@@ -160,13 +160,30 @@ final class LegacyCatalogueCandidates {
 			return null;
 		}
 
-		$uuid = self::call(entity: $entity, method: 'getUuid') ?? $data['id'] ?? ($data['@self']['id'] ?? null);
-		if (is_string($uuid) === false || $uuid === '') {
+		$uuid = self::uuidOf(entity: $entity, data: $data);
+		if ($uuid === null) {
 			return null;
 		}
 
 		return array_replace($data, ['id' => $uuid]);
 	}//end data()
+
+	/**
+	 * An entity's uuid: its own, else the data's `id`, else its `@self` id; null when none is a non-empty string.
+	 *
+	 * @param mixed                $entity The entity OpenRegister returned, or an array.
+	 * @param array<string, mixed> $data   The entity's data.
+	 *
+	 * @return string|null
+	 */
+	private static function uuidOf(mixed $entity, array $data): ?string {
+		$uuid = self::call(entity: $entity, method: 'getUuid') ?? $data['id'] ?? ($data['@self']['id'] ?? null);
+		if (is_string($uuid) === false || $uuid === '') {
+			return null;
+		}
+
+		return $uuid;
+	}//end uuidOf()
 
 	/**
 	 * What an entity answers to a method, or null when it is no object or has no such method.

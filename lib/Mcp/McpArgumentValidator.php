@@ -103,13 +103,25 @@ class McpArgumentValidator {
 			return null;
 		}
 
-		$value = ($args[$name] ?? null);
-		if (is_string($value) === false || $value === '' || mb_strlen($value) > $max) {
+		if (self::isBoundedString(value: ($args[$name] ?? null), max: $max) === false) {
 			return self::error(code: 'validation_error', message: "Argument {$name} must be a non-empty string of at most {$max} characters.");
 		}
 
 		return null;
 	}//end string()
+
+	/**
+	 * Whether the argument is a non-empty string of at most the given length.
+	 *
+	 * @param mixed $value The argument value.
+	 * @param int   $max   The maximum length.
+	 *
+	 * @return bool
+	 */
+	private static function isBoundedString(mixed $value, int $max): bool {
+		return is_string($value) === true && $value !== '' && mb_strlen($value) <= $max;
+	}//end isBoundedString()
+
 	/**
 	 * An argument that must be one of a closed list of strings; absent is allowed when not required.
 	 *

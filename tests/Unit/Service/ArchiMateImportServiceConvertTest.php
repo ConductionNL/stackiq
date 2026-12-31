@@ -43,6 +43,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
 #[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
 #[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateImportServiceConvertTest extends TestCase {
 	use BuildsArchiMateImportService;
 

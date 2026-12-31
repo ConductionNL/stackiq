@@ -1,0 +1,13 @@
+{
+  "change": "environment-app-details-link",
+  "project": "stackiq",
+  "repo": "ConductionNL/stackiq",
+  "base_branch": "main",
+  "tracking_issue": 5242,
+  "feature_branch": "feature/5242/environment-app-details",
+  "created": "2026-12-28",
+  "tasks": [
+    { "id": 1, "title": "1. The clientEnvironments apps table ends on an appId link column to the app store page.", "status": "done" },
+    { "id": 2, "title": "2. PortalContributionProviderTest asserts the column.", "status": "done" }
+  ]
+}

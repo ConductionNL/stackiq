@@ -247,40 +247,66 @@ class EntryTypeService {
 	private function context(string $uuid, string $targetType): array {
 		$objects = $this->objects();
 		$found = $this->locate(objects: $objects, uuid: $uuid);
-		$registerId = $found['registerId'];
 
-		$currentType = $found['type'];
-		if (in_array($targetType, (self::TRANSITIONS[$currentType] ?? []), true) === false) {
+		if (in_array($targetType, (self::TRANSITIONS[$found['type']] ?? []), true) === false) {
 			throw new EntryTypeRefusal(message: 'This entry cannot change into that type.', status: 422);
 		}
 
 		$targetSchemaId = $this->schemaId(type: $targetType);
-		$data = (array)$found['entity']->getObject();
 		$fields = $this->fields(found: $found, targetSchemaId: $targetSchemaId);
-
-		$context = [
-			'objects' => $objects,
-			'entity' => $found['entity'],
-			'registerId' => (int)$registerId,
-			'sourceSchemaId' => $found['schemaId'],
-			'targetSchemaId' => $targetSchemaId,
-			'targetType' => $targetType,
-			'data' => $data,
-			'preview' => [
-				'uuid' => $uuid,
-				'currentType' => $currentType,
-				'targetType' => $targetType,
-				'carried' => $fields['carried'],
-				'dropped' => $fields['dropped'],
-				'blockers' => [],
-				'serviceTypes' => $fields['serviceTypes'],
-			],
-		];
+		$change  = ['uuid' => $uuid, 'targetType' => $targetType, 'targetSchemaId' => $targetSchemaId, 'currentType' => $found['type']];
+		$change += ['found' => $found, 'fields' => $fields];
+		$context = self::contextOf(objects: $objects, change: $change);
 		$context['preview']['blockers'] = $this->blockersFor(context: $context);
 
 		return $context;
 
 	}//end context()
+
+	/**
+	 * The change's context, before the blockers of its preview are known.
+	 *
+	 * @param object $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $change The entry's uuid, its type now, the target type and the target schema id, the entry as
+	 *                                     {@see self::locate()} found it (`found`) and the carried and dropped fields and the service types (`fields`).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function contextOf(object $objects, array $change): array {
+		$found = $change['found'];
+		return [
+			'objects' => $objects,
+			'entity' => $found['entity'],
+			'registerId' => (int)$found['registerId'],
+			'sourceSchemaId' => $found['schemaId'],
+			'targetSchemaId' => $change['targetSchemaId'],
+			'targetType' => $change['targetType'],
+			'data' => (array)$found['entity']->getObject(),
+			'preview' => self::previewOf(change: $change, fields: $change['fields']),
+		];
+
+	}//end contextOf()
+
+	/**
+	 * The preview of a type change, before its blockers are known.
+	 *
+	 * @param array<string, string> $change The entry's uuid, its type now and the target type.
+	 * @param array<string, mixed> $fields The carried and dropped fields and the service types.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function previewOf(array $change, array $fields): array {
+		return [
+			'uuid' => $change['uuid'],
+			'currentType' => $change['currentType'],
+			'targetType' => $change['targetType'],
+			'carried' => $fields['carried'],
+			'dropped' => $fields['dropped'],
+			'blockers' => [],
+			'serviceTypes' => $fields['serviceTypes'],
+		];
+
+	}//end previewOf()
 
 	/**
 	 * The references that block the change; none when the entry stays in its schema.
@@ -317,16 +343,7 @@ class EntryTypeService {
 		$registerId = $this->catalogue->getRegisterIdForObjectType(objectType: 'module');
 		foreach (['module', 'catalogService'] as $objectType) {
 			$schemaId = $this->catalogue->getSchemaIdForObjectType(objectType: $objectType);
-			if ($registerId === null || $schemaId === null) {
-				continue;
-			}
-
-			try {
-				$entity = $objects->find(id: $uuid, options: new ObjectFindOptions(register: $registerId, schema: $schemaId), _rbac: true);
-			} catch (Throwable $e) {
-				$entity = null;
-			}
-
+			$entity   = $this->readEntity(objects: $objects, address: ['uuid' => $uuid, 'registerId' => $registerId, 'schemaId' => $schemaId]);
 			if ($entity !== null) {
 				$type = $this->shape->typeOf(objectType: $objectType, data: (array)$entity->getObject());
 				return ['entity' => $entity, 'schemaId' => (int)$schemaId, 'type' => $type, 'registerId' => (int)$registerId];
@@ -336,6 +353,28 @@ class EntryTypeService {
 		throw new EntryTypeRefusal(message: 'Entry not found.', status: 404);
 
 	}//end locate()
+
+	/**
+	 * The entry in one register and schema, read with the caller's own rights; null when not there.
+	 *
+	 * @param object $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $address The entry's `uuid`, its `registerId` and its `schemaId` (each null when unknown).
+	 *
+	 * @return object|null
+	 */
+	private function readEntity(object $objects, array $address): ?object {
+		if ($address['registerId'] === null || $address['schemaId'] === null) {
+			return null;
+		}
+
+		try {
+			$options = new ObjectFindOptions(register: $address['registerId'], schema: $address['schemaId']);
+			return $objects->find(id: $address['uuid'], options: $options, _rbac: true);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+	}//end readEntity()
 
 	/**
 	 * The schema id of a type.
@@ -430,13 +469,7 @@ class EntryTypeService {
 	private function retype(array $context): array {
 		$data = $context['data'];
 		$data['type'] = self::MODULE_TYPE[$context['targetType']];
-		(new ObjectSaver())->save(
-			objectService: $context['objects'],
-			object: $data,
-			register: $context['registerId'],
-			schema: $context['sourceSchemaId'],
-			uuid: $context['preview']['uuid']
-		);
+		$this->entryMove->saveInPlace(context: $context, data: $data);
 
 		return ['uuid' => $context['preview']['uuid'], 'targetType' => $context['targetType'], 'moved' => false, 'errors' => []];
 
@@ -525,14 +558,7 @@ class EntryTypeService {
 	 * @return void
 	 */
 	private function write(array $context, array $data): void {
-		(new ObjectSaver())->save(
-			objectService: $context['objects'],
-			object: $data,
-			register: $context['registerId'],
-			schema: $context['sourceSchemaId'],
-			uuid: $context['preview']['uuid'],
-			checks: ['validation' => false]
-		);
+		$this->entryMove->saveInPlace(context: $context + ['checks' => ['validation' => false]], data: $data);
 
 	}//end write()
 

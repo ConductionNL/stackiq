@@ -201,7 +201,7 @@ final class CmdbImportProfileEdgeCasesTest extends TestCase {
 			);
 			$profile = new CmdbImportProfile(container: CmdbTestSupport::emptyContainer(test: $this), directory: $directory);
 			$profile->load();
-			$profiles[] = $profile->concatSeparator(target: 'usage', field: 'interneAnnotation');
+			$profiles[] = $profile->concatSeparator(target: 'usage', field: 'internalAnnotation');
 		}
 
 		self::assertSame([' ', ' ', ' '], $profiles);

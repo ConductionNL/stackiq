@@ -5,7 +5,7 @@ status: done
 # fe-settings-ui Specification
 
 ## Purpose
-Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview, version information, and a navigation-configuration panel.
+Provides the app's settings interface — a sectioned shell that surfaces overall configuration status and lets admins configure OpenRegister integration, user-group role mapping, email delivery, scheduled jobs, and organisation synchronisation. Also offers ArchiMate import/export, a statistics overview and version information.
 ## Requirements
 ### Requirement: Settings shell & navigation (REQ-FE-301)
 
@@ -36,6 +36,7 @@ The user-groups section SHALL let the admin configure which Nextcloud groups map
 
 
 #### Scenario: Save group mapping
+<!-- @e2e exclude covered in part by tests/vitest/roleMappingSettings.spec.js 'loads the mapping with the user groups and sends it back on save' (vitest) — the store loads the role mapping and posts the edited source groups per role, with the review interval, to the user-groups config endpoint. Not asserted: the result message the section shows -->
 - WHEN the admin changes the group mapping and saves
 - THEN the section MUST persist the mapping and report the result
 
@@ -58,6 +59,7 @@ The cronjob section SHALL let the admin view and configure the app's scheduled j
 
 
 #### Scenario: Save cronjob configuration
+<!-- @e2e exclude covered by tests/vitest/syncAndCronjobSettings.spec.js 'saves a job with its organisation, or says why not' (vitest) — changing a job posts its id, organisation and enabled flag to the cronjobs endpoint and reports 'Cronjob configuration saved', and a refused or failed save reports why instead -->
 - WHEN the admin changes the cronjob settings and saves
 - THEN the section MUST persist the configuration and report the result
 
@@ -85,6 +87,7 @@ The ArchiMate section SHALL let the admin export the catalog to ArchiMate and im
 - THEN the section MUST produce the ArchiMate export and report status
 
 #### Scenario: Import an ArchiMate file
+<!-- @e2e exclude covered in part by tests/vitest/settingsStoreArchiMateImport.spec.js 'posts the file with the import options and starts polling' (vitest) — the chosen file and its options are posted to the ArchiMate import endpoint, the import shows as running and the status is polled; the same file's tests mark a failed import on a server or network error. Not asserted: the upload and confirm controls of the section -->
 - WHEN the admin uploads and confirms an ArchiMate file
 - THEN the section MUST dispatch the import and report the result
 
@@ -108,17 +111,6 @@ The version section SHALL load and display the app's version information.
 - WHEN the version section loads
 - THEN it MUST display the current version information
 
-### Requirement: Navigation configuration panel (REQ-FE-310)
-
-The navigation configuration panel SHALL load the current configuration and persist edits made by the user.
-
-`Configuration.vue` fetches the configuration data and saves changes.
-
-
-#### Scenario: Save navigation configuration
-- WHEN the user edits and saves the configuration
-- THEN the panel MUST persist it and report the result
-
 ### Requirement: The admin page is one shell with tabs (REQ-FE-311)
 
 The admin page SHALL be one `CnAdminSettingsShell` with the board look and an underline tab strip General, Data, Exchange and Access (ids `general`, `data`, `exchange`, `access`). The open tab SHALL be in the address fragment, only the open tab SHALL be mounted, and the version card SHALL be on the first tab. Each tab SHALL hold the sections its board draws: Data the ArchiMate import and export, the end-of-life feed, organisation synchronisation and the CMDB import (board SkSettingsData); Exchange catalogue federation, the service desk exchange and the webhooks (board SkSettingsExchange); Access the roles and groups (each catalogue role, what it may do and the groups that grant it), registration and review moderation and the mail templates (board SkAdminAccess); General the statistics, the general settings, the OpenRegister integration, the background jobs, the user group lists (generic, organisation admin and super user groups) and the mail transport (sending, types and testing). A link into the page SHALL name the tab that holds its section.
@@ -130,6 +122,7 @@ The admin page SHALL be one `CnAdminSettingsShell` with the board look and an un
 - AND the sections of the other tabs MUST NOT be mounted
 
 #### Scenario: Picking a tab puts it in the address
+<!-- @e2e exclude covered in part by tests/vitest/adminSettingsTabs.spec.js 'uses the board look, the underline strip, the fragment and lazy tabs' (vitest) — the admin page hands the shell the tab-in-fragment and lazy-tab settings. Not asserted: the address ending in the tab id and Back returning to the first tab, which the shell owns -->
 - GIVEN the admin page is open on General
 - WHEN the admin picks Access
 - THEN the address MUST end in `#access`

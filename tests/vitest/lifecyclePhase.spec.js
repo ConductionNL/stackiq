@@ -38,6 +38,9 @@ describe('lifecyclePhase.parseDate', () => {
 })
 
 describe('lifecyclePhase.derivePhase', () => {
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-phase-follows-the-most-recent-past-phase-date
+	 */
 	it('returns the most advanced phase whose date is in the past', () => {
 		const gebruik = {
 			startDateAcquisition: past('2025-01-01'),
@@ -47,6 +50,9 @@ describe('lifecyclePhase.derivePhase', () => {
 		expect(derivePhase(gebruik, NOW)).toBe(PHASE.PRODUCTION)
 	})
 
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-phase-follows-the-most-recent-past-phase-date
+	 */
 	it('advances to Uit te faseren once that date passes (no write)', () => {
 		const gebruik = {
 			startDateInProduction: '2025-06-01',
@@ -55,6 +61,9 @@ describe('lifecyclePhase.derivePhase', () => {
 		expect(derivePhase(gebruik, NOW)).toBe(PHASE.PHASING_OUT)
 	})
 
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-undated-gebruik-shows-as-unknown-not-hidden
+	 */
 	it('returns Onbekend when no phase dates are set', () => {
 		expect(derivePhase({}, NOW)).toBe(PHASE.UNKNOWN)
 		expect(derivePhase({ status: 'whatever' }, NOW)).toBe(PHASE.UNKNOWN)
@@ -88,6 +97,9 @@ describe('lifecyclePhase.derivePhase', () => {
 })
 
 describe('lifecyclePhase.endOfSupportState', () => {
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-past-end-of-support-shows-an-eol-indicator
+	 */
 	it('flags a passed end-of-support date', () => {
 		const s = endOfSupportState({ dateEndSupport: '2026-01-01' }, NOW)
 		expect(s.passed).toBe(true)
@@ -107,6 +119,9 @@ describe('lifecyclePhase.endOfSupportState', () => {
 })
 
 describe('lifecyclePhase.isEolApproaching', () => {
+	/**
+	 * @spec openspec/specs/application-lifecycle-tracking/spec.md#scenario-eol-approaching-filter-respects-the-window
+	 */
 	it('is true within the window and false outside', () => {
 		expect(isEolApproaching({ dateEndSupport: '2026-09-01' }, 180, NOW)).toBe(
 			true,

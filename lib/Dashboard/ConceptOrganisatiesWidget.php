@@ -20,7 +20,6 @@ namespace OCA\Stackiq\Dashboard;
 use OCA\Stackiq\Kernel\AppIdentity;
 use OCP\Dashboard\IWidget;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use OCP\Util;
 use Override;
 
@@ -29,11 +28,9 @@ class ConceptOrganisatiesWidget implements IWidget {
 	 * Constructor for ConceptOrganisatiesWidget.
 	 *
 	 * @param IL10N $l10n The localization service
-	 * @param IURLGenerator $url The URL generator service
 	 */
 	public function __construct(
 		private IL10N $l10n,
-		private IURLGenerator $url,
 	) {
 	}//end __construct()
 

@@ -131,7 +131,6 @@ class AangebodenGebruikServiceTest extends TestCase {
 		}
 
 		$this->service = new AangebodenGebruikService(
-			$this->createMock(\OCP\IAppConfig::class),
 			$this->appManager,
 			$this->container,
 			$this->createMock(LoggerInterface::class),

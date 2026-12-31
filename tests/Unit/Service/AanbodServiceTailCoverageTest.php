@@ -13,7 +13,6 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\AanbodService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -42,7 +41,6 @@ final class AanbodServiceTailCoverageTest extends TestCase {
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 
 		return new AanbodService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $this->createMock(IAppManager::class),
 			container: $this->createMock(ContainerInterface::class),
 			logger: $this->logger,

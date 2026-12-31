@@ -146,40 +146,84 @@ class ReviewService implements ReviewServiceInterface {
 		$submission = ['payload' => $payload, 'subjectType' => $subjectType, 'subjectId' => $subjectId];
 		$reason     = $this->guardSubmission(user: $user, submission: $submission);
 		if ($reason !== null) {
-			return ['ok' => false, 'reason' => $reason, 'uuid' => null, 'status' => null];
-		}
-
-		$target = $this->resolveTarget();
-		if ($target === null) {
-			return ['ok' => false, 'reason' => 'review register/schema not configured', 'uuid' => null, 'status' => null];
-		}
-
-		$objectService = $this->getObjectService();
-		if ($objectService === null) {
-			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'uuid' => null, 'status' => null];
+			return $this->rejected(reason: $reason);
 		}
 
 		// $user is guaranteed non-null past guardSubmission()'s "not authenticated" check.
 		$clean = $this->buildSubmissionObject(submission: $submission, user: $user);
-
-		try {
-			$entity = $objectService->saveObject(
-				object: $clean,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']))
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error('ReviewService: submit failed', ['error' => $e->getMessage()]);
-			return ['ok' => false, 'reason' => 'could not store review', 'uuid' => null, 'status' => null];
+		[$entity, $reason] = $this->saveReview(clean: $clean);
+		if ($reason !== null) {
+			return $this->rejected(reason: $reason);
 		}
 
+		$context = ['auteur' => $clean['auteur'], 'subjectType' => $subjectType, 'subjectId' => $subjectId];
+		return $this->queued(entity: $entity, context: $context);
+	}//end submit()
+
+	/**
+	 * Log a queued review and return its result.
+	 *
+	 * @param mixed $entity The saved review entity.
+	 * @param array<string,mixed> $context The author and subject, for the log.
+	 *
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
+	 */
+	private function queued(mixed $entity, array $context): array {
 		$uuid = $this->entityUuid(entity: $entity);
-		$this->logger->info(
-			'ReviewService: review queued (pending)',
-			['uuid' => $uuid, 'auteur' => $clean['auteur'], 'subjectType' => $subjectType, 'subjectId' => $subjectId]
-		);
+		$this->logger->info('ReviewService: review queued (pending)', ['uuid' => $uuid] + $context);
 
 		return ['ok' => true, 'reason' => 'queued for moderation', 'uuid' => $uuid, 'status' => self::STATUS_PENDING];
-	}//end submit()
+	}//end queued()
+
+	/**
+	 * The result of a submission that was not queued.
+	 *
+	 * @param string $reason Why it was not queued.
+	 *
+	 * @return array{ok:bool, reason:string, uuid:?string, status:?string} Result.
+	 */
+	private function rejected(string $reason): array {
+		return ['ok' => false, 'reason' => $reason, 'uuid' => null, 'status' => null];
+	}//end rejected()
+
+	/**
+	 * Store a built review in the configured review register and schema.
+	 *
+	 * @param array<string,mixed> $clean The object to persist.
+	 *
+	 * @return array{0: mixed, 1: string|null} The saved entity and null, or null and the reason it was not stored.
+	 */
+	private function saveReview(array $clean): array {
+		$target = $this->resolveTarget();
+		if ($target === null) {
+			return [null, 'review register/schema not configured'];
+		}
+
+		return $this->storeIn(target: $target, clean: $clean);
+	}//end saveReview()
+
+	/**
+	 * Store a built review in the given register and schema through OpenRegister's object service.
+	 *
+	 * @param array<string,mixed> $target The review register and schema.
+	 * @param array<string,mixed> $clean The object to persist.
+	 *
+	 * @return array{0: mixed, 1: string|null} The saved entity and null, or null and the reason it was not stored.
+	 */
+	private function storeIn(array $target, array $clean): array {
+		$objectService = $this->getObjectService();
+		if ($objectService === null) {
+			return [null, 'ObjectService unavailable'];
+		}
+
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']));
+		try {
+			return [$objectService->saveObject(object: $clean, options: $options), null];
+		} catch (\Throwable $e) {
+			$this->logger->error('ReviewService: submit failed', ['error' => $e->getMessage()]);
+			return [null, 'could not store review'];
+		}
+	}//end storeIn()
 
 	/**
 	 * Pre-flight guards for a submission: authentication, subject shape, and
@@ -197,6 +241,17 @@ class ReviewService implements ReviewServiceInterface {
 			return 'not authenticated';
 		}
 
+		return $this->subjectProblem(submission: $submission) ?? $this->validate(payload: $submission['payload']);
+	}//end guardSubmission()
+
+	/**
+	 * Why the submission's subject is not acceptable, if it is not.
+	 *
+	 * @param array{payload: array<string,mixed>, subjectType: string, subjectId: string} $submission The submission.
+	 *
+	 * @return string|null The rejection reason, or null when the subject type and id are acceptable.
+	 */
+	private function subjectProblem(array $submission): ?string {
 		if (in_array($submission['subjectType'], self::SUBJECT_TYPES, true) === false) {
 			return 'invalid subject type';
 		}
@@ -205,8 +260,8 @@ class ReviewService implements ReviewServiceInterface {
 			return 'subject id is required';
 		}
 
-		return $this->validate(payload: $submission['payload']);
-	}//end guardSubmission()
+		return null;
+	}//end subjectProblem()
 
 	/**
 	 * Build the object to persist: sanitised payload + server-derived
@@ -271,7 +326,7 @@ class ReviewService implements ReviewServiceInterface {
 	 */
 	private function validateRequiredFields(array $payload): ?string {
 		foreach (self::REQUIRED_FIELDS as $field) {
-			if (array_key_exists($field, $payload) === false || $payload[$field] === null || $payload[$field] === '') {
+			if (in_array($payload[$field] ?? null, [null, ''], true) === true) {
 				return 'missing required field: ' . $field;
 			}
 		}
