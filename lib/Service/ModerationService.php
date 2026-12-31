@@ -164,7 +164,7 @@ class ModerationService implements ModerationServiceInterface {
 	 */
 	private function searchPending(object $objectService, array $search): ?array {
 		try {
-			$objects = $objectService->searchObjects(query: $search['query'], _rbac: false, _multitenancy: false);
+			$objects = $objectService->searchObjects(query: SearchBounds::bounded(query: $search['query']), _rbac: false, _multitenancy: false);
 		} catch (\Throwable $e) {
 			$this->logger->error('ModerationService: listPending failed', ['type' => $search['type'], 'error' => $e->getMessage()]);
 			return null;
