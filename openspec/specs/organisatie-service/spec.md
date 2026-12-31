@@ -86,6 +86,7 @@ Provides the backend service that maps SoftwareCatalog organisation data into Op
 - THEN the returned `naam` MUST equal `"Organisation abc12345"`
 
 #### Scenario: Name wins, naam fills in
+@e2e exclude covered by tests/Unit/Service/OrganisationSlugTest.php::testTheNameOpenRegisterReceives (phpunit, data cases `name wins over naam`, `naam when name is empty`, `naam when name is missing` and `naam when name is Unknown`)
 - GIVEN `objectData = { naam: 'Org NL', name: 'Org EN', id: 'x' }`
 - WHEN the method is called
 - THEN the returned `naam` MUST equal `'Org EN'`, so no existing organisation's slug moves
@@ -135,6 +136,7 @@ When a user with an active organisation creates a new organisation via `Organisa
 This restores hierarchy modelling (gemeente/samenwerkingsverband, moederorganisatie/deelnemende partij) that was disabled by a prior RBAC-related hotfix.
 
 #### Scenario: Organisation created while another organisation is active
+@e2e exclude covered in part by tests/Unit/Service/OrganisatieServiceParentLinkCreateTest.php::testAChildIsLinkedToTheActiveOrganisation (phpunit: the child's `parent` is the active organisation's uuid and is saved; that the creator can read and write the child right after needs the OpenRegister access rules and a live instance)
 - GIVEN a user whose active organisation is A
 - WHEN the user creates a new organisation B via the stackiq
   organisation-creation flow
