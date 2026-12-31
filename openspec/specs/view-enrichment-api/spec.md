@@ -249,7 +249,7 @@ The enrichment API MUST include both base GEMMA relationships and any enrichment
 - WHEN the enrichment API returns the view with `include_modules=true`
 - THEN the `viewRelationships` array MUST contain 5 additional specialization relationships
 - AND each relationship MUST link a module viewNode to its parent referentiecomponent viewNode
-@e2e exclude not built yet: ViewModuleExpander adds module nodes only and no relationship; ConductionNL/stackiq#3365 builds it with its test, which replaces this marker
+- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testEachModuleNodeIsTiedToItsReferentiecomponentBySpecialization (phpunit)
 
 #### Scenario: No enrichment returns only base relationships
 @e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit): with no enrichment option `enrichView` returns the view exactly as given, so nothing is added to it, relationships included
