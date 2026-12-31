@@ -110,7 +110,7 @@ GEMMA Online, from the `documentation` and `gemmaUrl` the facet buckets carry
 					:headerActions="headerActions"
 					:register="register"
 					:schema="schema"
-					:columns="columns"
+					:columns="shownColumns"
 					:filter="listFilter"
 					:quickFilters="quickFilters"
 					:quickFilterMode="quickFilterMode"
@@ -207,10 +207,15 @@ import {
 import { useFacetStore } from '../store/modules/facets.js'
 import { rowDetailLocation } from '../utils/applicationContracts.js'
 import { catalogExportUrl } from '../utils/catalogExportUrl.js'
+import {
+	moduleSupportStates,
+	standardVersionUuidsByName,
+} from '../utils/complianceMatrix.js'
 import { listNarrowingFilter } from '../utils/facetNarrowing.js'
 import { buildFacetDimensionSchema } from '../utils/facetSchema.js'
 import { legacyImportTitle, legacyImportUrls } from '../utils/legacyImport.js'
 import { duplicateCandidatesUrl, withoutMerged } from '../utils/mergedRecord.js'
+import { withSupportColumn } from '../utils/supportColumn.js'
 
 /** Dimension key -> translated label, matching `FacetController`'s query params. */
 const DIMENSION_LABELS = {
@@ -436,10 +441,40 @@ export default {
 			showLegacyImport: false,
 			legacyImportTitle: legacyImportTitle(),
 			duplicateCandidatesHref: duplicateCandidatesUrl(generateUrl),
+			supportStates: null,
 		}
 	},
 
 	computed: {
+		/**
+		 * The standard names the module catalogue is filtered on; empty on
+		 * the services listing and without a standard filter.
+		 *
+		 * @return {Array<string>} The names.
+		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+		 */
+		activeStandardNames() {
+			if (this.schema !== 'module') {
+				return []
+			}
+			const values = this.facetStore[this.schema]?.activeFilters?.standard
+			return Array.isArray(values) ? values : []
+		},
+
+		/**
+		 * The page's columns, with a Support column (verified, claimed or
+		 * does not meet) while the list is filtered on a standard.
+		 *
+		 * @return {Array<object>} The columns CnIndexPage draws.
+		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+		 */
+		shownColumns() {
+			return withSupportColumn(this.columns, {
+				states: this.supportStates,
+				label: t('stackiq', 'Support'),
+			})
+		},
+
 		/**
 		 * The buttons beside the page title, as board SkApplications draws
 		 * them: Download (the filtered list as a spreadsheet) and Actions.
@@ -629,6 +664,26 @@ export default {
 		indexPageKey() {
 			this.activeQuickFilterIndex = initialQuickFilterIndex(this.quickFilters)
 		},
+
+		/**
+		 * A new standard filter reads the support states again.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+		 */
+		activeStandardNames: {
+			/**
+			 * Reload the support states for the new standard filter.
+			 *
+			 * @return {void}
+			 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+			 */
+			handler() {
+				this.loadSupportStates()
+			},
+
+			immediate: true,
+		},
 	},
 
 	/**
@@ -681,6 +736,47 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Read the compliancy records of the standard versions the list is
+		 * filtered on and keep each module's support state, so every result
+		 * says verified or claimed. Without a standard filter the Support
+		 * column goes away.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
+		 */
+		async loadSupportStates() {
+			const names = this.activeStandardNames
+			if (names.length === 0) {
+				this.supportStates = null
+				return
+			}
+			try {
+				const { objectStore } = await import('../store/store.js')
+				const { registerObjectTypeFromConfig } =
+					await import('../utils/objectTypeCollection.js')
+				for (const type of ['element', 'compliancy']) {
+					registerObjectTypeFromConfig(objectStore, type)
+					await objectStore.fetchCollection(type, { _limit: 1000 })
+				}
+				if (names !== this.activeStandardNames) {
+					return
+				}
+				const versions = standardVersionUuidsByName(
+					objectStore.getCollection('element')?.results,
+					names,
+				)
+				this.supportStates = moduleSupportStates(
+					objectStore.getCollection('compliancy')?.results,
+					versions,
+				)
+			} catch {
+				// Without the element or compliancy register the list stays
+				// as it is, without a Support column.
+				this.supportStates = null
+			}
+		},
+
 		/**
 		 * Open a mass dialog (publish, withdraw or lock) for the rows selected
 		 * in the list: the dialog acts on those objects, and publish and
