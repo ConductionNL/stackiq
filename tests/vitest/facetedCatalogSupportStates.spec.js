@@ -95,6 +95,19 @@ describe('loadSupportStates', () => {
 		expect(vm.supportStates.get('m1')).toBe('claimed')
 	})
 
+	it('shows a does-not-meet compliancy record as not met in the Support column', async () => {
+		answer([
+			{ module: 'm1', standard_version: 'v-zgw', result: 'does-not-meet' },
+			{ module: 'm2', standard_version: 'v-zgw', result: 'meets' },
+		])
+		const vm = instance(['ZGW'])
+
+		await vm.loadSupportStates()
+
+		expect(vm.supportStates.get('m1')).toBe('not-met')
+		expect(vm.supportStates.get('m2')).toBe('claimed')
+	})
+
 	it('shows no states and reads no compliancy when the name matches no standard version', async () => {
 		answer([])
 		const vm = instance(['Unknown'])
