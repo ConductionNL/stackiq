@@ -36,7 +36,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use Override;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -95,7 +94,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 *
 	 * @param CatalogueLocator $catalogue Where the catalogue lives in OpenRegister.
 	 * @param IAppConfig $config App configuration interface
-	 * @param IRequest $request Request interface
 	 * @param RoleGroupSettings $roleGroupSettings The role group lists.
 	 * @param ContainerInterface $container Container for dependency injection
 	 * @param IAppManager $appManager App manager interface
@@ -109,7 +107,6 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
 		private readonly IAppConfig $config,
-		private readonly IRequest $request,
 		private readonly RoleGroupSettings $roleGroupSettings,
 		private readonly ContainerInterface $container,
 		private readonly IAppManager $appManager,
@@ -470,13 +467,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			if (is_array($schema) === true && isset($schema['slug']) === true) {
 				// Schema is already a full object.
 				$schemaDetails[] = $schema;
-			} elseif ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
+			}
+
+			// An id; never true for the full objects above.
+			if ((is_int($schema) === true || is_numeric($schema) === true) && isset($schemaMap[(int)$schema]) === true) {
 				$schemaDetails[] = $schemaMap[(int)$schema];
 			}
 		}
 
-		$register['schemas'] = $schemaDetails;
-		return $register;
+		return array_replace($register, ['schemas' => $schemaDetails]);
 	}//end withSchemaDetails()
 
 	/**
@@ -527,16 +526,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 					continue;
 				}
 
-				// Handle arrays and objects by converting to JSON.
-				if (is_array($value) === true || is_object($value) === true) {
-					$stringValue = json_encode($value);
-				} else {
-					// Ensure value is converted to string as required by setValueString.
-					$stringValue = (string)$value;
-					if (is_string($value) === true) {
-						$stringValue = $value;
-					}
-				}
+				$stringValue = $this->settingValueAsString(value: $value);
 
 				$this->config->setValueString($this->appName, $key, $stringValue);
 				// Retrieve the updated value to confirm the change.
@@ -550,6 +540,21 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			throw new \RuntimeException('Failed to update settings: ' . $e->getMessage());
 		}//end try
 	}//end updateSettings()
+
+	/**
+	 * A setting value as the string setValueString stores: arrays and objects as JSON, anything else cast.
+	 *
+	 * @param mixed $value The setting value.
+	 *
+	 * @return string The string to store.
+	 */
+	private function settingValueAsString(mixed $value): string {
+		if (is_array($value) === true || is_object($value) === true) {
+			return (string)json_encode($value);
+		}
+
+		return (string)$value;
+	}//end settingValueAsString()
 
 	/**
 	 * Attempts to auto-configure registers and schemas
@@ -718,13 +723,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 			$configured = $this->storeThemeConfiguration(registerId: $registerId, themeSchemaId: $themeSchemaId);
 
+			$result['message'] = 'No page/menu/theme schemas with data found';
 			if (empty($configured) === false) {
 				$result['success'] = true;
 				$result['configured'] = $configured;
 				$result['message'] = 'OpenCatalogi configured successfully';
 				$this->logger->info('OpenCatalogi configuration set', $configured);
-			} else {
-				$result['message'] = 'No page/menu/theme schemas with data found';
 			}
 		} catch (\Exception $e) {
 			$result['message'] = 'Failed to configure OpenCatalogi: ' . $e->getMessage();
@@ -1062,30 +1066,39 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// Load settings from file if needed (do this first).
 		$loadStart = microtime(true);
 		try {
-			if ($this->shouldLoadSettings() === true) {
-				$this->logger->info('SettingsService: Loading settings from file');
-				$loadResult = $this->loadSettings();
-				$results['settingsLoaded'] = true;
-				$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
-				$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
-			} else {
-				$results['settingsLoaded'] = true;
-				// Already up to date.
-				$this->logger->info('SettingsService: Settings already up to date');
-			}
+			$this->loadSettingsWhenOutOfDate(results: $results);
 		} catch (\Exception $e) {
 			$error = 'Settings loading failed: ' . $e->getMessage();
 			$results['errors'][] = $error;
-			$this->logger->error(
-				'SettingsService: ' . $error,
-				[
-					'exception' => $e,
-				]
-			);
+			$this->logger->error('SettingsService: ' . $error, ['exception' => $e]);
 		}//end try
 
 		$results['timing']['settings_load'] = (string) round((microtime(true) - $loadStart) * 1000.0, 2) . 'ms';
 	}//end initializeLoadSettings()
+
+	/**
+	 * Loads the settings from file when they are out of date.
+	 *
+	 * @param array $results The initialization results, updated in place.
+	 *
+	 * @return void
+	 *
+	 * @throws \Exception When the settings cannot be loaded.
+	 */
+	private function loadSettingsWhenOutOfDate(array &$results): void {
+		if ($this->shouldLoadSettings() !== true) {
+			$results['settingsLoaded'] = true;
+			// Already up to date.
+			$this->logger->info('SettingsService: Settings already up to date');
+			return;
+		}
+
+		$this->logger->info('SettingsService: Loading settings from file');
+		$loadResult = $this->loadSettings();
+		$results['settingsLoaded'] = true;
+		$results['configurationImported'] = empty($loadResult['stackiq_imported']) === false;
+		$this->logger->info('SettingsService: Settings loaded successfully', ['imported' => $results['configurationImported']]);
+	}//end loadSettingsWhenOutOfDate()
 
 	/**
 	 * Auto-configures the app after import when it is not fully configured, and records the outcome.
@@ -1097,7 +1110,12 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	private function initializeAutoConfigure(array &$results): void {
 		// Try auto-configuration after import if not already configured.
 		$autoConfigStart = microtime(true);
-		if ($this->isFullyConfigured() === false) {
+		$fullyConfigured = $this->isFullyConfigured();
+		if ($fullyConfigured !== false) {
+			$this->logger->info('SettingsService: App is already fully configured');
+		}
+
+		if ($fullyConfigured === false) {
 			$this->logger->info('SettingsService: App not fully configured, attempting auto-configuration');
 
 			try {
@@ -1105,15 +1123,8 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			} catch (\Exception $e) {
 				$error = 'Auto-configuration failed: ' . $e->getMessage();
 				$results['errors'][] = $error;
-				$this->logger->error(
-					'SettingsService: ' . $error,
-					[
-						'exception' => $e,
-					]
-				);
+				$this->logger->error('SettingsService: ' . $error, ['exception' => $e]);
 			}//end try
-		} else {
-			$this->logger->info('SettingsService: App is already fully configured');
 		}//end if
 
 		$results['timing']['auto_config'] = (string) round((microtime(true) - $autoConfigStart) * 1000.0, 2) . 'ms';
@@ -2403,12 +2414,15 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return array The settings to test
 	 */
 	private function resolveConnectionTestSettings(array $emailSettings): array {
-		if (empty($emailSettings) === true) {
-			$emailSettings = $this->emailSettings->getEmailSettings();
-			$this->logger->info('Stackiq: Loaded email settings from storage');
-		} else {
+		if (empty($emailSettings) === false) {
 			$this->logger->info('Stackiq: Using provided email settings');
+			$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
+
+			return $emailSettings;
 		}
+
+		$emailSettings = $this->emailSettings->getEmailSettings();
+		$this->logger->info('Stackiq: Loaded email settings from storage');
 
 		$this->logConnectionTestConfiguration(emailSettings: $emailSettings);
 
@@ -2665,10 +2679,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			$dsn .= '?encryption=' . $encryption;
 		}
 
+		$encSuffix = '';
 		if (empty($encryption) === false && $encryption !== 'none') {
 			$encSuffix = '?encryption=' . $encryption;
-		} else {
-			$encSuffix = '';
 		}
 
 		$dsnPattern = sprintf('smtp://***:***@%s:%d%s', $host, $port, $encSuffix);
@@ -3100,21 +3113,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		try {
 			$this->logger->info('SettingsService: Starting auto-configuration after import');
 			$autoConfigResult = $this->autoConfigureAfterImport();
+			if (empty($autoConfigResult) === true) {
+				$this->logger->info('SettingsService: Auto-configuration yielded no results');
+			}
+
 			if (empty($autoConfigResult) === false) {
 				$this->logger->info('SettingsService: Updating settings with auto-configuration result');
 				$this->updateSettings(data: $autoConfigResult);
 				$this->logger->info('SettingsService: Auto-configuration completed after import', ['configuration' => array_keys($autoConfigResult)]);
-			} else {
-				$this->logger->info('SettingsService: Auto-configuration yielded no results');
 			}
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'SettingsService: Auto-configuration failed after import',
-				[
-					'exception_message' => $e->getMessage(),
-					'exception' => $e,
-				]
-			);
+			$context = ['exception_message' => $e->getMessage(), 'exception' => $e];
+			$this->logger->warning('SettingsService: Auto-configuration failed after import', $context);
 			// Don't fail the entire import if auto-configuration fails.
 		}//end try
 
@@ -3734,17 +3744,18 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 * @return void
 	 */
 	private function addStepResult(array &$results, array $stepResult, string $stepName): void {
-		if ($stepResult['success'] === false) {
-			$results['errors'][] = $stepName . ' failed: ' . ($stepResult['message'] ?? 'Unknown error');
-			$this->logger->warning(
-				"SettingsService: {$stepName} failed",
-				[
-					'error' => $stepResult['message'] ?? 'Unknown error',
-				]
-			);
-		} else {
+		if ($stepResult['success'] !== false) {
 			$this->logger->info("SettingsService: {$stepName} successful");
+			return;
 		}
+
+		$results['errors'][] = $stepName . ' failed: ' . ($stepResult['message'] ?? 'Unknown error');
+		$this->logger->warning(
+			"SettingsService: {$stepName} failed",
+			[
+				'error' => $stepResult['message'] ?? 'Unknown error',
+			]
+		);
 	}//end addStepResult()
 
 	/**
@@ -4281,11 +4292,9 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 			}
 
 			foreach (self::AMEF_SCHEMA_KEYS as $key) {
-				if (array_key_exists($key, $validated) === true) {
-					$merged[$key] = $validated[$key];
-				} elseif (array_key_exists($key, $merged) === false) {
-					// Ensure key presence with empty string for frontend mapping stability.
-					$merged[$key] = '';
+				// A validated id wins; an absent key gets an empty string for frontend mapping stability.
+				if (array_key_exists($key, $validated) === true || array_key_exists($key, $merged) === false) {
+					$merged[$key] = ($validated[$key] ?? '');
 				}
 			}
 
@@ -4982,10 +4991,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 
 		if (strpos($name, 'ministerie') !== false) {
 			return 'Ministerie';
-		} else {
-			return 'Supplier';
-			// Default.
 		}
+
+		// Default.
+		return 'Supplier';
 	}//end determineOrganisationType()
 
 	// ======================================================.

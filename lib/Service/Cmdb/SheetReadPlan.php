@@ -69,4 +69,21 @@ final class SheetReadPlan {
 			details: ['sheet' => $this->sheetName, 'limit' => $this->limit]
 		);
 	}//end assertRoomFor()
+
+	/**
+	 * The entry of one non-empty data row, refused when the sheet already holds the most rows allowed.
+	 *
+	 * @param array<string, mixed> $read The row as the cell reader read it, plus its `row` number and the `count` of rows collected so far.
+	 *
+	 * @return array<string, mixed> The sheet, row, cells and uncached columns.
+	 *
+	 * @throws CmdbImportException TOO_MANY_ROWS.
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function rowEntry(array $read): array {
+		$this->assertRoomFor(count: $read['count']);
+
+		return ['sheet' => $this->sheetName, 'row' => $read['row'], 'cells' => $read['cells'], 'uncached' => $read['uncached']];
+	}//end rowEntry()
 }//end class

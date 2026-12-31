@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Cmdb;
 use OCA\Stackiq\Exception\CmdbImportException;
 use OCA\Stackiq\Service\Cmdb\SheetReadPlan;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
 #[CoversClass(SheetReadPlan::class)]
+#[UsesClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class SheetReadPlanTest extends TestCase {
 	/**
 	 * The archive sheet has no key column; a source sheet has one.
@@ -69,4 +71,24 @@ final class SheetReadPlanTest extends TestCase {
 			$this->assertSame(expected: ['sheet' => 'Applicaties', 'limit' => 2], actual: $exception->getDetails());
 		}
 	}//end testAssertRoomForRefusesARowBeyondTheLimit()
+
+	/**
+	 * A row entry names the sheet, the row, its cells and uncached columns; a row beyond the limit is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
+	 */
+	public function testRowEntryNamesTheSheetAndRefusesARowBeyondTheLimit(): void {
+		$plan = new SheetReadPlan(sheetName: 'Applicaties', limit: 1);
+		$read = ['cells' => ['App ID' => 'A-1'], 'uncached' => ['Naam'], 'row' => 2, 'count' => 0, 'empty' => false];
+
+		$this->assertSame(
+			expected: ['sheet' => 'Applicaties', 'row' => 2, 'cells' => ['App ID' => 'A-1'], 'uncached' => ['Naam']],
+			actual: $plan->rowEntry(read: $read)
+		);
+
+		$this->expectException(CmdbImportException::class);
+		$plan->rowEntry(read: ['count' => 1] + $read);
+	}//end testRowEntryNamesTheSheetAndRefusesARowBeyondTheLimit()
 }//end class

@@ -141,7 +141,7 @@ class VngSwcProfileTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheLegacyPacksNeverTouchThePackStore(): void {
-		$store = $this->createMock(originalClassName: CmdbImportPackStore::class);
+		$store = $this->createMock(type: CmdbImportPackStore::class);
 		$store->expects($this->never())->method('isAvailable');
 		$store->expects($this->never())->method('resolve');
 
@@ -200,7 +200,7 @@ class VngSwcProfileTest extends TestCase {
 				],
 				'module' => ['name' => 'Zaaksysteem Voorbeeld', 'shortDescription' => 'Zaakgericht werken'],
 				'version' => ['version' => '4.2'],
-				'usage' => ['status' => 'In production', 'interneAnnotation' => 'Contract loopt tot 2027'],
+				'usage' => ['status' => 'In production', 'internalAnnotation' => 'Contract loopt tot 2027'],
 			],
 			actual: $records[0]
 		);

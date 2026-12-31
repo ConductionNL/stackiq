@@ -142,4 +142,4 @@ the documented comms hard-rule (no email widgets) intact and accurate.
 - WHEN `src/manifest.json` is searched for "declares NO email/calendar linkedType"
 - THEN no detail page whose schema now declares `calendar` or `contacts`
   MUST carry that assertion
-- @e2e exclude Documentation-string assertion; checked by grep in review
+- @e2e exclude Documentation-string assertion; covered by tests/vitest/manifestLeafNotes.spec.js (vitest): a detail page whose note says its schema declares no email or calendar linkedType is checked against the register fragment, and the two pages that carry the note stay true to it

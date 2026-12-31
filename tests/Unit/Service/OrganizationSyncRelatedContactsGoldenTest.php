@@ -274,7 +274,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 			}
 		};
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (...$args) {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -311,7 +311,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 			}
 		);
 
-		$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$mapper = $this->createMock(type: OrganisationMapper::class);
 		$mapper->method('findByUuid')->willReturnCallback(
 			function (string $uuid) {
 				$this->trace[] = ['mapper.findByUuid', $uuid];
@@ -324,7 +324,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 			}
 		);
 
-		$handler = $this->createMock(originalClassName: ContactPersonHandler::class);
+		$handler = $this->createMock(type: ContactPersonHandler::class);
 		$handler->method('isFirstContactForOrganization')->willReturnCallback(
 			function ($contact, $data) {
 				$this->trace[] = ['handler.isFirst', $contact->getUuid(), $data];
@@ -345,7 +345,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function () {
 				$this->trace[] = ['settings.getVoorzieningenConfig'];
@@ -383,7 +383,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 			'objectService'        => $objects,
 			'organisationMapper'   => $mapper,
 			'organisationService'  => $this->organisationService(),
-			'emailService'         => $this->createMock(originalClassName: SymfonyEmailService::class),
+			'emailService'         => $this->createMock(type: SymfonyEmailService::class),
 		];
 		foreach ($properties as $name => $value) {
 			$reflection->getProperty($name)->setValue($service, $value);
@@ -399,7 +399,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 	 * @return OrganisatieService
 	 */
 	private function organisationService(): OrganisatieService {
-		$service = $this->createMock(originalClassName: OrganisatieService::class);
+		$service = $this->createMock(type: OrganisatieService::class);
 		$service->method('createOrganisationInOpenRegister')->willReturnCallback(
 			function (array $data) {
 				$this->trace[] = ['organisations.create', $data];
@@ -464,7 +464,7 @@ class OrganizationSyncRelatedContactsGoldenTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 

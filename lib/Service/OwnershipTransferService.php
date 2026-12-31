@@ -58,7 +58,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @var array<string, array{field: string, schema: string}>
 	 */
 	private const LINKED = [
-		'usage' => ['field' => 'koppelingen', 'schema' => 'connection'],
+		'usage' => ['field' => 'connections', 'schema' => 'connection'],
 	];
 
 	/**
@@ -202,13 +202,9 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
-			$item['reason'] = 'This kind of entry cannot move between organisations';
-			return $item;
-		}
-
-		if ($parts['targetKnown'] === false) {
-			$item['reason'] = 'The target organisation is unknown or the same as the source';
+		$refusal = $this->refusalBeforeLookup(item: $item, targetKnown: $parts['targetKnown']);
+		if ($refusal !== null) {
+			$item['reason'] = $refusal;
 			return $item;
 		}
 
@@ -227,6 +223,26 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$item['action'] = 'move';
 		return $item;
 	}//end planItem()
+
+	/**
+	 * Why an entry is skipped before it is looked up, or null when it may be looked up.
+	 *
+	 * @param array<string, mixed> $item        The plan item: its `schema` and `id`.
+	 * @param bool                 $targetKnown Whether the target organisation exists and differs from the source.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function refusalBeforeLookup(array $item, bool $targetKnown): ?string {
+		if (in_array($item['schema'], (new OwnershipMap())->movableSchemas(), true) === false || $item['id'] === '') {
+			return 'This kind of entry cannot move between organisations';
+		}
+
+		if ($targetKnown === false) {
+			return 'The target organisation is unknown or the same as the source';
+		}
+
+		return null;
+	}//end refusalBeforeLookup()
 
 	/**
 	 * Linked entries of the source organisation that do not move.

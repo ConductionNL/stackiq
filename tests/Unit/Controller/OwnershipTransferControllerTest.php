@@ -75,6 +75,7 @@ class OwnershipTransferControllerTest extends TestCase {
 	/**
 	 * An administrator of A only is refused, on plan and on execute, and nothing is read or moved.
 	 *
+	 * @spec openspec/specs/move-between-organisations/spec.md#scenario-an-administrator-of-one-side-is-refused
 	 * @return void
 	 */
 	public function testAnAdministratorOfOneSideIsRefused(): void {

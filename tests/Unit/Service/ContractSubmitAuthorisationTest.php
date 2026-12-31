@@ -64,24 +64,24 @@ class ContractSubmitAuthorisationTest extends TestCase {
 
 		$entity = null;
 		if ($contract !== null) {
-			$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+			$entity = $this->createMock(type: ObjectEntityInterface::class);
 			$entity->method('getObject')->willReturn($contract);
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id) use ($entity) {
 				$this->finds[] = $id;
 				return $entity;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(1);
 		$locator->method('getSchemaIdForObjectType')->willReturn(3);
 
-		$service = new ContractApprovalService($container, $locator, $this->createMock(originalClassName: IEventDispatcher::class), new NullLogger());
+		$service = new ContractApprovalService($container, $locator, $this->createMock(type: IEventDispatcher::class), new NullLogger());
 		return $service->authorizeSubmit('c-1', $groups, $org);
 
 	}//end authorize()

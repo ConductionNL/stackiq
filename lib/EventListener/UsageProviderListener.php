@@ -92,20 +92,33 @@ class UsageProviderListener implements IEventListener {
 			return;
 		}
 
+		$patch = $this->providerPatch(event: $event, object: $object);
+		if ($patch !== null && $patch !== []) {
+			$event->setModifiedData(array_merge($event->getModifiedData(), $patch));
+		}
+	}//end apply()
+
+	/**
+	 * The fields that set the provider on a usage write, or null when the supplier cannot be resolved.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The pre-save event.
+	 * @param ObjectEntity                            $object The usage being written.
+	 *
+	 * @return array<string, mixed>|null The patch (empty when nothing changes), or null after a logged failure.
+	 */
+	private function providerPatch(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): ?array {
 		try {
 			$usage = array_merge((array)($object->getObject() ?? []), $event->getModifiedData());
 			$sync  = $this->container->get(UsageProviderSync::class);
-			$patch = UsageProviderSync::patch(usage: $usage, supplier: $sync->supplierFor(usage: $usage));
+
+			return UsageProviderSync::patch(usage: $usage, supplier: $sync->supplierFor(usage: $usage));
 		} catch (Throwable $exception) {
 			$this->container->get(LoggerInterface::class)->warning(
 				'UsageProviderListener: could not resolve the supplier',
 				['exception' => $exception->getMessage()]
 			);
-			return;
-		}
 
-		if ($patch !== []) {
-			$event->setModifiedData(array_merge($event->getModifiedData(), $patch));
+			return null;
 		}
-	}//end apply()
+	}//end providerPatch()
 }//end class

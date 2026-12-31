@@ -20,11 +20,13 @@ The SettingsController MUST expose JSON endpoints to read and write the four pri
 **`create()` routing**: It MUST inspect `request.params` and dispatch on the presence of `configuration` / `selectedRegister` → `SettingsService::updateSettings`; `userGroups.generic` / `.organizationAdmin` / `.superUser` → validate each via `validateGroups`, return HTTP 400 with the validation envelope on any `invalid` entries, otherwise persist via the matching setter; `emailSettings` → `updateEmailSettings`. Multiple sections in one body MUST be processed in sequence and reported under a combined `data` map.
 
 #### Scenario: index attaches openRegisters availability + isAdmin
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php testIndexAddsOpenRegisterAndAdminFlags (the settings tree gets openRegisters and isAdmin merged in); seen failing with isAdmin forced to false
 - GIVEN the OpenRegister app is installed and the current user is in the `admin` group
 - WHEN `GET /settings` is invoked
 - THEN the response body MUST include `openRegisters: true` and `isAdmin: true` alongside the settings tree
 
 #### Scenario: create with invalid generic group returns 400
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerCanonicalWriteTest.php testCreateWithAnInvalidGenericGroupAnswers400WithTheValidation (400 with the error text and the validation result, nothing written); seen failing with the validation dropped from the body
 - GIVEN `request.params = { userGroups: { generic: ['no-such-group'] } }`
 - AND `validateGroups` flags `'no-such-group'` as invalid
 - WHEN `POST /settings` is invoked
@@ -32,6 +34,7 @@ The SettingsController MUST expose JSON endpoints to read and write the four pri
 - AND the body MUST equal `{error: "Invalid generic group names provided", validation: {...}}`
 
 #### Scenario: getGeneralConfig surfaces catalogLocation
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerGeneralEndpointsTest.php testGetGeneralConfigReturnsCatalogLocation (the body equals success true and the catalogLocation config); seen failing with the location altered
 - WHEN `GET /settings/general` is invoked
 - THEN the response body MUST equal `{success: true, config: {catalogLocation: <value>}}`
 
@@ -44,10 +47,12 @@ The SettingsController MUST expose four endpoints that surface app readiness and
 `status()` MUST aggregate the configuration health summary from `SettingsService` and return it as a JSON envelope without wrapping; consumers depend on the raw shape.
 
 #### Scenario: getVersionInfo attaches timestamp on success
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReturnsTheServiceDataWithACacheBustingTimestamp (the service's version info comes back with an integer timestamp between the call's start and end)
 - WHEN `GET /settings/version` is invoked successfully
 - THEN the response body MUST include `timestamp: <int>` matching `time()` at response time
 
 #### Scenario: getVersionInfo attaches timestamp on error
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetVersionInfoReportsAServiceFailureAs500 (a throwing service answers 500 with the error message and an integer timestamp)
 - GIVEN `SettingsService::getVersionInfo()` throws
 - WHEN the endpoint is invoked
 - THEN the response status MUST be `500`
@@ -62,11 +67,13 @@ The SettingsController MUST expose two endpoints for organisation synchronisatio
 `getSyncStatus` MUST delegate without try/catch — the underlying service method already wraps errors into the response shape.
 
 #### Scenario: Full sync invokes optimized path
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncRunsOptimisedFullSync (performOptimizedManualSync runs once with 15 and 75, the incremental sync never runs, and the answer is a 200)
 - WHEN `POST /settings/sync` is called with `minutesBack=0`
 - THEN `performOptimizedManualSync` MUST be invoked with `maxRounds: 15` and `batchSize: 75`
 - AND the response body MUST contain `isOptimized: true`
 
 #### Scenario: Sync exception maps to 500 with success: false
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerMaintenanceEndpointsTest.php testPerformSyncReturns500WhenServiceThrows (a throwing service answers 500 with success false, the Synchronization failed message and the error, and the failure is logged)
 - GIVEN the underlying sync service throws
 - WHEN the endpoint is invoked
 - THEN the response status MUST be `500`
@@ -81,11 +88,13 @@ The SettingsController MUST expose lightweight endpoints for ops + diagnostics: 
 `heartbeat()` is the only endpoint in this group annotated `@NoAdminRequired`; the rest require admin (default for `@NoCSRFRequired` without `@NoAdminRequired` is admin-required per ADR-005).
 
 #### Scenario: Heartbeat echoes timestamp in ms
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatEchoesTheClientTimestampAndStampsTheServer (the client's timestamp comes back unchanged next to an integer server_time)
 - GIVEN the client sends `timestamp=1716576000000`
 - WHEN `POST /settings/heartbeat` is invoked
 - THEN the response body MUST contain `timestamp: 1716576000000` and `server_time: <current-ms>`
 
 #### Scenario: Heartbeat default timestamp uses server time
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testHeartbeatWithoutATimestampEchoesTheServerTimeInMilliseconds (timestamp and server_time both fall between the call's start and end, in milliseconds)
 - GIVEN no `timestamp` parameter is provided
 - WHEN the endpoint is invoked
 - THEN the response `timestamp` MUST equal the server's current `time() * 1000`
@@ -94,17 +103,19 @@ The SettingsController MUST expose lightweight endpoints for ops + diagnostics: 
 
 The SettingsController MUST expose two progress-related endpoints that consume the `ProgressTracker` service (see `progress-tracking#REQ-005`): `getProgress(operationId)` (one-shot JSON snapshot) and `streamProgress(operationId)` (Server-Sent Events stream).
 
-`getProgress` MUST delegate to `ProgressTracker::getProgress($operationId)` and return `{success: true, progress: <snapshot>}` with HTTP 200 when a snapshot exists, or `{success: false, error: "Operation not found"}` with HTTP 404 when it does not.
+`getProgress` MUST delegate to `ProgressTracker::getProgress($operationId)` and return `{success: true, progress: <snapshot>}` with HTTP 200 when a snapshot exists, or `{success: false, message: "Operation not found", error: "OPERATION_NOT_FOUND"}` with HTTP 404 when it does not. An operation that belongs to another user answers the same 404, so the response does not reveal whether the id exists.
 
 `streamProgress` MUST return an `OCP\AppFramework\Http\Response` subclass that streams `text/event-stream` events for the operation until the operation reaches phase `completed` or the client disconnects. The response MUST set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, and `Connection: keep-alive`.
 
 #### Scenario: getProgress returns 404 for unknown id
+@e2e exclude covered in part by tests/Unit/Controller/SettingsControllerStatusContractTest.php testGetProgressReturns404ForAnUnknownOperation (phpunit): a tracker with no snapshot answers 404 with the error OPERATION_NOT_FOUND. Not asserted: the `success: false` flag and the "Operation not found" message
 - GIVEN no operation with id `import_xyz` exists in the session
 - WHEN `GET /settings/progress/import_xyz` is invoked
 - THEN the response status MUST be `404`
-- AND the body MUST contain `{success: false, error: "Operation not found"}`
+- AND the body MUST contain `{success: false, error: "OPERATION_NOT_FOUND"}`
 
 #### Scenario: streamProgress sets SSE headers
+@e2e exclude covered by tests/Unit/Controller/SettingsControllerStatusContractTest.php testStreamProgressOpensAnEventStreamForTheOwner (Content-Type text/event-stream, Cache-Control no-cache and Connection keep-alive)
 - WHEN `GET /settings/stream-progress/import_abc` is invoked
 - THEN the response Content-Type MUST be `text/event-stream`
 - AND `Cache-Control` MUST be `no-cache`

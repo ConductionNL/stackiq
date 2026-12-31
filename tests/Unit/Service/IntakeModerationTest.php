@@ -96,12 +96,12 @@ class IntakeModerationTest extends TestCase {
 	 */
 	public function testTheIntakeSavesWithoutRbacOrMultitenancy(): void {
 		$flags = [];
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturn([]);
 		$objectService->expects($this->once())->method('saveObject')->willReturnCallback(
 			function (array $object, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) use (&$flags) {
 				$flags = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
-				return $this->createStub(originalClassName: ObjectEntity::class);
+				return $this->createStub(type: ObjectEntity::class);
 			}
 		);
 		$intake = new IntakeService(
@@ -266,7 +266,7 @@ class IntakeModerationTest extends TestCase {
 		foreach ($cases as $field => $payload) {
 			$this->saved = [];
 			$asked = [];
-			$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+			$objectService = $this->createMock(type: ObjectServiceInterface::class);
 			$objectService->method('searchObjects')->willReturnCallback(
 				function (array $query) use (&$asked, $field): array {
 					$asked[] = $query;
@@ -306,7 +306,7 @@ class IntakeModerationTest extends TestCase {
 	 */
 	public function testANewOrganisationIsNotADuplicate(): void {
 		$asked = [];
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (array $query) use (&$asked): array {
 				$asked[] = $query;

@@ -136,9 +136,9 @@ class ReviewedContactPersonTest extends TestCase {
 	public function testANonStringUsernameIsNoAccount(): void {
 		$person = new ReviewedContactPerson(id: 'cp-1', organisationUuid: '', data: ['username' => ['henk']]);
 
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->expects($this->never())->method('get');
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('henk');
 
 		$this->assertSame(expected: '', actual: $person->username());
@@ -154,7 +154,7 @@ class ReviewedContactPersonTest extends TestCase {
 	public function testRolesThatAreNotAListHoldNothingToWithdraw(): void {
 		$person = new ReviewedContactPerson(id: 'cp-1', organisationUuid: '', data: ['roles' => 'beheerder']);
 
-		$map = $this->createMock(originalClassName: RoleGroupMap::class);
+		$map = $this->createMock(type: RoleGroupMap::class);
 		$map->expects($this->never())->method('canonicalRole');
 
 		$this->assertNull(actual: $person->rolesWithout(roleGroupMap: $map, role: 'beheerder'));

@@ -65,7 +65,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -74,7 +74,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	 * @return OwnershipTransferService
 	 */
 	private function service(): OwnershipTransferService {
-		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registerConfig = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getVoorzieningenRegisterId')->willReturn(7);
 		$registerConfig->method('getObjectService')->willReturnCallback(
 			function (): ?ObjectServiceInterface {
@@ -87,7 +87,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 		);
 
 		$ids = ['organization' => 1, 'module' => 2, 'usage' => 3, 'connection' => 4];
-		$objectTypes = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$objectTypes = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$objectTypes->method('getSchemaIdForObjectType')->willReturnCallback(static fn (string $type): ?int => $ids[$type] ?? null);
 		$objectTypes->method('getRegisterIdForObjectType')->willReturn(7);
 
@@ -103,7 +103,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function entity(?string $organisation, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getOrganisation')->willReturn($organisation);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;
@@ -155,7 +155,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testAUsageThatCannotBeReadAgainLeavesNothingBehind(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => ['con-1']]), null],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => ['con-1']]), null],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 
@@ -173,7 +173,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	public function testOddAndRepeatedLinksAreListedOnce(): void {
 		$this->answers(answers: [
 			'org-b' => [$this->entity(organisation: 'org-b', data: [])],
-			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'koppelingen' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
+			'use-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Gebruik', 'connections' => [5, 'con-1', ['uuid' => 'con-1'], null]])],
 			'con-1' => [$this->entity(organisation: 'org-a', data: ['name' => 'Koppeling'])],
 		]);
 
@@ -191,7 +191,7 @@ class OwnershipTransferServiceEdgesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableOwnerIsNotTheSource(): void {
-		$throws = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$throws = $this->createMock(type: ObjectEntityInterface::class);
 		$throws->method('getOrganisation')->willThrowException(new RuntimeException('no organisation column'));
 		$throws->method('getObject')->willReturn(['name' => 'Broken']);
 

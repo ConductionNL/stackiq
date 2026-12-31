@@ -119,15 +119,15 @@ class RoleGroupSettingsUserGroupsConfigTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReadIsReported(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willThrowException(new RuntimeException('db down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('Failed to get user groups config', ['exception' => 'db down']);
 
 		$settings = new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
 			logger: $logger
 		);
 
@@ -216,7 +216,7 @@ class RoleGroupSettingsUserGroupsConfigTest extends TestCase {
 	 * @return RoleGroupSettings
 	 */
 	private function settings(array $groups = []): RoleGroupSettings {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->stored[$key] ?? $default)
 		);
@@ -231,26 +231,26 @@ class RoleGroupSettingsUserGroupsConfigTest extends TestCase {
 			}
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'user_management' && $this->userManagement);
 
 		$found = [];
 		foreach ($groups as $gid => $members) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn($gid);
 			$group->method('getDisplayName')->willReturn(ucfirst($gid) . ' label');
 			$group->method('getUsers')->willReturn(array_fill(0, $members, 'user'));
 			$found[] = $group;
 		}
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('search')->with('')->willReturn($found);
 
 		return new RoleGroupSettings(
 			config: $config,
 			appManager: $appManager,
 			groupManager: $groupManager,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end settings()
 }//end class

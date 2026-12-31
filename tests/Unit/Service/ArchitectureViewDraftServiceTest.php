@@ -299,7 +299,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnotherSaveFailureIsNotForbidden(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsPaginated')->willReturn(['results' => []]);
 		$objects->method('saveObject')->willThrowException(new RuntimeException('database gone'));
 
@@ -320,7 +320,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testANamedElementWhoseLookupFailsIsRefused(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willThrowException(new RuntimeException('no access'));
 		$objects->expects($this->never())->method('saveObject');
 
@@ -367,7 +367,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 */
 	public function testARefusalFromTheObjectServiceIsPassedOnAsItIs(): void {
 		$refusal = new DraftRefusedException('refused upstream');
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsPaginated')->willReturn(['results' => []]);
 		$objects->method('saveObject')->willThrowException($refusal);
 
@@ -425,13 +425,13 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutOpenRegisterTheServiceIsUnavailable(): void {
-		$registers = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registers = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registers->method('getObjectService')->willReturn(null);
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'OpenRegister is not available.');
 
-		$service = new ArchitectureViewDraftService(registers: $registers, userSession: $this->createMock(originalClassName: IUserSession::class));
+		$service = new ArchitectureViewDraftService(registers: $registers, userSession: $this->createMock(type: IUserSession::class));
 		$service->searchElements(query: 'x');
 	}//end testWithoutOpenRegisterTheServiceIsUnavailable()
 
@@ -445,13 +445,13 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 */
 	private function service(string $uid = 'admin', ?ObjectServiceInterface $objects = null): ArchitectureViewDraftService {
 		$objects ??= $this->fakeObjects();
-		$registers = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registers = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registers->method('getObjectService')->willReturn($objects);
 		$registers->method('getAmefConfig')->willReturn($this->amefConfig);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return new ArchitectureViewDraftService(registers: $registers, userSession: $session);
@@ -463,7 +463,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function fakeObjects(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
 			function (array $query): array {
 				$this->assertSame(expected: $this->register, actual: $query['@self']['register']);
@@ -520,7 +520,7 @@ final class ArchitectureViewDraftServiceTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function entity(array $data, string $uuid): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getUuid')->willReturn($uuid);
 		return $entity;

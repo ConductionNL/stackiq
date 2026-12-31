@@ -74,19 +74,19 @@ class OrganizationContactSyncColumnsTest extends TestCase {
 	 * @return OrganizationSyncService
 	 */
 	private function service(DbException $error): OrganizationSyncService {
-		$qb = $this->createMock(originalClassName: IQueryBuilder::class);
+		$qb = $this->createMock(type: IQueryBuilder::class);
 		foreach (['select', 'from', 'innerJoin', 'leftJoin', 'where', 'andWhere', 'orderBy', 'setMaxResults'] as $fluent) {
 			$qb->method($fluent)->willReturnSelf();
 		}
 
 		$qb->method('executeQuery')->willThrowException($error);
 
-		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db = $this->createMock(type: IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturn($qb);
 		$db->method('getDatabasePlatform')->willReturn(new class {
 		});
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '26', 'contactpersoon_schema' => '45']);
 
 		$reflection = new \ReflectionClass(OrganizationSyncService::class);

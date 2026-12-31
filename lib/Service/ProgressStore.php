@@ -156,18 +156,35 @@ class ProgressStore {
 	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
 	 */
 	public function setProgress(string $operationId, array $progress): void {
-		if ($this->cache === null) {
-			$state = ($progress['status'] ?? '') . '/' . ($progress['phase'] ?? '');
-			$last  = ($this->lastWrites[$operationId] ?? null);
-			if ($last !== null && ($progress['status'] ?? null) === 'running' && $last['state'] === $state && time() - $last['at'] < self::CONFIG_INTERVAL) {
-				return;
-			}
-
-			$this->lastWrites[$operationId] = ['at' => time(), 'state' => $state];
+		if ($this->cache === null && $this->isThrottled(operationId: $operationId, progress: $progress) === true) {
+			return;
 		}
 
 		$this->set(key: 'progress_' . $operationId, value: $progress);
 	}//end setProgress()
+
+	/**
+	 * Whether a snapshot is skipped because the same running state was written less than a second ago.
+	 *
+	 * Records the write when it is not skipped.
+	 *
+	 * @param string               $operationId The operation.
+	 * @param array<string, mixed> $progress    The snapshot.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/sync-status-and-progress/spec.md#requirement-req-ssp-001-progress-of-a-long-operation-shall-be-readable-from-any-request-and-only-by-users-allowed-to-read-it
+	 */
+	private function isThrottled(string $operationId, array $progress): bool {
+		$state = ($progress['status'] ?? '') . '/' . ($progress['phase'] ?? '');
+		$last  = ($this->lastWrites[$operationId] ?? null);
+		if ($last !== null && ($progress['status'] ?? null) === 'running' && $last['state'] === $state && time() - $last['at'] < self::CONFIG_INTERVAL) {
+			return true;
+		}
+
+		$this->lastWrites[$operationId] = ['at' => time(), 'state' => $state];
+		return false;
+	}//end isThrottled()
 
 	/**
 	 * Read an operation's snapshot.

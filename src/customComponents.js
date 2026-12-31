@@ -61,10 +61,8 @@ import ProcessStepFlow from './views/architecture/ProcessStepFlow.vue'
 import ProcessStepUsages from './views/architecture/ProcessStepUsages.vue'
 import ViewVersionCompare from './views/architecture/ViewVersionCompare.vue'
 import AskView from './views/AskView.vue'
-import AssistantActionsView from './views/AssistantActionsView.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
 import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
-import FeaturesRoadmapTabs from './views/FeaturesRoadmapTabs.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
 import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
@@ -318,7 +316,6 @@ export default {
 	// cursor-paged audit trail filtered server side on `mcp.` / `stackiq.`.
 	// The audit list is not an OpenRegister object collection, so no index
 	// page type can read it.
-	AssistantActionsView,
 
 	// --- Lib gap: live GEMMA-dimension facet counts on the module/dienst index pages. ---
 	// CnIndexPage's own embedded `sidebar.enabled` facet machinery treats every
@@ -406,11 +403,4 @@ export default {
 	// endpoint per record and show its refusal, so it stays custom.
 	// @spec openspec/changes/archive/2026-11-24-publish-and-lock-from-the-list/specs/open-data-publishing/spec.md#requirement-an-entrys-page-publishes-or-withdraws-that-entry-req-odp-011
 	PublicationAction,
-
-	// --- Features and roadmap with its Extensions tab (features-roadmap-page). ---
-	// The library's roadmap and store pages are one page type each; this puts
-	// both under one page as two tabs, so the footer Store entry and the
-	// roadmap are one place. Both halves stay the library components.
-	// @spec openspec/changes/features-roadmap-page/specs/features-roadmap/spec.md#requirement-the-uitbreidingen-tab-lists-the-extensions-from-the-store-req-frm-002
-	FeaturesRoadmapTabs,
 }

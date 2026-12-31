@@ -102,7 +102,7 @@ class AskControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testABlankSessionStartsANewConversation(): void {
-		$this->ask = $this->createMock(originalClassName: AskServiceInterface::class);
+		$this->ask = $this->createMock(type: AskServiceInterface::class);
 		$this->ask->expects($this->exactly(count: 2))->method('ask')->willReturnCallback(
 			static fn (string $question, ?string $sessionId, string $userId): array => ['sessionId' => $sessionId]
 		);

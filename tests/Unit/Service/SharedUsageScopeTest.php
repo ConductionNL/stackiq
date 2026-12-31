@@ -44,7 +44,7 @@ class SharedUsageScopeTest extends TestCase {
 			'id' => 'u-mozard',
 			'consumer' => ['id' => 'org-zd'],
 			'participants' => ['org-alb', ['id' => 'org-pap']],
-			'koppelingen' => ['c-iburger', ['uuid' => 'c-zaak']],
+			'connections' => ['c-iburger', ['uuid' => 'c-zaak']],
 		];
 	}//end mozard()
 
@@ -60,6 +60,55 @@ class SharedUsageScopeTest extends TestCase {
 		$this->assertSame(expected: 'u-mozard', actual: $shared[0]['id']);
 		$this->assertSame(expected: ['cooperation' => 'org-zd', 'participantCount' => 3], actual: $shared[0]['_shared']);
 	}//end testAParticipantGetsTheUsageMarked()
+
+	/**
+	 * A usage whose participants are plain organisation ids is shared with each of them.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-deelnemers-array-of-uuids
+	 *
+	 * @return void
+	 */
+	public function testAParticipantListOfIdsSharesTheUsageWithEachOfThem(): void {
+		$usage = ['id' => 'u-1', 'consumer' => 'org-owner', 'participants' => ['uuid-org-a', 'uuid-org-b']];
+
+		$this->assertSame(expected: ['u-1'], actual: array_column(SharedUsageScope::sharedWith(usages: [$usage], organisation: 'uuid-org-a'), 'id'));
+		$this->assertSame(expected: ['u-1'], actual: array_column(SharedUsageScope::sharedWith(usages: [$usage], organisation: 'uuid-org-b'), 'id'));
+		$this->assertSame(expected: [], actual: SharedUsageScope::sharedWith(usages: [$usage], organisation: 'uuid-org-c'));
+	}//end testAParticipantListOfIdsSharesTheUsageWithEachOfThem()
+
+	/**
+	 * A usage whose participants are organisation objects is shared with the organisation named by the id.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-deelnemers-array-of-objects
+	 *
+	 * @return void
+	 */
+	public function testAParticipantListOfObjectsSharesTheUsageWithTheNamedOrganisation(): void {
+		$usage = ['id' => 'u-2', 'consumer' => 'org-owner', 'participants' => [['id' => 'uuid-org-a', 'name' => 'Org A']]];
+
+		$shared = SharedUsageScope::sharedWith(usages: [$usage], organisation: 'uuid-org-a');
+
+		$this->assertSame(expected: ['u-2'], actual: array_column($shared, 'id'));
+		$this->assertSame(expected: ['cooperation' => 'org-owner', 'participantCount' => 2], actual: $shared[0]['_shared']);
+		$this->assertSame(expected: [], actual: SharedUsageScope::sharedWith(usages: [$usage], organisation: 'Org A'));
+	}//end testAParticipantListOfObjectsSharesTheUsageWithTheNamedOrganisation()
+
+	/**
+	 * A usage with no participants field or an empty one is shared with nobody, only its owner holds it.
+	 *
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-without-deelnemers-field
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-empty-deelnemers-array
+	 *
+	 * @return void
+	 */
+	public function testAUsageWithoutParticipantsIsSharedWithNobody(): void {
+		$without = ['id' => 'u-3', 'consumer' => 'org-owner'];
+		$empty = ['id' => 'u-4', 'consumer' => 'org-owner', 'participants' => []];
+
+		foreach (['org-a', 'org-b', 'org-owner'] as $organisation) {
+			$this->assertSame(expected: [], actual: SharedUsageScope::sharedWith(usages: [$without, $empty], organisation: $organisation));
+		}
+	}//end testAUsageWithoutParticipantsIsSharedWithNobody()
 
 	/**
 	 * An outsider, the owner itself, an empty organisation and non-array records get nothing.
@@ -143,7 +192,7 @@ class SharedUsageScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testConnectionsCombineSeveralUsages(): void {
-		$second = ['id' => 'u-2', 'consumer' => 'org-zd', 'participants' => ['org-hen'], 'koppelingen' => ['c-iburger']];
+		$second = ['id' => 'u-2', 'consumer' => 'org-zd', 'participants' => ['org-hen'], 'connections' => ['c-iburger']];
 
 		$result = SharedUsageScope::connections(usages: [self::mozard(), $second, self::mozard()], organisation: 'org-zd');
 
@@ -157,7 +206,7 @@ class SharedUsageScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnsharedAndForeignUsagesGiveNoConnections(): void {
-		$unshared = ['id' => 'u-3', 'consumer' => 'org-zd', 'participants' => [], 'koppelingen' => ['c-x']];
+		$unshared = ['id' => 'u-3', 'consumer' => 'org-zd', 'participants' => [], 'connections' => ['c-x']];
 
 		$this->assertSame(expected: [], actual: SharedUsageScope::connections(usages: [$unshared], organisation: 'org-zd'));
 		$this->assertSame(expected: [], actual: SharedUsageScope::connections(usages: [self::mozard()], organisation: 'org-oostmaas'));

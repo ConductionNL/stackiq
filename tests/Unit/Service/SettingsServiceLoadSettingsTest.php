@@ -24,6 +24,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ConfigurationService;
+use OCA\Stackiq\AppInfo\Application;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\Settings\EmailSettings;
@@ -33,7 +34,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -62,6 +62,13 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 	 * @var array<int, array{0: array<string, mixed>, 1: string, 2: bool}>
 	 */
 	private array $imports = [];
+
+	/**
+	 * The appId argument of every importFromApp() call, in order.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $importAppIds = [];
 
 	/**
 	 * What importFromApp() throws, if anything.
@@ -105,6 +112,7 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 		$configurationService->method('importFromApp')->willReturnCallback(
 			function (string $appId, array $data, string $version, bool $force): array {
 				$this->imports[] = [$data, $version, $force];
+				$this->importAppIds[] = $appId;
 				if ($this->importFailure !== null) {
 					throw $this->importFailure;
 				}
@@ -159,7 +167,6 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 		return new SettingsService(
 			$catalogue,
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
@@ -228,6 +235,26 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 		$this->service()->loadSettings();
 		$this->assertTrue($this->imports[3][2]);
 	}//end testTheImportIsForcedOnlyWhenTheStoredVersionDiffers()
+
+	/**
+	 * Every import, forced or not, names this app by its own constant id, so
+	 * this app never varies its identity between imports.
+	 *
+	 * @return void
+	 */
+	public function testEveryImportNamesThisAppByItsConstantId(): void {
+		$this->service()->loadSettings();
+		$this->storedVersion = $this->imports[0][1];
+		$this->service()->loadSettings();
+		$this->service()->loadSettings(true);
+
+		$this->assertCount(3, $this->importAppIds);
+		$this->assertSame(
+			[Application::APP_ID, Application::APP_ID, Application::APP_ID],
+			$this->importAppIds
+		);
+		$this->assertSame('stackiq', Application::APP_ID);
+	}//end testEveryImportNamesThisAppByItsConstantId()
 
 	/**
 	 * A failing unforced import is reported in the results, not thrown.

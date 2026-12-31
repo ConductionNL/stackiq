@@ -358,21 +358,10 @@ class MigrateContactsToNc implements IRepairStep {
 			// them before the link is set would risk data loss.
 			$data['contactsUid'] = $contactsUid;
 
-			// Repair steps run user-less; without elevation OpenRegister RBAC
-			// denies the write as 'Anonymous'. The guard keeps compatibility
-			// with released OR versions that do not ship runAsSystem() yet.
-			$saveObject = function () use ($objectService, $data, $registerId, $schemaId, $uuid) {
-				$saver = new ObjectSaver();
-
-				return $saver->save(
-					objectService: $objectService,
-					object: $data,
-					target: $saver->target(place: ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]),
-					checks: ['rbac' => false, 'multitenancy' => false]
-				);
-			};
-
-			$this->runElevated(objectService: $objectService, work: $saveObject);
+			$this->persistContactsUid(
+				objectService: $objectService,
+				write: ['data' => $data, 'place' => ['register' => $registerId, 'schema' => $schemaId, 'uuid' => $uuid]]
+			);
 
 			$statKey = 'created';
 			if ($alreadyExisted === true) {
@@ -389,6 +378,35 @@ class MigrateContactsToNc implements IRepairStep {
 			);
 		}//end try
 	}//end migrateOne()
+
+	/**
+	 * Save the object with its contactsUid, elevated because repair steps run user-less.
+	 *
+	 * Without elevation OpenRegister RBAC denies the write as 'Anonymous'. The
+	 * elevation is probed, so released OpenRegister versions without runAsSystem() still work.
+	 *
+	 * @param object                                          $objectService The OpenRegister ObjectService
+	 * @param array{data: array, place: array<string, mixed>} $write         The object data (contactsUid already set)
+	 *                                                                       and the register, schema and uuid of the object
+	 *
+	 * @return void
+	 *
+	 * @spec exclude system-context adoption
+	 */
+	private function persistContactsUid(object $objectService, array $write): void {
+		$saveObject = function () use ($objectService, $write) {
+			$saver = new ObjectSaver();
+
+			return $saver->save(
+				objectService: $objectService,
+				object: $write['data'],
+				target: $saver->target(place: $write['place']),
+				checks: ['rbac' => false, 'multitenancy' => false]
+			);
+		};
+
+		$this->runElevated(objectService: $objectService, work: $saveObject);
+	}//end persistContactsUid()
 
 	/**
 	 * Run a unit of OpenRegister work with system elevation when available.

@@ -32,6 +32,7 @@ use stdClass;
  *
  * @spec openspec/changes/cmdb-export-import/tasks.md#task-7
  */
+#[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
 #[CoversClass(SheetRowSource::class)]
 #[UsesClass(\OCA\Stackiq\Service\Cmdb\SheetReadPlan::class)]
 final class SheetRowSourceTest extends TestCase {

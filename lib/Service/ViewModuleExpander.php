@@ -355,25 +355,50 @@ class ViewModuleExpander {
 	 */
 	private function createModuleNode(array $parts): array {
 		$moduleId = $parts['module']['id'] ?? $parts['module']['identifier'] ?? uniqid('module_');
-		$moduleName = $parts['module']['name'] ?? 'Unnamed Module';
-
-		// Position the module node relative to parent (slightly offset).
-		$parentX = $parts['parentNode']['x'] ?? 0;
-		$parentY = $parts['parentNode']['y'] ?? 0;
-		$parentWidth = $parts['parentNode']['width'] ?? 100;
 
 		return [
 			'modelNodeId' => $moduleId,
 			'viewNodeId' => 'module-' . $moduleId . '-' . uniqid(),
-			// Position to the right of parent.
+			...$this->boxBesideParent(parentNode: $parts['parentNode']),
+			'name' => $parts['module']['name'] ?? 'Unnamed Module',
+			'type' => 'module',
+			...$this->moduleLook(),
+			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
+			'elementRef' => $moduleId,
+			'_isModuleExpansion' => true,
+			'_parentReferentieComponent' => $parts['referenceComponentId'],
+			'_moduleData' => $parts['module'],
+		];
+	}//end createModuleNode()
+
+	/**
+	 * Position and size of a module node, to the right of its parent node.
+	 *
+	 * @param array $parentNode The parent referentiecomponent node.
+	 *
+	 * @return array The x, y, width, height and parent view node id.
+	 */
+	private function boxBesideParent(array $parentNode): array {
+		$parentX = $parentNode['x'] ?? 0;
+		$parentY = $parentNode['y'] ?? 0;
+		$parentWidth = $parentNode['width'] ?? 100;
+
+		return [
 			'x' => $parentX + $parentWidth + 20,
 			'y' => $parentY,
 			'width' => 150,
 			'height' => 50,
-			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
-			'name' => $moduleName,
-			'type' => 'module',
-			// Light green for modules.
+			'parent' => $parentNode['viewNodeId'] ?? null,
+		];
+	}//end boxBesideParent()
+
+	/**
+	 * Colours and font of a module node: light green with a darker green border.
+	 *
+	 * @return array The color, borderColor and font.
+	 */
+	private function moduleLook(): array {
+		return [
 			'color' => 'rgb(200, 255, 200)',
 			'borderColor' => 'rgb(0, 150, 0)',
 			'font' => [
@@ -382,11 +407,6 @@ class ViewModuleExpander {
 				'style' => 'normal',
 				'color' => 'rgb(0, 0, 0)',
 			],
-			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
-			'elementRef' => $moduleId,
-			'_isModuleExpansion' => true,
-			'_parentReferentieComponent' => $parts['referenceComponentId'],
-			'_moduleData' => $parts['module'],
 		];
-	}//end createModuleNode()
+	}//end moduleLook()
 }//end class

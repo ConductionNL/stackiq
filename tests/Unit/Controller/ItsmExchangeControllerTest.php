@@ -66,10 +66,10 @@ class ItsmExchangeControllerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->request = $this->createMock(originalClassName: IRequest::class);
-		$this->exchange = $this->createMock(originalClassName: ItsmExchangeService::class);
-		$this->fileImport = $this->createMock(originalClassName: ItsmFileImportService::class);
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->request = $this->createMock(type: IRequest::class);
+		$this->exchange = $this->createMock(type: ItsmExchangeService::class);
+		$this->fileImport = $this->createMock(type: ItsmFileImportService::class);
+		$this->session = $this->createMock(type: IUserSession::class);
 	}//end setUp()
 
 	/**
@@ -139,7 +139,7 @@ class ItsmExchangeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testSetUpRunsAsTheSignedInUser(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$this->session->method('getUser')->willReturn($user);
 		$this->exchange->expects($this->once())->method('setUp')
@@ -160,7 +160,7 @@ class ItsmExchangeControllerTest extends TestCase {
 	 * @spec openspec/specs/platform-properties/spec.md#requirement-entries-go-to-outside-systems-only-from-a-chosen-lifecycle-state-req-plat-004
 	 */
 	public function testSetUpChoosesTheLifecycleStateFirst(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$this->session->method('getUser')->willReturn($user);
 		$chosen = [];
@@ -191,7 +191,7 @@ class ItsmExchangeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusedSetUpIsUnprocessable(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
 		$this->session->method('getUser')->willReturn($user);
 		$this->exchange->method('setUp')->willReturn(['created' => false, 'message' => 'Desk exists.']);

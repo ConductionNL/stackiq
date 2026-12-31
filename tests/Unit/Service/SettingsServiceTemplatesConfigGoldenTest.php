@@ -56,7 +56,7 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testTemplates(): void {
-		$service = new EmailSettings(config: $this->createMock(originalClassName: IAppConfig::class), logger: new NullLogger());
+		$service = new EmailSettings(config: $this->createMock(type: IAppConfig::class), logger: new NullLogger());
 		$out     = [];
 		foreach (['organization_registration', 'organization_activation', 'user_creation', 'welcome', ''] as $name) {
 			$out[($name === '' ? '(empty)' : $name)] = [
@@ -107,7 +107,7 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function service(array $stored, array &$written=[]): SettingsService {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default='') => ($stored[$key] ?? $default)
 		);
@@ -126,8 +126,8 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 			'appName' => 'stackiq',
 			'catalogue' => new CatalogueLocator(
 				config: $config,
-				appManager: $this->createMock(originalClassName: IAppManager::class),
-				container: $this->createMock(originalClassName: ContainerInterface::class),
+				appManager: $this->createMock(type: IAppManager::class),
+				container: $this->createMock(type: ContainerInterface::class),
 				logger: new NullLogger()
 			),
 		];

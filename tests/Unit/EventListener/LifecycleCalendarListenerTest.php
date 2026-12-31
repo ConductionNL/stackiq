@@ -88,7 +88,7 @@ final class LifecycleCalendarListenerTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function object(string $register, string $schema): ObjectEntity {
-		$object = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$object = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$object->method('getUuid')->willReturn('obj-1');
 		$object->method('getRegister')->willReturn($register);
 		$object->method('getSchema')->willReturn($schema);

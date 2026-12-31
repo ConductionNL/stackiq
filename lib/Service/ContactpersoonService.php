@@ -1021,20 +1021,12 @@ class ContactpersoonService implements ContactpersoonServiceInterface {
 		try {
 			$contactId = $contactObject->getUuid();
 
-			// Get configuration for register and schema.
 			$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
 			$register = ($voorzieningenConfig['register'] ?? '');
 			$contactSchema = ($voorzieningenConfig['contactpersoon_schema'] ?? '');
-
 			if (empty($register) === true || empty($contactSchema) === true) {
-				$this->logger->warning(
-					'ContactpersoonService: Cannot update object owner - missing configuration',
-					[
-						'contactId' => $contactId,
-						'register' => $register,
-						'contactSchema' => $contactSchema,
-					]
-				);
+				$context = ['contactId' => $contactId, 'register' => $register, 'contactSchema' => $contactSchema];
+				$this->logger->warning('ContactpersoonService: Cannot update object owner - missing configuration', $context);
 				return;
 			}
 

@@ -86,7 +86,7 @@ class StackiqEventListenerDispatchTest extends TestCase {
 			}
 		};
 
-		$listener = new StackiqEventListener($this->createMock(originalClassName: ContainerInterface::class));
+		$listener = new StackiqEventListener($this->createMock(type: ContainerInterface::class));
 		(new \ReflectionMethod($listener, 'dispatchEvent'))->invoke($listener, $event, ['logger' => $logger, 'contactSvc' => null, 'settings' => null]);
 
 		return $this->trace;
@@ -125,7 +125,7 @@ class StackiqEventListenerDispatchTest extends TestCase {
 	 * @return void
 	 */
 	public function testABrokenContainerDoesNotBreakTheEventSystem(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$asked     = [];
 		$container->expects($this->exactly(2))->method('get')->willReturnCallback(
 			function (string $id) use (&$asked): never {
