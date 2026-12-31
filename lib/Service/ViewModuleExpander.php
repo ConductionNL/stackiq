@@ -161,20 +161,31 @@ class ViewModuleExpander {
 
 		$relationships = (array)($view['viewRelationships'] ?? []);
 		foreach ($addedNodes as $node) {
-			$relationships[] = [
-				'viewRelationshipId' => 'module-rel-' . $node['viewNodeId'],
-				'modelRelationshipId' => null,
-				'sourceId' => $node['viewNodeId'],
-				'targetId' => $node['parent'],
-				'type' => 'Specialization',
-				'bendpoints' => [],
-				'_isModuleExpansion' => true,
-			];
+			$relationships[] = $this->specialization(node: $node);
 		}
 
 		$view['viewRelationships'] = $relationships;
 		return $view;
 	}//end withSpecializations()
+
+	/**
+	 * The synthetic specialization relationship from a module node to its referentiecomponent node.
+	 *
+	 * @param array $node The added module node.
+	 *
+	 * @return array The viewRelationship.
+	 */
+	private function specialization(array $node): array {
+		return [
+			'viewRelationshipId' => 'module-rel-' . $node['viewNodeId'],
+			'modelRelationshipId' => null,
+			'sourceId' => $node['viewNodeId'],
+			'targetId' => $node['parent'],
+			'type' => 'Specialization',
+			'bendpoints' => [],
+			'_isModuleExpansion' => true,
+		];
+	}//end specialization()
 
 	/**
 	 * Append a node for every module under its referentiecomponent nodes.
