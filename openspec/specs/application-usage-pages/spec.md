@@ -93,6 +93,8 @@ The usage form SHALL let an organisation pick the connections it actually runs f
 
 #### Scenario: An information manager records a running connection
 
+@e2e exclude covered by tests/vitest/usageRunningConnections.spec.js (vitest): the usage schema takes a list of connections, the usage page lists them under Connections and services, and the connection detail page they open is declared; seen failing when the widget title was changed
+
 - **GIVEN** a usage of application X and a published connection between X and Y
 - **WHEN** the information manager edits the usage, picks that connection and saves
 - **THEN** the usage page lists the connection under Connections and services

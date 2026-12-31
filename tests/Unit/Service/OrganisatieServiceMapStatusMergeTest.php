@@ -91,6 +91,7 @@ class OrganisatieServiceMapStatusMergeTest extends TestCase {
 		$method = new ReflectionMethod($service, 'mapStatus');
 		$method->setAccessible(true);
 
+		$this->assertTrue($method->invoke($service, 'Actief'));
 		$this->assertTrue($method->invoke($service, 'Active'));
 		$this->assertFalse($method->invoke($service, ' inactief '));
 		$this->assertFalse($method->invoke($service, 'deactief'));

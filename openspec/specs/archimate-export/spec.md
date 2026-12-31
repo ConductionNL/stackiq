@@ -15,10 +15,12 @@ Exports catalog objects as a well-formed ArchiMate AMEF XML document (Open Group
 `exportArchiMateXml(...)` MUST produce a complete AMEF XML document. It builds the document via `createCleanArchiMateXml(modelMetadata)`, reads source objects with `getObjectsFromDatabase(...)`, converts them through `convertFromOpenRegisterObjects(objects,schemaIdMap)`, and appends each section with `addObjectsToXml`, `addElementsToXml`, `addRelationshipsToXml`, `addViewsToXml`, `addOrganizationsToXml`, and `addPropertyDefinitionsToXml`. `arrayToXml(data,xml)` recursively serialises arbitrary array data into the XML node.
 
 #### Scenario: REQ-001 case 1
+@e2e exclude covered by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheModelAndItsElementsKeepTheirContent and ::testTheOrganisationTreeAndViewsAreRebuilt (phpunit: the exported document parses and holds the model, its elements and relationships, the organisation tree and the views)
 - WHEN `exportArchiMateXml(...)` is called with catalog objects present
 - THEN it MUST return a well-formed AMEF XML document containing the elements, relationships and views
 
 #### Scenario: REQ-001 case 2
+@e2e exclude covered in part by tests/Unit/Service/ArchiMateExportRoundTripTest.php::testTheModelAndItsElementsKeepTheirContent (phpunit: `createCleanArchiMateXml` runs inside the export, and the model name, documentation and properties the document carries are the metadata it was seeded with; the method is not called on its own)
 - WHEN `createCleanArchiMateXml(metadata)` is called
 - THEN it MUST return an XML element seeded with the model metadata
 

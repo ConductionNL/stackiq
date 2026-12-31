@@ -1037,19 +1037,29 @@ export default {
 	border: 1px solid var(--color-border-dark);
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
-	box-shadow: inset 4px 0 0 0 var(--color-border-dark);
+	position: relative;
 }
 
-.view-editor__node--business {
-	box-shadow: inset 4px 0 0 0 var(--color-warning);
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.view-editor__node::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 4px solid var(--color-border-dark);
+	pointer-events: none;
 }
 
-.view-editor__node--application {
-	box-shadow: inset 4px 0 0 0 var(--color-primary-element);
+.view-editor__node--business::before {
+	border-inline-start-color: var(--color-warning);
 }
 
-.view-editor__node--technology {
-	box-shadow: inset 4px 0 0 0 var(--color-success);
+.view-editor__node--application::before {
+	border-inline-start-color: var(--color-primary-element);
+}
+
+.view-editor__node--technology::before {
+	border-inline-start-color: var(--color-success);
 }
 
 .view-editor__usage {

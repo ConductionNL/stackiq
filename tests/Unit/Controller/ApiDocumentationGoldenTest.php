@@ -38,6 +38,7 @@ class ApiDocumentationGoldenTest extends TestCase {
 	/**
 	 * The views documentation response: status and body.
 	 *
+	 * @spec openspec/specs/generated-api-docs/spec.md#scenario-an-old-integration-finds-the-new-documents
 	 * @return void
 	 */
 	public function testDocumentationBodies(): void {

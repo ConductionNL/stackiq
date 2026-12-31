@@ -75,9 +75,9 @@ final class BaselineClassificationDeclarationTest extends TestCase {
 		}
 
 		$this->assertSame(
-			expected: $usage['properties']['interneAnnotation']['authorization'],
+			expected: $usage['properties']['internalAnnotation']['authorization'],
 			actual: $usage['properties']['availabilityLevel']['authorization'],
-			message: 'the rule usage.interneAnnotation carries'
+			message: 'the rule usage.internalAnnotation carries'
 		);
 	}
 

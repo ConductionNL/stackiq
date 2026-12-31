@@ -1462,7 +1462,7 @@
         "confidentialityLevel": "BBN2",
         "confidentialityReason": "Bevat persoonsgegevens",
         "bbnLevel": "BBN2",
-        "interneAnnotation": "Voorbeeld Interneannotation 1",
+        "internalAnnotation": "Voorbeeld Interneannotation 1",
         "module": "@ref:module-voorbeeld-name-1-1",
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -1471,13 +1471,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 1"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "On-premises (self-managed)"
         ],
         "plannedReplacement": {},
@@ -1509,7 +1509,7 @@
         "startDateOutPhasing": "2026-03-02",
         "startDateOutPhased": "2026-03-02",
         "status": "Planned",
-        "interneAnnotation": "Voorbeeld Interneannotation 2",
+        "internalAnnotation": "Voorbeeld Interneannotation 2",
         "module": {},
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -1518,13 +1518,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 2"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "IaaS"
         ],
         "plannedReplacement": {},
@@ -1558,7 +1558,7 @@
         "startDateOutPhasing": "2026-03-03",
         "startDateOutPhased": "2026-03-03",
         "status": "In production",
-        "interneAnnotation": "Voorbeeld Interneannotation 3",
+        "internalAnnotation": "Voorbeeld Interneannotation 3",
         "module": {},
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -1567,13 +1567,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 3"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "PaaS"
         ],
         "plannedReplacement": {},
@@ -3096,7 +3096,7 @@
         "startDateOutPhasing": "2026-03-01",
         "startDateOutPhased": "2026-03-01",
         "status": "Acquisition",
-        "interneAnnotation": "Voorbeeld Interneannotation 1",
+        "internalAnnotation": "Voorbeeld Interneannotation 1",
         "module": {},
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -3105,13 +3105,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 1"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "On-premises (self-managed)"
         ],
         "plannedReplacement": {},
@@ -3143,7 +3143,7 @@
         "startDateOutPhasing": "2026-03-02",
         "startDateOutPhased": "2026-03-02",
         "status": "Planned",
-        "interneAnnotation": "Voorbeeld Interneannotation 2",
+        "internalAnnotation": "Voorbeeld Interneannotation 2",
         "module": {},
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -3152,13 +3152,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 2"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "IaaS"
         ],
         "plannedReplacement": {},
@@ -3192,7 +3192,7 @@
         "startDateOutPhasing": "2026-03-03",
         "startDateOutPhased": "2026-03-03",
         "status": "In production",
-        "interneAnnotation": "Voorbeeld Interneannotation 3",
+        "internalAnnotation": "Voorbeeld Interneannotation 3",
         "module": {},
         "moduleVersion": {},
         "usedForReferenceComponents": [
@@ -3201,13 +3201,13 @@
         "amefElements": [
           "Voorbeeld Amefelements 3"
         ],
-        "koppelingen": [
+        "connections": [
           {}
         ],
-        "diensten": [
+        "services": [
           {}
         ],
-        "cloudDienstverleningsmodel": [
+        "cloudServiceModel": [
           "PaaS"
         ],
         "plannedReplacement": {},

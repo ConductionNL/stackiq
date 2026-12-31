@@ -162,6 +162,7 @@ final class SettingsControllerUserGroupsTest extends TestCase {
 	/**
 	 * A non-admin gets 403 on read and write, and the mapping is kept.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-non-admin-cannot-change-the-mapping
 	 * @return void
 	 */
 	public function testANonAdminIsRefusedAndTheMappingIsKept(): void {

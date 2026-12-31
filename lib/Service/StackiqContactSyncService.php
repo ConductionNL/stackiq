@@ -136,23 +136,32 @@ class StackiqContactSyncService implements StackiqContactSyncServiceInterface {
 		$vCard    = new RecordVCard();
 		$contacts = [];
 		foreach ($results as $result) {
-			$uid = ($result['UID'] ?? null);
-			if ($uid === null) {
-				continue;
+			if (($result['UID'] ?? null) !== null) {
+				$contacts[] = $this->searchHit(result: $result, vCard: $vCard);
 			}
-
-			$contacts[] = [
-				'uid' => $uid,
-				'name' => $vCard->firstValue(value: ($result['FN'] ?? '')),
-				'email' => $vCard->firstValue(value: ($result['EMAIL'] ?? '')),
-				'phone' => $vCard->firstValue(value: ($result['TEL'] ?? '')),
-				'org' => $vCard->firstValue(value: ($result['ORG'] ?? '')),
-				'addressBookKey' => ($result['addressbook-key'] ?? ''),
-			];
 		}
 
 		return $contacts;
 	}//end searchContacts()
+
+	/**
+	 * One address book search result as a contact row.
+	 *
+	 * @param array<string, mixed> $result The search result; its UID is set.
+	 * @param RecordVCard          $vCard  Reads the first value of a vCard field.
+	 *
+	 * @return array<string, mixed> The contact row.
+	 */
+	private function searchHit(array $result, RecordVCard $vCard): array {
+		return [
+			'uid' => $result['UID'],
+			'name' => $vCard->firstValue(value: ($result['FN'] ?? '')),
+			'email' => $vCard->firstValue(value: ($result['EMAIL'] ?? '')),
+			'phone' => $vCard->firstValue(value: ($result['TEL'] ?? '')),
+			'org' => $vCard->firstValue(value: ($result['ORG'] ?? '')),
+			'addressBookKey' => ($result['addressbook-key'] ?? ''),
+		];
+	}//end searchHit()
 
 	/*
 	 * NO importContact() HERE.

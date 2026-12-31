@@ -135,6 +135,7 @@ class TechnologyComponentDeclarationTest extends TestCase {
 	/**
 	 * Only the owning organisation and catalogue admins read a component; no supplier or public group.
 	 *
+	 * @spec openspec/specs/technology-components/spec.md#scenario-a-supplier-cannot-read-an-organisations-components
 	 * @return void
 	 */
 	public function testTheReadRuleIsOrganisationScoped(): void {

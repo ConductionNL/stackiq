@@ -33,7 +33,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -170,7 +169,6 @@ final class SettingsServiceConfigureAmefTest extends TestCase {
 		$service = new SettingsService(
 			$catalogue,
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
@@ -462,7 +460,6 @@ final class SettingsServiceConfigureAmefTest extends TestCase {
 		$service = new SettingsService(
 			$catalogue,
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),

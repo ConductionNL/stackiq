@@ -30,18 +30,18 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Exception\ContactPersonWithoutAccountException;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\Contactpersoon\BulkUserInfo;
+use OCA\Stackiq\Service\Contactpersoon\ContactNameSync;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
-use OCA\Stackiq\Service\Stackiq\GroupHandler;
 use OCA\Stackiq\Service\Stackiq\HierarchyHandler;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\IAppConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -55,6 +55,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  */
 #[CoversClass(ContactpersoonService::class)]
 #[CoversClass(BulkUserInfo::class)]
+#[UsesClass(ContactNameSync::class)]
 class ContactpersoonServiceUserAccountTest extends TestCase {
 
 	/**
@@ -225,12 +226,10 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 
 		return new ContactpersoonService(
 			contactPersonHandler: $this->contactPersonHandler,
-			groupHandler: $this->createMock(GroupHandler::class),
 			hierarchyHandler: $this->hierarchyHandler,
 			logger: $logger,
 			container: $container,
 			appManager: $appManager,
-			config: $this->createMock(IAppConfig::class),
 			settingsService: $this->settings
 		);
 	}//end service()
@@ -657,6 +656,7 @@ class ContactpersoonServiceUserAccountTest extends TestCase {
 	 * The contactPerson schema lets only an admin write username through the object API, so the sync,
 	 * which runs in whoever's session triggered the event, writes it as the system.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-only-the-sync-and-an-admin-set-the-account-a-contact-person-signs-in-with
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-002-a-person-shall-be-in-exactly-the-role-groups-of-the-roles-they-derive
