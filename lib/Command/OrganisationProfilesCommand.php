@@ -123,23 +123,11 @@ class OrganisationProfilesCommand extends Command {
 		$writes        = (new OrganisationProfilePlan())->plan(organisations: $organisations, profiles: $profiles);
 
 		$counts = ['create' => 0, 'fill' => 0, 'written' => 0, 'failed' => 0];
-		foreach ($writes as $write) {
-			$counts[$this->kind(write: $write)]++;
-			$line = '  ' . $write['organization'] . ': ' . $this->kind(write: $write) . ' ' . implode(', ', array_keys($write['data']));
-			$output->writeln($line, OutputInterface::VERBOSITY_VERBOSE);
-		}
+		$this->reportWrites(writes: $writes, output: $output, counts: $counts);
 
 		$apply = ($input->getOption('apply') === true);
 		if ($apply === true) {
-			$save = new OrganisationProfileSave(container: $this->container, logger: $this->logger);
-			foreach ($writes as $write) {
-				$outcome = 'failed';
-				if ($save->write(objectService: $objectService, target: $target, write: $write, profiles: $profiles) === true) {
-					$outcome = 'written';
-				}
-
-				$counts[$outcome]++;
-			}
+			$this->applyWrites(objectService: $objectService, target: $target, writes: $writes, profiles: $profiles, counts: $counts);
 		}
 
 		$output->writeln($this->summary(read: count($organisations), counts: $counts, apply: $apply));
@@ -150,6 +138,48 @@ class OrganisationProfilesCommand extends Command {
 
 		return 0;
 	}//end execute()
+
+	/**
+	 * Count the planned writes by kind and list them at verbose level.
+	 *
+	 * @param array<int, array<string, mixed>> $writes The planned writes.
+	 * @param OutputInterface                  $output Console output.
+	 * @param array<string, int>               $counts The counts, updated in place.
+	 *
+	 * @return void
+	 */
+	private function reportWrites(array $writes, OutputInterface $output, array &$counts): void {
+		foreach ($writes as $write) {
+			$counts[$this->kind(write: $write)]++;
+			$line = '  ' . $write['organization'] . ': ' . $this->kind(write: $write) . ' ' . implode(', ', array_keys($write['data']));
+			$output->writeln($line, OutputInterface::VERBOSITY_VERBOSE);
+		}
+
+	}//end reportWrites()
+
+	/**
+	 * Write the planned profile writes and count how each went.
+	 *
+	 * @param object                           $objectService OpenRegister's object service.
+	 * @param array<string, mixed>             $target        The register and schema ids.
+	 * @param array<int, array<string, mixed>> $writes        The planned writes.
+	 * @param array<int, mixed>                $profiles      The existing profiles.
+	 * @param array<string, int>               $counts        The counts, updated in place.
+	 *
+	 * @return void
+	 */
+	private function applyWrites(object $objectService, array $target, array $writes, array $profiles, array &$counts): void {
+		$save = new OrganisationProfileSave(container: $this->container, logger: $this->logger);
+		foreach ($writes as $write) {
+			$outcome = 'failed';
+			if ($save->write(objectService: $objectService, target: $target, write: $write, profiles: $profiles) === true) {
+				$outcome = 'written';
+			}
+
+			$counts[$outcome]++;
+		}
+
+	}//end applyWrites()
 
 	/**
 	 * The register, the local organisation schema and the profile schema, as ids.

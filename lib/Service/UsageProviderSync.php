@@ -141,23 +141,39 @@ class UsageProviderSync {
 				continue;
 			}
 
-			try {
-				$record = $usage;
-				unset($record['@self']);
-				$objects->saveObject(
-					object: array_merge($record, $patch),
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']), uuid: $uuid, extend: []),
-					_rbac: false,
-					_multitenancy: false
-				);
+			unset($usage['@self']);
+			$write = ['target' => $target, 'uuid' => $uuid, 'object' => array_merge($usage, $patch)];
+			if ($this->writePatch(objects: $objects, write: $write) === true) {
 				$written++;
-			} catch (Throwable $exception) {
-				$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
 			}
 		}//end foreach
 
 		return $written;
 	}//end backfill()
+
+	/**
+	 * Save one usage with its patch applied; a failed save is logged and does not stop the run.
+	 *
+	 * @param object               $objects The OpenRegister object service.
+	 * @param array<string, mixed> $write   `target` (the usage register and schema), `uuid` (the usage's uuid)
+	 *                                      and `object` (the usage with its patch applied).
+	 *
+	 * @return bool Whether the usage was saved.
+	 */
+	private function writePatch(object $objects, array $write): bool {
+		$uuid   = $write['uuid'];
+		$target = new ObjectFindTarget(register: $write['target']['register'], schema: $write['target']['schema']);
+		try {
+			$options = new ObjectSaveOptions(target: $target, uuid: $uuid, extend: []);
+			$objects->saveObject(object: $write['object'], options: $options, _rbac: false, _multitenancy: false);
+
+			return true;
+		} catch (Throwable $exception) {
+			$this->logger->warning('UsageProviderSync: could not set the provider of a usage', ['usage' => $uuid, 'exception' => $exception->getMessage()]);
+
+			return false;
+		}//end try
+	}//end writePatch()
 
 	/**
 	 * A search result as a plain record: an entity is serialised, anything

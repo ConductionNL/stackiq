@@ -4809,6 +4809,40 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 	}//end saveOwnedOrganisationObject()
 
 	/**
+	 * Whether the object's owner and organisation already name the organisation entity.
+	 *
+	 * @param array  $object     The serialised organisatie object
+	 * @param string|null $entityUuid The organisation entity UUID
+	 *
+	 * @return bool True when no update is needed
+	 */
+	private function isOwnedByItself(array $object, ?string $entityUuid): bool {
+		$selfMetadata = ($object['@self'] ?? []);
+		$ownerAlreadySet = ($selfMetadata['owner'] ?? null) === $entityUuid;
+		$organisationAlreadySet = ($object['organisation'] ?? null) === $entityUuid;
+
+		return $ownerAlreadySet !== false && $organisationAlreadySet === true;
+	}//end isOwnedByItself()
+
+	/**
+	 * The object with owner and organisation set to the organisation entity, so it owns itself.
+	 *
+	 * @param array  $object     The serialised organisatie object
+	 * @param string|null $entityUuid The organisation entity UUID
+	 *
+	 * @return array The updated object, with owner and organisation in @self and on the object
+	 */
+	private function withOwnerSet(array $object, ?string $entityUuid): array {
+		$selfMetadata = ($object['@self'] ?? []);
+		$selfMetadata['owner'] = $entityUuid;
+		$selfMetadata['organisation'] = $entityUuid;
+		$object['organisation'] = $entityUuid;
+		$object['@self'] = $selfMetadata;
+
+		return $object;
+	}//end withOwnerSet()
+
+	/**
 	 * Updates the organisatie object's @self metadata to set owner to the organisation entity UUID
 	 *
 	 * @param array $parts Keyed by organisationObject, organisationEntity, register, organizationSchema: The organisatie object to
@@ -4834,14 +4868,7 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 			// Get the current object data.
 			$currentObject = $parts['organisationObject']->jsonSerialize();
 
-			// Get current @self metadata or create new.
-			$selfMetadata = ($currentObject['@self'] ?? []);
-
-			// Check if both owner and organisation are already set correctly.
-			$ownerAlreadySet = ($selfMetadata['owner'] ?? null) === $organisationEntityUuid;
-			$organisationAlreadySet = ($currentObject['organisation'] ?? null) === $organisationEntityUuid;
-
-			if ($ownerAlreadySet !== false && $organisationAlreadySet === true) {
+			if ($this->isOwnedByItself(object: $currentObject, entityUuid: $organisationEntityUuid) === true) {
 				$this->logger->debug(
 					'OrganizationSyncService: Owner and organisation already set correctly, skipping update',
 					[
@@ -4852,17 +4879,8 @@ class OrganizationSyncService implements OrganizationSyncServiceInterface {
 				return;
 			}
 
-			// Update the owner field in @self metadata to the organisation entity UUID.
-			$selfMetadata['owner'] = $organisationEntityUuid;
-
-			// Update the organisation field in @self metadata (so organisation owns itself).
-			$selfMetadata['organisation'] = $organisationEntityUuid;
-
-			// Update the organisation property to the organisation entity UUID (so organisation owns itself).
-			$currentObject['organisation'] = $organisationEntityUuid;
-
-			// Update the object with the new @self metadata.
-			$currentObject['@self'] = $selfMetadata;
+			$currentObject = $this->withOwnerSet(object: $currentObject, entityUuid: $organisationEntityUuid);
+			$selfMetadata = $currentObject['@self'];
 			$parts['organisationObject']->setObject($currentObject);
 
 			// Also update the entity's owner and organisation fields directly.

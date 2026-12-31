@@ -92,6 +92,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 	 */
 	private bool $organisatieLookupFails = false;
 
+	/**
+	 * A signed-in user outside the organisation is refused before anything is saved.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-another-organisation
+	 *
+	 * @return void
+	 */
 	public function testASignedInUserOutsideTheOrganisationCannotAddAnAccountToIt(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'new@example.org']);
 
@@ -117,6 +124,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 		self::assertTrue($event->isPropagationStopped());
 	}//end testAMemberWithoutTheRightToAddMembersIsRefused()
 
+	/**
+	 * A member manager of the organisation adds a contact person with a new e-mail address.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-own-organisation
+	 *
+	 * @return void
+	 */
 	public function testAMemberManagerAddsAContactToTheOwnOrganisation(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'new@example.org']);
 
@@ -134,6 +148,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 		self::assertFalse($event->isPropagationStopped());
 	}//end testAnAdministratorMayWriteAnyContact()
 
+	/**
+	 * A contact person may not name an account that belongs to another organisation.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-an-existing-account
+	 *
+	 * @return void
+	 */
 	public function testAContactCannotNameAnExistingAccountOfAnotherOrganisation(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'victim-a']);
 

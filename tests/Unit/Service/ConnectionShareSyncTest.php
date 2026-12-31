@@ -132,10 +132,10 @@ final class ConnectionShareSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyAUsageWithParticipantsAffectsItsConnections(): void {
-		$this->assertSame(expected: [], actual: ConnectionShareSync::affectedConnections(usage: ['koppelingen' => ['c1']], previous: []));
+		$this->assertSame(expected: [], actual: ConnectionShareSync::affectedConnections(usage: ['connections' => ['c1']], previous: []));
 		$this->assertSame(
 			expected: ['c1', 'c2'],
-			actual: ConnectionShareSync::affectedConnections(usage: ['koppelingen' => ['c1', 'c2'], 'participants' => ['org-b']], previous: [])
+			actual: ConnectionShareSync::affectedConnections(usage: ['connections' => ['c1', 'c2'], 'participants' => ['org-b']], previous: [])
 		);
 	}
 
@@ -148,15 +148,15 @@ final class ConnectionShareSyncTest extends TestCase {
 		$this->assertSame(
 			expected: ['c2', 'c1'],
 			actual: ConnectionShareSync::affectedConnections(
-				usage: ['koppelingen' => ['c2'], 'participants' => ['org-b']],
-				previous: ['koppelingen' => ['c1', 'c2'], 'participants' => ['org-b']]
+				usage: ['connections' => ['c2'], 'participants' => ['org-b']],
+				previous: ['connections' => ['c1', 'c2'], 'participants' => ['org-b']]
 			)
 		);
 		$this->assertSame(
 			expected: ['c1'],
 			actual: ConnectionShareSync::affectedConnections(
-				usage: ['koppelingen' => ['c1']],
-				previous: ['koppelingen' => ['c1'], 'participants' => [['id' => 'org-b']]]
+				usage: ['connections' => ['c1']],
+				previous: ['connections' => ['c1'], 'participants' => [['id' => 'org-b']]]
 			)
 		);
 	}
@@ -168,9 +168,9 @@ final class ConnectionShareSyncTest extends TestCase {
 	 */
 	public function testParticipantsAreCollectedOnceFromTheUsagesThatListTheConnection(): void {
 		$usages = [
-			['koppelingen' => ['c1'], 'participants' => ['org-c', 'org-b']],
-			['koppelingen' => [['id' => 'c1']], 'participants' => [['uuid' => 'org-b']]],
-			['koppelingen' => ['c2'], 'participants' => ['org-x']],
+			['connections' => ['c1'], 'participants' => ['org-c', 'org-b']],
+			['connections' => [['id' => 'c1']], 'participants' => [['uuid' => 'org-b']]],
+			['connections' => ['c2'], 'participants' => ['org-x']],
 			'not a record',
 		];
 
@@ -206,7 +206,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 */
 	public function testSyncWritesOnlyTheFieldWithRbacOffAndSearchesTheUsagesThatListTheConnection(): void {
 		$sync = $this->sync(
-			usages: [['id' => 'u1', 'koppelingen' => ['c1'], 'participants' => ['org-b']]],
+			usages: [['id' => 'u1', 'connections' => ['c1'], 'participants' => ['org-b']]],
 			connections: ['c1' => ['name' => 'Mozard naar iBurgerzaken']]
 		);
 
@@ -224,7 +224,7 @@ final class ConnectionShareSyncTest extends TestCase {
 			actual: $this->saves
 		);
 		$this->assertSame(expected: ['register' => 3, 'schema' => 12], actual: $this->queries[0]['@self']);
-		$this->assertSame(expected: 'c1', actual: $this->queries[0]['koppelingen']);
+		$this->assertSame(expected: 'c1', actual: $this->queries[0]['connections']);
 		$this->assertSame(expected: 10000, actual: $this->queries[0]['_limit']);
 		$this->assertFalse(condition: $this->queries[0]['rbac']);
 	}
@@ -236,7 +236,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 */
 	public function testADeletedUsageNoLongerSharesTheConnection(): void {
 		$sync = $this->sync(
-			usages: [['id' => 'u1', 'koppelingen' => ['c1'], 'participants' => ['org-b']]],
+			usages: [['id' => 'u1', 'connections' => ['c1'], 'participants' => ['org-b']]],
 			connections: ['c1' => ['sharedWithOrganisations' => ['org-b']]]
 		);
 
@@ -253,7 +253,7 @@ final class ConnectionShareSyncTest extends TestCase {
 		$this->assertSame(
 			expected: 0,
 			actual: $this->sync(
-				usages: [['koppelingen' => ['c1'], 'participants' => ['org-b']]],
+				usages: [['connections' => ['c1'], 'participants' => ['org-b']]],
 				connections: ['c1' => ['sharedWithOrganisations' => ['org-b']]]
 			)->sync(connections: ['c1', 'gone'])
 		);
@@ -270,9 +270,9 @@ final class ConnectionShareSyncTest extends TestCase {
 	public function testBackfillWritesEveryConnectionOfASharedUsage(): void {
 		$sync = $this->sync(
 			usages: [
-				['koppelingen' => ['c1', 'c2'], 'participants' => ['org-b']],
-				['koppelingen' => ['c2'], 'participants' => ['org-c']],
-				['koppelingen' => ['c3']],
+				['connections' => ['c1', 'c2'], 'participants' => ['org-b']],
+				['connections' => ['c2'], 'participants' => ['org-c']],
+				['connections' => ['c3']],
 			],
 			connections: ['c1' => [], 'c2' => [], 'c3' => []]
 		);
@@ -286,7 +286,7 @@ final class ConnectionShareSyncTest extends TestCase {
 				'uuid'
 			)
 		);
-		$this->assertArrayNotHasKey(key: 'koppelingen', array: $this->queries[0]);
+		$this->assertArrayNotHasKey(key: 'connections', array: $this->queries[0]);
 	}
 
 	/**
@@ -296,7 +296,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 */
 	public function testAFailingSaveIsNotCountedAsWritten(): void {
 		$sync = $this->sync(
-			usages: [['koppelingen' => ['c1'], 'participants' => ['org-b']]],
+			usages: [['connections' => ['c1'], 'participants' => ['org-b']]],
 			connections: ['c1' => []],
 			saveFails: true
 		);
@@ -312,7 +312,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheSchemasNothingIsSearchedOrWritten(): void {
-		$usages = [['koppelingen' => ['c1'], 'participants' => ['org-b']]];
+		$usages = [['connections' => ['c1'], 'participants' => ['org-b']]];
 
 		$this->assertSame(expected: 0, actual: $this->sync(usages: $usages, connections: ['c1' => []], schemas: ['connection' => 14])->sync(connections: ['c1']));
 		$this->assertSame(expected: 0, actual: $this->sync(usages: $usages, connections: ['c1' => []], schemas: ['connection' => 14])->backfill());
@@ -331,7 +331,7 @@ final class ConnectionShareSyncTest extends TestCase {
 	public function testUsagesAreReadFromEntitiesAndPaginatedResults(): void {
 		$entity = new class implements \JsonSerializable {
 			public function jsonSerialize(): array {
-				return ['koppelingen' => ['c1'], 'participants' => ['org-b']];
+				return ['connections' => ['c1'], 'participants' => ['org-b']];
 			}
 		};
 

@@ -89,6 +89,32 @@ describe('gemma-faceted-search: the facet panel translation keys', () => {
 		expect(problems).toEqual([])
 	})
 
+	it('renders the dimension labels and the Save as view action in Dutch for an nl user', () => {
+		expect({
+			'Reference component': nl['Reference component'],
+			Standard: nl.Standard,
+			'Application service': nl['Application service'],
+			Domain: nl.Domain,
+			'Save as view': nl['Save as view'],
+		}).toEqual({
+			'Reference component': 'Referentiecomponent',
+			Standard: 'Standaard',
+			'Application service': 'Applicatieservice',
+			Domain: 'Domein',
+			'Save as view': 'Opslaan als weergave',
+		})
+		// Each of them is a key the panel really uses, so the Dutch value is what an nl user sees.
+		expect(keys).toEqual(
+			expect.arrayContaining([
+				'Reference component',
+				'Standard',
+				'Application service',
+				'Domain',
+				'Save as view',
+			]),
+		)
+	})
+
 	it('uses no Dutch string as a key', () => {
 		const dutchKeys = keys.filter(
 			(key) => dutchValues.has(key) && nl[key] !== key,

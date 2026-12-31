@@ -255,15 +255,7 @@ class AanbodService implements AanbodServiceInterface {
 		];
 
 		try {
-			$query = [
-				'@self' => [
-					'register' => $search['registerId'],
-					'schema' => $schemaConfig['schema'],
-				],
-				$schemaConfig['filter_field'] => $search['currentOrg'],
-			];
-
-			$query = $this->addQueryFilters(baseQuery: $query, options: $search['options']);
+			$query = $this->schemaQuery(search: $search);
 
 			$this->logger->debug(
 				'Searching aanbod objects',
@@ -291,6 +283,26 @@ class AanbodService implements AanbodServiceInterface {
 
 		return [];
 	}//end searchAanbodSchema()
+
+	/**
+	 * The query for the objects of one schema offered to the current organisation.
+	 *
+	 * @param array<string, mixed> $search The schemaConfig, the registerId, the currentOrg and the query options.
+	 *
+	 * @return array<string, mixed> The query.
+	 */
+	private function schemaQuery(array $search): array {
+		$schemaConfig = $search['schemaConfig'];
+		$query        = [
+			'@self' => [
+				'register' => $search['registerId'],
+				'schema' => $schemaConfig['schema'],
+			],
+			$schemaConfig['filter_field'] => $search['currentOrg'],
+		];
+
+		return $this->addQueryFilters(baseQuery: $query, options: $search['options']);
+	}//end schemaQuery()
 
 	/**
 	 * Keep the objects whose @self.organisation is not the current organisation (not accepted by it yet), tagged with their type.
@@ -361,21 +373,9 @@ class AanbodService implements AanbodServiceInterface {
 				'roles'          => $roles + ['currentOrg' => $currentOrg],
 			]);
 
-			return [
-				'success' => true,
-				'message' => 'Aanbod object accepted successfully',
-				'aanbod' => $updatedAanbod->getObject(),
-				'updated_fields' => ['@self.organisation', '@self.owner'],
-			];
+			return $this->acceptedResult(aanbod: $updatedAanbod->getObject());
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to accept aanbod object',
-				[
-					'aanbod_id' => $aanbodId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logFailure(failure: ['message' => 'Failed to accept aanbod object', 'aanbodId' => $aanbodId], exception: $e);
 
 			return $this->refusal(error: 'Failed to accept aanbod: ' . $e->getMessage(), failure: $failure);
 		}//end try
@@ -423,26 +423,66 @@ class AanbodService implements AanbodServiceInterface {
 				roles: $roles + ['currentOrg' => $currentOrg]
 			);
 
-			return [
-				'success' => true,
-				'message' => 'Aanbod object denied successfully',
-				'deleted' => true,
-				'aanbod_id' => $aanbodId,
-				'organisation' => $currentOrg,
-			];
+			return $this->deniedResult(aanbodId: $aanbodId, currentOrg: $currentOrg);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Failed to deny aanbod object',
-				[
-					'aanbod_id' => $aanbodId,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logFailure(failure: ['message' => 'Failed to deny aanbod object', 'aanbodId' => $aanbodId], exception: $e);
 
 			return $this->refusal(error: 'Failed to deny aanbod: ' . $e->getMessage(), failure: $failure);
 		}//end try
 	}//end denyAanbod()
+
+	/**
+	 * Log a failed accept or deny.
+	 *
+	 * @param array<string, string> $failure   `message` (the log message) and `aanbodId` (the UUID of the aanbod object)
+	 * @param Exception             $exception The failure
+	 *
+	 * @return void
+	 */
+	private function logFailure(array $failure, Exception $exception): void {
+		$this->logger->error(
+			$failure['message'],
+			[
+				'aanbod_id' => $failure['aanbodId'],
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+	}//end logFailure()
+
+	/**
+	 * The result of a successful accept.
+	 *
+	 * @param mixed $aanbod The updated aanbod data
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function acceptedResult(mixed $aanbod): array {
+		return [
+			'success' => true,
+			'message' => 'Aanbod object accepted successfully',
+			'aanbod' => $aanbod,
+			'updated_fields' => ['@self.organisation', '@self.owner'],
+		];
+	}//end acceptedResult()
+
+	/**
+	 * The result of a successful deny.
+	 *
+	 * @param string $aanbodId   The UUID of the aanbod object
+	 * @param mixed  $currentOrg The active organisation
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function deniedResult(string $aanbodId, mixed $currentOrg): array {
+		return [
+			'success' => true,
+			'message' => 'Aanbod object denied successfully',
+			'deleted' => true,
+			'aanbod_id' => $aanbodId,
+			'organisation' => $currentOrg,
+		];
+	}//end deniedResult()
 
 	/**
 	 * What accept and deny both need before acting: the object service, the

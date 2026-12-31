@@ -31,7 +31,7 @@ const USAGES = [
 		uuid: 'u-menti',
 		module: 'm-menti',
 		consumer: 'org-gem',
-		cloudDienstverleningsmodel: ['SaaS'],
+		cloudServiceModel: ['SaaS'],
 		buyingDepartment: 'Communicatie',
 		boughtOutsideIt: true,
 	},
@@ -39,14 +39,14 @@ const USAGES = [
 		uuid: 'u-zaak',
 		module: 'm-zaak',
 		consumer: 'org-gem',
-		cloudDienstverleningsmodel: ['On-premises (self-managed)'],
+		cloudServiceModel: ['On-premises (self-managed)'],
 	},
 	{
 		object: {
 			id: 'u-mail',
 			module: { uuid: 'm-mail' },
 			consumer: 'org-gem',
-			cloudDienstverleningsmodel: ['SaaS', 'IaaS'],
+			cloudServiceModel: ['SaaS', 'IaaS'],
 		},
 	},
 ]
@@ -61,7 +61,7 @@ describe('isSaas and isBoughtOutsideIt', () => {
 		expect(isSaas(USAGES[0])).toBe(true)
 		expect(isSaas(USAGES[1])).toBe(false)
 		expect(isSaas(USAGES[2])).toBe(true)
-		expect(isSaas({ cloudDienstverleningsmodel: 'SaaS' })).toBe(true)
+		expect(isSaas({ cloudServiceModel: 'SaaS' })).toBe(true)
 		expect(isSaas({})).toBe(false)
 		expect(isBoughtOutsideIt(USAGES[0])).toBe(true)
 		expect(isBoughtOutsideIt(USAGES[2])).toBe(false)

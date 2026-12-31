@@ -319,14 +319,7 @@ class EmailSettings implements EmailSettingsInterface {
 		$updatedSettings = [];
 
 		foreach (self::ALLOWED_SETTINGS as $settingKey => $configKey) {
-			if (array_key_exists($settingKey, $emailSettings) === false) {
-				continue;
-			}
-
-			// Skip the masked placeholder — the client is echoing back the redacted value;
-			// preserve the real stored secret. Keyed off the same constant the GET responses
-			// redact with, so a new provider cannot be masked on read but clobbered on write.
-			if (in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $emailSettings[$settingKey] === self::SECRET_MASK) {
+			if (self::isPosted(settingKey: $settingKey, emailSettings: $emailSettings) === false) {
 				continue;
 			}
 
@@ -339,6 +332,28 @@ class EmailSettings implements EmailSettingsInterface {
 
 		return $updatedSettings;
 	}//end updateEmailSettings()
+
+	/**
+	 * Whether a setting is in the post and is a real value to store.
+	 *
+	 * The masked placeholder is skipped: the client is echoing back the redacted value, and the
+	 * real stored secret is kept. It is keyed off the same constant the GET responses redact
+	 * with, so a new provider cannot be masked on read but clobbered on write.
+	 *
+	 * @param string $settingKey    The setting key
+	 * @param array  $emailSettings The posted email settings
+	 *
+	 * @return bool True when the setting is posted and is not the masked placeholder
+	 */
+	private static function isPosted(string $settingKey, array $emailSettings): bool {
+		if (array_key_exists($settingKey, $emailSettings) === false) {
+			return false;
+		}
+
+		$masked = in_array($settingKey, self::SECRET_EMAIL_FIELDS, true) === true && $emailSettings[$settingKey] === self::SECRET_MASK;
+
+		return $masked === false;
+	}//end isPosted()
 
 	/**
 	 * The string a posted email setting is stored as.

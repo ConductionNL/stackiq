@@ -467,6 +467,7 @@ final class AccessReviewControllerTest extends TestCase {
 	/**
 	 * A review older than the interval is due again.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-an-information-manager-finds-who-has-not-signed-in-for-a-year
 	 * @return void
 	 */
 	public function testAnOldReviewIsDue(): void {
@@ -482,6 +483,7 @@ final class AccessReviewControllerTest extends TestCase {
 	/**
 	 * Another organisation's list is refused before any read; a Nextcloud admin gets it.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-another-organisations-list-is-refused
 	 * @return void
 	 */
 	public function testAnotherOrganisationIsRefusedAndAnAdminIsServed(): void {
@@ -547,6 +549,7 @@ final class AccessReviewControllerTest extends TestCase {
 	/**
 	 * Keep access records today and the reviewer on the contact person through OpenRegister.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-reviewer-confirms-a-colleague
 	 * @return void
 	 */
 	public function testKeepAccessRecordsTheReview(): void {
@@ -578,6 +581,7 @@ final class AccessReviewControllerTest extends TestCase {
 	/**
 	 * A reviewer cannot confirm, nor change, their own access.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-reviewer-cannot-confirm-themselves
 	 * @return void
 	 */
 	public function testAReviewerCannotReviewThemselves(): void {
@@ -643,6 +647,7 @@ final class AccessReviewControllerTest extends TestCase {
 	/**
 	 * Remove role takes the role off the contact person, records the review and empties its group.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-a-reviewer-withdraws-a-role
 	 * @return void
 	 */
 	public function testRemoveRoleWithdrawsTheRoleAndItsGroup(): void {

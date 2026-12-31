@@ -77,4 +77,80 @@ final class PortfolioReportDerivationCoverageTest extends TestCase {
 		self::assertSame([], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => 'zrc']));
 		self::assertSame(['zrc'], (new PortfolioOverlapRows(relations: $derivation))->componentIds(['usedForReferenceComponents' => ['zrc', ['id' => 'zrc'], '']]));
 	}//end testComponentIdsOfANonListIsEmpty()
+
+	/**
+	 * The stored suggestion wins over the scores, a filled scoredOn is kept, and a
+	 * recorded class that differs from the suggestion is flagged.
+	 *
+	 * @return void
+	 */
+	public function testValueAssessmentFlagsAClassTheSuggestionContradicts(): void {
+		$derivation = new PortfolioReportDerivation();
+
+		$row = $derivation->valueAssessment(['businessValue' => 5, 'technicalFit' => 5, 'scoredOn' => '2026-12-01'], 'Eliminate', 'Tolerate');
+		self::assertSame('Tolerate', $row['suggestedTimeClassification']);
+		self::assertSame('2026-12-01', $row['scoredOn']);
+		self::assertTrue($row['timeMismatch']);
+
+		$row = $derivation->valueAssessment(['businessValue' => 5, 'technicalFit' => 5, 'scoredOn' => ''], 'Invest', null);
+		self::assertSame('Invest', $row['suggestedTimeClassification']);
+		self::assertNull($row['scoredOn']);
+		self::assertFalse($row['timeMismatch']);
+	}//end testValueAssessmentFlagsAClassTheSuggestionContradicts()
+
+	/**
+	 * Without a recorded class, or without a suggestion, nothing is flagged.
+	 *
+	 * @return void
+	 */
+	public function testValueAssessmentFlagsNothingWhileAClassIsMissing(): void {
+		$derivation = new PortfolioReportDerivation();
+
+		self::assertFalse($derivation->valueAssessment(['businessValue' => 5, 'technicalFit' => 5], null, null)['timeMismatch']);
+		self::assertFalse($derivation->valueAssessment(['scoredOn' => 20261201], 'Invest', null)['timeMismatch']);
+		self::assertNull($derivation->valueAssessment(['scoredOn' => 20261201], 'Invest', null)['scoredOn']);
+	}//end testValueAssessmentFlagsNothingWhileAClassIsMissing()
+
+	/**
+	 * An entity whose properties already name an organisation keeps them as they are;
+	 * an entity without an owning organisation gets no `_organisation`.
+	 *
+	 * @return void
+	 */
+	public function testNormalizeResultsAddsAnOrganisationOnlyWhenNoneIsNamed(): void {
+		$named = new class {
+			/**
+			 * The stored properties.
+			 *
+			 * @return array<string,mixed>
+			 */
+			public function getObject(): array {
+				return ['id' => 'c-3', '_organisation' => 'org-c'];
+			}//end getObject()
+
+			/**
+			 * The owning organisation.
+			 *
+			 * @return string
+			 */
+			public function getOrganisation(): string {
+				return 'org-other';
+			}//end getOrganisation()
+		};
+		$unowned = new class {
+			/**
+			 * The stored properties.
+			 *
+			 * @return array<string,mixed>
+			 */
+			public function getObject(): array {
+				return ['id' => 'c-4'];
+			}//end getObject()
+		};
+
+		self::assertSame(
+			[['id' => 'c-3', '_organisation' => 'org-c'], ['id' => 'c-4'], []],
+			(new PortfolioReportDerivation())->normalizeResults([$named, $unowned, new \stdClass()])
+		);
+	}//end testNormalizeResultsAddsAnOrganisationOnlyWhenNoneIsNamed()
 }//end class

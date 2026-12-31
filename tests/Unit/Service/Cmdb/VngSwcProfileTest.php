@@ -200,7 +200,7 @@ class VngSwcProfileTest extends TestCase {
 				],
 				'module' => ['name' => 'Zaaksysteem Voorbeeld', 'shortDescription' => 'Zaakgericht werken'],
 				'version' => ['version' => '4.2'],
-				'usage' => ['status' => 'In production', 'interneAnnotation' => 'Contract loopt tot 2027'],
+				'usage' => ['status' => 'In production', 'internalAnnotation' => 'Contract loopt tot 2027'],
 			],
 			actual: $records[0]
 		);

@@ -11,6 +11,7 @@ What stackiq gets from the platform it runs on, independent of any one page: whe
 stackiq SHALL install and run as a Nextcloud app on a server the customer operates, with OpenRegister as its only required app. It SHALL NOT need a service run by Conduction or another vendor to start, store data or serve its pages. Provider: Nextcloud; stackiq inherits hosting by being a Nextcloud app (`appinfo/info.xml`, licence EUPL-1.2).
 
 #### Scenario: An installation without access to vendor services
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN a Nextcloud server with OpenRegister and no route to any Conduction service
 - WHEN an administrator enables stackiq and loads the catalogue register
 - THEN the dashboard, the Applications page and an application's detail page load and an application can be created
@@ -28,11 +29,15 @@ stackiq SHALL install and run as a Nextcloud app on a server the customer operat
 Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's objects API (`/apps/openregister/api/objects/{register}/{schema}`) reads and writes it under the schema's authorization rules. stackiq's own routes under `/api/*` SHALL apply the same rules, and the stackiq pages SHALL use the same API as an outside client. Provider: OpenRegister.
 
 #### Scenario: An outside client reads applications
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
+
 - GIVEN a signed-in user with read access to the module schema
 - WHEN the client calls GET on the objects API for the catalogue register and the module schema
 - THEN it receives the same applications the Applications page lists for that user
 
 #### Scenario: A write without rights is refused
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
+
 - GIVEN a user without write access to the usage schema
 - WHEN the client posts a usage to the objects API
 - THEN the call is refused and no usage is stored
@@ -42,6 +47,7 @@ Every catalogue entity SHALL be an OpenRegister object, so OpenRegister's object
 stackiq's styles SHALL use the Nextcloud theme variables (and through them the NL Design System tokens thematiq supplies) for colours, fonts and radii, and SHALL NOT hard-code colour values in components except as the fallback of a `var()`. Provider: Nextcloud theming; stackiq inherits it through the CSS variables.
 
 #### Scenario: An organisation applies its house style
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN an administrator sets a primary colour in Nextcloud theming
 - WHEN a user opens the stackiq dashboard and the Applications page
 - THEN buttons, links and active menu items use that colour
@@ -90,6 +96,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 - THEN the webhook is stored in OpenRegister for the module schema and appears in the list
 
 #### Scenario: A change is delivered
+<!-- @e2e exclude covered in part by tests/vitest/catalogueWebhooks.spec.js 'takes the later of the last success and the last failure as the last delivery' and 'colours the last delivery: none yet, delivered or failed' (vitest): the Webhooks list shows when the last delivery happened and whether it succeeded. Sending the message when an application changes is OpenRegister's webhook engine, not this app's code, so no test here sends one; and the list shows no HTTP status code (src/utils/catalogueWebhooks.js `lastDelivery` returns only the time and ok), so the scenario's 'status code' needs rewriting or the column adding (story ConductionNL/stackiq#3027) -->
 - GIVEN that webhook
 - WHEN a user changes an application
 - THEN the address receives a message, and the list shows the status code and time of the last delivery
@@ -105,6 +112,7 @@ The exchange settings SHALL show a Webhooks section that lists the webhooks on c
 Each catalogue detail page SHALL have a History tab that shows who changed the record, what changed and when, read from OpenRegister's audit trail for that object. Provider: OpenRegister audit trail; stackiq declares the tab (`widget type audit`) on its detail pages.
 
 #### Scenario: A user reads an application's history
+@e2e tests/e2e/spec-coverage/platform-properties.spec.ts
 - GIVEN an application that a colleague changed yesterday
 - WHEN the user opens the application and the History tab
 - THEN the change is listed with the colleague's name, the changed fields and the time
@@ -122,11 +130,13 @@ Each catalogue detail page SHALL have a History tab that shows who changed the r
 The Marketplace page SHALL list the configuration sets and flows for stackiq that the configured registry offers, and let an administrator install one. Without a registry it SHALL show only the app's built-in items and make no network call. Provider: the OpenRegister store plane; stackiq declares the page and its store types (`openregister.configset`, `openregister.flows`) and writes no store controller.
 
 #### Scenario: No registry is configured
+<!-- @e2e exclude covered by ConductionNL/nextcloud-vue tests/components/CnStorePage.spec.js "falls back to the app's own items when no registry is configured" (jest) — the store page the Marketplace route renders shows the built-in items and the not-configured notice when the engine answers not_configured; the only request it makes is to the app's own store endpoint (stubFetch records it), never to an outside host. stackiq declares the page in src/manifest.json (id FeaturesRoadmap, config.store) and writes no store controller -->
 - GIVEN a default install
 - WHEN an administrator opens the Marketplace page
 - THEN the built-in items are listed and no outside request is made
 
 #### Scenario: An administrator installs a flow
+<!-- @e2e exclude covered in part by tests/vitest/featuresRoadmapTabs.spec.js 'hands the store list the app, title and description the Store page had' and 'shows Install to an administrator' (vitest): the Extensions tab renders the store list for this app and offers Install to an administrator only. The install itself and the appearance of the flow on the Flows page belong to OpenRegister's store plane (CnStorePage; the manifest note names ADR-114 Decision 4), which this app does not implement, so no test here installs a flow -->
 - GIVEN a registry that offers a stackiq flow
 - WHEN the administrator installs it
 - THEN the flow appears on the Flows page

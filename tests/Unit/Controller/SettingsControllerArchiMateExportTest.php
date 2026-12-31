@@ -257,6 +257,28 @@ final class SettingsControllerArchiMateExportTest extends TestCase {
 	}//end testOrgExportPassesTheOptions()
 
 	/**
+	 * A permitted organisation export is a 200 XML attachment named after the
+	 * file name the export chose, carrying the exported XML as its body.
+	 *
+	 * @return void
+	 */
+	public function testOrgExportIsAnXmlAttachment(): void {
+		$xml = '<?xml version="1.0" encoding="UTF-8"?><model identifier="m"/>';
+		$this->archiMate->expects($this->once())
+			->method('exportOrgArchiMate')
+			->willReturn(['success' => true, 'xml' => $xml, 'file_name' => '2026-12-26 Gemeente Test.xml']);
+
+		$response = $this->controller()->exportOrgArchiMate('org-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame($xml, $response->render());
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		$this->assertSame('application/xml', $headers['Content-Type'] ?? null);
+		$this->assertStringStartsWith('attachment; filename="2026-12-26 Gemeente Test.xml"', $headers['Content-Disposition'] ?? '');
+		$this->assertSame((string) strlen($xml), $headers['Content-Length'] ?? null);
+	}//end testOrgExportIsAnXmlAttachment()
+
+	/**
 	 * The organisation export treats 1, yes, true and TRUE as truthy, and without
 	 * any query parameter behaves as modules only.
 	 *

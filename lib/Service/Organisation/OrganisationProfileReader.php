@@ -324,24 +324,36 @@ class OrganisationProfileReader {
 	private function profileIds(): ?array {
 		try {
 			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
-			$shared       = (int) $schemaMapper->find(self::SHARED_SCHEMA)->getId();
-			if ($this->registerConfig->getSchemaIdForObjectType('organization') !== $shared) {
-				return null;
-			}
-
-			$profile  = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
-			$register = $this->registerConfig->getVoorzieningenRegisterId();
+			return $this->lookupProfileIds(schemaMapper: $schemaMapper);
 		} catch (Throwable $e) {
 			$this->logger->debug('Organisation profiles: no profile schema to read', ['error' => $e->getMessage()]);
 			return null;
 		}
+	}//end profileIds()
 
+	/**
+	 * Look the register and profile schema ids up; null while organisations are local or no register is configured.
+	 *
+	 * @param object $schemaMapper OpenRegister's schema mapper.
+	 *
+	 * @return array{register: int, schema: int}|null The ids, or null.
+	 *
+	 * @throws Throwable When a schema cannot be resolved.
+	 */
+	private function lookupProfileIds(object $schemaMapper): array|null {
+		$shared = (int) $schemaMapper->find(self::SHARED_SCHEMA)->getId();
+		if ($this->registerConfig->getSchemaIdForObjectType('organization') !== $shared) {
+			return null;
+		}
+
+		$profile  = (int) $schemaMapper->find(self::PROFILE_SCHEMA)->getId();
+		$register = $this->registerConfig->getVoorzieningenRegisterId();
 		if ($register === null) {
 			return null;
 		}
 
 		return ['register' => $register, 'schema' => $profile];
-	}//end profileIds()
+	}//end lookupProfileIds()
 
 	/**
 	 * The profiles referencing the organisations, as arrays.

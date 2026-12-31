@@ -117,6 +117,7 @@ final class EntryConfirmationServiceTest extends TestCase {
 	/**
 	 * Confirming sets last confirmed at to now and nothing else.
 	 *
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-an-application-owner-confirms-a-stale-entry
 	 * @return void
 	 */
 	public function testConfirmingSetsLastConfirmedAtToNowAndNothingElse(): void {
