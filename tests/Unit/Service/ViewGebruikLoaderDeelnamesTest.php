@@ -77,7 +77,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 		?string $organisation='org-a',
 		bool $failWhenRbac=false
 	): ViewGebruikLoader {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (array $query=[], bool $_rbac=true, bool $_multitenancy=true) use ($rows, $failWhenRbac): array {
 				$this->searches[] = [$query, $_rbac, $_multitenancy];
@@ -93,9 +93,9 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 			}
 		);
 
-		$org = $this->createMock(originalClassName: Organisation::class);
+		$org = $this->createMock(type: Organisation::class);
 		$org->method('getUuid')->willReturn($organisation ?? '');
-		$organisationService = $this->createMock(originalClassName: OrganisationService::class);
+		$organisationService = $this->createMock(type: OrganisationService::class);
 		$active = $org;
 		if ($organisation === null) {
 			$active = null;
@@ -103,7 +103,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
 		$organisationService->method('getActiveOrganisation')->willReturn($active);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $organisationService): object {
 				if ($id === ObjectServiceInterface::class) {
@@ -113,12 +113,12 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 				return $organisationService;
 			}
 		);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$session = $this->createMock(type: IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: IUser::class));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		foreach (['debug', 'info', 'warning', 'error'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string $message) use ($level): void {
@@ -127,7 +127,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 			);
 		}
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 
 		return new ViewGebruikLoader(

@@ -40,7 +40,6 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 use ReflectionMethod;
 
-#[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogColumns::class)]
 #[CoversClass(\OCA\Stackiq\Repair\RenameDutchCatalogDecisions::class)]
 #[CoversClass(\OCA\Stackiq\Repair\RenameDutchShardTables::class)]
 class RenameDutchCatalogColumnsTest extends TestCase {
@@ -111,7 +110,7 @@ class RenameDutchCatalogColumnsTest extends TestCase {
 	 */
 	private function callShards(string $name, array $args) {
 		$shards = new RenameDutchShardTables(
-			db: $this->createMock(originalClassName: IDBConnection::class),
+			db: $this->createMock(type: IDBConnection::class),
 			logger: new NullLogger(),
 			registerSlug: 'stackiq',
 			wireSchemaSlugs: []

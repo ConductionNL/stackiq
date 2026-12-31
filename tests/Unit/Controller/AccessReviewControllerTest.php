@@ -207,7 +207,7 @@ final class AccessReviewControllerTest extends TestCase {
 	 * @return AccessReviewController
 	 */
 	private function controller(?string $uid, array $params = []): AccessReviewController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$current = null;
 		if ($uid !== null) {
 			$current = $this->user(uid: $uid);
@@ -215,7 +215,7 @@ final class AccessReviewControllerTest extends TestCase {
 
 		$session->method('getUser')->willReturn($current);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturnCallback(fn (string $uid): bool => in_array($uid, $this->groups['admin'], true));
 		$groupManager->method('get')->willReturnCallback(fn (string $gid): ?IGroup => $this->group(gid: $gid));
 		$groupManager->method('getUserGroups')->willReturnCallback(
@@ -239,12 +239,12 @@ final class AccessReviewControllerTest extends TestCase {
 			}
 		);
 
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$userManager = $this->createMock(type: IUserManager::class);
 		$userManager->method('get')->willReturnCallback(
 			fn (string $uid): ?IUser => $this->knownUser(uid: $uid)
 		);
 
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			fn (string $uid, string $app, string $key, $default = ''): string => $this->userValue(
 				uid: $uid,
@@ -253,7 +253,7 @@ final class AccessReviewControllerTest extends TestCase {
 			)
 		);
 
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objectService->method('searchObjects')->willReturnCallback(
 			fn (): array|int => $this->searchCount ?? array_map(
 				fn (string $id): ObjectEntityInterface => $this->entity(id: $id, data: $this->contactPersons[$id]),
@@ -293,7 +293,7 @@ final class AccessReviewControllerTest extends TestCase {
 			}
 		);
 
-		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registerConfig = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturnCallback(
 			fn (): ?ObjectServiceInterface => $this->hasObjectService === true ? $this->objectService : null
 		);
@@ -302,7 +302,7 @@ final class AccessReviewControllerTest extends TestCase {
 			fn (string $type): ?int => in_array($type, $this->unconfiguredTypes, true) === true ? null : $this->whenConfigured(id: ['organization' => 2, 'contactPerson' => 3][$type])
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => match ($key) {
 				'role_mapping' => (string) json_encode(['Gebruik-raadpleger' => ['Inkoop']]),
@@ -310,15 +310,15 @@ final class AccessReviewControllerTest extends TestCase {
 			}
 		);
 		$roleGroupMap = new RoleGroupMap(appConfig: $appConfig);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, $default = null) => $params[$key] ?? $default);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new AccessReviewController(
@@ -350,7 +350,7 @@ final class AccessReviewControllerTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		$user->method('getDisplayName')->willReturn(ucfirst($uid));
 		$user->method('isEnabled')->willReturn($uid !== 'newcomer');
@@ -374,7 +374,7 @@ final class AccessReviewControllerTest extends TestCase {
 			return null;
 		}
 
-		$group = $this->createMock(originalClassName: IGroup::class);
+		$group = $this->createMock(type: IGroup::class);
 		$group->method('getGID')->willReturn($gid);
 		$group->method('inGroup')->willReturnCallback(fn (IUser $user): bool => in_array($user->getUID(), $this->groups[$gid], true));
 		$group->method('removeUser')->willReturnCallback(
@@ -399,7 +399,7 @@ final class AccessReviewControllerTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function entity(string $id, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($id);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;

@@ -58,12 +58,12 @@ class IntakeControllerTest extends TestCase {
 	 * @return IntakeController
 	 */
 	private function controller(array $result): IntakeController {
-		$intake = $this->createMock(originalClassName: IntakeService::class);
+		$intake = $this->createMock(type: IntakeService::class);
 		$intake->expects($this->once())->method('submit')->with(['name' => 'Gemeente X'])->willReturn($result);
 		return new IntakeController(
 			request: $this->request(address: '203.0.113.9', portalHeader: ''),
 			intake: $intake,
-			limiter: $this->createMock(originalClassName: ILimiter::class),
+			limiter: $this->createMock(type: ILimiter::class),
 			l10n: $this->l10n()
 		);
 
@@ -75,7 +75,7 @@ class IntakeControllerTest extends TestCase {
 	 * @return IL10N
 	 */
 	private function l10n(): IL10N {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 		return $l10n;
 
@@ -144,7 +144,7 @@ class IntakeControllerTest extends TestCase {
 	private function request(string $address, string $portalHeader): IRequest {
 		$headers = [IntakeController::PORTAL_HEADER => $portalHeader];
 		$magic = ['server' => ['SERVER_ADDR' => '192.0.2.10']];
-		$request = $this->createMock(originalClassName: IntakeTestRequest::class);
+		$request = $this->createMock(type: IntakeTestRequest::class);
 		$request->method('getRemoteAddress')->willReturn($address);
 		$request->method('getHeader')->willReturnCallback(
 			static fn (string $name): string => ($headers[$name] ?? '')
@@ -166,7 +166,7 @@ class IntakeControllerTest extends TestCase {
 	 */
 	private function budgetFor(string $address, string $portalHeader): array {
 		$seen = [];
-		$limiter = $this->createMock(originalClassName: ILimiter::class);
+		$limiter = $this->createMock(type: ILimiter::class);
 		$limiter->expects($this->once())->method('registerAnonRequest')->willReturnCallback(
 			static function (string $identifier, int $anonLimit, int $anonPeriod, string $ip) use (&$seen, $address): void {
 				$seen = [$identifier, $anonLimit];
@@ -174,7 +174,7 @@ class IntakeControllerTest extends TestCase {
 				TestCase::assertSame(expected: $address, actual: $ip);
 			}
 		);
-		$intake = $this->createMock(originalClassName: IntakeService::class);
+		$intake = $this->createMock(type: IntakeService::class);
 		$intake->method('submit')->willReturn(['ok' => true, 'uuid' => 'u-1', 'status' => 'pending']);
 		$controller = new IntakeController(
 			request: $this->request(address: $address, portalHeader: $portalHeader),
@@ -240,10 +240,10 @@ class IntakeControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testASpentBudgetIs429(): void {
-		$limiter = $this->createMock(originalClassName: ILimiter::class);
-		$spent = $this->createMock(originalClassName: IRateLimitExceededException::class);
+		$limiter = $this->createMock(type: ILimiter::class);
+		$spent = $this->createMock(type: IRateLimitExceededException::class);
 		$limiter->method('registerAnonRequest')->willThrowException($spent);
-		$intake = $this->createMock(originalClassName: IntakeService::class);
+		$intake = $this->createMock(type: IntakeService::class);
 		$intake->expects($this->never())->method('submit');
 
 		$controller = new IntakeController(

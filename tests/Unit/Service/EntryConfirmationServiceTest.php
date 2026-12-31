@@ -46,10 +46,10 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('find')->willReturnCallback(
 			function (): ObjectEntityInterface {
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn(
 					['name' => 'Zaaksysteem', 'provider' => 'org-1', 'lastConfirmedAt' => '2025-09-01T00:00:00+00:00', '@self' => ['id' => 'x'], 'id' => 'x']
 				);
@@ -65,7 +65,7 @@ final class EntryConfirmationServiceTest extends TestCase {
 					'uuid'     => $options->uuid,
 					'_rbac'    => $_rbac,
 				];
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 	}//end setUp()
@@ -76,15 +76,15 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return EntryConfirmationService
 	 */
 	private function service(): EntryConfirmationService {
-		$catalogue = $this->createMock(originalClassName: CatalogueLocator::class);
+		$catalogue = $this->createMock(type: CatalogueLocator::class);
 		$catalogue->method('getVoorzieningenConfig')->willReturn(['register' => '5', 'module_schema' => '11', 'gebruik_schema' => '12']);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturnCallback(fn (): array => $this->apps);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (): object => $this->objects);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getDateTime')->willReturnCallback(static fn (): DateTime => new DateTime('2026-11-14T09:30:00+00:00'));
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new EntryConfirmationService(
@@ -163,8 +163,8 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheUpdateRightTheConfirmationIsRefused(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->objects->method('find')->willReturn($this->createMock(originalClassName: ObjectEntityInterface::class));
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$this->objects->method('find')->willReturn($this->createMock(type: ObjectEntityInterface::class));
 		$this->objects->method('saveObject')->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('no'));
 
 		$refusal = $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-1'));
@@ -179,7 +179,7 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEntryTheUserCannotReadIsNotFound(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
 		$this->objects->expects(self::never())->method('saveObject');
 
@@ -192,8 +192,8 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedSaveIsAServerError(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->objects->method('find')->willReturn($this->createMock(originalClassName: ObjectEntityInterface::class));
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$this->objects->method('find')->willReturn($this->createMock(type: ObjectEntityInterface::class));
 		$this->objects->method('saveObject')->willThrowException(new \RuntimeException('database down'));
 
 		$refusal = $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-1'));
@@ -219,7 +219,7 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMissingEntryIsNotFound(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('find')->willReturn(null);
 		$this->objects->expects(self::never())->method('saveObject');
 
@@ -235,7 +235,7 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnauthorisedReadIsNotFound(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('find')->willThrowException(new EntryConfirmationNotAuthorizedException('no read'));
 
 		$refusal = $this->refusalOf(call: fn () => $this->service()->confirm(kind: 'module', id: 'm-1'));
@@ -250,19 +250,19 @@ final class EntryConfirmationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnconfiguredCatalogueIsUnavailable(): void {
-		$catalogue = $this->createMock(originalClassName: CatalogueLocator::class);
+		$catalogue = $this->createMock(type: CatalogueLocator::class);
 		$catalogue->method('getVoorzieningenConfig')->willReturn(['register' => '5']);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects(self::never())->method('get');
 
 		$service = new EntryConfirmationService(
 			catalogue: $catalogue,
 			appManager: $apps,
 			container: $container,
-			time: $this->createMock(originalClassName: ITimeFactory::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
+			time: $this->createMock(type: ITimeFactory::class),
+			l10n: $this->createMock(type: IL10N::class),
 			logger: new NullLogger()
 		);
 

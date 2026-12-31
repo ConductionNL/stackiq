@@ -22,14 +22,15 @@ namespace OCA\Stackiq\Tests\Unit\Service\Organisation;
 
 use OCA\Stackiq\Service\Organisation\OwnershipMap;
 use OCA\Stackiq\Service\Organisation\OwnershipMove;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A move re-points the organisation and the owning field, and nothing else.
- *
- * @covers \OCA\Stackiq\Service\Organisation\OwnershipMove
- * @uses   \OCA\Stackiq\Service\Organisation\OwnershipMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OwnershipMove::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OwnershipMap::class)]
 class OwnershipMoveTest extends TestCase {
 
 	/**

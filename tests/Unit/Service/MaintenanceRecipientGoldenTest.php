@@ -174,7 +174,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy, ?array $ids=null) {
 				$this->trace[] = ['searchObjects', $query, $_rbac, $_multitenancy, $ids];
@@ -206,7 +206,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 	 * @return MaintenanceRecipientService
 	 */
 	private function service(): MaintenanceRecipientService {
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			function (string $type) {
 				$this->trace[] = ['registerId', $type];
@@ -220,7 +220,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$contacts = $this->createMock(originalClassName: StackiqContactSyncService::class);
+		$contacts = $this->createMock(type: StackiqContactSyncService::class);
 		$contacts->method('findContactByUid')->willReturnCallback(
 			function (string $uid) {
 				$this->trace[] = ['findContactByUid', $uid];
@@ -228,7 +228,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('userExists')->willReturnCallback(
 			function (string $uid) {
 				$this->trace[] = ['userExists', $uid];
@@ -240,7 +240,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 				$this->trace[] = ['getByEmail', $email];
 				$found = [];
 				foreach (($this->plan['byEmail'][$email] ?? []) as $uid) {
-					$user = $this->createMock(originalClassName: IUser::class);
+					$user = $this->createMock(type: IUser::class);
 					$user->method('getUID')->willReturn($uid);
 					$found[] = $user;
 				}
@@ -249,7 +249,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				$this->trace[] = ['container.get', $id];
@@ -261,7 +261,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$announcers = $this->createMock(originalClassName: MaintenanceAnnouncerCheck::class);
+		$announcers = $this->createMock(type: MaintenanceAnnouncerCheck::class);
 		$announcers->method('mayAnnounce')->willReturnCallback(
 			function ($objectService, ObjectEntityInterface $window, string $moduleId) {
 				$this->trace[] = ['mayAnnounce', $window->getUuid(), $moduleId];

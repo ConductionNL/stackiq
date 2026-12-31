@@ -73,7 +73,7 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 	 * @return ModuleComplianceService
 	 */
 	private function service(array $compliance = [], ?int $schemaId = 21, array $config = ['register' => '4'], bool $noService = false, ?RuntimeException $saveFailure = null): ModuleComplianceService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($compliance): array {
 				$this->queries[] = $query;
@@ -91,18 +91,18 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 				}
 
 				$this->saved[] = [$object, $register, $schema, $uuid];
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($noService === true) {
 			$container->method('get')->willThrowException(new RuntimeException('not registered'));
 		} else {
 			$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objects);
 		}
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->with('compliancy')->willReturn($schemaId);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 

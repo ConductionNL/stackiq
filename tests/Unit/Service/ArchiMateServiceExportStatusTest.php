@@ -219,7 +219,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 			->with(
 				$this->objectService,
 				8,
-				$this->isType('array'),
+				$this->isArray(),
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],
@@ -281,7 +281,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 			->with(
 				$this->objectService,
 				8,
-				$this->isType('array'),
+				$this->isArray(),
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],

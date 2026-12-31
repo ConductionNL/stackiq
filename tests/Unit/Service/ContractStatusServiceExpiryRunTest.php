@@ -74,10 +74,10 @@ class ContractStatusServiceExpiryRunTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->objects = $this->createMock(originalClassName: MainApiObjectService::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->objects = $this->createMock(type: MainApiObjectService::class);
 	}//end setUp()
 
 	/**
@@ -118,7 +118,7 @@ class ContractStatusServiceExpiryRunTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function contract(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getRegister')->willReturn('7');

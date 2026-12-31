@@ -109,26 +109,26 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(
 			['register' => '26', 'organisatie_schema' => '46', 'contactpersoon_schema' => '45']
 		);
-		$this->db = $this->createMock(originalClassName: IDBConnection::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->db = $this->createMock(type: IDBConnection::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		$this->service = new OrganizationSyncService(
-			organisationService: $this->createMock(originalClassName: OrganisatieService::class),
-			contactPersonService: $this->createMock(originalClassName: ContactpersoonService::class),
-			emailService: $this->createMock(originalClassName: SymfonyEmailService::class),
-			config: $this->createMock(originalClassName: IAppConfig::class),
+			organisationService: $this->createMock(type: OrganisatieService::class),
+			contactPersonService: $this->createMock(type: ContactpersoonService::class),
+			emailService: $this->createMock(type: SymfonyEmailService::class),
+			config: $this->createMock(type: IAppConfig::class),
 			logger: $this->logger,
 			settingsService: $settings,
 			db: $this->db,
-			contactpersonHandler: $this->createMock(originalClassName: ContactPersonHandler::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			contactpersonHandler: $this->createMock(type: ContactPersonHandler::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			objectService: $this->objectService,
-			organisationMapper: $this->createMock(originalClassName: OrganisationMapper::class),
+			organisationMapper: $this->createMock(type: OrganisationMapper::class),
 		);
 
 	}//end setUp()
@@ -142,11 +142,11 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 	 * @return IQueryBuilder&MockObject
 	 */
 	private function recordingQuery(array $rows=[]): IQueryBuilder&MockObject {
-		$result = $this->createMock(originalClassName: IResult::class);
+		$result = $this->createMock(type: IResult::class);
 		$result->method('fetchOne')->willReturn(count($rows));
 		$result->method('fetchAll')->willReturn($rows);
 
-		$query = $this->createMock(originalClassName: IQueryBuilder::class);
+		$query = $this->createMock(type: IQueryBuilder::class);
 		foreach (['select', 'from', 'leftJoin', 'innerJoin', 'where', 'orderBy', 'setMaxResults'] as $method) {
 			$query->method($method)->willReturnSelf();
 		}
@@ -171,7 +171,7 @@ class OrganizationSyncActiveStatusTest extends TestCase {
 		$query->method('createFunction')->willReturnCallback(
 			function (string $sql): IQueryFunction {
 				$this->functions[] = $sql;
-				return $this->createMock(originalClassName: IQueryFunction::class);
+				return $this->createMock(type: IQueryFunction::class);
 			}
 		);
 		$query->method('executeQuery')->willReturn($result);

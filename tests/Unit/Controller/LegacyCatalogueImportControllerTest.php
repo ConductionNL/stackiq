@@ -47,7 +47,7 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->service = $this->createMock(originalClassName: LegacyCatalogueMigrationService::class);
+		$this->service = $this->createMock(type: LegacyCatalogueMigrationService::class);
 		$this->service->method('maxFileBytes')->willReturn(1000);
 	}//end setUp()
 
@@ -60,7 +60,7 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 	 * @return LegacyCatalogueImportController
 	 */
 	private function controller(?array $file, bool $readsUpload = true): LegacyCatalogueImportController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$expectation = $this->never();
 		if ($readsUpload === true) {
 			$expectation = $this->atMost(allowedInvocations: 1);
@@ -73,7 +73,7 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 		return new LegacyCatalogueImportController(
 			request: $request,
 			service: $this->service,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 
@@ -194,7 +194,7 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 			->method('apply')
 			->with('/tmp/up', 'export.xlsx', [])
 			->willThrowException(new RuntimeException('secret path /var/x'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('error')
 			->with('LegacyCatalogueImportController: apply failed', $this->callback(static fn (array $context): bool => $context['exception'] === RuntimeException::class && is_int($context['line'])));
@@ -215,14 +215,14 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 			new CmdbImportException(errorCode: CmdbImportException::FORBIDDEN, message: 'no')
 		);
 		$this->service->expects($this->never())->method('apply');
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->expects($this->never())->method('getParam');
 		$request->expects($this->never())->method('getUploadedFile');
 
 		$controller = new LegacyCatalogueImportController(
 			request: $request,
 			service: $this->service,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(expected: 403, actual: $controller->apply()->getStatus());
@@ -258,14 +258,14 @@ class LegacyCatalogueImportControllerTest extends TestCase {
 		?array $file = ['tmp_name' => '/tmp/up', 'name' => 'export.xlsx', 'size' => 10, 'error' => UPLOAD_ERR_OK],
 		?LoggerInterface $logger = null
 	): LegacyCatalogueImportController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key): ?string => [$key => '', 'leftOut' => $leftOut][$key]);
 		$request->method('getUploadedFile')->willReturn($file);
 
 		return new LegacyCatalogueImportController(
 			request: $request,
 			service: $this->service,
-			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			logger: ($logger ?? $this->createMock(type: LoggerInterface::class))
 		);
 	}//end applying()
 }//end class

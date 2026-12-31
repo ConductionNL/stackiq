@@ -130,9 +130,9 @@ final class ModuleStandardsPreviewTest extends TestCase {
 			$this->stored(data: ['uuid' => 'c-2', 'module' => 'm-overdue', 'standardVersion' => 'sv-2']),
 		]);
 		$objects->method('find')->willReturnCallback(fn ($id): ObjectEntity => $this->module(uuid: (string) $id));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnMap([['compliancy', 7], ['module', 9]]);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '3']);
 
@@ -161,10 +161,10 @@ final class ModuleStandardsPreviewTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePreviewCountsAndSavesNothing(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObject');
 		[$container, $settings] = $this->doubles(objects: $objects);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		$results = (new ModuleStandardsPreview(container: $container, settingsService: $settings, logger: $logger))->bulkSyncModuleStandards();
 
@@ -179,10 +179,10 @@ final class ModuleStandardsPreviewTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheBulkSyncSavesTheOverdueModule(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->once())->method('saveObject')->willReturnCallback(fn (array $object): ObjectEntity => $this->stored(data: $object));
 		[$container, $settings] = $this->doubles(objects: $objects);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		$results = (new ModuleComplianceService(container: $container, settingsService: $settings, logger: $logger))->bulkSyncModuleStandards();
 

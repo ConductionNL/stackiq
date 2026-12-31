@@ -59,7 +59,7 @@ class MaintenanceRecipientsJobRunTest extends TestCase {
 	private function runJob(mixed $argument, ?\Throwable $failure): array {
 		$this->trace = [];
 
-		$recipients = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$recipients = $this->createMock(type: MaintenanceRecipientService::class);
 		$recipients->method('recordRecipientsFor')->willReturnCallback(
 			function (string $uuid, $register, $schema) use ($failure) {
 				$this->trace[] = ['recordRecipientsFor', $uuid, $register, $schema];
@@ -71,14 +71,14 @@ class MaintenanceRecipientsJobRunTest extends TestCase {
 			}
 		);
 
-		$jobs = $this->createMock(originalClassName: IJobList::class);
+		$jobs = $this->createMock(type: IJobList::class);
 		$jobs->method('scheduleAfter')->willReturnCallback(
 			function (string $job, int $runAfter, $argument) {
 				$this->trace[] = ['scheduleAfter', $job, $runAfter, $argument];
 			}
 		);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1000);
 
 		$trace  = &$this->trace;

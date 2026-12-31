@@ -64,10 +64,10 @@ class GebruikServiceSharedTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$catalogue  = $this->createMock(originalClassName: CatalogueLocator::class);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
-		$container  = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$catalogue  = $this->createMock(type: CatalogueLocator::class);
+		$appManager = $this->createMock(type: IAppManager::class);
+		$container  = $this->createMock(type: ContainerInterface::class);
+		$this->objectService = $this->createMock(type: ObjectServiceInterface::class);
 
 		$appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($this->objectService);
@@ -79,7 +79,7 @@ class GebruikServiceSharedTest extends TestCase {
 			catalogue: $catalogue,
 			appManager: $appManager,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end setUp()
 

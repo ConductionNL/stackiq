@@ -119,7 +119,7 @@ class ContactPersonHandlerStoreRoleTest extends TestCase {
 		$username = $this->handler->generateUsernameFromContactData(['voornaam' => '', 'achternaam' => 'Dijk']);
 
 		self::assertMatchesRegularExpression(pattern: '/^user\d+$/', string: $username);
-		self::assertGreaterThanOrEqual(expected: $before, actual: (int) substr(string: $username, offset: 4));
+		self::assertGreaterThanOrEqual(minimum: $before, actual: (int) substr(string: $username, offset: 4));
 	}
 
 	/**
