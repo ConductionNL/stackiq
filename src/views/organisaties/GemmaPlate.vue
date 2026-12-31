@@ -813,23 +813,34 @@ export default {
 	align-items: flex-start;
 	gap: var(--default-grid-baseline, 4px);
 	padding: calc(var(--default-grid-baseline, 4px) * 3);
+	padding-inline-start: calc(var(--default-grid-baseline, 4px) * 3 + 3px);
 	text-align: start;
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-inline-start: 4px solid var(--color-border-dark);
 	border-radius: var(--border-radius-large);
+	position: relative;
 	cursor: pointer;
 }
 
-.gemma-plate__component--covered {
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.gemma-plate__component::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large);
+	border-inline-start: 4px solid var(--color-border-dark);
+	pointer-events: none;
+}
+
+.gemma-plate__component--covered::before {
 	border-inline-start-color: var(--color-success);
 }
 
-.gemma-plate__component--gap {
+.gemma-plate__component--gap::before {
 	border-inline-start-color: var(--color-error);
 }
 
-.gemma-plate__component--overlap {
+.gemma-plate__component--overlap::before {
 	border-inline-start-color: var(--color-warning);
 }
 

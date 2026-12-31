@@ -403,9 +403,12 @@ class PortalContributionProviderTest extends TestCase {
 		// The apps table reads the store's newest version, its state and the use.
 		$columns = $environment['fieldConfigs']['apps']['columns'];
 		$this->assertSame(
-			expected: ['name', 'installedVersion', 'availableVersion', 'availableVersionState', 'enabled', 'usage', 'appId'],
+			expected: ['name', 'installedVersion', 'updateVersion', 'availableVersionState', 'enabled', 'usage', 'appId'],
 			actual: array_column($columns, 'field')
 		);
+		// A current app has no release to update to and reads 'geen' (board
+		// conduction/PtEnvironment 'Beschikbaar').
+		$this->assertSame(expected: 'geen', actual: $columns[2]['emptyText']);
 		// Each app ends on a Details link to its app store page.
 		$this->assertSame(
 			expected: ['field' => 'appId', 'label' => 'Actie', 'render' => 'link', 'href' => 'https://apps.nextcloud.com/apps/{value}', 'text' => 'Details'],
