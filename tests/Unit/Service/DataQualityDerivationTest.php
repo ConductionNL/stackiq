@@ -24,6 +24,9 @@ final class DataQualityDerivationTest extends TestCase {
 		['type' => 'freshness', 'field' => 'lastConfirmedAt', 'halfLifeDays' => 365, 'weight' => 2],
 	];
 
+	/**
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-the-page-shows-the-score-the-completeness-the-confirmations-and-the-rules
+	 */
 	public function testRulesCountTheEntriesThatMeetThem(): void {
 		$result = (new DataQualityDerivation())->evaluate(rules: self::RULES, objects: $this->usages(), now: $this->now());
 
@@ -32,6 +35,10 @@ final class DataQualityDerivationTest extends TestCase {
 		self::assertSame([3, 3, 3, 3], array_column($result['rules'], 'total'));
 	}//end testRulesCountTheEntriesThatMeetThem()
 
+	/**
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-an-information-manager-finds-what-to-fix-first
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-an-incomplete-application-scores-poor
+	 */
 	public function testTheLeastCompleteEntryComesFirstWithWhatIsMissing(): void {
 		$result = (new DataQualityDerivation())->evaluate(rules: self::RULES, objects: $this->usages(), now: $this->now());
 
@@ -43,6 +50,9 @@ final class DataQualityDerivationTest extends TestCase {
 		self::assertSame('2026-10-01T00:00:00+00:00', $result['entries'][2]['confirmedAt']);
 	}//end testTheLeastCompleteEntryComesFirstWithWhatIsMissing()
 
+	/**
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-the-page-shows-the-score-the-completeness-the-confirmations-and-the-rules
+	 */
 	public function testSummaryScoresTheRegisterOutOfAHundred(): void {
 		$summary = (new DataQualityDerivation())->evaluate(rules: self::RULES, objects: $this->usages(), now: $this->now())['summary'];
 
