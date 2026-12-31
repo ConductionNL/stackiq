@@ -59,6 +59,8 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/open-data-publishing/spec.md
  * @spec openspec/specs/catalog-ratings/spec.md
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) SearchBounds::bounded() is the shared query guard.
  */
 class ModerationService implements ModerationServiceInterface {
 
