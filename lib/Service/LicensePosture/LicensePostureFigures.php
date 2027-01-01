@@ -71,7 +71,7 @@ final class LicensePostureFigures {
 	 * @param array<int, array<string, mixed>> $usages    The usage records.
 	 * @param array<int, array<string, mixed>> $contracts The contract records.
 	 *
-	 * @return array<int, array{vendorId: string, deployments: int, mix: array<string, int>, annualCost: float|int|null}>
+	 * @return array<int, array{vendorId: string, deployments: int, mix: array<string, int>, annualCost: float|null}>
 	 *
 	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-vendor-rollup-and-the-organisation-report-are-backend-answers
 	 */

@@ -32,12 +32,12 @@ final class ContractAnnualCost {
 	 * @param array<string, bool>                                    $usageIds The usage uuids, as keys.
 	 * @param array<int, array{usage: string, cost: mixed, period: mixed}> $rows     The contracts' usage, cost and period.
 	 *
-	 * @return float|int|null
+	 * @return float|null
 	 *
 	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-vendor-rollup-and-the-organisation-report-are-backend-answers
 	 */
-	public function forUsages(array $usageIds, array $rows): float|int|null {
-		$total    = 0;
+	public function forUsages(array $usageIds, array $rows): ?float {
+		$total    = 0.0;
 		$relevant = false;
 		foreach ($rows as $row) {
 			if ($row['usage'] === '' || isset($usageIds[$row['usage']]) === false) {
@@ -58,20 +58,20 @@ final class ContractAnnualCost {
 	/**
 	 * One contract's yearly amount: monthly times twelve, annual as it is, one-off and unknown periods zero.
 	 *
-	 * @param float|int|null $amount The amount, or null when it is no number.
+	 * @param float|null $amount The amount, or null when it is no number.
 	 * @param mixed          $period The cost period.
 	 *
-	 * @return float|int
+	 * @return float
 	 */
-	private static function yearly(float|int|null $amount, mixed $period): float|int {
+	private static function yearly(float|null $amount, mixed $period): float {
 		if ($amount === null) {
-			return 0;
+			return 0.0;
 		}
 
 		return match ($period) {
-			'Monthly'  => ($amount * 12),
+			'Monthly'  => ($amount * 12.0),
 			'Annually' => $amount,
-			default    => 0,
+			default    => 0.0,
 		};
 	}//end yearly()
 
@@ -80,11 +80,11 @@ final class ContractAnnualCost {
 	 *
 	 * @param mixed $value The raw cost.
 	 *
-	 * @return float|int|null
+	 * @return float|null
 	 */
-	private static function amount(mixed $value): float|int|null {
+	private static function amount(mixed $value): ?float {
 		if (is_int($value) === true || (is_float($value) === true && is_finite($value) === true)) {
-			return $value;
+			return (float)$value;
 		}
 
 		if (is_string($value) === false || trim($value) === '') {
@@ -96,6 +96,6 @@ final class ContractAnnualCost {
 			return null;
 		}
 
-		return ($text + 0);
+		return (float)$text;
 	}//end amount()
 }//end class
