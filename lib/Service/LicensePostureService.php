@@ -127,7 +127,8 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config));
 		$rollups   = ['vendors' => $this->named(vendors: $vendors, config: $config)];
 		if ($read['organisation'] !== null) {
-			$rollups['organisation'] = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
+			$report                  = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
+			$rollups['organisation'] = $report + ['closedModules' => self::modulesNamed(ids: $report['closedContributors'], modules: $read['modules'])];
 		}
 
 		return $rollups;
@@ -160,6 +161,28 @@ class LicensePostureService implements LicensePostureServiceInterface {
 
 		return $vendors;
 	}//end named()
+
+	/**
+	 * The modules with these ids as `{id, name}`, the name being the module's `name`, else its `title`, else its id.
+	 *
+	 * @param array<int, string>               $ids     The module ids.
+	 * @param array<int, array<string, mixed>> $modules The modules read.
+	 *
+	 * @return array<int, array{id: string, name: string}> One entry per id, in the same order.
+	 *
+	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
+	 */
+	private static function modulesNamed(array $ids, array $modules): array {
+		$names = [];
+		foreach ($modules as $module) {
+			$name = ($module['name'] ?? $module['title'] ?? null);
+			if (is_string($name) === true && $name !== '' && isset($module['id']) === true) {
+				$names[(string)$module['id']] = $name;
+			}
+		}
+
+		return array_map(static fn (string $id): array => ['id' => $id, 'name' => ($names[$id] ?? $id)], $ids);
+	}//end modulesNamed()
 
 	/**
 	 * The schema ids of the catalogue configuration.

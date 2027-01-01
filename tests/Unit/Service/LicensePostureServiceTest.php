@@ -85,7 +85,7 @@ final class LicensePostureServiceTest extends TestCase {
 				],
 				30 => [
 					['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1'],
-					['id' => 'm2', 'licentietype' => 'Closed source', 'provider' => 'v1'],
+					['id' => 'm2', 'licentietype' => 'Closed source', 'provider' => 'v1', 'name' => 'Closed suite'],
 				],
 				40 => [['usage' => 'u2', 'cost' => 100, 'costPeriod' => 'Monthly']],
 			],
@@ -98,6 +98,7 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertSame(['Open source' => 1, 'Closed source' => 1, 'Unknown' => 0], $posture['vendors'][0]['mix']);
 		self::assertEquals(1200, $posture['vendors'][0]['annualCost']);
 		self::assertSame(['m2'], $posture['organisation']['closedContributors']);
+		self::assertSame([['id' => 'm2', 'name' => 'Closed suite']], $posture['organisation']['closedModules']);
 		self::assertSame(0.5, $posture['organisation']['openShare']);
 	}//end testTheAnswerHoldsTheVendorRollupAndTheOrganisationReport()
 
