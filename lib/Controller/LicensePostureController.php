@@ -66,25 +66,51 @@ class LicensePostureController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function index(): JSONResponse {
+		$organisation = (string)$this->request->getParam('organisation', '');
+		$refusal      = $this->refusal(organisation: $organisation);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		try {
+			return new JSONResponse($this->posture->portfolio(organisationUuid: $this->nullIfEmpty(value: $organisation)));
+		} catch (Exception $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+	}//end index()
+
+	/**
+	 * A value, or null when it is empty.
+	 *
+	 * @param string $value The value.
+	 *
+	 * @return string|null The value or null.
+	 */
+	private function nullIfEmpty(string $value): ?string {
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end nullIfEmpty()
+
+	/**
+	 * The refusal of the request: 401 without a user, 403 for an organisation they may not read.
+	 *
+	 * @param string $organisation The requested organisation, empty for the whole portfolio.
+	 *
+	 * @return JSONResponse|null The refusal, or null when the posture may be built.
+	 */
+	private function refusal(string $organisation): ?JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(['message' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$organisation = (string)$this->request->getParam('organisation', '');
 		if ($organisation !== '' && $this->access->mayRead(user: $user, organisationUuid: $organisation) === false) {
 			return new JSONResponse(['message' => 'Not authorised for this organisation'], Http::STATUS_FORBIDDEN);
 		}
 
-		$scope = null;
-		if ($organisation !== '') {
-			$scope = $organisation;
-		}
-
-		try {
-			return new JSONResponse($this->posture->portfolio(organisationUuid: $scope));
-		} catch (Exception $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
-	}//end index()
+		return null;
+	}//end refusal()
 }//end class

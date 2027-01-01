@@ -53,26 +53,50 @@ final class LicensePostureFigures {
 		$tally = ['total' => 0, 'open' => 0, 'closed' => 0, 'unknown' => 0];
 		$mix   = [];
 
-		foreach ($usages as $usage) {
-			$usage = self::dataOf(record: $usage);
-			if ($this->inProduction(usage: $usage) === false) {
-				continue;
-			}
-
-			$module = $index[self::relationId(value: ($usage['module'] ?? null))] ?? [];
-			$tally  = $this->counted(tally: $tally, type: self::licenseType(value: ($module['licentietype'] ?? null)));
-			$name   = self::licenceName(module: $module);
+		foreach ($this->runningModules(usages: $usages, index: $index) as $module) {
+			$tally = $this->counted(tally: $tally, type: self::licenseType(value: ($module['licentietype'] ?? null)));
+			$name  = self::licenceName(module: $module);
 			$mix[$name] = (($mix[$name] ?? 0) + 1);
 		}
 
-		$decided   = ($tally['open'] + $tally['closed']);
-		$openShare = null;
-		if ($decided > 0) {
-			$openShare = ($tally['open'] / $decided);
+		return $tally + ['openShare' => self::openShare(tally: $tally), 'byLicense' => $mix];
+	}//end portfolio()
+
+	/**
+	 * The open share among the deployments of a known licence type.
+	 *
+	 * @param array{open: int, closed: int} $tally The tally.
+	 *
+	 * @return float|null The share, or null when no type is known.
+	 */
+	private static function openShare(array $tally): ?float {
+		$decided = ($tally['open'] + $tally['closed']);
+		if ($decided === 0) {
+			return null;
 		}
 
-		return $tally + ['openShare' => $openShare, 'byLicense' => $mix];
-	}//end portfolio()
+		return ($tally['open'] / $decided);
+	}//end openShare()
+
+	/**
+	 * The module data of each in-production usage, empty for a module the index does not hold.
+	 *
+	 * @param array<int, array<string, mixed>> $usages The usage records.
+	 * @param array<string, array<string, mixed>> $index  The module data by id.
+	 *
+	 * @return array<int, array<string, mixed>> One module data bag per deployment.
+	 */
+	private function runningModules(array $usages, array $index): array {
+		$running = [];
+		foreach ($usages as $usage) {
+			$usage = self::dataOf(record: $usage);
+			if ($this->inProduction(usage: $usage) === true) {
+				$running[] = ($index[self::relationId(value: ($usage['module'] ?? null))] ?? []);
+			}
+		}
+
+		return $running;
+	}//end runningModules()
 
 	/**
 	 * One more deployment of a licence type in a tally.

@@ -76,8 +76,8 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			$filters = ['consumer' => $organisationUuid];
 		}
 
-		$usages  = $this->read(register: $config['register'], schema: $config['usage'], filters: $filters);
-		$modules = $this->read(register: $config['register'], schema: $config['module'], filters: []);
+		$usages  = $this->read(source: ['register' => $config['register'], 'schema' => $config['usage']], filters: $filters);
+		$modules = $this->read(source: ['register' => $config['register'], 'schema' => $config['module']], filters: []);
 
 		$posture = $this->figures->portfolio(modules: $modules, usages: $usages);
 		if ($posture['byLicense'] === []) {
@@ -115,17 +115,16 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	/**
 	 * One bounded read of a schema with the caller's rights.
 	 *
-	 * @param int $register The register id.
-	 * @param int $schema The schema id.
+	 * @param array{register: int, schema: int} $source The register and schema ids.
 	 * @param array<string, string> $filters The property filters.
 	 *
 	 * @return array<int, array<string, mixed>> The data bags.
 	 */
-	private function read(int $register, int $schema, array $filters): array {
+	private function read(array $source, array $filters): array {
 		$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		$result        = $objectService->searchObjectsPaginated(
 			query: ([
-				'@self' => ['register' => $register, 'schema' => $schema],
+				'@self' => $source,
 				'_limit' => PortfolioReportService::DEFAULT_PAGE_SIZE_CEILING,
 			] + $filters),
 			_rbac: true,

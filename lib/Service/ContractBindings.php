@@ -130,6 +130,7 @@ final class ContractBindings {
 	public function register(IRegistrationContext $context): void {
 		$this->registerFirstHalf(context: $context);
 		$this->registerSecondHalf(context: $context);
+		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 	}//end register()
 
 	/**
@@ -162,7 +163,6 @@ final class ContractBindings {
 		$context->registerServiceAlias(ContractStatusServiceInterface::class, ContractStatusService::class);
 		$context->registerServiceAlias(CronjobSettingsInterface::class, CronjobSettings::class);
 		$context->registerServiceAlias(DataQualityReportServiceInterface::class, DataQualityReportService::class);
-		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 		$context->registerServiceAlias(DemoDataServiceInterface::class, DemoDataService::class);
 		$context->registerServiceAlias(EmailSettingsInterface::class, EmailSettings::class);
 		$context->registerServiceAlias(EntryConfirmationServiceInterface::class, EntryConfirmationService::class);
