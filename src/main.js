@@ -91,7 +91,7 @@ registerDashboardWidget('portfolio-value-fit', {
 	renderer: PortfolioValueFitWidget,
 	defaultContent: {},
 	displayName: 'Business value against technical fit',
-	icon: 'ChartScatterPlot',
+	icon: 'ChartBoxOutline',
 	card: true,
 })
 // Planned maintenance on the applications the active organisation uses
