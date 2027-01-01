@@ -555,9 +555,9 @@ test.describe('documentation screenshots', () => {
 		await page.goto(`${APP}/gemma-plaat`)
 		await settle(page)
 		await pick()
-		const plate = page.getByTestId('gemma-plate-groups')
-		await expect(plate.getByRole('button', { name: /Documentregistratiecomponent/ })).toHaveAttribute('data-state', 'overlap', { timeout: 30_000 })
-		await expect(plate.getByRole('button', { name: /Documentregistratiecomponent/ })).toContainText(`${SEED_PREFIX} Documentbeheer`)
+		const card = page.getByTestId('cn-grouped-cards').getByTestId('cn-grouped-cards-item').filter({ hasText: 'Documentregistratiecomponent' })
+		await expect(card.getByTestId('cn-grouped-cards-item-pill')).toHaveText('Overlap', { timeout: 30_000 })
+		await expect(card).toContainText(`${SEED_PREFIX} Documentbeheer`)
 		await shoot(page.locator('#app-content, main').first(), 'gemma-plate-coverage.png')
 
 		const map = page.getByTestId('coverage-view-map')
