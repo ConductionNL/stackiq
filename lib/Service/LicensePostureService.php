@@ -87,11 +87,9 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			$posture['byLicense'] = new stdClass();
 		}
 
-		$contracts = $this->contracts(config: $config);
+		$read = ['modules' => $modules, 'usages' => $usages, 'organisation' => $organisationUuid];
 
-		$read = ['modules' => $modules, 'usages' => $usages, 'contracts' => $contracts, 'organisation' => $organisationUuid];
-
-		return $posture + $this->rollups(read: $read);
+		return $posture + $this->rollups(read: $read, config: $config);
 	}//end portfolio()
 
 	/**
@@ -119,13 +117,14 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	/**
 	 * The vendor rollup, and the organisation report when an organisation is asked for.
 	 *
-	 * @param array<string, mixed> $read The modules, usages and contracts read, and the organisation asked for.
+	 * @param array<string, mixed> $read   The modules and usages read, and the organisation asked for.
+	 * @param array<string, int>   $config The ids.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function rollups(array $read): array {
+	private function rollups(array $read, array $config): array {
 		$catalogue = ['modules' => $read['modules'], 'usages' => $read['usages']];
-		$rollups   = ['vendors' => $this->vendors->vendors(catalogue: $catalogue, contracts: $read['contracts'])];
+		$rollups   = ['vendors' => $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config))];
 		if ($read['organisation'] !== null) {
 			$rollups['organisation'] = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
 		}
