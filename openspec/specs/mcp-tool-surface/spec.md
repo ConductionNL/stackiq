@@ -112,8 +112,7 @@ NOT be exposed as MCP tools.
 - THEN the persisted assessment MUST have `status: pending` (forced
   server-side by `ReviewService::submit()`)
 - AND the response MUST reflect the pending state
-- @e2e exclude Server-side forcing assertion; PHPUnit on the handler +
-  service
+- @e2e exclude Server-side forcing assertion; covered by PHPUnit: McpCuratedToolsTest::testAReviewIsQueuedAsPending (an approved payload comes back pending through the handler) and ReviewServiceTest::testSubmissionLandsPending (the saved object has status pending whatever the client sent)
 
 #### Scenario: Argument validation precedes authorisation and business logic
 - GIVEN an invocation of any curated tool with a missing required argument
