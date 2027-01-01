@@ -1,5 +1,8 @@
 {
     "translations": {
+        "All organisations": "All organisations",
+        "No closed-source modules in production": "No closed-source modules in production",
+        "Closed-source module": "Closed-source module",
         "Cost per year": "Cost per year",
         "Total per year of the running contracts": "Total per year of the running contracts",
         "{amount} one-off": "{amount} one-off",

@@ -1,5 +1,8 @@
 {
     "translations": {
+        "All organisations": "Alle organisaties",
+        "No closed-source modules in production": "Geen closed-source modules in productie",
+        "Closed-source module": "Module met gesloten broncode",
         "Cost per year": "Kosten per jaar",
         "Total per year of the running contracts": "Totaal per jaar van de lopende contracten",
         "{amount} one-off": "{amount} eenmalig",
