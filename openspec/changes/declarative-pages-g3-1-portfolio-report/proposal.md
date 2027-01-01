@@ -21,7 +21,7 @@
 | Quadrant summary table | `CnStatsBlock` tiles, `responsePath: quadrants.<key>` |
 | Count chart, with quadrant colours | `CnChartWidget`, `responsePath: quadrants` |
 | Value/fit scatter (`ValueFitPlot`) | The registered widget the page mounts (no shared scatter widget yet) |
-| Overlap groups with the modules that share a component | `CnDataTable` on the overlap list; needs `overlapGroups` moved server-side or a column formatter |
+| Overlap groups with the modules that share a component | `CnDataTable` on the answer's `overlapGroups` (built server-side by `PortfolioOverlapGroups`) |
 | Rows grouped by quadrant, with the mismatch filter | `CnDataTable` on `rows`, grouped by quadrant; the mismatch filter is a table filter |
 | Truncated-answer note | The shared error and notice state of the page |
 

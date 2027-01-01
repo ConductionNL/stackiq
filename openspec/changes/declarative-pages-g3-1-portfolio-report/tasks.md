@@ -1,7 +1,7 @@
 ## 1. Library
 
 - [ ] 1.1 Check that the installed `@conduction/nextcloud-vue` carries the report endpoint binding (nextcloud-vue#3807); bump `package.json` if not.
-- [ ] 1.2 Decide where quadrant grouping and overlap groups are computed (endpoint answer or table option).
+- [x] 1.2 Decide where quadrant grouping and overlap groups are computed (endpoint answer or table option). Decided: the endpoint answers them. `overlapGroups` is in the answer (`PortfolioOverlapGroups`); grouping the rows by quadrant is a table grouping on each row's `quadrant`, or a `rowsByQuadrant` answer field when the table has no grouping option.
 
 ## 2. Manifest
 
