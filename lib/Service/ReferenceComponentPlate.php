@@ -41,7 +41,7 @@ final class ReferenceComponentPlate {
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
 	 */
-	public static function build(array $components, string $filter='all'): array {
+	public function build(array $components, string $filter='all'): array {
 		$entries = [];
 		foreach ($components as $component) {
 			$entries[] = [(string)($component['group'] ?? ''), $component];
@@ -65,7 +65,7 @@ final class ReferenceComponentPlate {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-draws-the-gemma-view-the-user-picks-req-gpl-001
 	 */
-	public static function buildForView(array $view, array $components, string $filter='all'): array {
+	public function buildForView(array $view, array $components, string $filter='all'): array {
 		$nodes = array_values(
 			array_filter(
 				(array)($view['viewNodes'] ?? []),
@@ -235,7 +235,7 @@ final class ReferenceComponentPlate {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
 	 */
-	public static function withPeers(array $plate, array $peers): array {
+	public function withPeers(array $plate, array $peers): array {
 		$byComponent = [];
 		foreach ($peers as $row) {
 			$key = (string)($row['referenceComponent'] ?? '');
