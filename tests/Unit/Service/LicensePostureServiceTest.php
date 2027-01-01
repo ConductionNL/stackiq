@@ -31,7 +31,7 @@ final class LicensePostureServiceTest extends TestCase {
 
 		$service->portfolio(organisationUuid: null);
 
-		self::assertCount(2, $queries);
+		self::assertCount(3, $queries);
 		foreach ($queries as $call) {
 			self::assertTrue($call['rbac']);
 			self::assertTrue($call['multitenancy']);
@@ -39,6 +39,7 @@ final class LicensePostureServiceTest extends TestCase {
 
 		self::assertSame(['register' => 1, 'schema' => 20], $queries[0]['query']['@self']);
 		self::assertSame(['register' => 1, 'schema' => 30], $queries[1]['query']['@self']);
+		self::assertSame(['register' => 1, 'schema' => 40], $queries[2]['query']['@self']);
 	}//end testBothReadsUseTheCallersRights()
 
 	public function testAnOrganisationFiltersTheUsagesOnly(): void {
@@ -72,6 +73,57 @@ final class LicensePostureServiceTest extends TestCase {
 
 		self::assertInstanceOf(stdClass::class, $posture['byLicense']);
 	}//end testAnEmptyLicenceMixIsAnObject()
+
+	public function testTheAnswerHoldsTheVendorRollupAndTheOrganisationReport(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [
+					['id' => 'u1', 'module' => 'm1', 'consumer' => 'org-1', 'startDateInProduction' => '2025-01-01'],
+					['id' => 'u2', 'module' => 'm2', 'consumer' => 'org-1', 'startDateInProduction' => '2025-01-01'],
+				],
+				30 => [
+					['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1'],
+					['id' => 'm2', 'licentietype' => 'Closed source', 'provider' => 'v1'],
+				],
+				40 => [['usage' => 'u2', 'cost' => 100, 'costPeriod' => 'Monthly']],
+			],
+			queries: $queries
+		);
+
+		$posture = $service->portfolio(organisationUuid: 'org-1');
+
+		self::assertSame(2, $posture['vendors'][0]['deployments']);
+		self::assertSame(['Open source' => 1, 'Closed source' => 1, 'Unknown' => 0], $posture['vendors'][0]['mix']);
+		self::assertEquals(1200, $posture['vendors'][0]['annualCost']);
+		self::assertSame(['m2'], $posture['organisation']['closedContributors']);
+		self::assertSame(0.5, $posture['organisation']['openShare']);
+	}//end testTheAnswerHoldsTheVendorRollupAndTheOrganisationReport()
+
+	public function testWithoutAnOrganisationThereIsNoOrganisationReport(): void {
+		$queries = [];
+		$posture = $this->service(results: [], queries: $queries)->portfolio(organisationUuid: null);
+
+		self::assertSame([], $posture['vendors']);
+		self::assertArrayNotHasKey('organisation', $posture);
+	}//end testWithoutAnOrganisationThereIsNoOrganisationReport()
+
+	public function testWithoutAContractSchemaTheVendorsHaveNoCost(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']],
+				30 => [['id' => 'm1', 'provider' => 'v1']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30]
+		);
+
+		$posture = $service->portfolio(organisationUuid: null);
+
+		self::assertCount(2, $queries);
+		self::assertNull($posture['vendors'][0]['annualCost']);
+	}//end testWithoutAContractSchemaTheVendorsHaveNoCost()
 
 	public function testMissingSchemaConfigurationIsRefused(): void {
 		$queries = [];
@@ -120,7 +172,7 @@ final class LicensePostureServiceTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 		$catalogue = $this->createMock(CatalogueLocator::class);
-		$catalogue->method('getVoorzieningenConfig')->willReturn(($config ?? ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30]));
+		$catalogue->method('getVoorzieningenConfig')->willReturn(($config ?? ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'contract_schema' => 40]));
 
 		return new LicensePostureService(
 			catalogue: $catalogue,

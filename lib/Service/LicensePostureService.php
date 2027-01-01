@@ -79,9 +79,19 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		$usages  = $this->read(source: ['register' => $config['register'], 'schema' => $config['usage']], filters: $filters);
 		$modules = $this->read(source: ['register' => $config['register'], 'schema' => $config['module']], filters: []);
 
+		$contracts = [];
+		if ($config['contract'] !== 0) {
+			$contracts = $this->read(source: ['register' => $config['register'], 'schema' => $config['contract']], filters: []);
+		}
+
 		$posture = $this->figures->portfolio(modules: $modules, usages: $usages);
 		if ($posture['byLicense'] === []) {
 			$posture['byLicense'] = new stdClass();
+		}
+
+		$posture['vendors'] = $this->figures->vendors(modules: $modules, usages: $usages, contracts: $contracts);
+		if ($organisationUuid !== null) {
+			$posture['organisation'] = $this->figures->organisation(organisation: $organisationUuid, modules: $modules, usages: $usages);
 		}
 
 		return $posture;
@@ -90,7 +100,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	/**
 	 * The register and the usage and module schema ids, checked to be usable.
 	 *
-	 * @return array{register: int, usage: int, module: int} The ids.
+	 * @return array{register: int, usage: int, module: int, contract: int} The ids, the contract schema 0 when not configured.
 	 *
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
 	 */
@@ -109,7 +119,8 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
-		return $ids;
+		// The contract schema is optional: without it the vendors carry no annualised cost.
+		return $ids + ['contract' => (int)($config['contract_schema'] ?? 0)];
 	}//end config()
 
 	/**

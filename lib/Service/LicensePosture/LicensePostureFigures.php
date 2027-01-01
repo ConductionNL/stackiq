@@ -63,6 +63,133 @@ final class LicensePostureFigures {
 	}//end portfolio()
 
 	/**
+	 * The per-vendor rollup, as `perVendorRollup` in `src/utils/licensePosture.js` gives it: for
+	 * each vendor with in-production deployments, the deployment count, the licence-type mix and
+	 * the annualised cost of the contracts of its usages (null when no contract applies).
+	 *
+	 * @param array<int, array<string, mixed>> $modules   The module records.
+	 * @param array<int, array<string, mixed>> $usages    The usage records.
+	 * @param array<int, array<string, mixed>> $contracts The contract records.
+	 *
+	 * @return array<int, array{vendorId: string, deployments: int, mix: array<string, int>, annualCost: float|int|null}>
+	 *
+	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-vendor-rollup-and-the-organisation-report-are-backend-answers
+	 */
+	public function vendors(array $modules, array $usages, array $contracts): array {
+		$index   = $this->moduleIndex(modules: $modules);
+		$vendors = [];
+		$cost    = new ContractAnnualCost();
+		$rows    = $this->costRows(contracts: $contracts);
+
+		foreach ($usages as $record) {
+			$usage = self::dataOf(record: $record);
+			if ($this->inProduction(usage: $usage) === false) {
+				continue;
+			}
+
+			$module   = ($index[self::relationId(value: ($usage['module'] ?? null))] ?? []);
+			$vendorId = self::relationId(value: ($module['provider'] ?? null));
+			if ($vendorId === '') {
+				continue;
+			}
+
+			$vendors[$vendorId] ??= [
+				'vendorId'    => $vendorId,
+				'deployments' => 0,
+				'mix'         => [self::OPEN => 0, self::CLOSED => 0, self::UNKNOWN => 0],
+				'usageIds'    => [],
+			];
+			$vendors[$vendorId]['deployments']++;
+			$vendors[$vendorId]['mix'][self::licenseType(value: ($module['licentietype'] ?? null))]++;
+			$usageId = self::usageId(record: $record);
+			if ($usageId !== '') {
+				$vendors[$vendorId]['usageIds'][$usageId] = true;
+			}
+		}
+
+		return array_values(array_map(
+			fn (array $vendor): array => [
+				'vendorId'    => $vendor['vendorId'],
+				'deployments' => $vendor['deployments'],
+				'mix'         => $vendor['mix'],
+				'annualCost'  => $cost->forUsages(usageIds: $vendor['usageIds'], rows: $rows),
+			],
+			$vendors
+		));
+	}//end vendors()
+
+	/**
+	 * The open-source-first posture of one organisation, as `perOrganisationPosture` gives it: the
+	 * open and closed share of the applications it runs, and the closed-source modules behind the
+	 * closed share.
+	 *
+	 * @param string                           $organisation The organisation's uuid.
+	 * @param array<int, array<string, mixed>> $modules      The module records.
+	 * @param array<int, array<string, mixed>> $usages       The usage records.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-vendor-rollup-and-the-organisation-report-are-backend-answers
+	 */
+	public function organisation(string $organisation, array $modules, array $usages): array {
+		$index   = $this->moduleIndex(modules: $modules);
+		$tally   = ['total' => 0, 'open' => 0, 'closed' => 0, 'unknown' => 0];
+		$closedBy = [];
+
+		foreach ($usages as $record) {
+			$usage = self::dataOf(record: $record);
+			if ($this->inProduction(usage: $usage) === false || self::relationId(value: ($usage['consumer'] ?? null)) !== $organisation) {
+				continue;
+			}
+
+			$moduleId = self::relationId(value: ($usage['module'] ?? null));
+			$type     = self::licenseType(value: (($index[$moduleId] ?? [])['licentietype'] ?? null));
+			$tally    = $this->counted(tally: $tally, type: $type);
+			if ($type === self::CLOSED) {
+				$closedBy[$moduleId] = true;
+			}
+		}
+
+		return $tally + ['openShare' => self::openShare(tally: $tally), 'closedContributors' => array_map('strval', array_keys($closedBy))];
+	}//end organisation()
+
+	/**
+	 * The contracts as the rows the cost is added up from: the usage they belong to, the amount and the period.
+	 *
+	 * @param array<int, array<string, mixed>> $contracts The contract records.
+	 *
+	 * @return array<int, array{usage: string, cost: mixed, period: mixed}>
+	 */
+	private function costRows(array $contracts): array {
+		$rows = [];
+		foreach ($contracts as $record) {
+			$contract = self::dataOf(record: $record);
+			$rows[]   = [
+				'usage'  => self::relationId(value: ($contract['usage'] ?? null)),
+				'cost'   => ($contract['cost'] ?? null),
+				'period' => ($contract['costPeriod'] ?? null),
+			];
+		}
+
+		return $rows;
+	}//end costRows()
+
+	/**
+	 * A usage record's uuid: its own id, its `@self` id or the id in its data; empty when it has none.
+	 *
+	 * @param mixed $record The usage record.
+	 *
+	 * @return string
+	 */
+	private static function usageId(mixed $record): string {
+		if (is_array($record) === false) {
+			return '';
+		}
+
+		return self::relationId(value: ($record['id'] ?? $record['@self']['id'] ?? self::dataOf(record: $record)['id'] ?? ''));
+	}//end usageId()
+
+	/**
 	 * The open share among the deployments of a known licence type.
 	 *
 	 * @param array{open: int, closed: int} $tally The tally.

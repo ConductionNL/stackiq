@@ -58,7 +58,8 @@ class LicensePostureController extends Controller {
 	/**
 	 * The portfolio posture, for one organisation when `?organisation=` is given.
 	 *
-	 * An organisation the caller may not read is refused before any query.
+	 * The answer also holds the per-vendor rollup (`vendors`) and, for an organisation, its open-source-first
+	 * report (`organisation`). An organisation the caller may not read is refused before any query.
 	 *
 	 * @return JSONResponse The posture, or an error.
 	 *

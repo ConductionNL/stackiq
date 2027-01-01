@@ -47,6 +47,85 @@ final class LicensePostureFiguresTest extends TestCase {
 		self::assertEquals($expected, $actual);
 	}//end testMatchesTheJavaScriptUtilOnTheSameCatalogue()
 
+	/**
+	 * The same catalogues with contracts, and the vendor rollup the JavaScript util computed.
+	 *
+	 * @return array<string, array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<int, array<string, mixed>>, 3: array<int, array<string, mixed>>}>
+	 */
+	public static function vendorCatalogues(): array {
+		$cases = [];
+		foreach (self::fixture() as $seed => $case) {
+			$cases['seed ' . $seed] = [$case['modules'], $case['usages'], $case['contracts'], $case['vendors']];
+		}
+
+		return $cases;
+	}//end vendorCatalogues()
+
+	/**
+	 * The same catalogues, and the posture of four organisations the JavaScript util computed.
+	 *
+	 * @return array<string, array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>, 2: array<string, array<string, mixed>>}>
+	 */
+	public static function organisationCatalogues(): array {
+		$cases = [];
+		foreach (self::fixture() as $seed => $case) {
+			$cases['seed ' . $seed] = [$case['modules'], $case['usages'], $case['organisations']];
+		}
+
+		return $cases;
+	}//end organisationCatalogues()
+
+	/**
+	 * The parity fixture.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function fixture(): array {
+		return json_decode((string)file_get_contents(__DIR__ . '/fixtures/license-posture-parity.json'), true, 512, JSON_THROW_ON_ERROR);
+	}//end fixture()
+
+	/**
+	 * @param array<int, array<string, mixed>> $modules   The modules.
+	 * @param array<int, array<string, mixed>> $usages    The usages.
+	 * @param array<int, array<string, mixed>> $contracts The contracts.
+	 * @param array<int, array<string, mixed>> $expected  The rollup the JavaScript util gave.
+	 */
+	#[DataProvider('vendorCatalogues')]
+	public function testTheVendorRollupMatchesTheJavaScriptUtil(array $modules, array $usages, array $contracts, array $expected): void {
+		$actual = (new LicensePostureFigures())->vendors(modules: $modules, usages: $usages, contracts: $contracts);
+
+		self::assertEquals($expected, $actual);
+	}//end testTheVendorRollupMatchesTheJavaScriptUtil()
+
+	/**
+	 * @param array<int, array<string, mixed>>  $modules  The modules.
+	 * @param array<int, array<string, mixed>>  $usages   The usages.
+	 * @param array<string, array<string, mixed>> $expected The posture per organisation the JavaScript util gave.
+	 */
+	#[DataProvider('organisationCatalogues')]
+	public function testTheOrganisationPostureMatchesTheJavaScriptUtil(array $modules, array $usages, array $expected): void {
+		$figures = new LicensePostureFigures();
+
+		foreach ($expected as $organisation => $posture) {
+			self::assertEquals($posture, $figures->organisation(organisation: (string)$organisation, modules: $modules, usages: $usages), 'organisation ' . $organisation);
+		}
+	}//end testTheOrganisationPostureMatchesTheJavaScriptUtil()
+
+	public function testAVendorWithoutAContractHasNoCostAndOneOffAmountsAreLeftOut(): void {
+		$modules   = [['id' => 'm1', 'provider' => 'v1', 'licentietype' => 'Open source']];
+		$usages    = [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']];
+		$figures   = new LicensePostureFigures();
+
+		self::assertNull($figures->vendors(modules: $modules, usages: $usages, contracts: [])[0]['annualCost']);
+
+		$contracts = [
+			['usage' => 'u1', 'cost' => '10,5', 'costPeriod' => 'Monthly'],
+			['usage' => 'u1', 'cost' => 1000, 'costPeriod' => 'One-off'],
+			['usage' => 'u1', 'cost' => 200, 'costPeriod' => 'Annually'],
+		];
+		self::assertEquals(326.0, $figures->vendors(modules: $modules, usages: $usages, contracts: $contracts)[0]['annualCost']);
+	}//end testAVendorWithoutAContractHasNoCostAndOneOffAmountsAreLeftOut()
+
 	public function testAnEmptyPortfolioHasNoOpenShare(): void {
 		$actual = (new LicensePostureFigures())->portfolio(modules: [], usages: []);
 
