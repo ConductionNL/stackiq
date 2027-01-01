@@ -65,8 +65,6 @@ const { default: ChangePasswordDialog } =
 	await import('../../src/dialogs/ChangePasswordDialog.vue')
 const { default: PortfolioReport } =
 	await import('../../src/views/organisaties/PortfolioReport.vue')
-const { default: GemmaPlate } =
-	await import('../../src/views/organisaties/GemmaPlate.vue')
 const { default: EmailConfiguration } =
 	await import('../../src/views/settings/sections/EmailConfiguration.vue')
 
@@ -419,119 +417,6 @@ describe('PortfolioReport', () => {
 			r.quadrantLabel('Invest'),
 			r.quadrantLabel('Odd'),
 		]).toEqual(['—', '4 / - / 2', 'Invest', 'Odd'])
-	})
-})
-
-describe('GemmaPlate', () => {
-	const plate = () => context(GemmaPlate)
-	const { objectStore } = store
-
-	it('picks the only organisation by itself and loads its coverage', async () => {
-		http.get.mockResolvedValueOnce({
-			data: {
-				components: [
-					{
-						group: 'Zaak',
-						state: 'gap',
-						fillable: true,
-						applications: [],
-					},
-					{
-						state: 'covered',
-						applications: [{ moduleName: 'Zaaksysteem' }, {}],
-					},
-				],
-			},
-		})
-		const p = plate()
-		GemmaPlate.watch.organisationOptions.handler.call(p, [
-			{ uuid: 'u1', label: 'A' },
-		])
-		await new Promise((resolve) => setTimeout(resolve, 0))
-		expect([http.get.mock.calls[0][1], p.selectedOrg]).toEqual([
-			{ params: { organisation: 'u1' } },
-			{ uuid: 'u1', label: 'A' },
-		])
-		expect(p.groups.map((g) => [g.name, g.components.length])).toEqual([
-			['Zaak', 1],
-			['Other', 1],
-		])
-		p.filter = 'fillable'
-		expect(p.groups.map((g) => g.name)).toEqual(['Zaak'])
-		expect(p.csvUrl).toBe(
-			'/index.php/apps/stackiq/api/reference-component-coverage?organisation=u1&format=csv',
-		)
-		GemmaPlate.watch.organisationOptions.handler.call(p, [{ uuid: 'u2' }])
-		GemmaPlate.watch.organisationOptions.handler.call(plate(), [
-			{ uuid: 'a' },
-			{ uuid: 'b' },
-		])
-		expect(http.get).toHaveBeenCalledTimes(1)
-		objectStore.collections.organization = {
-			results: [{ uuid: 'u9', name: 'N' }],
-		}
-		expect(plate().organisationOptions).toEqual([{ uuid: 'u9', label: 'N' }])
-	})
-
-	it('clears the coverage without an organisation and explains a failure', async () => {
-		const p = plate()
-		Object.assign(p, { coverage: { components: [] }, selected: { id: 1 } })
-		await p.loadCoverage()
-		expect([
-			p.coverage,
-			p.selected,
-			http.get.mock.calls.length,
-			p.csvUrl,
-		]).toEqual([
-			null,
-			null,
-			0,
-			'/index.php/apps/stackiq/api/reference-component-coverage?organisation=&format=csv',
-		])
-		p.selectedOrg = { uuid: 'u1' }
-		const errors = []
-		for (const failure of [
-			{ response: { data: { message: 'M' } } },
-			{ response: { data: { error: 'E' } } },
-			{},
-		]) {
-			http.get.mockRejectedValueOnce(failure)
-			await p.loadCoverage()
-			errors.push(p.error)
-		}
-		expect([errors, p.loading, p.coverage]).toEqual([
-			['M', 'E', 'The coverage could not be loaded.'],
-			false,
-			null,
-		])
-	})
-
-	it('labels a component by its state and its applications', () => {
-		const p = plate()
-		expect([
-			p.stateLabel({ state: 'overlap' }),
-			p.stateLabel({ state: 'covered' }),
-			p.stateLabel({ state: 'gap', fillable: true }),
-			p.stateLabel({ state: 'gap' }),
-		]).toEqual(['Overlap', 'Covered', 'Gap, fillable', 'Gap'])
-		expect([
-			p.stateVariant('gap'),
-			p.stateVariant('covered'),
-			p.stateVariant('overlap'),
-			p.stateVariant('odd'),
-		]).toEqual(['error', 'success', 'warning', 'default'])
-		expect([
-			p.applicationNames({
-				applications: [{ moduleName: 'A' }, { moduleName: 'B' }],
-			}),
-			p.applicationNames({ applications: [{}] }),
-		]).toEqual(['A, B', 'No application'])
-		expect(p.filterOptions.map((o) => o.id)).toEqual([
-			'all',
-			'gap',
-			'fillable',
-			'overlap',
-		])
 	})
 })
 

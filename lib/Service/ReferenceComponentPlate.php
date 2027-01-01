@@ -274,6 +274,22 @@ final class ReferenceComponentPlate {
 	}//end peerLabel()
 
 	/**
+	 * The filter choices a card shows under: its state, and fillable when it is a gap an application in use could fill.
+	 *
+	 * @param array<string, mixed> $component The coverage row.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function shows(array $component): array {
+		$shows = [(string)($component['state'] ?? '')];
+		if (($component['fillable'] ?? false) === true) {
+			$shows[] = 'fillable';
+		}
+
+		return $shows;
+	}//end shows()
+
+	/**
 	 * Whether a component shows under the filter.
 	 *
 	 * @param array<string, mixed> $component The coverage row.
@@ -314,6 +330,7 @@ final class ReferenceComponentPlate {
 			'name' => (string)($component['name'] ?? ''),
 			'group' => $group,
 			'state' => (string)($component['state'] ?? ''),
+			'shows' => self::shows(component: $component),
 			'fillable' => (bool)($component['fillable'] ?? false),
 			'documentation' => (string)($component['documentation'] ?? ''),
 			'applicationsText' => implode(', ', $names),

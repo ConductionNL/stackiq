@@ -77,18 +77,72 @@ describe('GEMMA plate page (board SkGemmaMap)', () => {
 		menuLayout,
 	)
 
-	it('is a custom page rendered by GemmaPlateView, under Reports & Compliance', () => {
-		expect(merged.pages.find((p) => p.id === 'GemmaPlate')).toMatchObject({
-			route: '/gemma-plaat',
-			type: 'custom',
-			component: 'GemmaPlateView',
+	describe('the GEMMA plate page is manifest config', () => {
+		const page = () => merged.pages.find((p) => p.id === 'GemmaPlate')
+		const widget = (id) => page().config.widgets.find((w) => w.id === id)
+
+		it('is a dashboard on /gemma-plaat, under Reports & Compliance, with no custom view', () => {
+			expect(page()).toMatchObject({
+				route: '/gemma-plaat',
+				type: 'dashboard',
+			})
+			expect(page().component).toBeUndefined()
+			const group = merged.menu.find((m) => m.id === 'ReportsCompliance')
+			expect((group.children || []).map((c) => c.id)).toContain('GemmaPlate')
+			const source = fs.readFileSync(
+				path.resolve(__dirname, '../../src/customComponents.js'),
+				'utf8',
+			)
+			expect(source).not.toMatch(/GemmaPlateView/)
 		})
-		const group = merged.menu.find((m) => m.id === 'ReportsCompliance')
-		expect((group.children || []).map((c) => c.id)).toContain('GemmaPlate')
-		const source = fs.readFileSync(
-			path.resolve(__dirname, '../../src/customComponents.js'),
-			'utf8',
-		)
-		expect(source).toMatch(/^\tGemmaPlateView,$/m)
+
+		it('offers the organisation and view pickers and the peers layer, each kept in the address', () => {
+			const controls = widget('gemma-controls').content.controls
+			expect(controls.map((c) => [c.writes, c.urlKey])).toEqual([
+				['@workspace.organisation', 'organisation'],
+				['@workspace.view', 'view'],
+				['@workspace.peers', 'peers'],
+			])
+			expect(controls[1].endpointSource.url).toBe('/apps/stackiq/api/views')
+		})
+
+		it('offers the four state filters, all by default', () => {
+			const state = widget('gemma-state').content
+			expect(state.writes).toBe('@workspace.state')
+			expect(state.default).toBe('all')
+			expect(state.options.map((o) => o.value)).toEqual([
+				'all',
+				'gap',
+				'fillable',
+				'overlap',
+			])
+		})
+
+		it('reads the plate from one coverage endpoint scoped by the picked organisation, view and layer', () => {
+			const cards = widget('gemma-plate').content
+			expect(cards.endpointSource.url).toBe(
+				'/apps/stackiq/api/reference-component-coverage',
+			)
+			expect(cards.endpointSource.params).toEqual({
+				organisation: '@workspace.organisation',
+				view: '@workspace.view?',
+				peers: '@workspace.peers?',
+			})
+			expect(cards.itemFilter).toEqual({
+				value: '@workspace.state',
+				path: 'shows',
+			})
+			expect(cards.download.columns.map((c) => c.header)).toEqual([
+				'Group',
+				'Component',
+				'State',
+				'Applications',
+			])
+			expect(widget('gemma-summary').content.cells).toHaveLength(4)
+		})
+
+		it('still draws the coverage on a GEMMA view', () => {
+			expect(widget('gemma-map').type).toBe('coverage-view-map')
+		})
 	})
 })

@@ -48,6 +48,13 @@ final class ReferenceComponentPlateTest extends TestCase {
 		self::assertTrue($plate['items'][0]['fillable']);
 	}//end testTheFillableFilterKeepsFillableGapsAndNamesWhoFillsThem()
 
+	public function testACardNamesTheFilterChoicesItShowsUnder(): void {
+		$items = ReferenceComponentPlate::build(components: $this->components())['items'];
+
+		self::assertSame(['overlap'], $items[0]['shows']);
+		self::assertSame(['gap', 'fillable'], $items[2]['shows']);
+	}//end testACardNamesTheFilterChoicesItShowsUnder()
+
 	public function testAnUnknownFilterReadsAsAll(): void {
 		$plate = ReferenceComponentPlate::build(components: $this->components(), filter: 'nonsense');
 
