@@ -136,8 +136,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	#[Override]
 	public function buildReport(string $organisationUuid): array {
 		$this->source()->resetCache();
-		$rows      = $this->buildRows(organisationUuid: $organisationUuid);
-		$quadrants = $this->figures()->aggregateQuadrants(rows: $rows['rows']);
+		$rows = $this->buildRows(organisationUuid: $organisationUuid);
 
 		return [
 			'organisation' => $organisationUuid,
@@ -146,13 +145,28 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			'totalGebruiken' => $rows['total'],
 			'includedGebruiken' => count($rows['rows']),
 			'truncated' => $rows['truncated'],
+		] + $this->reportFigures(rows: $rows['rows']) + ['rows' => $rows['rows']];
+	}//end buildReport()
+
+	/**
+	 * The report's figures over its rows: per quadrant, as an ordered list, and the overlap.
+	 *
+	 * @param array<int, array<string, mixed>> $rows The report rows.
+	 *
+	 * @return array<string, mixed> quadrants, quadrantSummary, overlap and overlapGroups.
+	 *
+	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
+	 */
+	private function reportFigures(array $rows): array {
+		$quadrants = $this->figures()->aggregateQuadrants(rows: $rows);
+
+		return [
 			'quadrants' => $quadrants,
 			'quadrantSummary' => $this->figures()->quadrantSummary(quadrants: $quadrants),
-			'overlap' => count(array_filter($rows['rows'], static fn (array $row): bool => ($row['overlapsWith'] ?? []) !== [])),
-			'overlapGroups' => (new PortfolioOverlapGroups())->groupsOf(rows: $rows['rows']),
-			'rows' => $rows['rows'],
+			'overlap' => count(array_filter($rows, static fn (array $row): bool => ($row['overlapsWith'] ?? []) !== [])),
+			'overlapGroups' => (new PortfolioOverlapGroups())->groupsOf(rows: $rows),
 		];
-	}//end buildReport()
+	}//end reportFigures()
 
 
 	/**
