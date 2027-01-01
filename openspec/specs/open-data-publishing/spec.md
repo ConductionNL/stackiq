@@ -186,6 +186,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 
 #### Scenario: A supplier publishes three entries
 
+@e2e tests/e2e/spec-coverage/publish-from-list.spec.ts
 - GIVEN a supplier selects three of its own applications
 - WHEN it chooses Publish in the selection bar and confirms
 - THEN all three get a publication date of now and show the Published badge
@@ -198,6 +199,7 @@ On the Applications and Services lists, a user who selects entries SHALL get a s
 
 #### Scenario: Locking for editing
 
+@e2e tests/e2e/spec-coverage/publish-from-list.spec.ts
 - GIVEN three selected applications
 - WHEN the user chooses Lock for 1 hour
 - THEN the three objects are locked and others see them as locked until it expires
@@ -208,12 +210,14 @@ An application's or service's detail page SHALL offer Publish when the entry is 
 
 #### Scenario: Withdrawing a published application
 
+@e2e tests/e2e/spec-coverage/publication-detail.spec.ts
 - GIVEN a published application of the user's organisation
 - WHEN the user chooses Withdraw in the actions menu and confirms
 - THEN the endpoint sets the depublication date, the badge changes to Not published and the entry leaves the public catalogue
 
 #### Scenario: A reader without rights
 
+@e2e tests/e2e/spec-coverage/publication-detail.spec.ts
 - GIVEN a user who may not publish the entry
 - WHEN they open its actions menu
 - THEN Publish and Withdraw are not offered

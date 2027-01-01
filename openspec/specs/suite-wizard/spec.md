@@ -7,6 +7,7 @@ TBD - created by archiving change suite-wizard. Update Purpose after archive.
 The suite creation wizard MUST present exactly three steps in order — `details` (suite name, short description, long description, website), `applications` (attach existing module applications), `confirm` (review before submit) — using `CnWizardDialog`'s step navigation, and MUST NOT allow creating a brand-new module from within the wizard.
 
 #### Scenario: Opening the wizard starts on the details step
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 <!-- @e2e exclude covered in part by tests/vitest/suiteWizardDialogSubmit.spec.js 'seeds empty step data and three steps in order' (vitest) — the dialog is seeded with empty step data and declares the three steps Details, Applications and Confirm in that order. Not asserted: the New suite action opening the dialog on its first step -->
 - GIVEN the user is on the Suites index page
 - WHEN they click the "New suite" action
@@ -14,6 +15,7 @@ The suite creation wizard MUST present exactly three steps in order — `details
 - AND the progress indicator MUST show three steps: Details, Applications, Confirm
 
 #### Scenario: The applications step only offers modules that already exist
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 <!-- @e2e exclude covered in part by tests/vitest/suiteWizardSteps.spec.js 'offers the module collection and keeps the payload selection' (vitest) — the picker's options are exactly the module objects of the store collection. Not asserted: the absence of a create-module control -->
 - GIVEN the wizard is on the `applications` step
 - WHEN the user opens the application picker
@@ -24,6 +26,7 @@ The suite creation wizard MUST present exactly three steps in order — `details
 Advancing from the `applications` step to `confirm` MUST be blocked with a validation message when zero modules are selected, and MUST succeed once one or more modules are selected.
 
 #### Scenario: Advancing with zero applications is blocked
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 <!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js 'blocks the applications step until one is attached' and tests/vitest/utils-suiteWizard.spec.js 'blocks advancing with zero applications' (vitest) — an empty selection fails step validation with the message asking to attach at least one existing application -->
 - GIVEN the wizard is on the `applications` step with no modules selected
 - WHEN the user clicks Next
@@ -31,6 +34,7 @@ Advancing from the `applications` step to `confirm` MUST be blocked with a valid
 - AND a validation error MUST be shown explaining at least one application is required
 
 #### Scenario: Advancing with one or more applications succeeds
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 <!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js 'blocks the applications step until one is attached' (its one-application case), tests/vitest/utils-suiteWizard.spec.js 'allows advancing with one application' and tests/vitest/suiteWizardSteps.spec.js 'summarises the details, the website when given, and the applications' (vitest) — one or more attached modules pass validation, and the confirm step lists them by name -->
 - GIVEN the wizard is on the `applications` step with at least one module selected
 - WHEN the user clicks Next
@@ -41,6 +45,7 @@ Advancing from the `applications` step to `confirm` MUST be blocked with a valid
 On submit, the wizard MUST save a new `suite` object via the voorzieningen register with the entered `naam`/`beschrijvingKort`/`beschrijvingLang`/`website` and an `applicaties` array containing the id of every module attached in the applications step, and MUST enter the result phase showing success or a recoverable error.
 
 #### Scenario: Successful submission creates the suite with its members
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 <!-- @e2e exclude covered by tests/vitest/suiteWizardDialogSubmit.spec.js 'saves the built payload, reports success and emits the new id' (vitest) — submit saves a suite object with the trimmed name and descriptions and an applications array holding the id of every attached module, then reports success and emits the new id -->
 - GIVEN the wizard is on the `confirm` step with naam "Centric Leefomgeving", beschrijvingKort "Bundled leefomgeving product", and two applications attached
 - WHEN the user clicks Submit
@@ -68,6 +73,7 @@ Any object-type registration the wizard or the Suites index page performs for `s
 A Suites index page, reachable from a nav entry, MUST list existing `suite` objects from the voorzieningen register and MUST offer the guided wizard as its primary creation action.
 
 #### Scenario: The Suites nav entry opens the suite index
+@e2e tests/e2e/spec-coverage/suite-wizard.spec.ts
 - GIVEN the app is loaded
 - WHEN the user clicks "Suites" in the navigation menu
 - THEN the Suites index page MUST render showing existing suite objects
@@ -76,6 +82,7 @@ A Suites index page, reachable from a nav entry, MUST list existing `suite` obje
 A suite detail page MUST render the suite's own data (name, descriptions, website, logo, contact person) and MUST surface its attached applications with a click-through to each application's own detail page.
 
 #### Scenario: Opening a suite shows its attached applications
+@e2e tests/e2e/workflows/suite-pages.spec.ts
 - GIVEN a suite exists with two attached applications
 - WHEN the user opens that suite's detail page
 - THEN the suite's own data MUST be shown
@@ -85,6 +92,7 @@ A suite detail page MUST render the suite's own data (name, descriptions, websit
 A module's own detail page MUST show which suite(s), if any, include that module among their attached applications, using the platform's existing generic relation index rather than a bespoke per-schema lookup.
 
 #### Scenario: A module's detail page shows the suite it belongs to
+@e2e tests/e2e/workflows/suite-pages.spec.ts
 - GIVEN a suite exists whose `applications` array includes module M
 - WHEN the user opens module M's detail page
 - THEN the suite that includes M MUST appear among M's related objects

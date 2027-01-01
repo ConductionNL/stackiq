@@ -12,6 +12,7 @@ Stackiq SHALL keep one current check per environment and service (workplace, sig
 
 #### Scenario: A passing workplace check is stored
 
+@e2e tests/e2e/spec-coverage/environment-health-and-backups.spec.ts
 - **GIVEN** the environment `noorderwaard.commonground.nu`
 - **WHEN** a workplace result arrives at 09.12 with state ok and 212 ms
 - **THEN** the workplace check of that environment reads ok, 212 ms, checked at 09.12
@@ -32,6 +33,7 @@ Stackiq SHALL record per environment and day the availability as a percentage wi
 
 #### Scenario: One outage in thirty days
 
+@e2e tests/e2e/spec-coverage/environment-health-and-backups.spec.ts
 - **GIVEN** Zuiddrecht's environment was down 50 minutes on 26 November and up on every other day from 13 November to 12 December
 - **WHEN** the availability over those 30 days is read
 - **THEN** the answer is 99,88% with one incident of 50 minutes on 26 November
@@ -52,6 +54,7 @@ The environment SHALL hold its back-up schedule, retention, location, whether th
 
 #### Scenario: The policy is shown as recorded
 
+@e2e tests/e2e/spec-coverage/environment-health-and-backups.spec.ts
 - **GIVEN** Zuiddrecht's policy: daily, 30 days, second data centre in NL, encrypted, restore within 4 hours
 - **WHEN** the back-ups of Zuiddrecht are read
 - **THEN** all five values are returned as recorded
@@ -62,6 +65,7 @@ Stackiq SHALL record each back-up run (daily, database, copy to the second site,
 
 #### Scenario: The last restore test is shown with its result
 
+@e2e tests/e2e/spec-coverage/environment-health-and-backups.spec.ts
 - **GIVEN** restore tests on 3 October (failed) and 3 November (succeeded) for Zuiddrecht
 - **WHEN** the back-ups of Zuiddrecht are read
 - **THEN** the last restore test is 3 November, succeeded
@@ -72,6 +76,7 @@ Stackiq SHALL NOT store checks, availability or back-up runs for an environment 
 
 #### Scenario: A back-up run for a self-hosted environment is refused
 
+@e2e tests/e2e/spec-coverage/environment-health-and-backups.spec.ts
 - **GIVEN** Veldhuis's self-hosted environment
 - **WHEN** a back-up run is written for it
 - **THEN** it is refused and nothing is stored

@@ -19,6 +19,7 @@ Stackiq SHALL offer an index page `Koppelingen` at `/koppelingen` over the `conn
 
 #### Scenario: A connection of another municipality stays hidden
 
+@e2e tests/e2e/spec-coverage/catalogue-connection-pages.spec.ts
 - **GIVEN** a connection owned by another organisation with no publication date
 - **WHEN** the information manager opens the connections list
 - **THEN** that connection is not listed

@@ -9,6 +9,7 @@ The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/fac
 
 #### Scenario: Facet counts returned for the module listing
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN the `module` register contains 40 modules, 12 of which link to referentiecomponent "Zaakregistratiecomponent"
 - WHEN `GET /apps/stackiq/api/facets/module` is called with no filters applied
 - THEN the response MUST include a `referentiecomponent` facet
@@ -16,6 +17,7 @@ The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/fac
 
 #### Scenario: Facet response covers all four GEMMA dimensions
 
+@e2e tests/e2e/spec-coverage/gemma-faceted-search.spec.ts
 - GIVEN a request to the facet aggregation endpoint for the `module` schema
 - WHEN the response is generated
 - THEN the response MUST contain top-level keys for `referentiecomponent`, `standaard`, `applicatieservice`, and `domein`
@@ -23,6 +25,7 @@ The system SHALL expose a facet aggregation endpoint (`GET /apps/stackiq/api/fac
 
 #### Scenario: Unsupported schema is rejected
 
+@e2e tests/e2e/spec-coverage/gemma-faceted-search.spec.ts
 - GIVEN `GET /apps/stackiq/api/facets/contract` is called
 - WHEN `contract` is not one of the supported facet schemas (`module`, `catalogService`)
 - THEN the response MUST have status 400
@@ -34,6 +37,7 @@ Selecting a facet value SHALL narrow both the object list and the counts shown f
 
 #### Scenario: Selecting one facet value narrows counts for other dimensions
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN the module listing has 40 modules total, of which 12 link to referentiecomponent "Zaakregistratiecomponent" and 5 of those 12 also link to standaard "StUF-ZKN"
 - WHEN the facet endpoint is called with `referentiecomponent=Zaakregistratiecomponent` already selected
 - THEN the `standaard` facet's count for "StUF-ZKN" MUST be 5, not the unfiltered total
@@ -41,12 +45,14 @@ Selecting a facet value SHALL narrow both the object list and the counts shown f
 
 #### Scenario: Multiple values within one dimension combine with OR semantics
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a user selects both "Zaakregistratiecomponent" and "Klantcontactcomponent" under the `referentiecomponent` facet
 - WHEN the object list and facet counts are requested
 - THEN the result set MUST include modules linking to either referentiecomponent (union, not intersection)
 
 #### Scenario: Selections across different dimensions combine with AND semantics
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a user selects "Zaakregistratiecomponent" under `referentiecomponent` and "StUF-ZKN" under `standaard`
 - WHEN the object list and facet counts are requested
 - THEN the result set MUST include only modules that link to that referentiecomponent AND that standaard
@@ -57,6 +63,7 @@ The facet aggregation and the existing free-text search on the module/dienst ind
 
 #### Scenario: Text query narrows facet counts
 
+@e2e tests/e2e/spec-coverage/gemma-faceted-search.spec.ts
 - GIVEN a free-text search for "zaak" is active on the module index
 - WHEN the facet endpoint is called with the same search query parameter
 - THEN facet counts MUST only reflect modules matching "zaak"
@@ -64,6 +71,7 @@ The facet aggregation and the existing free-text search on the module/dienst ind
 
 #### Scenario: No text query returns facets over the full (RBAC-scoped) set
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN no free-text search is active
 - WHEN the facet endpoint is called
 - THEN facet counts MUST be computed over all objects the caller can see, unfiltered by text
@@ -115,12 +123,14 @@ The selected facet values and active free-text query on the module/dienst index 
 
 #### Scenario: Applying a facet updates the URL
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a user on the module index page selects "Zaakregistratiecomponent" under the `referentiecomponent` facet
 - WHEN the selection is applied
 - THEN the browser URL MUST include a query parameter encoding that selection (e.g. `?referentiecomponent=Zaakregistratiecomponent`)
 
 #### Scenario: Loading a filtered URL restores the facet selection
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a URL `.../modules?referentiecomponent=Zaakregistratiecomponent&standaard=StUF-ZKN`
 - WHEN the module index page loads
 - THEN the `referentiecomponent` and `standaard` facets MUST show those values as pre-selected
@@ -128,6 +138,7 @@ The selected facet values and active free-text query on the module/dienst index 
 
 #### Scenario: Clearing all facets removes filter parameters from the URL
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a filtered URL is active
 - WHEN the user clears all facet selections
 - THEN the facet-related query parameters MUST be removed from the URL
@@ -146,6 +157,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 
 #### Scenario: Selecting a facet value updates the object list without a full page reload
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN the facet panel is visible on the module index page
 - WHEN the user selects a facet value
 - THEN the object list MUST re-fetch and display only matching modules
@@ -154,6 +166,7 @@ The module (`Applications`) and dienst (`Services`) `CnIndexPage`-based index pa
 
 #### Scenario: A facet dimension with zero available values is visibly disabled
 
+@e2e tests/e2e/spec-coverage/gemma-faceted-search-ui.spec.ts
 - GIVEN the currently filtered set has no objects linking to any `applicatieservice` value
 - WHEN the facet panel renders
 - THEN the `applicatieservice` facet section MUST indicate it has no available values (e.g. empty state or disabled state)
@@ -165,6 +178,7 @@ A user SHALL be able to save the currently active facet selection (and free-text
 
 #### Scenario: Saving the current filter state as a view
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a user has selected `referentiecomponent=Zaakregistratiecomponent` and `standaard=StUF-ZKN` on the module index page
 - WHEN they choose "Save as view" and provide a name
 - THEN a saved view MUST be created via the existing `ViewService` save-view call
@@ -172,6 +186,7 @@ A user SHALL be able to save the currently active facet selection (and free-text
 
 #### Scenario: Loading a saved view restores its facet selection
 
+@e2e tests/e2e/spec-coverage/gemma-facets-in-the-browser.spec.ts
 - GIVEN a saved view exists with a stored facet selection
 - WHEN a user opens that saved view from the module index page
 - THEN the facet panel MUST pre-select the stored values
@@ -214,6 +229,7 @@ All facet dimension labels, facet value display strings sourced from the UI laye
 
 #### Scenario: Facet panel renders in the user's selected language
 
+@e2e tests/e2e/spec-coverage/gemma-facets-language.spec.ts
 - GIVEN a user's Nextcloud locale is set to `nl_NL`
 - WHEN the facet panel renders
 - THEN the dimension labels (e.g. "Referentiecomponent", "Standaard", "Applicatieservice", "Domein") and the "Save as view" action MUST render in Dutch

@@ -38,6 +38,7 @@ creates no duplicates.
 
 #### Scenario: A repeated import adds no objects
 
+@e2e tests/e2e/spec-coverage/cmdb-import.spec.ts
 - GIVEN a TOPdesk export imported once for a municipality
 - WHEN the same export is imported again for that municipality
 - THEN the number of `module`, `organization`, `usage` and `contactPerson` objects SHALL be unchanged
@@ -661,6 +662,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 
 #### Scenario: The archive sheet in the help comes from the server
 
+@e2e tests/e2e/spec-coverage/cmdb-import-mapping.spec.ts
 - **GIVEN** the mapping endpoint answers `profile.archiveSheet` `Archief`
 - **WHEN** the section renders its information panel and a too-large error
 - **THEN** the info text, the paragraph on applications missing from the export and the hint SHALL name the sheet `Archief`

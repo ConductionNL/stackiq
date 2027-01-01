@@ -120,6 +120,7 @@ compliance data SHALL be listed as such — never omitted.
 
 #### Scenario: Organisation sees its BIO compliance posture
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user selects their organisation and one or more BIO measures in the BIO coverage report
 - **THEN** every in-use application is listed with its BBN level, DPIA status, and verified / claimed / none for each selected BIO measure
 - **AND** applications without a BBN level, DPIA data, or BIO measure compliance data are visibly listed as having none, not omitted

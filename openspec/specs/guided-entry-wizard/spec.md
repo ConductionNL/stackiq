@@ -12,6 +12,7 @@ Stackiq SHALL open a wizard when a user chooses Add on the Applications, Service
 
 #### Scenario: A supplier adds an application step by step
 
+@e2e tests/e2e/workflows/entry-wizard.spec.ts
 - **GIVEN** a supplier on the Applications page
 - **WHEN** they choose Add
 - **THEN** a wizard opens on the details step
@@ -26,12 +27,14 @@ Stackiq SHALL open a wizard when a user chooses Add on the Applications, Service
 
 #### Scenario: A connection is added with both applications
 
+@e2e tests/e2e/workflows/entry-wizard.spec.ts
 - **GIVEN** an information manager on the Connections page
 - **WHEN** they choose Add, pick application A and application B and confirm
 - **THEN** a connection between A and B is saved and its page opens
 
 #### Scenario: A missing required field keeps the step open
 
+@e2e tests/e2e/workflows/entry-wizard.spec.ts
 - **GIVEN** the wizard on its details step with no name
 - **WHEN** the user chooses Next
 - **THEN** the wizard stays on the details step and names the missing field

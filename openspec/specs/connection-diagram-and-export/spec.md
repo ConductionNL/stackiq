@@ -43,6 +43,7 @@ The connection map SHALL let the user download the drawing as SVG and as PNG, an
 
 #### Scenario: An architect takes the links to a spreadsheet
 
+@e2e tests/e2e/workflows/connections.spec.ts
 - **GIVEN** the map of application X with two connections
 - **WHEN** the architect picks Download links as CSV
 - **THEN** a CSV downloads with a header line and two connection lines

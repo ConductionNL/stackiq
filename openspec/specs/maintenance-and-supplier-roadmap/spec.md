@@ -69,6 +69,7 @@ Stackiq SHALL let staff plan a maintenance window on one client environment with
 
 #### Scenario: Noor plans Zuiddrecht's upgrade
 
+@e2e tests/e2e/spec-coverage/environment-maintenance-windows.spec.ts
 - **GIVEN** Zuiddrecht's environment on Nextcloud 31.0.4 with Dossiq 2.4.1 and OpenRegister 3.1.0
 - **WHEN** Noor plans a window on 18 December 20:00 to 22:00, release 2026.12, Nextcloud to 32, Dossiq to 2.5.0, OpenRegister to 3.2.0, downtime 15 minutes, with a runbook link
 - **THEN** the window is stored as planned for client Gemeente Zuiddrecht with those three changes
@@ -85,6 +86,7 @@ An environment window SHALL hold the date its test environment received the same
 
 #### Scenario: The test environment went first
 
+@e2e tests/e2e/spec-coverage/environment-maintenance-windows.spec.ts
 - **GIVEN** Noorderwaard's window for Nextcloud 33.0.1 to 33.0.2 on 20 December
 - **WHEN** staff record that the test environment runs 33.0.2 since 13 December
 - **THEN** the window holds 13 December as its test date
@@ -95,6 +97,7 @@ An environment window SHALL hold an agreement state (`not-asked`, `awaiting`, `a
 
 #### Scenario: Sanne asks to move the update
 
+@e2e tests/e2e/spec-coverage/environment-maintenance-windows.spec.ts
 - **GIVEN** Noorderwaard's window on Saturday 20 December 02.00 awaits agreement
 - **WHEN** a ticket from Sanne asking to move it is linked to the window
 - **THEN** the window reads `move-requested` with that ticket, and keeps 20 December until staff change it

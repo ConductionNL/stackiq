@@ -67,6 +67,7 @@ SHALL NOT mark the contract approved or active.
 
 #### Scenario: decidesk unavailable blocks approval
 
+@e2e tests/e2e/spec-coverage/contract-active-guard.spec.ts
 - **GIVEN** an `In onderhandeling` contract and no resolvable decidesk endpoint
 - **WHEN** a user clicks "Submit for approval"
 - **THEN** the action fails with a visible error
@@ -124,6 +125,7 @@ move, rename, or unroute the `Contracten` nav entry (`order: 40`), the
 
 #### Scenario: Approval panel shows projected state and submit action
 
+@e2e tests/e2e/spec-coverage/contract-approval-panel.spec.ts
 - @e2e tests/e2e/spec-coverage/contract-approval-panel.spec.ts
 - **GIVEN** a `ContractDetail` page for an `In onderhandeling` contract and the decidesk event contract installed
 - **WHEN** the user opens the page
@@ -132,6 +134,7 @@ move, rename, or unroute the `Contracten` nav entry (`order: 40`), the
 
 #### Scenario: Approval action hidden when delegation is not configured
 
+@e2e tests/e2e/spec-coverage/contract-approval-panel.spec.ts
 - @e2e tests/e2e/spec-coverage/contract-approval-panel.spec.ts
 - **GIVEN** an instance where the decidesk event contract is not installed
 - **WHEN** the user opens a `ContractDetail` page
@@ -163,6 +166,7 @@ Stackiq SHALL refuse a create or an edit that sets a contract's status to Active
 
 #### Scenario: A user cannot create an Active contract
 
+@e2e tests/e2e/spec-coverage/contract-active-guard.spec.ts
 - **GIVEN** an application owner on the Contracts page
 - **WHEN** they create a contract with status Active
 - **THEN** the save is refused with a message that an approval decision is needed

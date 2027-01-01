@@ -14,6 +14,7 @@ The dashboard SHALL load and display the catalog's overview data (counts, recent
 `Dashboard.vue` fetches dashboard data from the store, formats it for display, and routes the user into object/organisation detail.
 
 #### Scenario: Open the dashboard
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-and-org-card.spec.ts
 - WHEN the dashboard loads
 - THEN it MUST display the overview data and navigation entries
 
@@ -70,6 +71,7 @@ The dashboard SHALL show four counts: organisations, applications, services and 
 
 #### Scenario: An information manager opens the dashboard
 
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-tiles.spec.ts
 - **GIVEN** a catalogue with 12 organisations, 40 applications, 8 services and 5 contracts
 - **WHEN** the user opens the dashboard
 - **THEN** the tiles read 12 organisations, 40 applications, 8 services and 5 contracts
