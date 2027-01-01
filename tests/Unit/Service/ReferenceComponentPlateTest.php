@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ReferenceComponentPlateTest extends TestCase {
 	public function testComponentsKeepTheirGroupAndNameTheirApplications(): void {
-		$plate = ReferenceComponentPlate::build(components: $this->components());
+		$plate = (new ReferenceComponentPlate())->build(components: $this->components());
 
 		self::assertSame(['Zaak', 'Financieel'], array_column($plate['groups'], 'name'));
 		self::assertCount(4, $plate['items']);
@@ -27,21 +27,21 @@ final class ReferenceComponentPlateTest extends TestCase {
 	}//end testComponentsKeepTheirGroupAndNameTheirApplications()
 
 	public function testAComponentWithoutGroupCarriesAnEmptyGroupId(): void {
-		$plate = ReferenceComponentPlate::build(components: $this->components());
+		$plate = (new ReferenceComponentPlate())->build(components: $this->components());
 
 		self::assertSame('', $plate['items'][3]['group']);
 		self::assertNotContains('', array_column($plate['groups'], 'id'));
 	}//end testAComponentWithoutGroupCarriesAnEmptyGroupId()
 
 	public function testTheGapFilterKeepsOnlyGaps(): void {
-		$plate = ReferenceComponentPlate::build(components: $this->components(), filter: 'gap');
+		$plate = (new ReferenceComponentPlate())->build(components: $this->components(), filter: 'gap');
 
 		self::assertSame(['Kennisbank', 'Overig'], array_column($plate['items'], 'name'));
 		self::assertSame(['Financieel'], array_column($plate['groups'], 'name'));
 	}//end testTheGapFilterKeepsOnlyGaps()
 
 	public function testTheFillableFilterKeepsFillableGapsAndNamesWhoFillsThem(): void {
-		$plate = ReferenceComponentPlate::build(components: $this->components(), filter: 'fillable');
+		$plate = (new ReferenceComponentPlate())->build(components: $this->components(), filter: 'fillable');
 
 		self::assertSame(['Kennisbank'], array_column($plate['items'], 'name'));
 		self::assertSame('Confluence', $plate['items'][0]['fillableByText']);
@@ -49,14 +49,14 @@ final class ReferenceComponentPlateTest extends TestCase {
 	}//end testTheFillableFilterKeepsFillableGapsAndNamesWhoFillsThem()
 
 	public function testACardNamesTheFilterChoicesItShowsUnder(): void {
-		$items = ReferenceComponentPlate::build(components: $this->components())['items'];
+		$items = (new ReferenceComponentPlate())->build(components: $this->components())['items'];
 
 		self::assertSame(['overlap'], $items[0]['shows']);
 		self::assertSame(['gap', 'fillable'], $items[2]['shows']);
 	}//end testACardNamesTheFilterChoicesItShowsUnder()
 
 	public function testAnUnknownFilterReadsAsAll(): void {
-		$plate = ReferenceComponentPlate::build(components: $this->components(), filter: 'nonsense');
+		$plate = (new ReferenceComponentPlate())->build(components: $this->components(), filter: 'nonsense');
 
 		self::assertCount(4, $plate['items']);
 	}//end testAnUnknownFilterReadsAsAll()
@@ -69,7 +69,7 @@ final class ReferenceComponentPlateTest extends TestCase {
 			['viewNodeId' => 'n4', 'elementRef' => 'c2'],
 		]];
 
-		$plate = ReferenceComponentPlate::buildForView(view: $view, components: $this->components());
+		$plate = (new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components());
 
 		self::assertSame(['Zaakregistratie', 'Financiële'], array_column($plate['items'], 'name'));
 		self::assertSame(['Zaakgericht'], array_column($plate['groups'], 'name'));
@@ -82,7 +82,7 @@ final class ReferenceComponentPlateTest extends TestCase {
 			['viewNodeId' => 'n2', 'elementRef' => 'x2', 'name' => 'No usage'],
 		]];
 
-		$plate = ReferenceComponentPlate::buildForView(view: $view, components: []);
+		$plate = (new ReferenceComponentPlate())->buildForView(view: $view, components: []);
 
 		self::assertCount(1, $plate['items']);
 		self::assertSame('overlap', $plate['items'][0]['state']);
@@ -96,8 +96,8 @@ final class ReferenceComponentPlateTest extends TestCase {
 			['viewNodeId' => 'n3', 'elementRef' => 'c1'],
 		]];
 
-		self::assertCount(2, ReferenceComponentPlate::buildForView(view: $view, components: $this->components())['items']);
-		self::assertSame(['Kennisbank'], array_column(ReferenceComponentPlate::buildForView(view: $view, components: $this->components(), filter: 'gap')['items'], 'name'));
+		self::assertCount(2, (new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components())['items']);
+		self::assertSame(['Kennisbank'], array_column((new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components(), filter: 'gap')['items'], 'name'));
 	}//end testAComponentShownTwiceOnAViewIsOneCardAndTheFilterStillApplies()
 
 	public function testPeersAreWrittenOnTheCardsByIdOrIdentifierWithHeldBackCountsMarked(): void {
@@ -111,7 +111,7 @@ final class ReferenceComponentPlateTest extends TestCase {
 			['referenceComponent' => 'id-c2', 'applications' => [['moduleName' => 'Mozard', 'count' => 4]]],
 		];
 
-		$plate = ReferenceComponentPlate::withPeers(plate: ReferenceComponentPlate::build(components: $components), peers: $peers);
+		$plate = (new ReferenceComponentPlate())->withPeers(plate: (new ReferenceComponentPlate())->build(components: $components), peers: $peers);
 
 		self::assertSame('OpenZaak (21), Rare (<5)', $plate['items'][0]['peersText']);
 		self::assertSame('Mozard (4)', $plate['items'][1]['peersText']);
