@@ -19,13 +19,14 @@ columns `naam`/`leverancier`/`ingangsdatum`/`einddatum`).
 
 #### Scenario: Create a contract linked to an application's gebruik
 
+@e2e tests/e2e/spec-coverage/contract-administration.spec.ts
 - **WHEN** a user creates a contract from the Contracten page with required fields (`contractNumber`, `contractType`, `startDate` and `usage`) and the optional `service`
 - **THEN** the contract is stored as an OR object in the softwarecatalogus register
 - **AND** it appears in the Contracten index with its number, type, dates, cost, and status
 
 #### Scenario: Index columns render real data
-<!-- @e2e exclude covered by tests/vitest/contractIndexColumns.spec.js (vitest) — every column the Contracten index configures is a property of the catalogContract schema once the register.d fragments are applied, and every quick filter status is in the status enum; mutation-checked (renaming a column in the manifest fails it). That a row's value reaches the cell is the library's table, not asserted here -->
 
+@e2e tests/e2e/spec-coverage/contract-administration.spec.ts
 - **WHEN** the Contracten index page lists existing contracts
 - **THEN** every configured column shows the corresponding schema field value
 - **AND** no column is permanently empty due to referencing a non-existent field
@@ -40,6 +41,7 @@ does it expire" is answerable in place.
 
 #### Scenario: Application detail lists its contracts
 
+@e2e tests/e2e/workflows/application-page.spec.ts
 
 - **WHEN** a user opens the detail view of an application that has linked contracts
 - **THEN** a Contracts tab lists those contracts with number, type, end date, and status
@@ -54,6 +56,7 @@ be a query over `endDate` — "expiring" is never a stored status.
 
 #### Scenario: Expiring-soon filter shows only contracts in the window
 
+@e2e tests/e2e/spec-coverage/contract-administration.spec.ts
 - **WHEN** a user applies the expiring-soon filter and contracts exist with `endDate` inside and outside the window
 - **THEN** only active contracts with `endDate` within the window are listed, ordered by `endDate` ascending
 - **AND** expired and `In onderhandeling` contracts are not listed

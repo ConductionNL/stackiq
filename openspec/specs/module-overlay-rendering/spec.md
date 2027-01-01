@@ -12,7 +12,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 
 #### Scenario: Module node with parent reference renders inside referentiecomponent
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'nests one own and one shared node inside the component' (vitest) — the test builds the overlay nodes for a component with one own and one shared usage and asserts each node names the component as its parent, with the parent extent -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an imported view and a reference component R1 whose enriched node carries a usage of "Topdesk"
 - AND the switch "Our applications" is on
 - WHEN the view renders
@@ -21,7 +21,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 
 #### Scenario: Module appears in multiple referentiecomponenten
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'draws one node per component for an application on three components, with distinct ids' (vitest) — the test puts one application on three components and asserts three nodes with distinct ids, one inside each component -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an application whose usage is linked to three reference components on the current view
 - WHEN the view renders with "Our applications" on
 - THEN there MUST be three application nodes, one inside each component
@@ -35,6 +35,7 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 - AND the other nodes of the view MUST render normally
 
 #### Scenario: Referentiecomponent with no modules renders normally
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN a reference component with no own and no shared usage
 - WHEN the view renders with both switches on
 - THEN the component MUST render as in the base GEMMA view
@@ -42,13 +43,14 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 
 #### Scenario: Module node respects parent bounds
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'keeps every node inside the component and below its 32 px header' (vitest) — the test places nodes in a component and asserts each lies inside its bounds and below the 32 px header -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN reference component R1 of width W and height H with an application inside it
 - WHEN the application node is placed
 - THEN its x MUST be the inner margin (6 px) and its width W minus twice that margin
 - AND it MUST lie inside R1, below R1's own label (the top 32 px stay free)
 
 #### Scenario: View with no overlay nodes renders unchanged
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an imported view with "Our applications" and "Shared with partners" both off
 - WHEN the view renders
 - THEN no application node MUST be drawn
@@ -58,7 +60,8 @@ Every application drawn on a view MUST be a Vue Flow node whose `parentNode` is 
 Application nodes MUST look different from GEMMA elements, and a shared application MUST be told apart from an own one by more than colour: a dashed border, the badge "Shared" and an accessible name that names the partner.
 
 #### Scenario: Module node receives distinct fill color
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'marks a shared node by class, badge and accessible name, not by colour' and tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the own node carries `usage-node--own` and renders as `view-editor__usage-node`, never as an element card; the fill and border values themselves are CSS and are not asserted -->
+
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an own application node and the GEMMA reference component it sits in
 - WHEN the view renders
 - THEN the application node MUST carry the class `usage-node usage-node--own` and be drawn as a compact row (`view-editor__usage-node`), not as a GEMMA element card
@@ -66,14 +69,15 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 
 #### Scenario: Module node from deelnames has different styling
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'marks a shared node by class, badge and accessible name, not by colour' (vitest) — the test asserts the shared node carries the shared class and the own node does not -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an application shared by a partner on a component
 - WHEN the view renders with "Shared with partners" on
 - THEN its node MUST carry the class `usage-node usage-node--shared` and draw a dashed border
 - AND an own application on the same view MUST NOT
 
 #### Scenario: Module node displays application name
-<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js 'draws an own application as a compact row with its name and the full name as title' (vitest) — the name is shown and the node's title holds it; the ellipsis is CSS and is not asserted -->
+
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an application node for "Topdesk"
 - WHEN it renders
 - THEN the text "Topdesk" MUST be visible inside the node
@@ -81,7 +85,7 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 
 #### Scenario: Deelnames node has visual indicator of shared ownership
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'marks a shared node by class, badge and accessible name, not by colour' (vitest) — the test asserts the shared node carries the Shared badge -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN a shared application node whose usage names the partner "Gemeente Utrecht"
 - WHEN it renders
 - THEN it MUST show the badge "Shared" next to its name
@@ -97,6 +101,7 @@ Application nodes MUST look different from GEMMA elements, and a shared applicat
 An application node MUST open the usage it stands for.
 
 #### Scenario: Click on module node opens detail panel
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN a rendered application node for "Topdesk"
 - WHEN the user clicks it
 - THEN the app MUST navigate to that usage's detail page (route `GebruikDetail` with the usage id)
@@ -109,6 +114,7 @@ An application node MUST open the usage it stands for.
 - AND before the click the node's accessible name and title MUST already read "Topdesk, shared by Gemeente Utrecht"
 
 #### Scenario: Click on module node does not interfere with parent click
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an application node inside reference component R1
 - WHEN the user clicks the application node
 - THEN the usage of that application MUST open, not R1
@@ -119,7 +125,7 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 
 #### Scenario: Three modules stacked vertically inside referentiecomponent
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'stacks three applications 28 px apart, the last 6 px above the bottom edge' (vitest) — the test places three applications and asserts the 28 px spacing and the 6 px bottom margin -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN reference component R1 tall enough for three rows and three applications on it
 - WHEN the overlay nodes are placed
 - THEN the three nodes MUST stack vertically inside R1, 28 px apart, the last one ending 6 px above R1's bottom edge
@@ -134,7 +140,7 @@ The applications of one component MUST stack in rows of 28 px from the bottom of
 
 #### Scenario: Single module uses available space
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js::'lets a single application span the width less 6 px a side on the bottom row' (vitest) — the test places one application and asserts its width and its bottom-row position -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN reference component R1 with exactly one application
 - WHEN the node is placed
 - THEN it MUST span R1's width minus the 6 px margin on each side
@@ -145,19 +151,20 @@ While applications are shown, the view MUST show a legend for the kinds that are
 
 #### Scenario: Legend shows owned module style
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlayLegend.spec.js::'shows only the own entry, with a solid swatch, when own applications are shown' (vitest) — the test mounts the legend with own applications on and asserts the own entry with its solid swatch -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an imported view with "Our applications" on
 - WHEN the legend is displayed
 - THEN it MUST show a swatch in the own application style with the label "Our application"
 
 #### Scenario: Legend shows deelnames module style
 
-<!-- @e2e exclude covered by tests/vitest/usageOverlayLegend.spec.js::'names a shared application in text as well as with the dashed swatch' (vitest) — the test mounts the legend with shared applications on and asserts the shared entry in text and with the dashed swatch -->
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN an imported view with "Shared with partners" on
 - WHEN the legend is displayed
 - THEN it MUST show a swatch in the shared application style with the label "Shared with a partner" and the badge "Shared"
 
 #### Scenario: Legend updates when toggles change
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN only "Our applications" is on
 - WHEN the user switches "Shared with partners" on
 - THEN the legend MUST add the shared entry
@@ -167,6 +174,7 @@ While applications are shown, the view MUST show a legend for the kinds that are
 Application nodes MUST meet WCAG AA.
 
 #### Scenario: Module nodes have sufficient color contrast
+@e2e tests/e2e/spec-coverage/module-overlay-rendering.spec.ts
 - GIVEN any application node, own or shared
 - WHEN it renders
 - THEN the contrast between its text and its fill MUST be at least 4.5:1

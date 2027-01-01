@@ -80,6 +80,7 @@ The contact person page and the Name column of an organisation's contact person 
 
 #### Scenario: Without a name the page says why
 
+@e2e tests/e2e/workflows/usages.spec.ts
 - **GIVEN** a contact person whose name the signed-in user does not get
 - **WHEN** the user opens the contact person page
 - **THEN** a contact person without a contactsUid reads that it is not linked to a Nextcloud contact

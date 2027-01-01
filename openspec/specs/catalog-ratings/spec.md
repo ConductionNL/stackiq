@@ -144,14 +144,16 @@ explicit admin approval decision MAY transition it to `status: "approved"`.
 - **AND** it is not returned to unauthenticated readers
 
 #### Scenario: Admin approval makes the review public
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testAnApprovedReviewIsNotGivenAnOrganisationStatus, ::testApprovingAReviewAnswersApprovedAndKeepsItsData and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (phpunit) — the first two approve a pending review and assert it is saved and answered as approved with its data kept, the third asserts the public read rule of the review schema is gated on approved, and each goes red when its half is broken -->
+
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin approves it through the moderation queue
 - **THEN** the review's `status` becomes `"approved"`
 - **AND** it is now returned to unauthenticated readers
 
 #### Scenario: Admin rejection keeps the review hidden
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testARejectedReviewIsSavedAsRejected, ::testARejectedReviewIsStoredRejectedAndNeverApproved and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) — the first two reject a pending review and assert it is saved as rejected and never approved, the third asserts that no group outside the admins reads a review that is not approved, and each goes red when its half is broken -->
+
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin rejects it through the moderation queue
 - **THEN** the review's `status` becomes `"rejected"`
@@ -168,17 +170,20 @@ that defaults to the existing `organisatie` behavior. The existing
 duplicated, for the review moderation UI.
 
 #### Scenario: An admin moderates pending reviews through the existing queue UI
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** at least one `beoordeeling` object with `status: "pending"`
 - **WHEN** an admin opens the review moderation section in Settings
 - **THEN** the pending review appears in a `ModerationQueue.vue` instance with Approve/Reject actions
 
 #### Scenario: A non-admin cannot reach the review moderation endpoints
-<!-- @e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testEveryEndpointIsAdminGated (phpunit) — the refusal is Nextcloud's middleware reading the endpoint's `AuthorizedAdminSetting` attribute before the body runs; the test asserts every moderation endpoint carries it for the Stackiq admin setting and none is `NoAdminRequired`, and goes red when one is opened up. -->
+
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** a user who is not a Nextcloud admin
 - **WHEN** they call `GET /api/moderation/pending?type=beoordeeling`
 - **THEN** the request is rejected before the controller body runs (Nextcloud's `AuthorizedAdminSetting` middleware)
 
 #### Scenario: The default (unparameterised) organisatie moderation path is unchanged
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** an admin approves a pending `organisatie` registration via `POST /api/moderation/{uuid}/approve` with no `type` query parameter
 - **WHEN** the request is processed
 - **THEN** the behavior is identical to the pre-existing `organisatie`/`registratiestatus`/`active` flow (unaffected by the `beoordeeling` generalisation)
@@ -206,6 +211,7 @@ The `Reviews` index page's `columns` configuration MUST reference only
 properties actually declared on the `beoordeeling` schema (`src/manifest.json`).
 
 #### Scenario: Every configured column resolves to a real schema property
+@e2e tests/e2e/spec-coverage/catalog-ratings.spec.ts
 - **GIVEN** the `Reviews` index page's `config.columns` array
 - **WHEN** each column name is checked against the review schema's declared properties
 - **THEN** every column name (`name`, `auteur`, `rating`, `status`) is a real property

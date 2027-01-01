@@ -48,6 +48,7 @@ The organisation modal SHALL let the user create or edit an organisation, valida
 
 
 #### Scenario: Save an organisation
+@e2e tests/e2e/spec-coverage/fe-organizations-create.spec.ts
 - WHEN the user submits a valid organisation form
 - THEN the modal MUST dispatch the save and report the result
 
@@ -58,6 +59,7 @@ The organisation card SHALL display an organisation summary and SHALL expose con
 `OrganisatieCard.vue` formats the organisation summary and website URL, executes object actions, and reloads user data when switching to the contact-persons view.
 
 #### Scenario: Display an organisation card
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-and-org-card.spec.ts
 - WHEN a card renders for an organisation
 - THEN it MUST show the formatted summary and available actions
 
@@ -81,7 +83,8 @@ The concept-organisations dashboard widget SHALL list organisations still in con
 `ConceptOrganisatiesWidget.vue` fetches concept organisations and renders them with navigation links.
 
 #### Scenario: Show concept organisations
-<!-- @e2e exclude covered by tests/vitest/cmdbOverviewAndConceptWidget.spec.js::'lists only draft organisations with their name and website or type' (vitest) — the widget lists the organisations in draft status, which is the concept status -->
+
+@e2e tests/e2e/manifest-pages.spec.ts
 - WHEN the dashboard widget loads
 - THEN it MUST display the organisations currently in concept status
 
@@ -91,6 +94,7 @@ The Organisations page SHALL list organisations and SHALL let a user search them
 
 #### Scenario: A buyer finds the suppliers
 
+@e2e tests/e2e/spec-coverage/fe-organizations-filters.spec.ts
 - **GIVEN** the catalogue holds municipalities and suppliers
 - **WHEN** a municipal buyer opens Organisations and picks the type Supplier
 - **THEN** only suppliers remain in the list
@@ -112,8 +116,6 @@ The organisation form SHALL require a type: municipality, supplier, collaboratio
 - **THEN** the new organisation shows type Collaboration
 
 #### Scenario: The type is required
-
-<!-- @e2e exclude covered by tests/vitest/organisationModalDom.spec.js::'refuses a save without a type and says so on the type field' and 'keeps submit disabled until the name has text and a type is picked' (vitest): the test mounts the form with a name and no type, asserts the message under the type field, that saving stores nothing, and that picking a type clears the message; dropping the type check turns both red. -->
 
 - **GIVEN** the organisation form without a type
 - **WHEN** the user saves

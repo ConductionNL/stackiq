@@ -88,6 +88,7 @@ On successful completion of all relation types, `execute` MUST update the source
 - AND every other pre-existing field on A MUST be unchanged
 
 #### Scenario: Tombstoned organisation is excluded from the default organisation listing
+@e2e tests/e2e/spec-coverage/catalogue-exports-files.spec.ts
 - GIVEN organisation A has `status = 'merged'`
 - WHEN the default organisation index listing is queried
 - THEN A MUST NOT appear in the results

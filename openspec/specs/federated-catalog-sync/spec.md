@@ -19,6 +19,7 @@ no directory traffic SHALL be attempted.
 
 #### Scenario: Admin enables federation and the instance announces itself
 
+@e2e tests/e2e/workflows/federation-settings.spec.ts
 - **WHEN** an admin enables federation in the stackiq admin settings with a directory URL configured
 - **THEN** the instance's catalog is announced to the directory via the OpenCatalogi broadcast machinery
 - **AND** the settings UI shows the registration status (registered / failed with reason)

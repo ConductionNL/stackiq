@@ -18,8 +18,8 @@ Stackiq SHALL offer an index page `Koppelingen` at `/koppelingen` over the `conn
 - **AND** clicking a row opens `/koppelingen/<id>`
 
 #### Scenario: A connection of another municipality stays hidden
-<!-- @e2e exclude covered by tests/Unit/Settings/ConnectionSchemaTest.php::testAConnectionOfAnotherOrganisationStaysHiddenWithoutAPublicationDate (phpunit) — the read rules of the schema match the user's own organisation or a set publication date, so an unpublished connection of another organisation matches none; OpenRegister enforces the rules on the list -->
 
+@e2e tests/e2e/spec-coverage/catalogue-connection-pages.spec.ts
 - **GIVEN** a connection owned by another organisation with no publication date
 - **WHEN** the information manager opens the connections list
 - **THEN** that connection is not listed

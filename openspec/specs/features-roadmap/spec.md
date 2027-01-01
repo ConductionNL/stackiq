@@ -37,6 +37,7 @@ The Store page, a declarative store page at /store, SHALL list the store items f
 - THEN the items are listed and no install action is offered
 
 #### Scenario: The footer Store entry
+@e2e tests/e2e/spec-coverage/features-roadmap.spec.ts
 - GIVEN the footer menu
 - WHEN a user chooses Store
 - THEN the Store page opens

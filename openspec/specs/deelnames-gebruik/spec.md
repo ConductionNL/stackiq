@@ -149,6 +149,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 - AND the node MUST include `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Tooltip shows source organization for deelnames nodes
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN a rendered deelnames module node on a GEMMA view
 - WHEN the user hovers over the node
 - THEN the tooltip MUST display the source organization name
@@ -165,6 +166,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 The frontend MUST provide a dedicated toggle for deelnames gebruik, separate from the regular gebruik toggle.
 
 #### Scenario: Deelnames toggle is independent from gebruik toggle
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN the view filter panel
 - WHEN the user sees the filter toggles
 - THEN there MUST be a separate "Deelnames" toggle
@@ -172,12 +174,14 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 - AND enabling/disabling one MUST NOT affect the other
 
 #### Scenario: Deelnames toggle triggers re-fetch with correct parameters
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN the deelnames toggle is currently disabled
 - WHEN the user enables the deelnames toggle
 - THEN a new API request MUST be made with `include_deelnames_gebruik=true`
 - AND the view MUST re-render with the additional deelnames nodes
 
 #### Scenario: Deelnames toggle disabled by default
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN a user navigates to a GEMMA view for the first time
 - THEN the deelnames toggle MUST be disabled by default
 - AND no deelnames query MUST be executed on initial load
@@ -292,13 +296,14 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 A user of an organisation listed in a usage's `participants` SHALL be able to read that usage and the connections it lists in `koppelingen`, through the same pages and API as the owner. The participant SHALL NOT be able to update or delete the usage or those connections. Organisations not listed SHALL see neither.
 
 #### Scenario: A participant opens Applications in use
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN Gemeente Zuiddrecht owns the usage of Mozard and lists Alblasserdam and Papendrecht as participants
 - WHEN a usage manager of Alblasserdam opens Applications in use
 - THEN Mozard is listed with Gedeeld "Drechtsteden-Zuid, 3", and the header counts it among the shared usages
 
 #### Scenario: A participant cannot change the shared usage
 
-<!-- @e2e exclude covered by tests/vitest/usageParticipantsCard.spec.js::'tells a participant it may not change the usage' (vitest) and tests/Unit/Service/UsageWriteAuthorizationShapeTest.php::testEveryWriteActionOfTheUsageSchemaIsRestrictedToNamedGroups and testAUserWithoutAWriteGroupIsOnNoWriteList (phpunit) — the first mounts the Deelnemers card for a usage the viewer cannot update and asserts the read-only note, the second asserts every write action of the usage schema is limited to named groups and a user in none of them is on no write list, so the PUT is refused by OpenRegister; each goes red when its part is broken -->
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN the same usage
 - WHEN the Alblasserdam user opens it
 - THEN the Deelnemers card shows the owner and the participants with the date they joined, and the edit and delete actions are not offered
@@ -306,7 +311,7 @@ A user of an organisation listed in a usage's `participants` SHALL be able to re
 
 #### Scenario: An outsider sees nothing
 
-<!-- @e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testOutsidersOwnersAndJunkGetNothing (phpunit) — the test asks which usages are shared with an organisation that is not a participant and asserts none, and goes red when a non-participant is given the usage; the read by id is OpenRegister's own check and is not a Stackiq code path -->
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN Gemeente Oostmaas is not a participant
 - WHEN a usage manager of Oostmaas lists usages or reads the usage by id
 - THEN the usage is not returned
