@@ -49,6 +49,7 @@ use RuntimeException;
 #[CoversClass(\OCA\Stackiq\Service\ConnectionReportService::class)]
 #[CoversClass(\OCA\Stackiq\Service\FederationPullDescription::class)]
 #[CoversClass(\OCA\Stackiq\Service\ReportText::class)]
+#[CoversClass(\OCA\Stackiq\Service\ConnectionOutcome::class)]
 class ConnectionReportServiceTest extends TestCase {
 
 	/**
@@ -98,17 +99,17 @@ class ConnectionReportServiceTest extends TestCase {
 	protected function setUp(): void {
 		$this->sent = [];
 
-		$this->dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$this->dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$this->dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->sent[] = $event;
 			}
 		);
 
-		$this->emailService = $this->createMock(originalClassName: SymfonyEmailService::class);
+		$this->emailService = $this->createMock(type: SymfonyEmailService::class);
 		$this->emailService->method('getAvailableTransports')->willReturn(self::TRANSPORTS);
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -586,7 +587,7 @@ class ConnectionReportServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAThrowingListenerNeverEscapes(): void {
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willThrowException(new RuntimeException('registry down'));
 		$this->logger->expects($this->exactly(count: 2))->method('warning')
 			->with($this->stringContains(string: 'could not send'), $this->arrayHasKey(key: 'key'));

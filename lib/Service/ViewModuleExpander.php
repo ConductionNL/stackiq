@@ -161,9 +161,51 @@ class ViewModuleExpander {
 
 		// Update the view with expanded nodes.
 		$view['viewNodes'] = $this->expandNodesWithModules(nodes: $originalNodes, modulesData: $modulesData);
+		$view = $this->withSpecializations(view: $view, addedNodes: array_slice($view['viewNodes'], count($originalNodes)));
 		$this->logAddedModuleNodes(view: $view, originalNodes: $originalNodes);
 		return $view;
 	}//end expandViewModules()
+
+	/**
+	 * Tie every added module node to its referentiecomponent node by a synthetic specialization relationship.
+	 *
+	 * @param array $view       The view, with the module nodes already in its viewNodes.
+	 * @param array $addedNodes The module nodes the expansion added.
+	 *
+	 * @return array The view with one extra viewRelationship per added module node; unchanged when none were added.
+	 */
+	private function withSpecializations(array $view, array $addedNodes): array {
+		if ($addedNodes === []) {
+			return $view;
+		}
+
+		$relationships = (array)($view['viewRelationships'] ?? []);
+		foreach ($addedNodes as $node) {
+			$relationships[] = $this->specialization(node: $node);
+		}
+
+		$view['viewRelationships'] = $relationships;
+		return $view;
+	}//end withSpecializations()
+
+	/**
+	 * The synthetic specialization relationship from a module node to its referentiecomponent node.
+	 *
+	 * @param array $node The added module node.
+	 *
+	 * @return array The viewRelationship.
+	 */
+	private function specialization(array $node): array {
+		return [
+			'viewRelationshipId' => 'module-rel-' . $node['viewNodeId'],
+			'modelRelationshipId' => null,
+			'sourceId' => $node['viewNodeId'],
+			'targetId' => $node['parent'],
+			'type' => 'Specialization',
+			'bendpoints' => [],
+			'_isModuleExpansion' => true,
+		];
+	}//end specialization()
 
 	/**
 	 * Append a node for every module under its referentiecomponent nodes.
@@ -412,7 +454,6 @@ class ViewModuleExpander {
 	 */
 	private function createModuleNode(array $parts): array {
 		$moduleId = $parts['module']['id'] ?? $parts['module']['identifier'] ?? uniqid('module_');
-		$moduleName = $parts['module']['name'] ?? 'Unnamed Module';
 
 		return [
 			'modelNodeId' => $moduleId,
@@ -423,9 +464,24 @@ class ViewModuleExpander {
 			'width' => 0,
 			'height' => 0,
 			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
-			'name' => $moduleName,
+			'name' => $parts['module']['name'] ?? 'Unnamed Module',
 			'type' => 'module',
-			// Light green for modules.
+			...$this->moduleLook(),
+			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
+			'elementRef' => $moduleId,
+			'_isModuleExpansion' => true,
+			'_parentReferentieComponent' => $parts['referenceComponentId'],
+			'_moduleData' => $parts['module'],
+		];
+	}//end createModuleNode()
+
+	/**
+	 * Colours and font of a module node: light green with a darker green border.
+	 *
+	 * @return array The color, borderColor and font.
+	 */
+	private function moduleLook(): array {
+		return [
 			'color' => 'rgb(200, 255, 200)',
 			'borderColor' => 'rgb(0, 150, 0)',
 			'font' => [
@@ -434,11 +490,6 @@ class ViewModuleExpander {
 				'style' => 'normal',
 				'color' => 'rgb(0, 0, 0)',
 			],
-			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
-			'elementRef' => $moduleId,
-			'_isModuleExpansion' => true,
-			'_parentReferentieComponent' => $parts['referenceComponentId'],
-			'_moduleData' => $parts['module'],
 		];
-	}//end createModuleNode()
+	}//end moduleLook()
 }//end class

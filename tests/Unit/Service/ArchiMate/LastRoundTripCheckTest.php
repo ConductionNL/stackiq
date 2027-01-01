@@ -55,7 +55,7 @@ final class LastRoundTripCheckTest extends TestCase {
 		parent::setUp();
 
 		$this->stored = '';
-		$this->config = $this->createMock(originalClassName: IAppConfig::class);
+		$this->config = $this->createMock(type: IAppConfig::class);
 		$this->config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
 				$this->assertSame(expected: 'stackiq', actual: $app);

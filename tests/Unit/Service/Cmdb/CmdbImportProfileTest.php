@@ -129,7 +129,7 @@ class CmdbImportProfileTest extends TestCase {
 		$this->assertSame(['Vendor' => 'name'], $targets('manufacturer'));
 		$this->assertSame(['municipalityName' => 'name'], $targets('municipality'));
 		$this->assertSame(
-			['Applicatie Status' => 'status', 'Classificatie' => 'timeClassification', 'End-of-Life Functioneel' => 'startDateOutPhased', 'Beheer' => 'interneAnnotation'],
+			['Applicatie Status' => 'status', 'Classificatie' => 'timeClassification', 'End-of-Life Functioneel' => 'startDateOutPhased', 'Beheer' => 'internalAnnotation'],
 			$targets('usage')
 		);
 		$this->assertSame(
@@ -146,7 +146,7 @@ class CmdbImportProfileTest extends TestCase {
 		$this->assertSame(['type' => 'Supplier', 'status' => 'Active', 'registeredBy' => 'Supplier'], $profile->pack(target: 'manufacturer')['defaults']);
 		$this->assertSame(['type' => 'Municipality', 'status' => 'Active'], $profile->pack(target: 'municipality')['defaults']);
 		$this->assertSame(['type' => 'Application'], $profile->createOnlyDefaults(target: 'module'));
-		$this->assertSame(['interneAnnotation', 'timeClassification'], $profile->createOnlyFields(target: 'usage'), 'status follows TOPdesk on every import');
+		$this->assertSame(['internalAnnotation', 'timeClassification'], $profile->createOnlyFields(target: 'usage'), 'status follows TOPdesk on every import');
 		$this->assertSame(['publicationDate', 'depublicationDate'], $profile->neverWrittenOnUpdate(target: 'module'));
 		$this->assertSame(['APPID', 'Applicatie Naam'], $profile->requiredColumns());
 		$this->assertSame('APPID', $profile->keyColumn());
@@ -189,7 +189,7 @@ class CmdbImportProfileTest extends TestCase {
 		);
 		$this->assertSame([], $usage['errors']);
 		$this->assertSame(
-			['status' => 'Planned', 'timeClassification' => 'Tolerate', 'startDateOutPhased' => '2046-02-01', 'interneAnnotation' => 'Beheer geregeld: ja / H10 / H10 Accounting'],
+			['status' => 'Planned', 'timeClassification' => 'Tolerate', 'startDateOutPhased' => '2046-02-01', 'internalAnnotation' => 'Beheer geregeld: ja / H10 / H10 Accounting'],
 			$usage['data']
 		);
 
@@ -350,7 +350,7 @@ class CmdbImportProfileTest extends TestCase {
 
 		$usage = array_values(array_filter($profile->mappingOverview()['packs'], static fn (array $pack): bool => $pack['target'] === 'usage'))[0];
 
-		$this->assertSame(['interneAnnotation', 'timeClassification'], $usage['createOnlyFields'], 'the mapped field stays, the unmapped default leaves');
+		$this->assertSame(['internalAnnotation', 'timeClassification'], $usage['createOnlyFields'], 'the mapped field stays, the unmapped default leaves');
 	}//end testAMappedCreateOnlyDefaultStaysACreateOnlyField()
 
 	/**
@@ -785,7 +785,7 @@ class CmdbImportProfileTest extends TestCase {
 	public function testTheConcatSeparatorIsThePacks(): void {
 		CmdbTestSupport::loadMigrationPack();
 		$shipped = new CmdbImportProfile(container: $this->emptyContainer());
-		$this->assertSame(' / ', $shipped->concatSeparator(target: 'usage', field: 'interneAnnotation'));
+		$this->assertSame(' / ', $shipped->concatSeparator(target: 'usage', field: 'internalAnnotation'));
 		$this->assertNull($shipped->concatSeparator(target: 'usage', field: 'status'), 'no concat mapping writes it');
 
 		$service = new FakeMigrationPackService();
@@ -793,12 +793,12 @@ class CmdbImportProfileTest extends TestCase {
 		$usage['fieldMappings'][3]['transform']['separator'] = ' | ';
 		$service->put(definition: $usage);
 		$config = [];
-		$this->assertSame(' | ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'interneAnnotation'));
+		$this->assertSame(' | ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'internalAnnotation'));
 
 		unset($usage['fieldMappings'][3]['transform']['separator']);
 		$service = new FakeMigrationPackService();
 		$service->put(definition: $usage);
-		$this->assertSame(' ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'interneAnnotation'), "OpenRegister's default");
+		$this->assertSame(' ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'internalAnnotation'), "OpenRegister's default");
 	}//end testTheConcatSeparatorIsThePacks()
 
 	/**
@@ -812,11 +812,11 @@ class CmdbImportProfileTest extends TestCase {
 		CmdbTestSupport::loadMigrationPack();
 		$service = new FakeMigrationPackService();
 		$usage = (new CmdbImportPackMarker())->seed(shipped: $this->shipped(file: 'topdesk-usage.json'));
-		$usage['fieldMappings'][] = ['source' => 'Opmerking', 'target' => 'interneAnnotation', 'transform' => ['type' => 'trim']];
+		$usage['fieldMappings'][] = ['source' => 'Opmerking', 'target' => 'internalAnnotation', 'transform' => ['type' => 'trim']];
 		$service->put(definition: $usage);
 		$config = [];
 
-		$this->assertSame(' / ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'interneAnnotation'));
+		$this->assertSame(' / ', $this->storedProfile(service: $service, config: $config)->concatSeparator(target: 'usage', field: 'internalAnnotation'));
 	}//end testALaterPlainMappingKeepsTheConcatSeparator()
 
 	/**

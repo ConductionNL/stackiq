@@ -44,11 +44,13 @@ use Psr\Log\AbstractLogger;
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
 #[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
-#[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**
@@ -159,7 +161,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy) {
 				$this->trace[] = ['searchObjects', $query, $_rbac, $_multitenancy];
@@ -201,7 +203,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 	 * @return ContractApprovalService
 	 */
 	private function service(): ContractApprovalService {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				$this->trace[] = ['container.get', $id];
@@ -213,7 +215,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 			}
 		);
 
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			function (string $objectType) {
 				$this->trace[] = ['registerId', $objectType];
@@ -254,7 +256,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 		return new ContractApprovalService(
 			$container,
 			$locator,
-			$this->createMock(originalClassName: IEventDispatcher::class),
+			$this->createMock(type: IEventDispatcher::class),
 			$logger
 		);
 

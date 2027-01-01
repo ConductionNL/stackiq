@@ -62,7 +62,7 @@ final class CatalogueReferenceMap {
 			['schema' => 'applicationInterface', 'field' => 'module', 'list' => false],
 		],
 		'catalogService' => [
-			['schema' => 'usage', 'field' => 'diensten', 'list' => true],
+			['schema' => 'usage', 'field' => 'services', 'list' => true],
 			['schema' => 'catalogContract', 'field' => 'service', 'list' => false],
 			['schema' => 'connection', 'field' => 'service', 'list' => false],
 			['schema' => 'software-review', 'field' => 'diensten', 'list' => true],

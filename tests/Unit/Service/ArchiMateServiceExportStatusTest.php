@@ -28,7 +28,6 @@ use OCA\Stackiq\Service\ProgressTracker;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -105,7 +104,6 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 
 		$this->service = new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$this->appManager,
 			$container,
 			$this->createMock(LoggerInterface::class),
@@ -169,7 +167,6 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 		$appManager->method('isInstalled')->willReturn(false);
 		$service = new ArchiMateService(
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IUserSession::class),
 			$appManager,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(LoggerInterface::class),
@@ -222,7 +219,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 			->with(
 				$this->objectService,
 				8,
-				$this->isType('array'),
+				$this->isArray(),
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],
@@ -284,7 +281,7 @@ class ArchiMateServiceExportStatusTest extends TestCase {
 			->with(
 				$this->objectService,
 				8,
-				$this->isType('array'),
+				$this->isArray(),
 				'Gemeente Test',
 				'org-uuid',
 				[['n' => 1]],

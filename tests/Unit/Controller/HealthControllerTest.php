@@ -45,19 +45,19 @@ class HealthControllerTest extends TestCase {
 	 * @return HealthController
 	 */
 	private function controller(bool $databaseUp): HealthController {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getAppVersion')->with('stackiq')->willReturn('1.2.3');
 
-		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db = $this->createMock(type: IDBConnection::class);
 		if ($databaseUp === true) {
-			$db->method('executeQuery')->with('SELECT 1')->willReturn($this->createMock(originalClassName: IResult::class));
+			$db->method('executeQuery')->with('SELECT 1')->willReturn($this->createMock(type: IResult::class));
 		} else {
 			$db->method('executeQuery')->willThrowException(new RuntimeException('connection refused'));
 		}
 
 		return new HealthController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			appManager: $appManager,
 			db: $db
 		);

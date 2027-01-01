@@ -131,13 +131,11 @@ class OrganisationUserWorkflowTest extends TestCase {
 		$this->controller = new ContactpersonenController(
 			'stackiq',
 			$this->createMock(IRequest::class),
-			$this->createMock(SettingsService::class),
 			$this->handler,
 			$this->createMock(ContactpersoonService::class),
 			$this->createMock(IUserManager::class),
 			$this->groups,
 			$session,
-			$this->createMock(ISecureRandom::class),
 			$this->createMock(LoggerInterface::class),
 			objectService: $this->objects,
 			organisationService: $this->createMock(OrganisationService::class),

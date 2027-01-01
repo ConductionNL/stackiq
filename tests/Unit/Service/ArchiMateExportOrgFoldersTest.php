@@ -89,4 +89,18 @@ final class ArchiMateExportOrgFoldersTest extends TestCase {
 		$refs = array_column($folders[0]['items'], '_identifierRef');
 		$this->assertSame(['app-1', 'app-2', 'app-3'], $refs);
 	}
+
+	/**
+	 * A part keyed by name still gives a folder whose items are a list.
+	 *
+	 * @return void
+	 */
+	public function testKeyedPartsGiveListedItems(): void {
+		$folders = $this->folders(parts: ['viewCopies' => ['a' => ['identifier' => 'view-a'], 'b' => ['identifier' => 'view-b']]]);
+
+		$this->assertSame(
+			expected: [['_identifierRef' => 'view-a'], ['_identifierRef' => 'view-b']],
+			actual: $folders[0]['items']
+		);
+	}
 }

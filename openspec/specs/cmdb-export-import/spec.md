@@ -38,6 +38,7 @@ creates no duplicates.
 
 #### Scenario: A repeated import adds no objects
 
+@e2e tests/e2e/spec-coverage/cmdb-import.spec.ts
 - GIVEN a TOPdesk export imported once for a municipality
 - WHEN the same export is imported again for that municipality
 - THEN the number of `module`, `organization`, `usage` and `contactPerson` objects SHALL be unchanged
@@ -231,7 +232,7 @@ The service SHALL map each normalised row with OpenRegister's `MigrationPack\Map
 - **GIVEN** the usage pack in OpenRegister is edited to add a mapping from "In productie sinds" to `startDateInProduction` with a `date` transform, and its note separator is changed to ` | `
 - **WHEN** an export is imported whose row has "In productie sinds" = `45111` and "Cluster" = `B10`
 - **THEN** the usage SHALL have `startDateInProduction` = `2023-07-04`
-- **AND** its `interneAnnotation` SHALL be `Beheer geregeld: ja | B10`
+- **AND** its `internalAnnotation` SHALL be `Beheer geregeld: ja | B10`
 - **AND** no PHP code SHALL have changed
 
 #### Scenario: An unknown status value drops only that field
@@ -407,17 +408,18 @@ The service SHALL map "Vendor" (the maker of the software) through the manufactu
 
 ### Requirement: Each imported application SHALL have one usage that links it to the municipality (REQ-CMDB-009)
 
-For each imported module the service SHALL keep exactly one `usage` with `consumer` = the municipality and `module` = the module, found by those two references and created when missing. The usage pack SHALL map "Applicatie Status" to `status` and "Classificatie" to `timeClassification` through lookups, "End-of-Life Functioneel" to `startDateOutPhased`, and the sheet's `Beheer` constant, "Cluster" and "Applicatie Eigenaar (Afdeling)" to `interneAnnotation`, so the note records whether maintenance is arranged (`Beheer geregeld: nee` for "Onbeh Applicaties CMDB", `ja` for "Beheerde Applicaties CMDB"). Empty parts SHALL be left out of the note. `interneAnnotation` and `timeClassification` SHALL be written only when the usage is created or the field is empty, so a note or TIME classification an admin set in stackiq is never overwritten by a re-import; `status`, `startDateOutPhased`, `provider` and `businessOwner` follow the export on every update. A status that changed in the source SHALL reach the usage: the usage lifecycle SHALL declare, per state, a transition to it from every other state with `authorization` `["admin"]` (fragment `topdesk-cmdb-import.json`, usage 1.5.6), so the import follows TOPdesk while every other user keeps the regular transitions. The section's help text for "Update existing records" SHALL say which fields a re-import overwrites and which it only sets on create.
+For each imported module the service SHALL keep exactly one `usage` with `consumer` = the municipality and `module` = the module, found by those two references and created when missing. The usage pack SHALL map "Applicatie Status" to `status` and "Classificatie" to `timeClassification` through lookups, "End-of-Life Functioneel" to `startDateOutPhased`, and the sheet's `Beheer` constant, "Cluster" and "Applicatie Eigenaar (Afdeling)" to `internalAnnotation`, so the note records whether maintenance is arranged (`Beheer geregeld: nee` for "Onbeh Applicaties CMDB", `ja` for "Beheerde Applicaties CMDB"). Empty parts SHALL be left out of the note. `internalAnnotation` and `timeClassification` SHALL be written only when the usage is created or the field is empty, so a note or TIME classification an admin set in stackiq is never overwritten by a re-import; `status`, `startDateOutPhased`, `provider` and `businessOwner` follow the export on every update. A status that changed in the source SHALL reach the usage: the usage lifecycle SHALL declare, per state, a transition to it from every other state with `authorization` `["admin"]` (fragment `topdesk-cmdb-import.json`, usage 1.5.6), so the import follows TOPdesk while every other user keeps the regular transitions. The section's help text for "Update existing records" SHALL say which fields a re-import overwrites and which it only sets on create.
 
 #### Scenario: The usage records whether maintenance is arranged
 @e2e exclude Covered by the service test; tests/Unit/Service/CmdbExportImportServiceTest.php imports a row from each sheet.
 
 - **GIVEN** a row on "Onbeh Applicaties CMDB" with "Cluster" `H10` and "Applicatie Eigenaar (Afdeling)" `H10 Accounting`
 - **WHEN** it is imported
-- **THEN** its usage SHALL have `interneAnnotation` = `Beheer geregeld: nee / H10 / H10 Accounting`
+- **THEN** its usage SHALL have `internalAnnotation` = `Beheer geregeld: nee / H10 / H10 Accounting`
 - **AND** a row on "Beheerde Applicaties CMDB" without a cluster SHALL get `Beheer geregeld: ja / <department>`
 
 #### Scenario: Portaliq can show the application to the municipality
+<!-- @e2e exclude covered in part by tests/Unit/Service/CmdbExportImportServiceTest.php::testTheFixtureCreatesModulesUsagesAndSuppliers (phpunit): every imported module gets a usage whose consumer is the municipality and whose module is the module's uuid, and the names Aangetekend Mailen and naamtest123 are on the saved modules. Not asserted: the Portaliq account seeing them under Software we use, which needs the Portaliq app -->
 
 - **GIVEN** a Portaliq account with claim `stackiq.organisationId` = the uuid of "Gemeente Voorbeeldstad"
 - **WHEN** the anonymised export is imported for "Gemeente Voorbeeldstad"
@@ -660,6 +662,7 @@ Stackiq's admin settings page SHALL show a section "CMDB import", rendered by th
 
 #### Scenario: The archive sheet in the help comes from the server
 
+@e2e tests/e2e/spec-coverage/cmdb-import-mapping.spec.ts
 - **GIVEN** the mapping endpoint answers `profile.archiveSheet` `Archief`
 - **WHEN** the section renders its information panel and a too-large error
 - **THEN** the info text, the paragraph on applications missing from the export and the hint SHALL name the sheet `Archief`

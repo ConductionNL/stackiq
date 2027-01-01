@@ -61,6 +61,8 @@ Stackiq SHALL register only the two observability controllers from the AppHost, 
 
 #### Scenario: SPA still renders
 
+@e2e exclude covered by tests/Unit/Controller/DashboardControllerContractTest.php::testPageRendersTheAppIndexTemplate (200, the index template) and tests/Unit/AppInfo/SpaEntryRoutesTest.php (the root and every deep link reach that action) (phpunit)
+
 - **GIVEN** the app is enabled and a user is logged in
 - **WHEN** the user opens `/apps/stackiq/` or deep-links to a frontend route such as `/apps/stackiq/applications`
 - **THEN** the page MUST answer 200 with the SPA shell and its initial state

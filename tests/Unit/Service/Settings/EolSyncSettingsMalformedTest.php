@@ -48,7 +48,7 @@ class EolSyncSettingsMalformedTest extends TestCase {
 	 * @return EolSyncSettings
 	 */
 	private function settings(): EolSyncSettings {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->store[$key] ?? $default
 		);

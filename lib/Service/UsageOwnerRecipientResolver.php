@@ -39,7 +39,6 @@ use Psr\Log\LoggerInterface;
  * The owners of the usages of the application(s) a notification is about.
  *
  * @spec openspec/changes/archive/2026-11-30-capability-rows-the-code-does-not-yet-meet/specs/softwarecatalog-notifications/spec.md
- * @SuppressWarnings(PHPMD.StaticAccess) MaintenanceRecipientService::referenceId() is a pure reader of a reference value.
 */
 class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 
@@ -109,7 +108,7 @@ class UsageOwnerRecipientResolver implements RecipientResolverInterface {
 		$ids = [];
 		foreach (self::APPLICATION_FIELDS as $field) {
 			foreach (self::entriesOf(data: $data, field: $field) as $entry) {
-				$id = MaintenanceRecipientService::referenceId(value: $entry);
+				$id = (new RelationReference())->idOf(value: $entry);
 				if ($id !== null && in_array($id, $ids, true) === false) {
 					$ids[] = $id;
 				}

@@ -106,11 +106,24 @@ class UsageClassificationService {
 			return null;
 		}
 
-		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
-		if ($components === [] && is_string($usage['module'] ?? null) === true && $usage['module'] !== '') {
-			$components = self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
-		}
+		$components = $this->componentsOf(usage: $usage);
+		[$highest, $scored] = $this->highestScores(components: $components);
 
+		return [
+			'levels'     => array_map(static fn (int $score): ?string => self::LEVELS[$score - 1] ?? null, $highest),
+			'scored'     => $scored,
+			'components' => count($components),
+		];
+	}//end suggestion()
+
+	/**
+	 * The highest score per aspect over the components, and how many components have scores.
+	 *
+	 * @param array<int, string> $components The component ids.
+	 *
+	 * @return array{0: array<string, int>, 1: int} The highest scores and the scored count.
+	 */
+	private function highestScores(array $components): array {
 		$highest = array_fill_keys(array_keys(self::ASPECTS), 0);
 		$scored  = 0;
 		foreach ($components as $componentId) {
@@ -121,12 +134,24 @@ class UsageClassificationService {
 			}
 		}
 
-		return [
-			'levels'     => array_map(static fn (int $score): ?string => self::LEVELS[$score - 1] ?? null, $highest),
-			'scored'     => $scored,
-			'components' => count($components),
-		];
-	}//end suggestion()
+		return [$highest, $scored];
+	}//end highestScores()
+
+	/**
+	 * The reference components of a usage: its own, else those of its application.
+	 *
+	 * @param array<string, mixed> $usage The usage.
+	 *
+	 * @return array<int, string> The component ids.
+	 */
+	private function componentsOf(array $usage): array {
+		$components = self::ids(value: $usage['usedForReferenceComponents'] ?? []);
+		if ($components !== [] || is_string($usage['module'] ?? null) === false || $usage['module'] === '') {
+			return $components;
+		}
+
+		return self::ids(value: ($this->find(type: 'module', id: $usage['module']) ?? [])['referenceComponents'] ?? []);
+	}//end componentsOf()
 
 	/**
 	 * How many organisations classified an application, and at three or more, per level.
@@ -138,6 +163,25 @@ class UsageClassificationService {
 	 * @spec openspec/changes/archive/2026-11-24-security-baseline-classification/specs/baseline-classification/spec.md#requirement-req-bcl-004-municipalities-shall-see-how-organisations-classify-an-application-without-names-and-not-below-three
 	 */
 	public function summary(string $moduleId): array {
+		$perOrganisation = $this->highestRanksPerOrganisation(moduleId: $moduleId);
+		$count           = count($perOrganisation);
+		if ($count < self::MIN_ORGANISATIONS) {
+			return ['organisations' => $count, 'levels' => null];
+		}
+
+		return ['organisations' => $count, 'levels' => self::levelCounts(perOrganisation: $perOrganisation)];
+	}//end summary()
+
+	/**
+	 * Per organisation, the highest rank of its classified usages of an application, per aspect.
+	 *
+	 * Several usages of one organisation count once, at their highest level per aspect.
+	 *
+	 * @param string $moduleId The application.
+	 *
+	 * @return array<string, array<string, int>>
+	 */
+	private function highestRanksPerOrganisation(string $moduleId): array {
 		$perOrganisation = [];
 		foreach ($this->classifiedUsagesOf(moduleId: $moduleId) as $usage) {
 			$organisation = (string) ($usage['consumer'] ?? ($usage['@self']['organisation'] ?? ''));
@@ -145,7 +189,6 @@ class UsageClassificationService {
 				continue;
 			}
 
-			// Several usages of one organisation count once, at their highest level per aspect.
 			$current = ($perOrganisation[$organisation] ?? []);
 			foreach (self::levelsOf(usage: $usage) as $aspect => $rank) {
 				$current[$aspect] = max(($current[$aspect] ?? 0), $rank);
@@ -154,15 +197,18 @@ class UsageClassificationService {
 			$perOrganisation[$organisation] = $current;
 		}
 
-		$count = count($perOrganisation);
-		if ($count < self::MIN_ORGANISATIONS) {
-			return ['organisations' => $count, 'levels' => null];
-		}
+		return $perOrganisation;
+	}//end highestRanksPerOrganisation()
 
-		$levels = [];
-		foreach ([...array_keys(self::ASPECTS), 'overall'] as $aspect) {
-			$levels[$aspect] = array_fill_keys(self::LEVELS, 0);
-		}
+	/**
+	 * How many organisations sit at each level, per aspect and overall.
+	 *
+	 * @param array<string, array<string, int>> $perOrganisation Each organisation's highest rank per aspect.
+	 *
+	 * @return array<string, array<string, int>>
+	 */
+	private static function levelCounts(array $perOrganisation): array {
+		$levels = array_fill_keys([...array_keys(self::ASPECTS), 'overall'], array_fill_keys(self::LEVELS, 0));
 
 		foreach ($perOrganisation as $ranks) {
 			foreach ($ranks as $aspect => $rank) {
@@ -170,8 +216,8 @@ class UsageClassificationService {
 			}
 		}
 
-		return ['organisations' => $count, 'levels' => $levels];
-	}//end summary()
+		return $levels;
+	}//end levelCounts()
 
 	/**
 	 * The type of an organisation (Municipality, Collaboration, Supplier, ...), or null.

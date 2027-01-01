@@ -33,6 +33,9 @@ use OCA\Stackiq\EventListener\StackiqEventListener;
 use OCA\Stackiq\Kernel\Contracts\ContactpersoonServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\GebruikSyncServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\OrganizationSyncServiceInterface;
+use OCA\Stackiq\Service\Stackiq\OrganisationAccountAccess;
+use OCA\Stackiq\Service\Stackiq\OrganisationGroupCleanup;
+use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
 use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\GebruikSyncService;
@@ -247,6 +250,22 @@ class StackiqEventListenerGoldenTest extends TestCase {
 			}
 		);
 
+		$handler = $this->createMock(OrganizationHandler::class);
+		$handler->method('getOrganizationBeheerders')->willReturnCallback(
+			function (string $organizationUuid): array {
+				$this->trace[] = ['handler.getOrganizationBeheerders', $organizationUuid];
+				return ['beheerder-a'];
+			}
+		);
+
+		$access = $this->createMock(OrganisationAccountAccess::class);
+		$access->method('switchAccounts')->willReturnCallback(
+			function (array $contactPersons, array $beheerders, bool $enabled): array {
+				$this->trace[] = ['access.switchAccounts', $contactPersons, $beheerders, $enabled];
+				return [];
+			}
+		);
+
 		$objects = new class($this) {
 			/**
 			 * @param StackiqEventListenerGoldenTest $test The test, for the trace.
@@ -271,6 +290,9 @@ class StackiqEventListenerGoldenTest extends TestCase {
 			SettingsServiceInterface::class             => $settings,
 			OrganizationSyncServiceInterface::class     => $orgSync,
 			GebruikSyncServiceInterface::class          => $usageSync,
+			OrganisationGroupCleanup::class             => $this->createMock(OrganisationGroupCleanup::class),
+			OrganizationHandler::class                  => $handler,
+			OrganisationAccountAccess::class            => $access,
 			'OCA\OpenRegister\Service\ObjectService'    => $objects,
 		];
 		$container = $this->createMock(ContainerInterface::class);

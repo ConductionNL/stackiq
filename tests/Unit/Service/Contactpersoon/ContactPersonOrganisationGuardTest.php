@@ -176,15 +176,46 @@ final class ContactPersonOrganisationGuardTest extends TestCase {
 	}//end testAWriteCarriesItsDataAndNoCallerYet()
 
 	/**
+	 * A username that names someone else's account is refused, also when nobody is signed in.
+	 *
+	 * @return void
+	 */
+	public function testAUsernameNamingAnotherAccountIsRefusedWithoutASignedInUser(): void {
+		$accounts = ['ander@example.org' => 'ander'];
+
+		$this->assertFalse($this->guard(caller: null, accounts: $accounts)->allows(contactData: ['username' => 'ander@example.org']));
+		$this->assertTrue($this->guard(caller: null, accounts: $accounts)->allows(contactData: ['username' => 'nieuw@example.org']));
+	}//end testAUsernameNamingAnotherAccountIsRefusedWithoutASignedInUser()
+
+	/**
+	 * An e-mail address naming an existing account outside the organisation is refused; the caller's own account, in any case, is not.
+	 *
+	 * @return void
+	 */
+	public function testAnEmailNamingAnAccountOutsideTheOrganisationIsRefused(): void {
+		$accounts = ['ander@example.org' => 'ander', 'zelf@example.org' => 'BEHEERDER'];
+		$guard    = $this->guard(caller: 'beheerder', accounts: $accounts);
+
+		$this->assertFalse($guard->allows(contactData: ['organisation' => 'org-1', 'email' => 'ander@example.org']));
+		$this->assertTrue($guard->allows(contactData: ['organisation' => 'org-1', 'email' => 'zelf@example.org']));
+		$this->assertFalse($guard->allows(contactData: ['organisation' => 'org-2', 'email' => 'zelf@example.org']));
+	}//end testAnEmailNamingAnAccountOutsideTheOrganisationIsRefused()
+
+	/**
 	 * A guard for the given caller over the fixture's groups and organisations.
 	 *
-	 * @param string $caller The signed-in uid.
+	 * @param string|null           $caller   The signed-in uid, null when nobody is signed in.
+	 * @param array<string, string> $accounts E-mail address => uid of the existing accounts.
 	 *
 	 * @return ContactPersonOrganisationGuard
 	 */
-	private function guard(string $caller): ContactPersonOrganisationGuard {
-		$user = $this->createMock(IUser::class);
-		$user->method('getUID')->willReturn($caller);
+	private function guard(?string $caller, array $accounts = []): ContactPersonOrganisationGuard {
+		$user = null;
+		if ($caller !== null) {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($caller);
+		}
+
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
@@ -193,7 +224,17 @@ final class ContactPersonOrganisationGuardTest extends TestCase {
 		$groupManager->method('isInGroup')->willReturnCallback(fn (string $uid, string $gid): bool => in_array($gid, ($this->groups[$uid] ?? []), true));
 
 		$userManager = $this->createMock(IUserManager::class);
-		$userManager->method('get')->willReturn(null);
+		$userManager->method('get')->willReturnCallback(
+			function (string $uid) use ($accounts): ?IUser {
+				if (isset($accounts[$uid]) === false) {
+					return null;
+				}
+
+				$account = $this->createMock(IUser::class);
+				$account->method('getUID')->willReturn($accounts[$uid]);
+				return $account;
+			}
+		);
 
 		$mapper = $this->createMock(OrganisationMapper::class);
 		$mapper->method('findByUuid')->willReturnCallback(

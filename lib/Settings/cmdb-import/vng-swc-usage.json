@@ -27,7 +27,7 @@
         }
       }
     },
-    { "source": "Opmerking", "target": "interneAnnotation", "transform": { "type": "trim" } }
+    { "source": "Opmerking", "target": "internalAnnotation", "transform": { "type": "trim" } }
   ],
   "idStrategy": { "type": "generate" }
 }

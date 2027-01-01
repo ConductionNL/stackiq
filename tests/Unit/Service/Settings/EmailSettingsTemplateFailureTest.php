@@ -44,7 +44,7 @@ class EmailSettingsTemplateFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableTemplateIsListedAsNull(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static function (string $app, string $key, string $default = ''): string {
 				if ($key === 'email_template_user_creation') {
@@ -54,7 +54,7 @@ class EmailSettingsTemplateFailureTest extends TestCase {
 				return 'stored ' . $key;
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'Failed to get template user_creation',
 			['error' => 'config table locked']

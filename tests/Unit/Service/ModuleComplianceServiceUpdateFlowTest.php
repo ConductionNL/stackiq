@@ -23,6 +23,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -34,6 +35,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * their standard versions on the module only when the set changed.
  */
 #[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector::class)]
 final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 
 	/**
@@ -69,7 +73,7 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 	 * @return ModuleComplianceService
 	 */
 	private function service(array $compliance = [], ?int $schemaId = 21, array $config = ['register' => '4'], bool $noService = false, ?RuntimeException $saveFailure = null): ModuleComplianceService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($compliance): array {
 				$this->queries[] = $query;
@@ -87,18 +91,18 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 				}
 
 				$this->saved[] = [$object, $register, $schema, $uuid];
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($noService === true) {
 			$container->method('get')->willThrowException(new RuntimeException('not registered'));
 		} else {
 			$container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($objects);
 		}
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->with('compliancy')->willReturn($schemaId);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 
@@ -244,7 +248,32 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $this->queries);
 		$this->assertContains(needle: ['warning', 'ModuleComplianceService: Module object has no UUID'], haystack: $this->records);
+		$this->assertNotContains(needle: ['info', 'ModuleComplianceService: Completed module compliance update handling'], haystack: $this->records);
 	}//end testAModuleWithoutUuidIsSkipped()
+
+	/**
+	 * A handled module logs its start, the change it made and its completion, in that order.
+	 *
+	 * @return void
+	 */
+	public function testAHandledModuleLogsStartChangeAndCompletion(): void {
+		$service = $this->service(compliance: [self::compliance(standardVersion: 'sv-1')]);
+
+		$service->handleModuleComplianceUpdate(moduleObject: self::module(uuid: 'mod-1', data: ['uuid' => 'mod-1', 'standardVersions' => []]));
+
+		$infos = array_values(array: array_filter(array: $this->records, callback: static fn (array $record): bool => $record[0] === 'info'));
+		$this->assertSame(
+			expected: [
+				'ModuleComplianceService: Starting module compliance update handling',
+				'ModuleComplianceService: Extracted standaardversie UUIDs',
+				'ModuleComplianceService: Standaarden differ, updating module',
+				'ModuleComplianceService: Updated module standaarden',
+				'ModuleComplianceService: Successfully updated module standaarden',
+				'ModuleComplianceService: Completed module compliance update handling',
+			],
+			actual: array_column(array: $infos, column_key: 1)
+		);
+	}//end testAHandledModuleLogsStartChangeAndCompletion()
 
 	/**
 	 * Without a compliance schema or register nothing is queried, and stored standards are cleared.

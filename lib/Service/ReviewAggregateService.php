@@ -88,12 +88,12 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 	#[Override]
 	public function getAggregate(string $subjectType, string $subjectId): array {
 		if (in_array($subjectType, self::SUBJECT_TYPES, true) === false) {
-			return ['ok' => false, 'reason' => 'invalid subject type', 'average' => null, 'count' => 0, 'items' => []];
+			return $this->aggregateFailure(reason: 'invalid subject type');
 		}
 
 		$approved = $this->fetchApprovedReviews();
 		if ($approved['ok'] === false) {
-			return ['ok' => false, 'reason' => $approved['reason'], 'average' => null, 'count' => 0, 'items' => []];
+			return $this->aggregateFailure(reason: $approved['reason']);
 		}
 
 		$relationField = 'diensten';
@@ -103,6 +103,17 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 
 		$matched = $this->filterApprovedForSubject(approvedReviews: $approved['items'], relationField: $relationField, subjectId: $subjectId);
 
+		return $this->aggregateOf(matched: $matched);
+	}//end getAggregate()
+
+	/**
+	 * The aggregate answer for the reviews that matched the subject.
+	 *
+	 * @param array<int,array<string,mixed>> $matched The approved reviews of the subject.
+	 *
+	 * @return array{ok:bool, reason:string, average:?float, count:int, items:array<int,array<string,mixed>>} Result.
+	 */
+	private function aggregateOf(array $matched): array {
 		return [
 			'ok' => true,
 			'reason' => 'ok',
@@ -110,7 +121,18 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 			'count' => count($matched),
 			'items' => array_slice($matched, 0, 10),
 		];
-	}//end getAggregate()
+	}//end aggregateOf()
+
+	/**
+	 * The aggregate answer for a request that could not be served.
+	 *
+	 * @param string $reason Why it failed.
+	 *
+	 * @return array{ok:bool, reason:string, average:?float, count:int, items:array<int,array<string,mixed>>} Result.
+	 */
+	private function aggregateFailure(string $reason): array {
+		return ['ok' => false, 'reason' => $reason, 'average' => null, 'count' => 0, 'items' => []];
+	}//end aggregateFailure()
 
 	/**
 	 * Query every approved review (bounded, RBAC-bypassed — this method
@@ -130,40 +152,76 @@ class ReviewAggregateService implements ReviewAggregateServiceInterface {
 			return ['ok' => false, 'reason' => 'ObjectService unavailable', 'items' => []];
 		}
 
+		return $this->queryApproved(objectService: $objectService, target: $target);
+	}//end fetchApprovedReviews()
+
+	/**
+	 * Query and filter the approved reviews, answering a failed query as a failed result.
+	 *
+	 * @param object                               $objectService The OpenRegister object service.
+	 * @param array{register:int,schema:int} $target        The review register and schema.
+	 *
+	 * @return array{ok:bool, reason:string, items:array<int,array<string,mixed>>} Result.
+	 */
+	private function queryApproved(object $objectService, array $target): array {
 		try {
-			$objects = $objectService->searchObjects(
-				query: [
-					'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
-					'status' => self::STATUS_APPROVED,
-					'_limit' => 1000,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$objects = $this->searchApproved(objectService: $objectService, target: $target);
 		} catch (\Throwable $e) {
 			$this->logger->error('ReviewAggregateService: aggregate query failed', ['error' => $e->getMessage()]);
 			return ['ok' => false, 'reason' => 'query failed', 'items' => []];
 		}
 
-		$objectList = [];
+		return ['ok' => true, 'reason' => 'ok', 'items' => $this->approvedOnly(objects: $objects)];
+	}//end queryApproved()
+
+	/**
+	 * Run the bounded, RBAC-bypassed query for the approved reviews of the target schema.
+	 *
+	 * @param object                            $objectService The OpenRegister object service.
+	 * @param array{register:int,schema:int} $target     The review register and schema.
+	 *
+	 * @return mixed The raw search answer.
+	 */
+	private function searchApproved(object $objectService, array $target): mixed {
+		return $objectService->searchObjects(
+			query: [
+				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
+				'status' => self::STATUS_APPROVED,
+				'_limit' => 1000,
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end searchApproved()
+
+	/**
+	 * The data of the objects whose status is approved.
+	 *
+	 * Re-checks `status` in PHP even though it was also passed as a query
+	 * predicate: `_rbac: false` bypasses OpenRegister's own enforcement of
+	 * that predicate on some ObjectService implementations, so this is the
+	 * actual enforcement point, not defensive redundancy.
+	 *
+	 * @param mixed $objects The raw search answer.
+	 *
+	 * @return array<int,array<string,mixed>> The approved reviews' data.
+	 */
+	private function approvedOnly(mixed $objects): array {
+		$list = [];
 		if (is_array($objects) === true) {
-			$objectList = $objects;
+			$list = $objects;
 		}
 
-		// Re-check `status` in PHP even though it was also passed as a query
-		// predicate above: `_rbac: false` bypasses OpenRegister's own
-		// enforcement of that predicate on some ObjectService implementations,
-		// so this is the actual enforcement point, not defensive redundancy.
 		$items = [];
-		foreach ($objectList as $object) {
+		foreach ($list as $object) {
 			$data = (new ObjectDataBag())->fromItem(object: $object);
 			if (($data['status'] ?? null) === self::STATUS_APPROVED) {
 				$items[] = $data;
 			}
 		}
 
-		return ['ok' => true, 'reason' => 'ok', 'items' => $items];
-	}//end fetchApprovedReviews()
+		return $items;
+	}//end approvedOnly()
 
 	/**
 	 * Narrow an already-approved review list down to the ones referencing

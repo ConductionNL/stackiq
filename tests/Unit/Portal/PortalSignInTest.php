@@ -216,7 +216,7 @@ class PortalSignInTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->tokens = $this->createMock(originalClassName: IVerificationToken::class);
+		$this->tokens = $this->createMock(type: IVerificationToken::class);
 	}//end setUp()
 
 	/**
@@ -227,7 +227,7 @@ class PortalSignInTest extends TestCase {
 	 * @return PortalSignIn
 	 */
 	private function signIn(string $provisionEvent = FakeProvisionEvent::class): PortalSignIn {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				if ($app === 'stackiq' && $key === PortalSignIn::CONFIG_KEY) {
@@ -238,10 +238,10 @@ class PortalSignInTest extends TestCase {
 			}
 		);
 
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'portaliq' && $this->portaliq);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			static function (string $route, array $parameters = []): string {
 				if ($route === 'portaliq.session.nextcloud' && ($parameters['portal'] ?? '') === 'missing-route') {
@@ -252,7 +252,7 @@ class PortalSignInTest extends TestCase {
 			}
 		);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->dispatched[] = $event;
@@ -279,7 +279,7 @@ class PortalSignInTest extends TestCase {
 			urlGenerator: $urls,
 			tokens: $this->tokens,
 			dispatcher: $dispatcher,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			provisionEventClass: $provisionEvent,
 			claimEventClass: FakeClaimEvent::class
 		);
@@ -293,7 +293,7 @@ class PortalSignInTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $email = 'carla@centric.example'): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('carla');
 		$user->method('getEMailAddress')->willReturn($email);
 		$user->method('getDisplayName')->willReturn('Carla de Vries');

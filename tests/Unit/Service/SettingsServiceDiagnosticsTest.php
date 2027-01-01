@@ -30,7 +30,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -99,7 +98,6 @@ final class SettingsServiceDiagnosticsTest extends TestCase {
 		return new SettingsService(
 			catalogue: $this->catalogue,
 			config: $config,
-			request: $this->createMock(IRequest::class),
 			roleGroupSettings: $this->roleGroups,
 			container: $this->createMock(ContainerInterface::class),
 			appManager: $this->appManager,
@@ -250,6 +248,23 @@ final class SettingsServiceDiagnosticsTest extends TestCase {
 		$this->assertFalse($info['autoConfigCompleted']);
 
 	}//end testANewerAppVersionNeedsAnUpdate()
+
+	/**
+	 * An app version older than the configured one needs no update and does not match.
+	 *
+	 * @return void
+	 */
+	public function testAnOlderAppVersionNeedsNoUpdate(): void {
+		$this->appManager->method('getAppVersion')->willReturn('2.0.0');
+		$this->configuredVersion('2.1.0');
+
+		$info = $this->service()->getVersionInfo();
+
+		$this->assertFalse($info['versionsMatch']);
+		$this->assertFalse($info['needsUpdate']);
+		$this->assertSame(-1, $info['versionComparison']);
+
+	}//end testAnOlderAppVersionNeedsNoUpdate()
 
 	/**
 	 * A configured version that cannot be read counts as "never configured":

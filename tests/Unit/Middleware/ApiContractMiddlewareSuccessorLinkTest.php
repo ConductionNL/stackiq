@@ -109,10 +109,10 @@ final class ApiContractMiddlewareSuccessorLinkTest extends TestCase {
 	 * @return array<string,string> The headers by name.
 	 */
 	private function headersFor(string $path, string $uri, Response $response): array {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn($path);
 		$request->method('getRequestUri')->willReturn($uri);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->expects($this->once())->method('getAppVersion')->with('stackiq')->willReturn('1.2.3');
 
 		$decorated = (new ApiContractMiddleware(request: $request, appManager: $appManager))

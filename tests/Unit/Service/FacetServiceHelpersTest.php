@@ -355,6 +355,21 @@ final class FacetServiceHelpersTest extends TestCase {
 	}//end testRelatedIdentifiersAcceptEveryShape()
 
 	/**
+	 * Entries without an identifier between others leave no gaps: the answer is a list.
+	 *
+	 * @return void
+	 */
+	public function testRelatedIdentifiersAreAList(): void {
+		$related = $this->call(
+			service: $this->service(),
+			method: 'extractRelatedIdentifiers',
+			args: ['object' => ['modules' => [['name' => 'x'], 'a', 3.5, ['id' => 'b']]], 'field' => 'modules']
+		);
+
+		$this->assertSame(expected: [0 => 'a', 1 => 'b'], actual: $related);
+	}//end testRelatedIdentifiersAreAList()
+
+	/**
 	 * Related names take plain strings as they are and the first name-like key of an entry.
 	 *
 	 * @return void

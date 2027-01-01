@@ -136,6 +136,32 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 	}//end testStyleChildrenFollowTheXsdOrderAndANestedNodeIsWritten()
 
 	/**
+	 * A node writes its xsi:type in the xsi namespace, skips a view reference that is not a structure, and writes each nested node of a list once.
+	 *
+	 * @return void
+	 */
+	public function testANodeTypeIsNamespacedAndOnlyStructuredPartsAreNested(): void {
+		$node = self::element('node');
+
+		self::call(
+			'addNodeDataToXmlElement',
+			[
+				'nodeElement' => $node,
+				'nodeData' => [
+					'_xsi__type' => 'Label',
+					'viewRef' => 'not-a-structure',
+					'node' => [['_identifier' => 'n-2'], 'skipped', ['_identifier' => 'n-3']],
+				],
+			]
+		);
+
+		$this->assertSame('Label', (string) $node->attributes('http://www.w3.org/2001/XMLSchema-instance')['type']);
+		$this->assertCount(0, $node->viewRef);
+		$this->assertCount(2, $node->node);
+		$this->assertSame('n-3', (string) $node->node[1]['identifier']);
+	}//end testANodeTypeIsNamespacedAndOnlyStructuredPartsAreNested()
+
+	/**
 	 * A view takes its identifier and its xsi:type from the import service's keys, and the declared attributes are not repeated.
 	 *
 	 * @return void
@@ -231,6 +257,93 @@ final class ArchiMateExportXmlNodesTest extends TestCase {
 		$this->assertSame('id-swc-conn-1', $connections[0]['_identifier']);
 		$this->assertSame('id-big', $connections[0]['_target']);
 	}//end testApplicationsAreStackedInsideAReferenceComponentNode()
+
+	/**
+	 * Three applications in one reference component become three child nodes, inside the parent and stacked without overlap, each with its own connection identifier.
+	 *
+	 * @return void
+	 */
+	public function testThreeApplicationsStackInsideTheParentWithoutOverlap(): void {
+		$apps = [
+			['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-1', 'kind' => 'own'],
+			['appIdentifier' => 'id-a2', 'relIdentifier' => 'id-swc-rel-2', 'kind' => 'own'],
+			['appIdentifier' => 'id-a3', 'relIdentifier' => 'id-swc-rel-3', 'kind' => 'own'],
+		];
+		$connections = [];
+
+		$nodes = self::call(
+			'processNodesForInjection',
+			[
+				'nodes'       => [['_identifier' => 'id-parent', '_elementRef' => 'id-rc', '_w' => '100', '_h' => '120']],
+				'refCompApps' => ['id-rc' => $apps],
+				'newConnections' => &$connections,
+			]
+		);
+
+		$children = $nodes[0]['node'];
+		$this->assertCount(3, $children);
+
+		$boxes = array_map(
+			static fn (array $child): array => [(int)$child['_x'], (int)$child['_y'], (int)$child['_w'], (int)$child['_h']],
+			$children
+		);
+		foreach ($boxes as [$x, $y, $w, $h]) {
+			$this->assertGreaterThanOrEqual(0, $x);
+			$this->assertGreaterThanOrEqual(0, $y);
+			$this->assertLessThanOrEqual(100, $x + $w, 'child fits the parent width');
+			$this->assertLessThanOrEqual(120, $y + $h, 'child fits the parent height');
+		}
+
+		usort($boxes, static fn (array $a, array $b): int => $a[1] <=> $b[1]);
+		for ($i = 1; $i < count($boxes); $i++) {
+			$this->assertGreaterThanOrEqual($boxes[($i - 1)][1] + $boxes[($i - 1)][3], $boxes[$i][1], 'children do not overlap vertically');
+		}
+
+		$identifiers = array_column($connections, '_identifier');
+		$this->assertCount(3, $identifiers);
+		$this->assertSame($identifiers, array_values(array_unique($identifiers)), 'connection identifiers are unique');
+	}//end testThreeApplicationsStackInsideTheParentWithoutOverlap()
+
+	/**
+	 * A reference component nested as a single child is found and gets its application, with a
+	 * connection from the application node to it; a reference component without an identifier
+	 * gets the node but no connection.
+	 *
+	 * @return void
+	 */
+	public function testApplicationsAreInjectedIntoNestedNodes(): void {
+		$apps        = ['id-rc' => [['appIdentifier' => 'id-a1', 'relIdentifier' => 'id-swc-rel-7', 'kind' => 'own']]];
+		$connections = [];
+
+		$nodes = self::call(
+			method: 'processNodesForInjection',
+			args: [
+				'nodes' => [
+					['_identifier' => 'id-group', 'node' => ['_identifier' => 'id-inner', '_elementRef' => 'id-rc']],
+					['_attributes' => ['elementRef' => 'id-rc']],
+				],
+				'refCompApps' => $apps,
+				'newConnections' => &$connections,
+			]
+		);
+
+		$inner = $nodes[0]['node'][0];
+		$this->assertSame(expected: 'id-inner', actual: $inner['_identifier']);
+		$this->assertSame(expected: 'id-swc-node-id-a1-rc', actual: $inner['node'][0]['_identifier']);
+		$this->assertSame(expected: 'id-a1', actual: $nodes[1]['node'][0]['_elementRef']);
+		$this->assertSame(
+			expected: [
+				[
+					'_identifier' => 'id-swc-conn-7',
+					'_relationshipRef' => 'id-swc-rel-7',
+					'_source' => 'id-swc-node-id-a1-rc',
+					'_target' => 'id-inner',
+					'_xsi__type' => 'Relationship',
+				],
+			],
+			actual: $connections
+		);
+	}//end testApplicationsAreInjectedIntoNestedNodes()
 
 	/**
 	 * Root source/target/accessType fields become attributes and a root type becomes the xsi:type.

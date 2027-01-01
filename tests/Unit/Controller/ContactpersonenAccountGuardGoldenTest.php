@@ -101,15 +101,15 @@ class ContactpersonenAccountGuardGoldenTest extends TestCase {
 	private function outcome(string $endpoint, array $caller, bool $throws): array {
 		[$uid, $isAdmin, $groups] = $caller;
 		$calls   = new \ArrayObject();
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturnCallback(
 			static function (string $id) use ($calls, $isAdmin): bool {
 				$calls[] = ['isAdmin', $id];
@@ -122,7 +122,7 @@ class ContactpersonenAccountGuardGoldenTest extends TestCase {
 				return in_array(needle: $group, haystack: $groups, strict: true);
 			}
 		);
-		$contacts = $this->createMock(originalClassName: ContactpersoonService::class);
+		$contacts = $this->createMock(type: ContactpersoonService::class);
 		foreach (['enableUserForContactpersoon', 'disableUserForContactpersoon'] as $method) {
 			$contacts->method($method)->willReturnCallback(
 				static function (string $id) use ($calls, $method, $throws): bool {
@@ -138,18 +138,16 @@ class ContactpersonenAccountGuardGoldenTest extends TestCase {
 
 		$controller = new ContactpersonenController(
 			'stackiq',
-			$this->createMock(originalClassName: IRequest::class),
-			$this->createMock(originalClassName: SettingsService::class),
-			$this->createMock(originalClassName: ContactPersonHandler::class),
+			$this->createMock(type: IRequest::class),
+			$this->createMock(type: ContactPersonHandler::class),
 			$contacts,
-			$this->createMock(originalClassName: IUserManager::class),
+			$this->createMock(type: IUserManager::class),
 			$groupManager,
 			$session,
-			$this->createMock(originalClassName: ISecureRandom::class),
 			$this->logger(calls: $calls),
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			organisationService: $this->createMock(originalClassName: OrganisationService::class),
-			organisationGuard: $this->createMock(originalClassName: ContactPersonOrganisationGuard::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			organisationService: $this->createMock(type: OrganisationService::class),
+			organisationGuard: $this->createMock(type: ContactPersonOrganisationGuard::class),
 		);
 		if ($endpoint === 'getBulkUserInfo') {
 			$response = $controller->getBulkUserInfo();

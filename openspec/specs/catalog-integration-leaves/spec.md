@@ -14,6 +14,7 @@ contacts leaf (vCard link rows with role, backed by
 the identity that today exists only as the bare `contactsUid` string.
 
 #### Scenario: Contact role detail shows the linked Nextcloud contact
+@e2e tests/e2e/workflows/integration-leaves.spec.ts
 - GIVEN a `contactPerson` object whose `contactsUid` references an existing
   address-book contact
 - WHEN a user opens `ContactpersoonDetail` (`/contactpersonen/:id`)
@@ -38,6 +39,7 @@ re-stamps by `EolSyncService`/`EolMatcherService`), or cleared. Sync
 failures MUST be logged and MUST NOT block the object save.
 
 #### Scenario: Setting a contract end date creates the leaf event
+@e2e tests/e2e/workflows/integration-leaves.spec.ts
 - GIVEN a contract whose `endDate` is empty
 - WHEN a user saves the contract with `endDate = 2027-03-31`
 - THEN a linked all-day event on 2027-03-31 MUST exist for that contract
@@ -75,6 +77,7 @@ assessment — supporting both `DeckProvider` create payload shapes
 (`{cardId}` link-existing and `{boardId, stackId, title}` create-and-link).
 
 #### Scenario: A pending review gets a follow-up card
+@e2e tests/e2e/workflows/integration-leaves.spec.ts
 - GIVEN an `assessment` with moderation `status = pending`
 - WHEN a moderator opens `ReviewDetail` and creates a card from the deck leaf
 - THEN a Deck card linked to that assessment MUST be created
@@ -89,6 +92,7 @@ each schema carries with a structured, multi-link surface backed by
 `openregister_bookmark_links`.
 
 #### Scenario: An application accumulates documentation links
+@e2e tests/e2e/workflows/integration-leaves.spec.ts
 - GIVEN a `module` object whose `website` property is set
 - WHEN a user links two bookmarks (documentation, changelog) via the leaf
   on `ModuleDetail`
@@ -142,4 +146,4 @@ the documented comms hard-rule (no email widgets) intact and accurate.
 - WHEN `src/manifest.json` is searched for "declares NO email/calendar linkedType"
 - THEN no detail page whose schema now declares `calendar` or `contacts`
   MUST carry that assertion
-- @e2e exclude Documentation-string assertion; checked by grep in review
+- @e2e exclude Documentation-string assertion; covered by tests/vitest/manifestLeafNotes.spec.js (vitest): a detail page whose note says its schema declares no email or calendar linkedType is checked against the register fragment, and the two pages that carry the note stay true to it

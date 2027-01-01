@@ -69,4 +69,13 @@ abstract class OrganisationMapper {
 	 */
 	abstract public function update(Organisation $entity): Organisation;
 
+	/**
+	 * Every organisation with its user count.
+	 *
+	 * @return array<int, mixed>
+	 */
+	public function findAllWithUserCount(): array {
+		return [];
+	}
+
 }//end class

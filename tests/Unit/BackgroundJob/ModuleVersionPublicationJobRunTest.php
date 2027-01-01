@@ -76,10 +76,10 @@ class ModuleVersionPublicationJobRunTest extends TestCase {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => 'module', 'cleared' => 0, 'copied' => 0], $plan);
 
-		$module = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$module = $this->createMock(type: ObjectEntityInterface::class);
 		$module->method('getUuid')->willReturn('the-module');
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($module) {
 				$_extend = $options?->extend ?? [];
@@ -99,7 +99,7 @@ class ModuleVersionPublicationJobRunTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objects) {
 				$this->trace[] = ['container.get', $id];
@@ -111,11 +111,11 @@ class ModuleVersionPublicationJobRunTest extends TestCase {
 			}
 		);
 
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(4);
 		$locator->method('getSchemaIdForObjectType')->willReturn(5);
 
-		$publication = $this->createMock(originalClassName: ModuleVersionPublicationService::class);
+		$publication = $this->createMock(type: ModuleVersionPublicationService::class);
 		$publication->method('clearVersions')->willReturnCallback(
 			function (string $moduleUuid) {
 				$this->trace[] = ['clearVersions', $moduleUuid];
@@ -129,14 +129,14 @@ class ModuleVersionPublicationJobRunTest extends TestCase {
 			}
 		);
 
-		$jobs = $this->createMock(originalClassName: IJobList::class);
+		$jobs = $this->createMock(type: IJobList::class);
 		$jobs->method('scheduleAfter')->willReturnCallback(
 			function (string $job, int $runAfter, $argument) {
 				$this->trace[] = ['scheduleAfter', $job, $runAfter, $argument];
 			}
 		);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1000);
 
 		$trace  = &$this->trace;

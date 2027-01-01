@@ -209,6 +209,8 @@ class SbomControllerTest extends TestCase {
 		$response = $controller->importSbom('mv-uuid-1');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('FILE_TOO_LARGE', $response->getData()['error']);
+		$this->assertStringContainsString('10485760', $response->getData()['message']);
 	}//end testOversizedUploadRejectedBeforeImport()
 
 	/**
@@ -226,6 +228,8 @@ class SbomControllerTest extends TestCase {
 		$response = $controller->importSbom('mv-uuid-1');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('INVALID_JSON', $response->getData()['error']);
+		$this->assertStringStartsWith('Uploaded file is not valid JSON: ', $response->getData()['message']);
 	}//end testNonJsonUploadRejected()
 
 	/**
@@ -240,7 +244,7 @@ class SbomControllerTest extends TestCase {
 		$controller = $this->makeController(isAdmin: true, memberGroups: [], uploadedFile: $upload);
 		$this->importService->expects($this->once())
 			->method('importForModuleVersie')
-			->with('mv-uuid-1', $this->isType('string'), 'cyclonedx-json', 'sbom.json')
+			->with('mv-uuid-1', $this->isString(), 'cyclonedx-json', 'sbom.json')
 			->willReturn(['success' => true, 'componentCount' => 0, 'operationId' => null]);
 
 		$response = $controller->importSbom('mv-uuid-1');

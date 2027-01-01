@@ -29,16 +29,19 @@ The GEMMA plate page SHALL offer a picker of the imported GEMMA views of the app
 The plate SHALL offer a layer "What comparable organisations use" and a table with, per reference component, the organisation's own applications and the applications comparable organisations use with their counts. Comparable SHALL mean the same organisation type and the same inhabitants band; without an inhabitants value, the same type. The counts SHALL be computed server side over all usages, SHALL never name another organisation, and a count below 3 SHALL be shown as "fewer than 3".
 
 #### Scenario: A municipality compares its case handling
+@e2e tests/e2e/spec-coverage/gemma-plate-peers.spec.ts
 - GIVEN Zuiddrecht (45,000 inhabitants) uses Mozard for the Zaakafhandelcomponent, and 21 municipalities between 30,000 and 60,000 inhabitants use OpenZaak-UI for it
 - WHEN a user of Zuiddrecht switches on the layer
 - THEN the table row Zaakafhandelcomponent shows Mozard as own and "OpenZaak-UI 21" under comparable organisations
 
 #### Scenario: A gap that peers fill
+@e2e tests/e2e/spec-coverage/gemma-plate-peers.spec.ts
 - GIVEN Zuiddrecht has no application for the Kennisbankcomponent and 12 comparable municipalities use Djuma Kennisbank
 - WHEN the user selects the Kennisbankcomponent on the plate
 - THEN the side panel says it is not covered and lists "Djuma Kennisbank (12)"
 
 #### Scenario: A rare choice stays anonymous
+@e2e tests/e2e/spec-coverage/gemma-plate-peers.spec.ts
 - GIVEN only one comparable municipality uses a given application for a component
 - WHEN the table renders
 - THEN that application shows "fewer than 3" and no organisation is named

@@ -14,6 +14,7 @@ The dashboard SHALL load and display the catalog's overview data (counts, recent
 `Dashboard.vue` fetches dashboard data from the store, formats it for display, and routes the user into object/organisation detail.
 
 #### Scenario: Open the dashboard
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-and-org-card.spec.ts
 - WHEN the dashboard loads
 - THEN it MUST display the overview data and navigation entries
 
@@ -25,6 +26,7 @@ The directory and search sidebars SHALL let the user browse/filter the catalog a
 
 
 #### Scenario: Apply a directory filter
+<!-- @e2e exclude covered by tests/vitest/searchSideBar.spec.js::'runs one search 500 ms after the last of a burst of changes' and ::'watches the metadata and catalogi filters deeply' (a changed search criterion requests the results once, after the burst) and tests/vitest/directorySideBar.spec.js::'copies on a switch turned on and deletes on one turned off' (a directory entry switched on or off copies or removes its source) (vitest) - both sidebars are Vue components whose watchers and methods are driven directly; the tests go red when the debounce, the deep watch or the copy and delete dispatch changes -->
 - WHEN the user selects a directory entry or applies a search
 - THEN the sidebar MUST update the active object list accordingly
 
@@ -69,6 +71,7 @@ The dashboard SHALL show four counts: organisations, applications, services and 
 
 #### Scenario: An information manager opens the dashboard
 
+@e2e tests/e2e/spec-coverage/fe-shell-dashboard-tiles.spec.ts
 - **GIVEN** a catalogue with 12 organisations, 40 applications, 8 services and 5 contracts
 - **WHEN** the user opens the dashboard
 - **THEN** the tiles read 12 organisations, 40 applications, 8 services and 5 contracts

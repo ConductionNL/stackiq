@@ -22,11 +22,17 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\Stackiq\Service\MaintenanceOwnerLookup;
+use OCA\Stackiq\Service\MaintenanceWindowRecorder;
+use OCA\Stackiq\Service\WindowAddress;
 
 /**
  * Recording recipients for a window that cannot be read.
  */
 #[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[UsesClass(MaintenanceOwnerLookup::class)]
+#[UsesClass(MaintenanceWindowRecorder::class)]
+#[UsesClass(WindowAddress::class)]
 #[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
 #[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 final class MaintenanceRecipientServiceCoverageTest extends TestCase {

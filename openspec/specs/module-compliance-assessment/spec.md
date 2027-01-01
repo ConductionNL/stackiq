@@ -97,6 +97,7 @@ is shareable.
 
 #### Scenario: Matrix renders the three cell states
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user selects standards in the matrix view covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, with verified and claimed visually distinct
 
@@ -110,11 +111,13 @@ is shareable.
 
 #### Scenario: Matrix selection is shareable
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user opens a matrix URL containing an encoded standards/module selection
 - **THEN** the matrix renders that same selection without re-picking filters
 
 #### Scenario: Matrix renders BIO measure columns
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user switches the matrix's column source to BIO measures and selects one or more `bioMaatregel` entries covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, using the same visual states as the standards matrix
 - **AND** the BIO-measure selection is encoded in the page URL so it is shareable
@@ -127,7 +130,7 @@ selected standard(s). The filter results SHALL indicate per module whether
 support is verified or claimed.
 
 #### Scenario: Buyer shortlists modules by standard
-<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php (phpunit: the standard facet counts and filters modules by the standards they carry) and tests/vitest/supportStateCell.spec.js (vitest: each compliance claim of the standard reads Verified, Claimed or Does not meet, as the matrix does) -->
+<!-- @e2e exclude covered by tests/Unit/Service/FacetServiceTest.php (phpunit: the standard facet counts and filters modules by the standards they carry) tests/vitest/supportStateCell.spec.js (vitest: each compliance claim of the standard reads Verified, Claimed or Does not meet, as the matrix does), tests/vitest/moduleSupportStates.spec.js (vitest: the support state per module for the filtered standard versions) and tests/vitest/supportColumn.spec.js (vitest: the filtered module catalogue gains a Support column and each module row reads Verified or Claimed) -->
 
 - **WHEN** a user filters the module catalog on a selected standard version
 - **THEN** only modules with a compliancy record for that standard are listed
@@ -162,17 +165,21 @@ this change.
 - **THEN** the evidence can be viewed or downloaded as before
 - **AND** editing the record offers NC Files linking without destroying the legacy evidence
 
+<!-- @e2e exclude partly covered by tests/Unit/Service/ComplianceVerificationTest.php::testLegacyBase64EvidenceStaysEvidenceWhenAnNcFilesReferenceIsAdded (phpunit): legacy base64 evidence still counts as evidence after an NC Files reference is added and clears no verification. The edit form (md-compliance formIncludeFields lists url and evidenceReference, not evidence) is not rendered in a test yet -->
+
 ### Requirement: Standards are browsable on their own page with their compliance claims
 
 Stackiq SHALL list the GEMMA standards imported with the ArchiMate model on a Standards page. Each standard SHALL open a page that lists the compliance claims made against it.
 
 #### Scenario: A buyer browses the standards
+@e2e tests/e2e/workflows/standards-pages.spec.ts
 
 - **GIVEN** an imported GEMMA model with the standard StUF-ZKN
 - **WHEN** a municipal buyer opens Standards
 - **THEN** the list shows StUF-ZKN with its theme and status
 
 #### Scenario: A standard lists its claims
+@e2e tests/e2e/workflows/standards-pages.spec.ts
 
 - **GIVEN** two applications with a compliance claim on StUF-ZKN
 - **WHEN** the buyer opens StUF-ZKN

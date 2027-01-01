@@ -70,11 +70,11 @@ class DefaultComplianceResultToMeetsTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->apps     = $this->createMock(originalClassName: IAppManager::class);
-		$this->settings = $this->createMock(originalClassName: SettingsService::class);
-		$this->logger   = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->output   = $this->createMock(originalClassName: IOutput::class);
-		$this->objects  = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->apps     = $this->createMock(type: IAppManager::class);
+		$this->settings = $this->createMock(type: SettingsService::class);
+		$this->logger   = $this->createMock(type: LoggerInterface::class);
+		$this->output   = $this->createMock(type: IOutput::class);
+		$this->objects  = $this->createMock(type: ObjectServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -112,7 +112,7 @@ class DefaultComplianceResultToMeetsTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function claim(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getRegister')->willReturn('5');

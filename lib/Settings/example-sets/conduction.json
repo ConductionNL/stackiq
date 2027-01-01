@@ -1,6 +1,21 @@
 {
 	"set": "conduction",
 	"$comment": "stackiq's part of the Conduction example set: the client environments the boards draw (conduction/PtEnvironment, PtHome, PtHomeMkb, LpToday and commonground/PtEnvironment, PtStart). Gemeente Zuiddrecht runs zuiddrecht.conduction.cloud, an instance at Procolix with Nextcloud 31.0.4 and seven apps of Conduction, 212 users of whom 141 active today, 612 GB in use, 99,88% over 30 days with one outage of 50 minutes, and the 2026.12 release planned on Thursday 20:00 to 22:00. Veldhuis Engineering hosts cloud.veldhuis.nl itself (Nextcloud 31.0.4, four apps, 62 users) and reports through the report endpoint, so it has no checks or back-ups here. Gemeente Noorderwaard runs noorderwaard.commonground.nu on the platform with its test environment, Nextcloud 33.0.1, 412 users, 1,84 TB, Entra ID sign-in and the 33.0.2 update on Saturday 02:00; a commonground.nu surface never names a hosting party, so it has none. Each row finds its client through a lookup on pipelinq's client by customer number (the cast identifier), so the client uuids are the ones pipelinq's conduction set writes; install pipelinq's part first. Days are offsets from the boards' day.",
+	"changes": [
+		{
+			"key": "cd-ticket-0880-environment",
+			"$comment": "Ticket T-2026-0880 is pipelinq's (client request, conduction/PtTicket 'Hoort bij'); the environment it is about is stackiq's, declared below, and pipelinq's set installs first, so the link is written from this side.",
+			"register": "pipelinq",
+			"schema": "ticket",
+			"where": {
+				"reference": "T-2026-0880"
+			},
+			"optional": true,
+			"set": {
+				"environment": "{{object:cd-env-veldhuis.id}}"
+			}
+		}
+	],
 	"objects": [
 		{
 			"key": "cd-env-zuiddrecht",
@@ -192,41 +207,49 @@
 					{
 						"appId": "files",
 						"name": "Bestanden",
+						"installedVersion": "2.3.1",
 						"enabled": true
 					},
 					{
 						"appId": "richdocuments",
 						"name": "Documenten",
+						"installedVersion": "10.3.5",
 						"enabled": true
 					},
 					{
 						"appId": "mail",
 						"name": "Mail",
+						"installedVersion": "5.13.8",
 						"enabled": true
 					},
 					{
 						"appId": "calendar",
 						"name": "Agenda",
+						"installedVersion": "6.6.8",
 						"enabled": true
 					},
 					{
 						"appId": "spreed",
 						"name": "Vergaderen en chat",
+						"installedVersion": "23.0.16",
 						"enabled": true
 					},
 					{
 						"appId": "dossiq",
 						"name": "Zaken",
+						"installedVersion": "0.4.0",
 						"enabled": true
 					},
 					{
 						"appId": "forms",
 						"name": "Formulieren",
+						"installedVersion": "5.5.2",
 						"enabled": true
 					},
 					{
 						"appId": "opencatalogi",
 						"name": "Publiceren",
+						"installedVersion": "2.1.64",
 						"enabled": true
 					}
 				],

@@ -47,20 +47,20 @@ final class ModerationServiceTest extends TestCase {
 	 * @return ModerationService
 	 */
 	private function moderation(array $entry): ModerationService {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($entry);
 		$entity->method('getUuid')->willReturn((string) $entry['id']);
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturn($entity);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (array $object) {
 				$this->saved[] = $object;
-				return $this->createStub(originalClassName: ObjectEntity::class);
+				return $this->createStub(type: ObjectEntity::class);
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService) {
 				if ($id === 'OCA\\OpenRegister\\Service\\ObjectService') {
@@ -71,7 +71,7 @@ final class ModerationServiceTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getRegisterIdForObjectType')->willReturn(1);
 		$settings->method('getSchemaIdForObjectType')->willReturn(2);
 
@@ -124,6 +124,54 @@ final class ModerationServiceTest extends TestCase {
 		$moderation->approve('review-1', ModerationService::MODERATED_TYPE_REVIEW);
 
 		$this->assertSame(expected: 'approved', actual: $this->saved[0]['status']);
+		$this->assertArrayNotHasKey(key: 'registrationStatus', array: $this->saved[0]);
+	}
+
+	/**
+	 * Rejecting a review stores it as rejected, so it never reads approved (catalog-ratings).
+	 *
+	 * @return void
+	 */
+	public function testARejectedReviewIsStoredRejectedAndNeverApproved(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-2', 'rating' => 2, 'status' => 'pending']);
+
+		$result = $moderation->reject('review-2', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertTrue(condition: $result['ok']);
+		$this->assertSame(expected: 'rejected', actual: $result['status']);
+		$this->assertCount(expectedCount: 1, haystack: $this->saved);
+		$this->assertSame(expected: 'rejected', actual: $this->saved[0]['status']);
+		$this->assertNotSame(expected: ModerationService::STATUS_APPROVED, actual: $this->saved[0]['status']);
+		$this->assertArrayNotHasKey(key: 'publicationDate', array: $this->saved[0]);
+		$this->assertSame(expected: 2, actual: $this->saved[0]['rating']);
+	}
+
+	/**
+	 * Approving a review answers the approved status and keeps the rest of the review.
+	 *
+	 * @return void
+	 */
+	public function testApprovingAReviewAnswersApprovedAndKeepsItsData(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-3', 'rating' => 5, 'status' => 'pending']);
+
+		$result = $moderation->approve('review-3', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertSame(expected: ['ok' => true, 'reason' => 'approved', 'status' => 'approved'], actual: $result);
+		$this->assertSame(expected: 5, actual: $this->saved[0]['rating']);
+	}
+
+	/**
+	 * A rejected review is saved as rejected, and its organisation status is untouched.
+	 *
+	 * @return void
+	 */
+	public function testARejectedReviewIsSavedAsRejected(): void {
+		$moderation = $this->moderation(entry: ['id' => 'review-2', 'rating' => 2, 'status' => 'pending']);
+
+		$moderation->reject('review-2', ModerationService::MODERATED_TYPE_REVIEW);
+
+		$this->assertCount(expectedCount: 1, haystack: $this->saved);
+		$this->assertSame(expected: 'rejected', actual: $this->saved[0]['status']);
 		$this->assertArrayNotHasKey(key: 'registrationStatus', array: $this->saved[0]);
 	}
 

@@ -154,4 +154,41 @@ class ViewModuleExpanderTest extends TestCase {
 		$this->assertLessThanOrEqual(300, $last['y'] + $last['height'], 'the last module ends inside R2');
 		$this->assertSame([180, 180, 180, 180], array_column($added, 'width'));
 	}
+
+	/**
+	 * Each module node comes with a synthetic specialization relationship to its referentiecomponent node;
+	 * a view without module matches keeps only its own relationships.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-module-enrichment-adds-specialization-relationships
+	 *
+	 * @return void
+	 */
+	public function testEachModuleNodeIsTiedToItsReferentiecomponentBySpecialization(): void {
+		$modules = [
+			['id' => 'mod-a', 'name' => 'Zaaksysteem', 'referentiecomponenten' => ['rc-1', 'rc-2']],
+			['id' => 'mod-b', 'name' => 'Portaal', 'referenceComponents' => [['id' => 'rc-2']]],
+			['id' => 'mod-c', 'name' => 'Los', 'referentiecomponenten' => ['rc-unknown']],
+		];
+		$base = self::baseView();
+		$base['viewRelationships'] = [['viewRelationshipId' => 'r-1', 'sourceId' => 'vn-r1', 'targetId' => 'vn-r2', 'type' => 'Flow']];
+
+		[$view] = $this->expander($modules)->expandModulesToViewNodes([$base]);
+
+		$this->assertSame($base['viewRelationships'][0], $view['viewRelationships'][0], 'the base relationship stays as it was');
+		$added = array_slice($view['viewRelationships'], 1);
+		$moduleNodes = array_slice($view['viewNodes'], 3);
+		$this->assertCount(3, $added);
+		foreach ($added as $i => $relationship) {
+			$this->assertSame('Specialization', $relationship['type']);
+			$this->assertSame($moduleNodes[$i]['viewNodeId'], $relationship['sourceId'], 'the module node is the source');
+			$this->assertSame($moduleNodes[$i]['parent'], $relationship['targetId'], 'its referentiecomponent node is the target');
+			$this->assertTrue($relationship['_isModuleExpansion']);
+		}
+
+		$this->assertSame(['vn-r1', 'vn-r2', 'vn-r2'], array_column($added, 'targetId'));
+
+		$unmatched = self::baseView();
+		[$plain] = $this->expander([['id' => 'mod-c', 'referentiecomponenten' => ['rc-unknown']]])->expandModulesToViewNodes([$unmatched]);
+		$this->assertArrayNotHasKey('viewRelationships', $plain, 'no module matched, so nothing is added');
+	}//end testEachModuleNodeIsTiedToItsReferentiecomponentBySpecialization()
 }

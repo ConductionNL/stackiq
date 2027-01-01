@@ -399,6 +399,7 @@ class EolSyncServiceTest extends TestCase {
 	 * A stamped version also stamps the two components that are it, through a bounded lookup.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-operations-technology-components/specs/technology-components/spec.md#requirement-req-tco-004-the-end-of-life-sync-shall-stamp-a-components-end-of-support-from-the-software-version-it-is
+	 * @spec openspec/specs/technology-components/spec.md#scenario-a-database-gets-postgresqls-end-of-support
 	 * @return void
 	 */
 	public function testAStampedVersionStampsItsComponents(): void {

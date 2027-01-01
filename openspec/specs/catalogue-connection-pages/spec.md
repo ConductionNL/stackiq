@@ -19,6 +19,7 @@ Stackiq SHALL offer an index page `Koppelingen` at `/koppelingen` over the `conn
 
 #### Scenario: A connection of another municipality stays hidden
 
+@e2e tests/e2e/spec-coverage/catalogue-connection-pages.spec.ts
 - **GIVEN** a connection owned by another organisation with no publication date
 - **WHEN** the information manager opens the connections list
 - **THEN** that connection is not listed
@@ -71,6 +72,7 @@ The `connection` schema SHALL declare its lifecycle on the status values its row
 The connection form SHALL record application A and application B, the direction of the data exchange and the standard versions the connection uses. The connection page SHALL show all four.
 
 #### Scenario: An information manager registers a connection
+@e2e tests/e2e/workflows/connections.spec.ts
 
 - **GIVEN** an information manager on the Connections page
 - **WHEN** they add a connection from application X to application Y, direction A to B, standard version StUF-ZKN 3.10, and save

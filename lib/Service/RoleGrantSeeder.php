@@ -244,6 +244,32 @@ class RoleGrantSeeder {
 	 * @return array{0: string, 1: array<string, mixed>}|null Its id and data, or null when there is none.
 	 */
 	private function findContactPerson(IUser $user, array $target): ?array {
+		$first = $this->firstContactPerson(user: $user, target: $target);
+		if ($first === null) {
+			return null;
+		}
+
+		[$id, $data] = self::idAndDataOf(hit: $first);
+		if ($data === null) {
+			return null;
+		}
+
+		if ($id === '') {
+			throw new RuntimeException('The contact person of ' . $user->getUID() . ' has no id.');
+		}
+
+		return [$id, $data];
+	}//end findContactPerson()
+
+	/**
+	 * The first contact person whose username is the user's id, as the object service returned it.
+	 *
+	 * @param IUser                                                          $user   The member.
+	 * @param array{register: int, schema: int, objectService: ObjectServiceInterface} $target The contact person register.
+	 *
+	 * @return mixed The hit, or null when there is none.
+	 */
+	private function firstContactPerson(IUser $user, array $target): mixed {
 		$results = $target['objectService']->searchObjects(
 			query: [
 				'@self' => ['register' => $target['register'], 'schema' => $target['schema']],
@@ -257,29 +283,31 @@ class RoleGrantSeeder {
 			return null;
 		}
 
-		$first = reset($results);
-		$id    = '';
-		$data  = null;
-		if (is_object($first) === true && method_exists($first, 'getObject') === true) {
-			$id   = (string) ($first->getUuid() ?? '');
-			$data = $first->getObject();
+		return reset($results);
+	}//end firstContactPerson()
+
+	/**
+	 * The id and data of a search hit, whether it is an object entity or an array.
+	 *
+	 * @param mixed $hit The hit.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>|null} The id (empty when none) and the data (null when the hit is neither).
+	 */
+	private static function idAndDataOf(mixed $hit): array {
+		$id   = '';
+		$data = null;
+		if (is_object($hit) === true && method_exists($hit, 'getObject') === true) {
+			$id   = (string) ($hit->getUuid() ?? '');
+			$data = $hit->getObject();
 		}
 
-		if (is_array($first) === true) {
-			$id   = (string) ($first['@self']['id'] ?? $first['id'] ?? $first['uuid'] ?? '');
-			$data = $first;
-		}
-
-		if ($data === null) {
-			return null;
-		}
-
-		if ($id === '') {
-			throw new RuntimeException('The contact person of ' . $user->getUID() . ' has no id.');
+		if (is_array($hit) === true) {
+			$id   = (string) ($hit['@self']['id'] ?? $hit['id'] ?? $hit['uuid'] ?? '');
+			$data = $hit;
 		}
 
 		return [$id, $data];
-	}//end findContactPerson()
+	}//end idAndDataOf()
 
 	/**
 	 * The contact person register, schema and object service.

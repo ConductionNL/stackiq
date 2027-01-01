@@ -15,6 +15,8 @@ valid without the new fields, and SHALL be treated as unclassified
 (no TIME quadrant) until a value is set.
 
 #### Scenario: User classifies a gebruik as Migrate with a rationale
+@e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts
+<!-- @e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts 'a usage classified Migrate sits in the Migrate group with its rationale and review date' -->
 
 - **WHEN** a user edits a gebruik and sets `timeClassification` to
   `Migrate`, a `timeRationale`, and a `timeReviewDate`
@@ -51,12 +53,13 @@ gebruik field (including `status`, phase-start dates, relations such as
 `module`, `deelnemers`, `koppelingen`, or `cloudDienstverleningsmodel`).
 
 #### Scenario: A TIME-only edit leaves unrelated fields intact
+<!-- @e2e exclude covered by tests/vitest/objectModalTimeEdit.spec.js (vitest): the edit form starts from the whole usage, and after editing only the TIME fields the PUT body still carries status, startDateInProduction, cloudDienstverleningsmodel, module, participants and koppelingen unchanged -->
 
 - **GIVEN** a gebruik with `status: "In productie"`,
-  `startDatumInProductie` set, and `cloudDienstverleningsmodel: ["SaaS"]`
+  `startDateInProduction` set, and `cloudDienstverleningsmodel: ["SaaS"]`
 - **WHEN** a user edits only the TIME fields and saves
 - **THEN** the saved gebruik still has `status: "In productie"`,
-  the same `startDatumInProductie`, and `cloudDienstverleningsmodel: ["SaaS"]`
+  the same `startDateInProduction`, and `cloudDienstverleningsmodel: ["SaaS"]`
   unchanged
 
 ### Requirement: Portfolio rationalization report aggregates per organisation
@@ -74,6 +77,8 @@ annualised cost overlay per TIME quadrant, reusing the
 linked contracts. Figures SHALL be computed at query time, never persisted.
 
 #### Scenario: Report shows quadrant counts with EOL and cost overlay
+@e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts
+<!-- @e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts 'the quadrant summary counts each quadrant and flags the usage past end of support'; the cost sums per quadrant are tests/Unit/Service/PortfolioReportServiceTest.php::testAggregateQuadrantsCountsAndSums (phpunit) -->
 
 - **GIVEN** an organisation with gebruiken classified across all four TIME
   quadrants, some with end-of-support versions, and some with active
@@ -87,6 +92,8 @@ linked contracts. Figures SHALL be computed at query time, never persisted.
 - **AND** each quadrant shows its summed annualised contract cost
 
 #### Scenario: Unclassified gebruiken are visible, not hidden
+@e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts
+<!-- @e2e tests/e2e/spec-coverage/portfolio-report-time.spec.ts 'a usage without a classification is listed under Unclassified'; also tests/Unit/Service/PortfolioReportServiceTest.php::testAClearedClassificationFallsIntoUnclassified (phpunit) -->
 
 - **GIVEN** an organisation with gebruiken that have no `timeClassification`
   set
@@ -186,6 +193,8 @@ the export SHALL NOT be a separate unbounded or unscoped data path.
 The Reports page (`/reports`, page `Reports` of type `reports` in `src/manifest.json`) SHALL list the portfolio report as a card labelled "Portfolio rationalization" with the description "Overlapping and ageing software across the portfolio.", and the card SHALL open the `PortfolioReport` page at `/portfolio-report`. The Reports page SHALL be reached from the Reports entry in the app navigation's settings section. Catalogue index pages SHALL NOT be listed as report cards.
 
 #### Scenario: A user opens the portfolio report from the Reports page
+@e2e tests/e2e/spec-coverage/portfolio-report-entry.spec.ts
+<!-- @e2e tests/e2e/spec-coverage/portfolio-report-entry.spec.ts 'Reports in the navigation shows the portfolio card, and the card opens /portfolio-report' -->
 - **WHEN** a user opens Reports from the app navigation
 - **THEN** the page shows the card "Portfolio rationalization"
 - **AND** choosing the card opens `/portfolio-report`

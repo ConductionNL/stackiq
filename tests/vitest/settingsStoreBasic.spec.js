@@ -52,6 +52,7 @@ describe('settings store basic load', () => {
 		vi.unstubAllGlobals()
 	})
 
+	// @spec openspec/specs/fe-stores/spec.md#scenario-load-configuration
 	it('reads only /api/settings and writes the admin flag and registers', async () => {
 		const spy = stubFetch({
 			success: true,
