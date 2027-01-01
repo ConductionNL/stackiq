@@ -5,4 +5,4 @@
 ## 2. Tests
 
 - [x] 2.1 A vitest check merges the register and its fragments and fails for an element reference without the register (`tests/vitest/registerElementPickers.spec.js`).
-- [ ] 2.2 The two Playwright scenarios of the story, on the sandbox stack (left to the e2e story that found the defect).
+- [x] 2.2 The two Playwright scenarios of the story (`tests/e2e/workflows/connection-element-pickers.spec.ts`); they need nextcloud-vue with the fix of nextcloud-vue#3743.

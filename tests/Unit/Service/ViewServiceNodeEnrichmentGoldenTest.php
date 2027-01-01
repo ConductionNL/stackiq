@@ -428,6 +428,16 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 		];
 
 		$expanded = $this->call(method: 'enricher', args: [])->expandModulesToViewNodes(views: $views);
+		// Each added module node is tied to its parent node by a synthetic specialization relationship.
+		$relationships = $expanded['k1']['viewRelationships'];
+		unset($expanded['k1']['viewRelationships']);
+		$this->assertSame(['Specialization', 'Specialization'], array_column($relationships, 'type'));
+		$this->assertSame(['p', 'p'], array_column($relationships, 'targetId'));
+		$this->assertSame(
+			array_column(array_slice($expanded['k1']['viewNodes'], 2), 'viewNodeId'),
+			array_column($relationships, 'sourceId')
+		);
+
 		$expanded['k1']['viewNodes'] = $this->stableIds(nodes: $expanded['k1']['viewNodes']);
 		$expanded['k4']['viewNodes'] = $this->stableIds(nodes: $expanded['k4']['viewNodes']);
 

@@ -62,8 +62,8 @@ final class RecipientRecordingTest extends TestCase {
 	 * @return void
 	 */
 	public function testItCarriesWhatItIsFilledWith(): void {
-		$window  = $this->createMock(originalClassName: ObjectEntityInterface::class);
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$window  = $this->createMock(ObjectEntityInterface::class);
+		$service = $this->createMock(ObjectServiceInterface::class);
 
 		$recording                = new RecipientRecording();
 		$recording->window        = $window;

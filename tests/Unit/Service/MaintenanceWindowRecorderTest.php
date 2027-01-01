@@ -43,7 +43,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return MaintenanceWindowRecorder
 	 */
 	private function recorder(?ObjectServiceInterface $objects): MaintenanceWindowRecorder {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($objects === null) {
 			$container->method('get')->willThrowException(new \RuntimeException('absent'));
 		} else {
@@ -51,10 +51,10 @@ class MaintenanceWindowRecorderTest extends TestCase {
 		}
 
 		return new MaintenanceWindowRecorder(
-			owners: $this->createMock(originalClassName: MaintenanceOwnerLookup::class),
-			announcers: $this->createMock(originalClassName: MaintenanceAnnouncerCheck::class),
+			owners: $this->createMock(MaintenanceOwnerLookup::class),
+			announcers: $this->createMock(MaintenanceAnnouncerCheck::class),
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end recorder()
 
@@ -66,7 +66,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function window(array $data): ObjectEntityInterface {
-		$window = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$window = $this->createMock(ObjectEntityInterface::class);
 		$window->method('getObject')->willReturn($data);
 		$window->method('getUuid')->willReturn('window-1');
 		$window->method('getRegister')->willReturn('reg-w');
@@ -81,7 +81,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return void
 	 */
 	public function testRecordIsNullForAWindowWithoutAProduct(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObject');
 
 		self::assertNull(actual: $this->recorder(objects: $objects)->record(window: $this->window(data: []), now: null));
@@ -102,7 +102,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return void
 	 */
 	public function testLoadReadsTheWindowAtItsAddress(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects($this->once())
 			->method('find')
 			->with(
@@ -121,7 +121,7 @@ class MaintenanceWindowRecorderTest extends TestCase {
 	 * @return void
 	 */
 	public function testSaveWritesTheDataUnderTheWindowsOwnTarget(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->expects($this->once())->method('saveObject')->with(
 			$this->identicalTo(value: ['notifyUserIds' => []]),
 			$this->anything(),
