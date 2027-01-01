@@ -60,7 +60,7 @@ class ModuleStandardsWriterTest extends TestCase {
 	 * @return ModuleStandardsWriter
 	 */
 	private function writer(?\Exception $failure = null, bool $onSave = true): ModuleStandardsWriter {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($failure) {
 				if ($failure !== null) {
@@ -68,7 +68,7 @@ class ModuleStandardsWriterTest extends TestCase {
 				}
 
 				$this->saved[] = [$object, $options->target->register, $options->target->schema, $options->uuid];
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(ObjectEntity::class);
 			}
 		);
 

@@ -38,7 +38,7 @@ class SyncAccessPolicyTest extends TestCase {
 	 * @return SyncAccessPolicy
 	 */
 	private function policy(bool $isAdmin, bool $isFunctionalAdmin): SyncAccessPolicy {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($isAdmin);
 		$groups->method('isInGroup')->willReturnCallback(
 			fn (string $uid, string $group): bool => ($isFunctionalAdmin === true && $group === SyncAccessPolicy::FUNCTIONAL_ADMIN_GROUP)

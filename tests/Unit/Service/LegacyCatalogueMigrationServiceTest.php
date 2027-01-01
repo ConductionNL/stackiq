@@ -233,7 +233,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testApplyListsTheRowsItSkipsWithTheirReasons(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(CmdbWorkbookReader::class);
 		$reader->method('read')->willReturn(
 			[
 				'rows' => [
@@ -260,7 +260,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileWithoutTheExpectedColumnsStopsThePreview(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(CmdbWorkbookReader::class);
 		$reader->expects($this->once())->method('assertXlsx');
 		$reader->expects($this->once())->method('read')->willThrowException(
 			new CmdbImportException(
