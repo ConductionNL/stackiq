@@ -40,6 +40,11 @@ class ViewModuleExpander {
 	private const MODULE_PADDING = 10;
 
 	/**
+	 * The geometry of a module node before layoutModuleNodes() places it.
+	 */
+	private const UNPLACED_BOX = ['x' => 0, 'y' => 0, 'width' => 0, 'height' => 0];
+
+	/**
 	 * The space left at the top of a referentiecomponent for its own label.
 	 */
 	private const MODULE_HEADER = 20;
@@ -459,21 +464,45 @@ class ViewModuleExpander {
 			'modelNodeId' => $moduleId,
 			'viewNodeId' => 'module-' . $moduleId . '-' . uniqid(),
 			// The geometry is set by layoutModuleNodes() once every module of the parent is known.
-			'x' => 0,
-			'y' => 0,
-			'width' => 0,
-			'height' => 0,
+			...self::UNPLACED_BOX,
 			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
-			'name' => $parts['module']['name'] ?? 'Unnamed Module',
-			'type' => 'module',
+			...self::moduleText(module: $parts['module']),
 			...$this->moduleLook(),
-			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
-			'elementRef' => $moduleId,
+			...self::moduleReference(module: $parts['module'], moduleId: $moduleId),
 			'_isModuleExpansion' => true,
 			'_parentReferentieComponent' => $parts['referenceComponentId'],
 			'_moduleData' => $parts['module'],
 		];
 	}//end createModuleNode()
+
+	/**
+	 * The name and type a module node shows.
+	 *
+	 * @param array $module The module data.
+	 *
+	 * @return array{name: string, type: string}
+	 */
+	private static function moduleText(array $module): array {
+		return [
+			'name' => $module['name'] ?? 'Unnamed Module',
+			'type' => 'module',
+		];
+	}//end moduleText()
+
+	/**
+	 * The description and element reference a module node carries after its look.
+	 *
+	 * @param array  $module   The module data.
+	 * @param mixed  $moduleId The module's id.
+	 *
+	 * @return array{description: string|null, elementRef: mixed}
+	 */
+	private static function moduleReference(array $module, mixed $moduleId): array {
+		return [
+			'description' => $module['description'] ?? $module['omschrijving'] ?? null,
+			'elementRef' => $moduleId,
+		];
+	}//end moduleReference()
 
 	/**
 	 * Colours and font of a module node: light green with a darker green border.
