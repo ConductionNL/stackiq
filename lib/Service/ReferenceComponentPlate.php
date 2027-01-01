@@ -224,6 +224,56 @@ final class ReferenceComponentPlate {
 	}//end groupName()
 
 	/**
+	 * The plate with what comparable organisations use written on each card.
+	 *
+	 * A count below the release threshold arrives as null and reads as "<min".
+	 *
+	 * @param array<string, mixed>             $plate The plate from build().
+	 * @param array<int, array<string, mixed>> $peers The peer rows: a reference component and its applications.
+	 *
+	 * @return array{groups: array<int, array{id: string, name: string}>, items: array<int, array<string, mixed>>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
+	 */
+	public static function withPeers(array $plate, array $peers): array {
+		$byComponent = [];
+		foreach ($peers as $row) {
+			$key = (string)($row['referenceComponent'] ?? '');
+			if ($key !== '') {
+				$byComponent[$key] = (array)($row['applications'] ?? []);
+			}
+		}
+
+		foreach ($plate['items'] as $index => $item) {
+			$applications = ($byComponent[(string)$item['id']] ?? $byComponent[(string)$item['identifier']] ?? []);
+
+			$plate['items'][$index]['peersText'] = implode(', ', array_map(self::peerLabel(...), array_values($applications)));
+		}
+
+		return $plate;
+	}//end withPeers()
+
+	/**
+	 * One peer application as "name (count)", or "name (<min)" when its count is held back.
+	 *
+	 * @param array<string, mixed> $application The peer application.
+	 *
+	 * @return string
+	 */
+	private static function peerLabel(array $application): string {
+		$name = (string)($application['moduleName'] ?? '');
+		if ($name === '') {
+			$name = '?';
+		}
+
+		if (($application['count'] ?? null) === null) {
+			return $name.' (<'.(int)($application['fewerThan'] ?? 3).')';
+		}
+
+		return $name.' ('.(int)$application['count'].')';
+	}//end peerLabel()
+
+	/**
 	 * Whether a component shows under the filter.
 	 *
 	 * @param array<string, mixed> $component The coverage row.
@@ -260,6 +310,7 @@ final class ReferenceComponentPlate {
 
 		return [
 			'id' => (string)($component['id'] ?? $component['identifier'] ?? ''),
+			'identifier' => (string)($component['identifier'] ?? ''),
 			'name' => (string)($component['name'] ?? ''),
 			'group' => $group,
 			'state' => (string)($component['state'] ?? ''),

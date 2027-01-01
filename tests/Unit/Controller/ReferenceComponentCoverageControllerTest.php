@@ -127,6 +127,19 @@ final class ReferenceComponentCoverageControllerTest extends TestCase {
 		self::assertSame(['Model'], array_column($refused['groups'], 'name'));
 	}//end testAViewRedrawsThePlateInTheViewsOwnGroupsAndABadViewKeepsTheModel()
 
+	public function testPeersAreOnTheCardsOnlyWhenAsked(): void {
+		$service = $this->createMock(ReferenceComponentCoverageService::class);
+		$service->method('build')->willReturn(['components' => [['id' => 'a', 'name' => 'A', 'group' => '', 'state' => 'gap', 'applications' => []]]]);
+		$peers = $this->createMock(PeerUsageService::class);
+		$peers->expects($this->once())->method('build')->with('zuiddrecht')->willReturn(['components' => [['referenceComponent' => 'a', 'applications' => [['moduleName' => 'M', 'count' => 9]]]]]);
+
+		$with = $this->controller(groups: ['ambtenaar'], ownOrganisation: '', service: $service, peers: $peers, extra: ['peers' => '1'])->index()->getData()['plate'];
+		$without = $this->controller(groups: ['ambtenaar'], ownOrganisation: '', service: $service, peers: $peers)->index()->getData()['plate'];
+
+		self::assertSame('M (9)', $with['items'][0]['peersText']);
+		self::assertArrayNotHasKey('peersText', $without['items'][0]);
+	}//end testPeersAreOnTheCardsOnlyWhenAsked()
+
 	/**
 	 * @param array<int,string> $groups The user's groups.
 	 */

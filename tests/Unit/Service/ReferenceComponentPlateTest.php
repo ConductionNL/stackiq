@@ -93,6 +93,24 @@ final class ReferenceComponentPlateTest extends TestCase {
 		self::assertSame(['Kennisbank'], array_column(ReferenceComponentPlate::buildForView(view: $view, components: $this->components(), filter: 'gap')['items'], 'name'));
 	}//end testAComponentShownTwiceOnAViewIsOneCardAndTheFilterStillApplies()
 
+	public function testPeersAreWrittenOnTheCardsByIdOrIdentifierWithHeldBackCountsMarked(): void {
+		$components = [
+			['id' => 'c1', 'identifier' => 'id-c1', 'name' => 'One', 'group' => '', 'state' => 'gap', 'applications' => []],
+			['id' => 'c2', 'identifier' => 'id-c2', 'name' => 'Two', 'group' => '', 'state' => 'gap', 'applications' => []],
+			['id' => 'c3', 'identifier' => 'id-c3', 'name' => 'Three', 'group' => '', 'state' => 'gap', 'applications' => []],
+		];
+		$peers = [
+			['referenceComponent' => 'c1', 'applications' => [['moduleName' => 'OpenZaak', 'count' => 21], ['moduleName' => 'Rare', 'count' => null, 'fewerThan' => 5]]],
+			['referenceComponent' => 'id-c2', 'applications' => [['moduleName' => 'Mozard', 'count' => 4]]],
+		];
+
+		$plate = ReferenceComponentPlate::withPeers(plate: ReferenceComponentPlate::build(components: $components), peers: $peers);
+
+		self::assertSame('OpenZaak (21), Rare (<5)', $plate['items'][0]['peersText']);
+		self::assertSame('Mozard (4)', $plate['items'][1]['peersText']);
+		self::assertSame('', $plate['items'][2]['peersText']);
+	}//end testPeersAreWrittenOnTheCardsByIdOrIdentifierWithHeldBackCountsMarked()
+
 	/**
 	 * @return array<int, array<string, mixed>>
 	 */

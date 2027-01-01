@@ -100,6 +100,10 @@ class ReferenceComponentCoverageController extends Controller {
 
 		$report = $this->reportService->build(organisationUuid: $organisation);
 		$report['plate'] = $this->plate(components: (array)($report['components'] ?? []));
+		if ((string)$this->request->getParam('peers', '') !== '' && $this->peerUsage !== null) {
+			$peers           = $this->peerUsage->build(organisationUuid: $organisation);
+			$report['plate'] = ReferenceComponentPlate::withPeers(plate: $report['plate'], peers: (array)($peers['components'] ?? []));
+		}
 
 		return new JSONResponse($report);
 	}//end report()
