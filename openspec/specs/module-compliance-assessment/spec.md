@@ -97,6 +97,7 @@ is shareable.
 
 #### Scenario: Matrix renders the three cell states
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user selects standards in the matrix view covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, with verified and claimed visually distinct
 
@@ -110,11 +111,13 @@ is shareable.
 
 #### Scenario: Matrix selection is shareable
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user opens a matrix URL containing an encoded standards/module selection
 - **THEN** the matrix renders that same selection without re-picking filters
 
 #### Scenario: Matrix renders BIO measure columns
 
+@e2e tests/e2e/spec-coverage/compliance-matrix.spec.ts
 - **WHEN** a user switches the matrix's column source to BIO measures and selects one or more `bioMaatregel` entries covering modules with evidenced, unevidenced, and absent compliance records
 - **THEN** the corresponding cells render as verified, claimed, and none respectively, using the same visual states as the standards matrix
 - **AND** the BIO-measure selection is encoded in the page URL so it is shareable

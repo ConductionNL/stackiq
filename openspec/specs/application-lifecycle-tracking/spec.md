@@ -20,12 +20,14 @@ truth).
 
 #### Scenario: Phase follows the most recent past phase date
 
+@e2e tests/e2e/spec-coverage/lifecycle-roadmap.spec.ts
 - **WHEN** a gebruik has `startDatumInProductie` in the past and `startDatumUitTeFaseren` in the future
 - **THEN** its derived phase shows as `In productie` in list and detail views
 - **AND** once `startDatumUitTeFaseren` passes, the same gebruik derives as `Uit te faseren` without any object write
 
 #### Scenario: Undated gebruik shows as unknown, not hidden
 
+@e2e tests/e2e/spec-coverage/lifecycle-roadmap.spec.ts
 - **WHEN** a gebruik has none of the five phase dates set
 - **THEN** it is shown with phase `Onbekend` in listings and the roadmap
 
@@ -42,6 +44,7 @@ on `moduleVersie`; no end-of-support field SHALL be copied onto `gebruik`.
 
 #### Scenario: Past end-of-support shows an EOL indicator
 
+@e2e tests/e2e/spec-coverage/lifecycle-roadmap.spec.ts
 - **WHEN** a user views an application list containing a gebruik whose moduleVersie's `datumEindeOndersteuning` is in the past
 - **THEN** that entry carries a visible end-of-support indicator
 - **AND** the detail view states the end-of-support date and, when set, the withdrawn date
@@ -67,12 +70,14 @@ the roadmap SHALL show the successor module and planned date on the entry.
 
 #### Scenario: Roadmap groups and orders the portfolio
 
+@e2e tests/e2e/spec-coverage/lifecycle-roadmap.spec.ts
 - **WHEN** a user opens the roadmap for an organisation with gebruiken in multiple phases
 - **THEN** the gebruiken appear grouped by derived phase with their EOL/phase-out dates
 - **AND** within a group, entries are ordered by nearest urgency date
 
 #### Scenario: Replacement is visible on the roadmap
 
+@e2e tests/e2e/spec-coverage/lifecycle-roadmap-successor.spec.ts
 - **WHEN** a gebruik in phase `Uit te faseren` has a planned replacement set
 - **THEN** its roadmap entry shows the successor module and the planned replacement date
 - **AND** the successor links to that module's detail view

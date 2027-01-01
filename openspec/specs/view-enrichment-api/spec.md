@@ -328,6 +328,7 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 
 #### Scenario: Product filter is enabled and linked products exist
 
+@e2e tests/e2e/workflows/view-products-enrichment.spec.ts
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -339,6 +340,7 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 
 #### Scenario: Product filter is enabled and no products are linked
 
+@e2e tests/e2e/workflows/view-products-enrichment.spec.ts
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle
 - WHEN the view is fetched with `include_products=true`
