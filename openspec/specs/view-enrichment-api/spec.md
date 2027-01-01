@@ -328,8 +328,6 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 
 #### Scenario: Product filter is enabled and linked products exist
 
-<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsMatchesLinkedProductAndExcludesOthers (phpunit) and ::testGetProductsDataReturnsOrganisationScopedProducts: the organisation-scoped products are read and only the ones linked to the node come back; linked entities need a seeded product register that a browser session cannot set up -->
-
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -340,8 +338,6 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
   empty array)
 
 #### Scenario: Product filter is enabled and no products are linked
-
-<!-- @e2e exclude covered by tests/Unit/Service/ViewServiceTest.php::testGetNodeProductsReturnsEmptyWhenNoProductLinkedToNode (phpunit): a node with no linked product gets an empty array -->
 
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle

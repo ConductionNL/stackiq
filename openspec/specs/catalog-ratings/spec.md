@@ -144,14 +144,14 @@ explicit admin approval decision MAY transition it to `status: "approved"`.
 - **AND** it is not returned to unauthenticated readers
 
 #### Scenario: Admin approval makes the review public
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testAnApprovedReviewIsNotGivenAnOrganisationStatus, ::testApprovingAReviewAnswersApprovedAndKeepsItsData and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testTheReviewSchemaPublicReadIsGatedOnApproved (phpunit) — the first two approve a pending review and assert it is saved and answered as approved with its data kept, the third asserts the public read rule of the review schema is gated on approved, and each goes red when its half is broken -->
+
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin approves it through the moderation queue
 - **THEN** the review's `status` becomes `"approved"`
 - **AND** it is now returned to unauthenticated readers
 
 #### Scenario: Admin rejection keeps the review hidden
-<!-- @e2e exclude covered by tests/Unit/Service/ModerationServiceTest.php::testARejectedReviewIsSavedAsRejected, ::testARejectedReviewIsStoredRejectedAndNeverApproved and tests/Unit/Service/ReviewModerationOverlayReachesTheSchemaTest.php::testOnlyTheAdminsReadAReviewThatIsNotApproved (phpunit) — the first two reject a pending review and assert it is saved as rejected and never approved, the third asserts that no group outside the admins reads a review that is not approved, and each goes red when its half is broken -->
+
 - **GIVEN** a review with `status: "pending"`
 - **WHEN** an admin rejects it through the moderation queue
 - **THEN** the review's `status` becomes `"rejected"`
@@ -173,7 +173,7 @@ duplicated, for the review moderation UI.
 - **THEN** the pending review appears in a `ModerationQueue.vue` instance with Approve/Reject actions
 
 #### Scenario: A non-admin cannot reach the review moderation endpoints
-<!-- @e2e exclude covered by tests/Unit/Controller/ModerationControllerTest.php::testEveryEndpointIsAdminGated (phpunit) — the refusal is Nextcloud's middleware reading the endpoint's `AuthorizedAdminSetting` attribute before the body runs; the test asserts every moderation endpoint carries it for the Stackiq admin setting and none is `NoAdminRequired`, and goes red when one is opened up. -->
+
 - **GIVEN** a user who is not a Nextcloud admin
 - **WHEN** they call `GET /api/moderation/pending?type=beoordeeling`
 - **THEN** the request is rejected before the controller body runs (Nextcloud's `AuthorizedAdminSetting` middleware)

@@ -24,7 +24,6 @@ columns `naam`/`leverancier`/`ingangsdatum`/`einddatum`).
 - **AND** it appears in the Contracten index with its number, type, dates, cost, and status
 
 #### Scenario: Index columns render real data
-<!-- @e2e exclude covered by tests/vitest/contractIndexColumns.spec.js (vitest) — every column the Contracten index configures is a property of the catalogContract schema once the register.d fragments are applied, and every quick filter status is in the status enum; mutation-checked (renaming a column in the manifest fails it). That a row's value reaches the cell is the library's table, not asserted here -->
 
 - **WHEN** the Contracten index page lists existing contracts
 - **THEN** every configured column shows the corresponding schema field value

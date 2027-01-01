@@ -16,7 +16,6 @@ be stored. Applications with an empty `licentietype` SHALL be counted as
 "Unknown".
 
 #### Scenario: Open-source vs closed-source share reflects deployments, not catalogue rows
-<!-- @e2e exclude covered by tests/vitest/licensePosture.spec.js 'weights by deployment, excludes phased-out, buckets Unknown' (vitest) — a closed module with no in-production usage adds nothing, the open share is open / (open + closed) over deployments, and a module with no licence type counts under Unknown -->
 
 - **WHEN** a closed-source module is registered but has no in-production usage, and an open-source module has in-production usages
 - **THEN** the closed-source module does not contribute to the posture

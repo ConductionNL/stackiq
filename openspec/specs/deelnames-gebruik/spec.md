@@ -298,7 +298,6 @@ A user of an organisation listed in a usage's `participants` SHALL be able to re
 
 #### Scenario: A participant cannot change the shared usage
 
-<!-- @e2e exclude covered by tests/vitest/usageParticipantsCard.spec.js::'tells a participant it may not change the usage' (vitest) and tests/Unit/Service/UsageWriteAuthorizationShapeTest.php::testEveryWriteActionOfTheUsageSchemaIsRestrictedToNamedGroups and testAUserWithoutAWriteGroupIsOnNoWriteList (phpunit) — the first mounts the Deelnemers card for a usage the viewer cannot update and asserts the read-only note, the second asserts every write action of the usage schema is limited to named groups and a user in none of them is on no write list, so the PUT is refused by OpenRegister; each goes red when its part is broken -->
 - GIVEN the same usage
 - WHEN the Alblasserdam user opens it
 - THEN the Deelnemers card shows the owner and the participants with the date they joined, and the edit and delete actions are not offered
@@ -306,7 +305,6 @@ A user of an organisation listed in a usage's `participants` SHALL be able to re
 
 #### Scenario: An outsider sees nothing
 
-<!-- @e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testOutsidersOwnersAndJunkGetNothing (phpunit) — the test asks which usages are shared with an organisation that is not a participant and asserts none, and goes red when a non-participant is given the usage; the read by id is OpenRegister's own check and is not a Stackiq code path -->
 - GIVEN Gemeente Oostmaas is not a participant
 - WHEN a usage manager of Oostmaas lists usages or reads the usage by id
 - THEN the usage is not returned
