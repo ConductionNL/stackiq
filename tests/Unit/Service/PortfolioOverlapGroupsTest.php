@@ -39,7 +39,7 @@ class PortfolioOverlapGroupsTest extends TestCase {
 	 * @return void
 	 */
 	public function testRowsOnTheSameComponentMakeOneGroup(): void {
-		$groups = (new PortfolioOverlapGroups())->of(
+		$groups = (new PortfolioOverlapGroups())->groupsOf(
 			rows: [
 				['moduleName' => 'Zaken Twee', 'overlapsWith' => [['componentId' => 'rc-zaak', 'component' => 'Zaaksysteem', 'modules' => ['Zaken Een']]]],
 				['moduleName' => 'Zaken Een', 'overlapsWith' => [['componentId' => 'rc-zaak', 'component' => 'Zaaksysteem', 'modules' => ['Zaken Twee']]]],
@@ -65,11 +65,14 @@ class PortfolioOverlapGroupsTest extends TestCase {
 	public function testNoOverlapMakesNoGroup(): void {
 		$groups = new PortfolioOverlapGroups();
 
-		$this->assertSame(expected: [], actual: $groups->of(rows: []));
-		$this->assertSame(expected: [], actual: $groups->of(rows: [['moduleName' => 'Een'], ['moduleName' => 'Twee', 'overlapsWith' => ['not an entry']]]));
+		$this->assertSame(expected: [], actual: $groups->groupsOf(rows: []));
+		$malformed = [['moduleName' => 'Een'], ['moduleName' => 'Twee', 'overlapsWith' => ['not an entry']]];
+		$this->assertSame(expected: [], actual: $groups->groupsOf(rows: $malformed));
 		$this->assertSame(
 			expected: [['componentId' => 'rc-x', 'component' => 'X', 'applications' => ['Twee']]],
-			actual: $groups->of(rows: [['moduleName' => '', 'overlapsWith' => [['componentId' => 'rc-x', 'component' => 'X', 'modules' => ['Twee', '']]]]])
+			actual: $groups->groupsOf(
+				rows: [['moduleName' => '', 'overlapsWith' => [['componentId' => 'rc-x', 'component' => 'X', 'modules' => ['Twee', '']]]]]
+			)
 		);
 	}//end testNoOverlapMakesNoGroup()
 }//end class

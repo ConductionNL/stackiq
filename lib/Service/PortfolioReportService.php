@@ -149,7 +149,7 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			'quadrants' => $quadrants,
 			'quadrantSummary' => $this->figures()->quadrantSummary(quadrants: $quadrants),
 			'overlap' => count(array_filter($rows['rows'], static fn (array $row): bool => ($row['overlapsWith'] ?? []) !== [])),
-			'overlapGroups' => (new PortfolioOverlapGroups())->of(rows: $rows['rows']),
+			'overlapGroups' => (new PortfolioOverlapGroups())->groupsOf(rows: $rows['rows']),
 			'rows' => $rows['rows'],
 		];
 	}//end buildReport()
