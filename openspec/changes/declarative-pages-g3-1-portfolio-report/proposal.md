@@ -30,6 +30,9 @@
 - `package.json` pins `@conduction/nextcloud-vue` `^2.313.0-dev.30`: check that the installed release carries nextcloud-vue#3807 (the endpoint binding) before converting, and bump it if not.
 - Grouping rows by quadrant and the overlap list are computed in the browser today (`groupRowsByQuadrant`, `overlapGroups` in `src/utils/portfolioReport.js`). Either the endpoint answers them ready to bind, or a table grouping option is needed in the library; decide before converting.
 
+- The organisation select can be a `workspace-filter` widget (`style: "select"`, `writes: "organisation"`), whose options come from an `endpointSource` answering `{ value, label }` entries. Stackiq has no route that lists organisations in that shape (`appinfo/routes.php`), so the build adds a small options endpoint, or binds the select to a `source` over the `organization` schema if its facet answer carries the uuid as value and the name as label.
+- The installed `@conduction/nextcloud-vue` is 2.313.0-dev.32 and its v2 schema already has `endpointSource` with `responsePath`, so no bump is needed for the binding itself.
+
 ## Impact
 
 - `src/manifest.json` (the `PortfolioReport` page), `src/customComponents.js`, `src/views/organisaties/PortfolioReport.vue`, `src/utils/portfolioReport.js`
