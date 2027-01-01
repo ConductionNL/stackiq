@@ -11,6 +11,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use Exception;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSaas;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\LicensePostureService;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
@@ -121,6 +122,26 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertContains(50, array_map(static fn (array $call): int => $call['query']['@self']['schema'], $queries));
 	}//end testAVendorCarriesItsOrganisationsName()
 
+	public function testASaasRowCarriesTheApplicationSupplierAndOrganisationNames(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'consumer' => 'org-1', 'cloudServiceModel' => 'SaaS', 'boughtOutsideIt' => true]],
+				30 => [['id' => 'm1', 'licentietype' => 'Closed source', 'provider' => 'v1', 'name' => 'Mailer']],
+				50 => [['id' => 'v1', 'name' => 'Acme'], ['id' => 'org-1', 'name' => 'Gemeente Zuiddrecht']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'organisatie_schema' => 50]
+		);
+
+		$row = $service->portfolio(organisationUuid: null)['saas'][0];
+
+		self::assertSame('Mailer', $row['applicationName']);
+		self::assertSame('Acme', $row['supplierName']);
+		self::assertSame('Gemeente Zuiddrecht', $row['organisationName']);
+		self::assertTrue($row['boughtOutsideIt']);
+	}//end testASaasRowCarriesTheApplicationSupplierAndOrganisationNames()
+
 	public function testWithoutAnOrganisationSchemaAVendorIsNamedByItsId(): void {
 		$queries = [];
 		$service = $this->service(
@@ -218,7 +239,8 @@ final class LicensePostureServiceTest extends TestCase {
 			container: $container,
 			relations: new PortfolioReportDerivation(),
 			figures: new LicensePostureFigures(),
-			vendors: new LicensePostureVendors()
+			vendors: new LicensePostureVendors(),
+			saas: new LicensePostureSaas()
 		);
 	}//end service()
 }//end class

@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\LicensePostureServiceInterface;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSaas;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
@@ -49,6 +50,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 * @param PortfolioReportDerivation $relations Normalises search results.
 	 * @param LicensePostureFigures $figures Counts the deployments.
 	 * @param LicensePostureVendors $vendors The per-vendor rollup.
+	 * @param LicensePostureSaas $saas The SaaS subscription rows.
 	 */
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
@@ -57,6 +59,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		private readonly PortfolioReportDerivation $relations,
 		private readonly LicensePostureFigures $figures,
 		private readonly LicensePostureVendors $vendors,
+		private readonly LicensePostureSaas $saas,
 	) {
 	}//end __construct()
 
@@ -124,63 +127,98 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 */
 	private function rollups(array $read, array $config): array {
 		$catalogue = ['modules' => $read['modules'], 'usages' => $read['usages']];
-		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config));
-		$rollups   = ['vendors' => $this->named(vendors: $vendors, config: $config)];
+		$contracts = $this->contracts(config: $config);
+		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $contracts);
+		$saas      = $this->saas->rows(catalogue: $catalogue, contracts: $contracts);
+		$names     = ['organisations' => [], 'modules' => self::namesOf(records: $read['modules'])];
+		if (($vendors !== [] || $saas !== []) && $config['organisation'] !== 0) {
+			$names['organisations'] = self::namesOf(
+				records: $this->read(source: ['register' => $config['register'], 'schema' => $config['organisation']], filters: [])
+			);
+		}
+
+		$rollups = [
+			'vendors' => self::vendorsNamed(vendors: $vendors, names: $names['organisations']),
+			'saas'    => self::saasNamed(rows: $saas, names: $names),
+		];
 		if ($read['organisation'] !== null) {
 			$report                  = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
-			$rollups['organisation'] = $report + ['closedModules' => self::modulesNamed(ids: $report['closedContributors'], modules: $read['modules'])];
+			$rollups['organisation'] = $report + ['closedModules' => self::modulesNamed(ids: $report['closedContributors'], names: $names['modules'])];
 		}
 
 		return $rollups;
 	}//end rollups()
 
 	/**
-	 * The vendors, each with its organisation's display name: `name`, else `title`, else its id.
+	 * The display names of records by id: `name`, else `title`; records without either are left out.
+	 *
+	 * @param array<int, array<string, mixed>> $records The records.
+	 *
+	 * @return array<string, string> The names by id.
+	 *
+	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
+	 */
+	private static function namesOf(array $records): array {
+		$names = [];
+		foreach ($records as $record) {
+			$name = ($record['name'] ?? $record['title'] ?? null);
+			if (is_string($name) === true && $name !== '' && isset($record['id']) === true) {
+				$names[(string)$record['id']] = $name;
+			}
+		}
+
+		return $names;
+	}//end namesOf()
+
+	/**
+	 * The vendors, each with its organisation's name as `vendorName`, else its id.
 	 *
 	 * @param array<int, array<string, mixed>> $vendors The vendor rows.
-	 * @param array{register: int, organisation: int} $config The register and the organisation schema id.
+	 * @param array<string, string>            $names   The organisation names by id.
 	 *
 	 * @return array<int, array<string, mixed>> The rows with `vendorName`.
 	 *
 	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
 	 */
-	private function named(array $vendors, array $config): array {
-		$names = [];
-		if ($vendors !== [] && $config['organisation'] !== 0) {
-			foreach ($this->read(source: ['register' => $config['register'], 'schema' => $config['organisation']], filters: []) as $organisation) {
-				$name = ($organisation['name'] ?? $organisation['title'] ?? null);
-				if (is_string($name) === true && $name !== '' && isset($organisation['id']) === true) {
-					$names[(string)$organisation['id']] = $name;
-				}
-			}
-		}
-
+	private static function vendorsNamed(array $vendors, array $names): array {
 		foreach ($vendors as $index => $vendor) {
 			$vendors[$index]['vendorName'] = ($names[(string)$vendor['vendorId']] ?? (string)$vendor['vendorId']);
 		}
 
 		return $vendors;
-	}//end named()
+	}//end vendorsNamed()
+
+	/**
+	 * The SaaS rows with the application, supplier and organisation names, each else its id.
+	 *
+	 * @param array<int, array<string, mixed>>                                          $rows  The SaaS rows.
+	 * @param array{organisations: array<string, string>, modules: array<string, string>} $names The names by id.
+	 *
+	 * @return array<int, array<string, mixed>> The rows with `applicationName`, `supplierName` and `organisationName`.
+	 *
+	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
+	 */
+	private static function saasNamed(array $rows, array $names): array {
+		foreach ($rows as $index => $row) {
+			$rows[$index]['applicationName']  = ($names['modules'][$row['moduleId']] ?? $row['moduleId']);
+			$rows[$index]['supplierName']     = ($names['organisations'][$row['supplierId']] ?? $row['supplierId']);
+			$rows[$index]['organisationName'] = ($names['organisations'][$row['consumerId']] ?? $row['consumerId']);
+		}
+
+		return $rows;
+	}//end saasNamed()
 
 	/**
 	 * The modules with these ids as `{id, name}`, the name being the module's `name`, else its `title`, else its id.
 	 *
 	 * @param array<int, string>               $ids     The module ids.
-	 * @param array<int, array<string, mixed>> $modules The modules read.
+	 * @param array<string, string> $names The module names by id.
 	 *
 	 * @return array<int, array{id: string, name: string}> One entry per id, in the same order.
 	 *
 	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
 	 */
-	private static function modulesNamed(array $ids, array $modules): array {
-		$names = [];
-		foreach ($modules as $module) {
-			$name = ($module['name'] ?? $module['title'] ?? null);
-			if (is_string($name) === true && $name !== '' && isset($module['id']) === true) {
-				$names[(string)$module['id']] = $name;
-			}
-		}
-
+	private static function modulesNamed(array $ids, array $names): array {
 		return array_map(static fn (string $id): array => ['id' => $id, 'name' => ($names[$id] ?? $id)], $ids);
 	}//end modulesNamed()
 
