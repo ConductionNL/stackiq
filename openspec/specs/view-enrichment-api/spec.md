@@ -122,6 +122,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND no error MUST be returned
 
 #### Scenario: Module node positioning is calculated server-side
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testThreeModulesOfOneReferentiecomponentAreStackedInsideIt (phpunit) and ::testModulesShareASmallReferentiecomponentWithoutLeavingIt — the expander places every module of one referentiecomponent inside it, stacked below its label, with its width minus 10 px padding on both sides; the geometry is data in the API answer, not a rendered screen -->
 - GIVEN referentiecomponent R1 at position (100, 200) with size (300, 150)
 - AND 3 modules are mapped to R1
 - WHEN the enrichment API generates module overlay nodes
