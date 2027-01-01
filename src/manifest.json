@@ -1422,7 +1422,13 @@
 								{
 									"key": "boughtOutsideIt",
 									"label": "Bought outside IT",
-									"formatter": "boolean"
+									"formatter": "valueMap",
+									"formatterOptions": {
+										"map": {
+											"true": "Yes",
+											"false": "No"
+										}
+									}
 								},
 								{
 									"key": "annualCost",
