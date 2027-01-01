@@ -1245,10 +1245,221 @@
 		{
 			"id": "LicensePosture",
 			"route": "/license-posture",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "License posture",
-			"component": "LicensePostureView",
-			"_note": "Portfolio software-license posture (SAM overview): open-source vs closed-source share of the IN-PRODUCTION portfolio (weighted by deployment, not catalogue rows), a per-vendor rollup (deployments + licence mix + annualised cost CONSUMED from contract-administration's totalAnnualisedCost, never re-derived), and a per-organisation open-source-first report. All derived at query time via the licensePosture util — no stored posture, no app-local aggregation engine. No built-in index/detail type expresses a multi-axis read-only aggregation dashboard."
+			"_note": "Declared dashboard over GET /api/license-posture (stackiq#3729). Every widget reads the one endpoint answer; the organisation selector scopes it with ?organisation=. The endpoint checks the user and refuses an organisation the user may not read. Was a type:custom page (LicensePostureView) until stackiq#3729.",
+			"config": {
+				"showRefresh": true,
+				"pageFilters": [
+					{
+						"key": "organisation",
+						"label": "Organisation",
+						"type": "select",
+						"clearable": true,
+						"placeholder": "All organisations",
+						"optionsFrom": {
+							"register": "@resolve:voorzieningen_register",
+							"schema": "organization",
+							"valueField": "id",
+							"labelField": "name"
+						}
+					},
+					{
+						"key": "saasScope",
+						"label": "SaaS subscriptions",
+						"control": "segmented",
+						"options": [
+							{
+								"value": "all",
+								"label": "All subscriptions"
+							},
+							{
+								"value": "outside-it",
+								"label": "Bought outside IT"
+							}
+						],
+						"default": "all"
+					}
+				],
+				"widgets": [
+					{
+						"id": "open-share",
+						"type": "stat",
+						"title": "Open-source share (in production)",
+						"content": {
+							"label": "Open-source share (in production)",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								}
+							},
+							"valueField": "openShare",
+							"format": {
+								"style": "percent",
+								"decimals": 0
+							}
+						}
+					},
+					{
+						"id": "open",
+						"type": "stat",
+						"title": "Open source",
+						"content": {
+							"label": "Open source",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								}
+							},
+							"valueField": "open"
+						}
+					},
+					{
+						"id": "closed",
+						"type": "stat",
+						"title": "Closed source",
+						"content": {
+							"label": "Closed source",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								}
+							},
+							"valueField": "closed"
+						}
+					},
+					{
+						"id": "unknown",
+						"type": "stat",
+						"title": "Unknown",
+						"content": {
+							"label": "Unknown",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								}
+							},
+							"valueField": "unknown"
+						}
+					},
+					{
+						"id": "vendors",
+						"type": "object-table",
+						"title": "Per-vendor rollup",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								},
+								"responsePath": "vendors"
+							},
+							"emptyText": "No in-production deployments",
+							"columns": [
+								{
+									"key": "vendorName",
+									"label": "Vendor"
+								},
+								{
+									"key": "deployments",
+									"label": "Deployments"
+								},
+								{
+									"key": "mix.Open source",
+									"label": "Open"
+								},
+								{
+									"key": "mix.Closed source",
+									"label": "Closed"
+								},
+								{
+									"key": "mix.Unknown",
+									"label": "Unknown"
+								},
+								{
+									"key": "annualCost",
+									"label": "Annual cost",
+									"formatter": "currency"
+								}
+							]
+						}
+					},
+					{
+						"id": "saas",
+						"type": "object-table",
+						"title": "SaaS subscriptions",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?",
+									"saas": "@workspace.saasScope?"
+								},
+								"responsePath": "saas"
+							},
+							"emptyText": "No SaaS subscriptions",
+							"columns": [
+								{
+									"key": "applicationName",
+									"label": "Application"
+								},
+								{
+									"key": "supplierName",
+									"label": "Supplier"
+								},
+								{
+									"key": "organisationName",
+									"label": "Organisation"
+								},
+								{
+									"key": "department",
+									"label": "Buying department"
+								},
+								{
+									"key": "boughtOutsideIt",
+									"label": "Bought outside IT",
+									"formatter": "boolean"
+								},
+								{
+									"key": "annualCost",
+									"label": "Annual cost",
+									"formatter": "currency"
+								}
+							]
+						}
+					},
+					{
+						"id": "organisation-report",
+						"type": "object-table",
+						"title": "Per-organisation open-source-first report",
+						"visibleWhen": {
+							"field": "@workspace.organisation",
+							"op": "notEmpty"
+						},
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								},
+								"responsePath": "organisation.closedModules"
+							},
+							"emptyText": "No closed-source modules in production",
+							"columns": [
+								{
+									"key": "name",
+									"label": "Closed-source module"
+								}
+							]
+						}
+					}
+				],
+				"documentationUrl": "https://stackiq.conduction.nl"
+			}
 		},
 		{
 			"id": "LifecycleRoadmap",
