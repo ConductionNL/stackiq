@@ -67,6 +67,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 * The portfolio posture of the usages the caller may read.
 	 *
 	 * @param string|null $organisationUuid Only the usages this organisation consumes, or null for all.
+	 * @param bool        $outsideItOnly    Only the SaaS subscriptions bought outside IT in `saas`.
 	 *
 	 * @return array<string,mixed> The counts, the open share and the licence mix.
 	 *
@@ -75,7 +76,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-portfolio-licence-posture-is-one-backend-answer
 	 */
 	#[Override]
-	public function portfolio(?string $organisationUuid): array {
+	public function portfolio(?string $organisationUuid, bool $outsideItOnly=false): array {
 		$config  = $this->config();
 		$filters = [];
 		if ($organisationUuid !== null) {
@@ -90,7 +91,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			$posture['byLicense'] = new stdClass();
 		}
 
-		$read = ['modules' => $modules, 'usages' => $usages, 'organisation' => $organisationUuid];
+		$read = ['modules' => $modules, 'usages' => $usages, 'organisation' => $organisationUuid, 'outsideItOnly' => $outsideItOnly];
 
 		return $posture + $this->rollups(read: $read, config: $config);
 	}//end portfolio()
@@ -130,6 +131,9 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		$contracts = $this->contracts(config: $config);
 		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $contracts);
 		$saas      = $this->saas->rows(catalogue: $catalogue, contracts: $contracts);
+		if (($read['outsideItOnly'] ?? false) === true) {
+			$saas = array_values(array_filter($saas, static fn (array $row): bool => $row['boughtOutsideIt'] === true));
+		}
 		$names     = ['organisations' => [], 'modules' => self::namesOf(records: $read['modules'])];
 		if (($vendors !== [] || $saas !== []) && $config['organisation'] !== 0) {
 			$names['organisations'] = self::namesOf(

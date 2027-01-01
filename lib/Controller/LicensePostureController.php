@@ -74,7 +74,8 @@ class LicensePostureController extends Controller {
 		}
 
 		try {
-			return new JSONResponse($this->posture->portfolio(organisationUuid: $this->nullIfEmpty(value: $organisation)));
+			$outsideItOnly = ((string)$this->request->getParam('saas', '') === 'outside-it');
+			return new JSONResponse($this->posture->portfolio(organisationUuid: $this->nullIfEmpty(value: $organisation), outsideItOnly: $outsideItOnly));
 		} catch (Exception $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}

@@ -43,6 +43,7 @@ interface LicensePostureServiceInterface {
 	 * The portfolio licence posture the caller may read, optionally for one consuming organisation.
 	 *
 	 * @param string|null $organisationUuid Only the usages this organisation consumes, or null for all.
+	 * @param bool        $outsideItOnly    Only the SaaS subscriptions bought outside IT in `saas`.
 	 *
 	 * @return array<string,mixed> The open, closed and unknown counts, the open share and the licence mix.
 	 *
@@ -50,5 +51,5 @@ interface LicensePostureServiceInterface {
 	 *
 	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-portfolio-licence-posture-is-one-backend-answer
 	 */
-	public function portfolio(?string $organisationUuid): array;
+	public function portfolio(?string $organisationUuid, bool $outsideItOnly=false): array;
 }//end interface

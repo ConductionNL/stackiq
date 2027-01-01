@@ -142,6 +142,23 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertTrue($row['boughtOutsideIt']);
 	}//end testASaasRowCarriesTheApplicationSupplierAndOrganisationNames()
 
+	public function testOutsideItOnlyKeepsTheSaasBoughtOutsideIt(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [
+					['id' => 'u1', 'module' => 'm1', 'cloudServiceModel' => 'SaaS', 'boughtOutsideIt' => true],
+					['id' => 'u2', 'module' => 'm1', 'cloudServiceModel' => 'SaaS'],
+				],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+			],
+			queries: $queries
+		);
+
+		self::assertCount(2, $service->portfolio(organisationUuid: null)['saas']);
+		self::assertSame(['u1'], array_column($service->portfolio(organisationUuid: null, outsideItOnly: true)['saas'], 'usageId'));
+	}//end testOutsideItOnlyKeepsTheSaasBoughtOutsideIt()
+
 	public function testWithoutAnOrganisationSchemaAVendorIsNamedByItsId(): void {
 		$queries = [];
 		$service = $this->service(
