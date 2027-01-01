@@ -1134,12 +1134,27 @@
             "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
         ],
         [
-            "log.error",
-            "Stackiq: switching contact person accounts failed",
-            {
-                "objectId": "obj-1",
-                "exception": "Call to a member function getOrganizationBeheerders() on null"
-            }
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
         ],
         [
             "log.debug",
@@ -1528,12 +1543,27 @@
             "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
         ],
         [
-            "log.error",
-            "Stackiq: switching contact person accounts failed",
-            {
-                "objectId": "obj-1",
-                "exception": "Call to a member function getOrganizationBeheerders() on null"
-            }
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            false
         ],
         [
             "log.debug",
@@ -1788,12 +1818,27 @@
             "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
         ],
         [
-            "log.error",
-            "Stackiq: switching contact person accounts failed",
-            {
-                "objectId": "obj-1",
-                "exception": "Call to a member function getOrganizationBeheerders() on null"
-            }
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
         ],
         [
             "log.debug",
@@ -3351,12 +3396,27 @@
             "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
         ],
         [
-            "log.error",
-            "Stackiq: switching contact person accounts failed",
-            {
-                "objectId": "obj-1",
-                "exception": "Call to a member function getOrganizationBeheerders() on null"
-            }
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
         ],
         [
             "log.debug",
