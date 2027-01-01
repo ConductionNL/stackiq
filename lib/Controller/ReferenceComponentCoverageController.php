@@ -122,19 +122,34 @@ class ReferenceComponentCoverageController extends Controller {
 	 */
 	private function plate(array $components): array {
 		$filter = (string)$this->request->getParam('state', 'all');
-		$viewId = (string)$this->request->getParam('view', '');
-		if ($viewId === '' || $this->views === null || preg_match(self::VIEW_ID_PATTERN, $viewId) !== 1) {
+		$view   = $this->requestedView();
+		if ($view === null) {
 			return $this->plates->build(components: $components, filter: $filter);
+		}
+
+		return $this->plates->narrow(plate: $this->plates->buildForView(view: $view, components: $components), filter: $filter);
+	}//end plate()
+
+	/**
+	 * The GEMMA view `?view=` names, with its usage; null when none is named, the name is malformed or the view cannot be read.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
+	 */
+	private function requestedView(): ?array {
+		$viewId = (string)$this->request->getParam('view', '');
+		if ($this->views === null || preg_match(self::VIEW_ID_PATTERN, $viewId) !== 1) {
+			return null;
 		}
 
 		$answer = $this->views->getView(viewId: $viewId, options: ['include_gebruik' => true]);
-		$view   = $answer['view'] ?? null;
-		if (($answer['success'] ?? false) !== true || is_array($view) === false) {
-			return $this->plates->build(components: $components, filter: $filter);
+		if (($answer['success'] ?? false) !== true || is_array($answer['view'] ?? null) === false) {
+			return null;
 		}
 
-		return $this->plates->buildForView(view: $view, components: $components, filter: $filter);
-	}//end plate()
+		return $answer['view'];
+	}//end requestedView()
 
 	/**
 	 * What comparable organisations use per reference component.
