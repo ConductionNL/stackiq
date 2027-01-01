@@ -90,7 +90,7 @@ class OrganizationSyncContactAccountTest extends TestCase {
 			}
 		};
 
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			function (string $uid) use ($plan) {
 				$this->trace[] = ['users.get', $uid];
@@ -99,13 +99,13 @@ class OrganizationSyncContactAccountTest extends TestCase {
 				}
 
 				if (in_array($uid, $plan['users'], true) === true) {
-					return $this->createMock(originalClassName: IUser::class);
+					return $this->createMock(type: IUser::class);
 				}
 
 				return null;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($users) {
 				$this->trace[] = ['container.get', $id];
@@ -113,7 +113,7 @@ class OrganizationSyncContactAccountTest extends TestCase {
 			}
 		);
 
-		$contacts = $this->createMock(originalClassName: ContactpersoonService::class);
+		$contacts = $this->createMock(type: ContactpersoonService::class);
 		$contacts->method('processContactpersoon')->willReturnCallback(
 			function ($contactPerson, $flag) use ($plan) {
 				$this->trace[] = ['processContactpersoon', $contactPerson->getId(), $flag];

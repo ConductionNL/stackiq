@@ -35,9 +35,9 @@ class StackiqAdminTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFormProvidesTheVersion(): void {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->expects($this->once())->method('getAppVersion')->with('stackiq')->willReturn('2.4.0');
-		$initialState = $this->createMock(originalClassName: IInitialState::class);
+		$initialState = $this->createMock(type: IInitialState::class);
 		$initialState->expects($this->once())->method('provideInitialState')->with('version', '2.4.0');
 
 		$form = (new StackiqAdmin(
@@ -58,8 +58,8 @@ class StackiqAdminTest extends TestCase {
 	 */
 	public function testThePageRegistersInTheStackiqSectionWithNothingDelegated(): void {
 		$admin = new StackiqAdmin(
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			initialState: $this->createMock(originalClassName: IInitialState::class)
+			appManager: $this->createMock(type: IAppManager::class),
+			initialState: $this->createMock(type: IInitialState::class)
 		);
 
 		$this->assertSame(

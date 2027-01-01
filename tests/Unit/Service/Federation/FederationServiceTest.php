@@ -120,7 +120,7 @@ class FederationServiceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->store     = [];
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => (string)($this->store[$key] ?? $default)
 		);
@@ -137,10 +137,10 @@ class FederationServiceTest extends TestCase {
 			}
 		);
 
-		$this->appManager = $this->createMock(originalClassName: IAppManager::class);
-		$this->locator    = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
-		$this->logger     = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->container  = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->appManager = $this->createMock(type: IAppManager::class);
+		$this->locator    = $this->createMock(type: ObjectTypeLocatorInterface::class);
+		$this->logger     = $this->createMock(type: LoggerInterface::class);
+		$this->container  = $this->createMock(type: ContainerInterface::class);
 		$this->container->method('get')->willReturnCallback(
 			function (string $id): object {
 				$service = match ($id) {
@@ -277,7 +277,7 @@ class FederationServiceTest extends TestCase {
 	 */
 	public function testAddPeer(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPeersChanged');
 		$service = $this->service(reports: $reports);
 
@@ -300,7 +300,7 @@ class FederationServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
 		$this->store['federation_peers']         = json_encode([self::PEER, 'https://other.example.org']);
 		$this->store['federation_peer_failures'] = json_encode([self::PEER => 2]);
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPeersChanged');
 		$service = $this->service(reports: $reports);
 
@@ -334,7 +334,7 @@ class FederationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPullAllPeersRefusesWhenDisabled(): void {
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPulled')
 			->with(['ok' => false, 'reason' => 'federation disabled', 'peers' => []]);
 
@@ -355,7 +355,7 @@ class FederationServiceTest extends TestCase {
 		$this->store['federation_peers']   = json_encode([self::PEER]);
 		$this->container->expects($this->never())->method('get');
 		$refusal = ['ok' => false, 'reason' => 'OpenCatalogi unavailable', 'peers' => []];
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('federationPulled')->with($refusal);
 
 		$this->assertSame(expected: $refusal, actual: $this->service(reports: $reports)->pullAllPeers());
@@ -386,7 +386,7 @@ class FederationServiceTest extends TestCase {
 	public function testPullOnePeerRefusesWhatItMayNotFetch(): void {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
 		$this->store['federation_peers'] = json_encode([self::PEER]);
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->never())->method('federationPulled');
 		$service = $this->service(reports: $reports);
 		$this->container->expects($this->never())->method('get');
@@ -690,7 +690,7 @@ class FederationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPeerCatalogClientOfTheWrongTypeIsUnavailable(): void {
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
 		$this->container->method('get')->with(PeerCatalogClient::class)->willReturn(new \stdClass());
 		$this->logger->expects($this->never())->method('error');
 
@@ -713,7 +713,7 @@ class FederationServiceTest extends TestCase {
 			['id' => 'm-1', 'name' => 'A', '_source' => ['instance' => self::PEER, 'peerEntryId' => 'p-1', 'stale' => true]],
 		]);
 		$objectServiceCalls = 0;
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
 		$this->container->method('get')->willReturnCallback(
 			function (string $id) use (&$objectServiceCalls): object {
 				if ($id === PeerCatalogClient::class) {

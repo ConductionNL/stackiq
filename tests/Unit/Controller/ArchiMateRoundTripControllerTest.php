@@ -45,12 +45,12 @@ final class ArchiMateRoundTripControllerTest extends TestCase {
 	 * @return ArchiMateRoundTripController
 	 */
 	private function controller(string $stored = ''): ArchiMateRoundTripController {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturn($stored);
 
 		return new ArchiMateRoundTripController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			lastCheck: new LastRoundTripCheck(config: $config)
 		);
 	}//end controller()

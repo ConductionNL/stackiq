@@ -123,7 +123,7 @@ class ArchiMateServiceCoverageTest extends TestCase {
 			->with(
 				$objectService,
 				8,
-				$this->isType('array'),
+				$this->isArray(),
 				'Gemeente Test',
 				'org-uuid',
 				[['id' => 'gebruik-1']],

@@ -20,15 +20,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\ContactPersonUserDetailsAnswer;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The answer over a mocked logger.
- *
- * @covers \OCA\Stackiq\Service\ContactPersonUserDetailsAnswer
  */
+#[CoversClass(\OCA\Stackiq\Service\ContactPersonUserDetailsAnswer::class)]
 class ContactPersonUserDetailsAnswerTest extends TestCase {
 
 	/**

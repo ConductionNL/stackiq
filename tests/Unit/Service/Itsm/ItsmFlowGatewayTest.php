@@ -273,7 +273,7 @@ class ItsmFlowGatewayTest extends TestCase {
 	 * @return ItsmFlowGateway
 	 */
 	private function gateway(array $services): ItsmFlowGateway {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($services): mixed {
 				if (array_key_exists($id, $services) === false) {

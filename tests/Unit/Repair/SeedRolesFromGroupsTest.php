@@ -63,7 +63,7 @@ final class SeedRolesFromGroupsTest extends TestCase {
 	 * @return void
 	 */
 	private function runStep(): void {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->method('info')->willReturnCallback(function (string $message): void {
 			$this->output[] = ['info', $message];
 		});
@@ -74,7 +74,7 @@ final class SeedRolesFromGroupsTest extends TestCase {
 		(new SeedRolesFromGroups(
 			seeder: $this->seeder,
 			roleGroupMap: $this->roleGroupMap,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		))
 			->run($output);
 	}//end runStep()
@@ -85,8 +85,8 @@ final class SeedRolesFromGroupsTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->seeder = $this->createMock(originalClassName: RoleGrantSeeder::class);
-		$this->roleGroupMap = $this->createMock(originalClassName: RoleGroupMap::class);
+		$this->seeder = $this->createMock(type: RoleGrantSeeder::class);
+		$this->roleGroupMap = $this->createMock(type: RoleGroupMap::class);
 	}//end setUp()
 
 	/**
@@ -165,7 +165,7 @@ final class SeedRolesFromGroupsTest extends TestCase {
 		$step = new SeedRolesFromGroups(
 			seeder: $this->seeder,
 			roleGroupMap: $this->roleGroupMap,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(expected: 'Stackiq: write the role of each role group member onto their contact person', actual: $step->getName());

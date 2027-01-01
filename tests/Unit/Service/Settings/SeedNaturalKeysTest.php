@@ -65,7 +65,7 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return RegisterConfigReaderInterface
 	 */
 	private function reader(?array $stored, ?\Throwable $fails=null): RegisterConfigReaderInterface {
-		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$reader->method('getRegisterIdForObjectType')->willReturn(7);
 		$reader->method('getSchemaIdForObjectType')->willReturn(42);
 		if ($stored === null && $fails === null) {
@@ -73,7 +73,7 @@ class SeedNaturalKeysTest extends TestCase {
 			return $reader;
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		if ($fails !== null) {
 			$objects->method('searchObjects')->willThrowException(exception: $fails);
 		} else {
@@ -95,7 +95,7 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function filtered(array $config, RegisterConfigReaderInterface $reader): array {
-		$filter = new SeedNaturalKeys(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$filter = new SeedNaturalKeys(logger: $this->createMock(type: LoggerInterface::class));
 		return $filter->withoutHeldSeeds(config: $config, reader: $reader);
 	}//end filtered()
 
@@ -167,7 +167,7 @@ class SeedNaturalKeysTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoObjectsNoRead(): void {
-		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$reader->expects($this->never())->method('getObjectService');
 
 		$this->assertSame(expected: ['components' => []], actual: $this->filtered(config: ['components' => []], reader: $reader));
@@ -200,10 +200,10 @@ class SeedNaturalKeysTest extends TestCase {
 	public function testACountOrScalarRowsHoldNoKey(): void {
 		$config = self::config(objects: [self::seed(code: '5.01.01')]);
 
-		$reader = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$reader = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$reader->method('getRegisterIdForObjectType')->willReturn(7);
 		$reader->method('getSchemaIdForObjectType')->willReturn(42);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->once())->method('searchObjects')->willReturn(3);
 		$reader->method('getObjectService')->willReturn($objects);
 

@@ -118,7 +118,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 	 */
 	private function service(): ModuleComplianceService {
 		$objectService = $this->objectService();
-		$container     = $this->createMock(originalClassName: ContainerInterface::class);
+		$container     = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objectService) {
 				$this->trace[] = ['container.get', $id];
@@ -130,7 +130,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
 			function (string $type): ?int {
 				$this->trace[] = ['settings.getSchemaIdForObjectType', $type];
@@ -158,7 +158,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query): array {
 				$this->trace[] = ['objects.searchObjects', $query];

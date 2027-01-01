@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use JsonSerializable;
 use OCA\Stackiq\Service\ArchiMateService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -27,10 +29,9 @@ use ReflectionMethod;
 /**
  * The modules found for an organisation are merged with every module of the
  * register, each module once, by its id or its @self id.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateService
- * @uses \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ArchiMateServiceMergeModulesTest extends TestCase {
 
 	/**

@@ -87,14 +87,14 @@ class ContractSubmitForApprovalTest extends TestCase {
 
 		$contract = null;
 		if ($plan['found'] !== null) {
-			$contract = $this->createMock(originalClassName: ObjectEntityInterface::class);
+			$contract = $this->createMock(type: ObjectEntityInterface::class);
 			$contract->method('getObject')->willReturn($plan['found']);
 			$contract->method('getRegister')->willReturn('reg-c');
 			$contract->method('getSchema')->willReturn('schema-c');
 			$contract->method('getUuid')->willReturn('c-1');
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id) use ($contract) {
 				$this->trace[] = ['find', $id];
@@ -111,14 +111,14 @@ class ContractSubmitForApprovalTest extends TestCase {
 				return $contract;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
 
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(11);
 		$locator->method('getSchemaIdForObjectType')->willReturn(12);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function ($event) use ($plan) {
 				$this->trace[] = ['dispatchTyped'];

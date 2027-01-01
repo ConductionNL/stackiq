@@ -106,7 +106,7 @@ class OrganisationReportGateGoldenTest extends TestCase {
 	private function outcome(string $controller, array $case): array {
 		[$serviceClass, $jsonMethod] = self::CONTROLLERS[$controller];
 		$calls   = new \ArrayObject();
-		$service = $this->createMock(originalClassName: $serviceClass);
+		$service = $this->createMock(type: $serviceClass);
 		foreach ([$jsonMethod => ['report' => 'json'], 'buildCsv' => "a;b\n"] as $method => $answer) {
 			if (method_exists(object_or_class: $serviceClass, method: $method) === false) {
 				continue;
@@ -152,19 +152,19 @@ class OrganisationReportGateGoldenTest extends TestCase {
 	 * @return object
 	 */
 	private function controller(string $controller, array $case, object $service): object {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user    = null;
 		if ($case['user'] !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($case['user']);
 		}
 
 		$session->method('getUser')->willReturn($user);
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('getUserGroups')->willReturn([]);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturn($case['own']);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, $default = null) => $case['params'][$key] ?? $default);
 
 		return new $controller(

@@ -47,20 +47,20 @@ final class ModerationServiceTest extends TestCase {
 	 * @return ModerationService
 	 */
 	private function moderation(array $entry): ModerationService {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn($entry);
 		$entity->method('getUuid')->willReturn((string) $entry['id']);
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturn($entity);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (array $object) {
 				$this->saved[] = $object;
-				return $this->createStub(originalClassName: ObjectEntity::class);
+				return $this->createStub(type: ObjectEntity::class);
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService) {
 				if ($id === 'OCA\\OpenRegister\\Service\\ObjectService') {
@@ -71,7 +71,7 @@ final class ModerationServiceTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getRegisterIdForObjectType')->willReturn(1);
 		$settings->method('getSchemaIdForObjectType')->willReturn(2);
 

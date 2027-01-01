@@ -90,7 +90,7 @@ class SymfonyEmailSignInLinksTest extends TestCase {
 	 * @return SymfonyEmailService
 	 */
 	private function service(SignInLinksRecordingTransport $transport, array $templates = []): SymfonyEmailService {
-		$settings = $this->createMock(originalClassName: EmailSettings::class);
+		$settings = $this->createMock(type: EmailSettings::class);
 		$settings->method('getEmailSettings')->willReturn(
 			[
 				'enabled' => true,
@@ -102,11 +102,11 @@ class SymfonyEmailSignInLinksTest extends TestCase {
 				'templates' => $templates,
 			]
 		);
-		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn = $this->createMock(type: PortalSignIn::class);
 		$signIn->method('loginUrl')->willReturn(self::LOGIN);
 
 		$service = new SymfonyEmailService(
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			emailSettings: $settings,
 			portalSignIn: $signIn
 		);

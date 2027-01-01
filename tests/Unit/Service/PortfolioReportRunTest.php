@@ -48,8 +48,8 @@ final class PortfolioReportRunTest extends TestCase {
 		$run    = new PortfolioReportRun();
 		$after  = new DateTimeImmutable();
 
-		$this->assertGreaterThanOrEqual(expected: $before, actual: $run->now);
-		$this->assertLessThanOrEqual(expected: $after, actual: $run->now);
+		$this->assertGreaterThanOrEqual(minimum: $before, actual: $run->now);
+		$this->assertLessThanOrEqual(maximum: $after, actual: $run->now);
 	}//end testReferenceMomentIsWhenTheRunStarts()
 
 	/**

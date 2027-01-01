@@ -344,7 +344,7 @@ final class PeerUsageServiceTest extends TestCase {
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(($config['organisationRegister'] ?? $config['register'] ?? null));
 		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(($config['organisatie_schema'] ?? null));
-		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader = $this->createMock(type: OrganisationProfileReader::class);
 		$reader->method('join')->willReturnCallback(
 			static function (array $organisations) use ($profiles): array {
 				if ($profiles === null) {

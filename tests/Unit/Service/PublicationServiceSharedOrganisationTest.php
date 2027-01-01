@@ -64,19 +64,19 @@ class PublicationServiceSharedOrganisationTest extends TestCase {
 	 * @return PublicationService
 	 */
 	private function service(bool $onProfile = true): PublicationService {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$entity        = $this->createMock(originalClassName: ObjectEntity::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$entity        = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn(['name' => 'Gemeente A', 'type' => 'Municipality']);
 		$this->objects->method('find')->willReturn($entity);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($this->objects);
 
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getSchemaIdForObjectType')->willReturn(30);
 		$locator->method('getRegisterIdForObjectType')->willReturn(7);
 
-		$this->profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
+		$this->profiles = $this->createMock(type: OrganisationProfileWriter::class);
 		$this->profiles->method('isOnProfile')->willReturn($onProfile);
 		$this->profiles->method('read')->willReturnCallback(
 			fn (string $organisationUuid, array $record): array => $record + ['status' => 'Actief', 'publicationDate' => '2026-01-01T00:00:00+00:00']
@@ -85,7 +85,7 @@ class PublicationServiceSharedOrganisationTest extends TestCase {
 		return new PublicationService(
 			container: $container,
 			settingsService: $locator,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			profiles: $this->profiles
 		);
 	}//end service()
@@ -154,7 +154,7 @@ class PublicationServiceSharedOrganisationTest extends TestCase {
 		$service = $this->service(onProfile: false);
 		$this->profiles->expects($this->never())->method('save');
 		$this->profiles->expects($this->never())->method('read');
-		$this->objects->expects($this->once())->method('saveObject')->willReturn($this->createMock(originalClassName: ObjectEntity::class));
+		$this->objects->expects($this->once())->method('saveObject')->willReturn($this->createMock(type: ObjectEntity::class));
 
 		self::assertArrayNotHasKey(key: 'onProfile', array: (array) $service->resolveEntry(objectType: 'organization', uuid: 'org-1'));
 		self::assertTrue(condition: $service->publish(objectType: 'organization', uuid: 'org-1')['ok']);
@@ -168,7 +168,7 @@ class PublicationServiceSharedOrganisationTest extends TestCase {
 	public function testOtherEntriesNeverConsultTheProfile(): void {
 		$service = $this->service();
 		$this->profiles->expects($this->never())->method('isOnProfile');
-		$this->objects->expects($this->once())->method('saveObject')->willReturn($this->createMock(originalClassName: ObjectEntity::class));
+		$this->objects->expects($this->once())->method('saveObject')->willReturn($this->createMock(type: ObjectEntity::class));
 
 		self::assertTrue(condition: $service->publish(objectType: 'catalogService', uuid: 'svc-1')['ok']);
 	}//end testOtherEntriesNeverConsultTheProfile()

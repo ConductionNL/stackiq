@@ -295,7 +295,7 @@ final class SettingsControllerOrgExportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAccessProbeRefusesWithoutASessionOrARule(): void {
-		$broken = $this->createMock(originalClassName: ContainerInterface::class);
+		$broken = $this->createMock(type: ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('not registered'));
 		$noRule = $this->controller(groups: [], organisation: 'org-a', access: null, container: $broken);
 		$this->assertSame(expected: ['mayExport' => false], actual: $noRule->orgExportAccess(organizationUuid: 'org-a')->getData());

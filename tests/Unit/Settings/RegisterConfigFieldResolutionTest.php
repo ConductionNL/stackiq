@@ -169,7 +169,7 @@ class RegisterConfigFieldResolutionTest extends TestCase {
 		// zero fields produces, and that is the shape this whole test exists to
 		// stop being mistaken for a pass.
 		$this->assertGreaterThan(
-			expected: 30,
+			minimum: 30,
 			actual: $checked,
 			message: 'far fewer configuration fields were checked than this register declares — the traversal is wrong, not the data'
 		);
@@ -246,7 +246,7 @@ class RegisterConfigFieldResolutionTest extends TestCase {
 		}
 
 		$this->assertGreaterThan(
-			expected: 10,
+			minimum: 10,
 			actual: $checked,
 			message: 'almost no register->schema references were checked — the traversal is wrong'
 		);

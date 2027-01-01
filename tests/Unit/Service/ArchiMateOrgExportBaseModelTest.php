@@ -77,12 +77,12 @@ final class ArchiMateOrgExportBaseModelTest extends TestCase {
 	 * @return string The exported document.
 	 */
 	private function emptyOrganisationXml(): string {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			fn (array $query): array => ($this->stored[($query['@self']['schema'] ?? null)] ?? [])
 		);
 
-		return (new ArchiMateExportService(logger: $this->createMock(originalClassName: LoggerInterface::class)))->exportOrganizationArchiMateXml(
+		return (new ArchiMateExportService(logger: $this->createMock(LoggerInterface::class)))->exportOrganizationArchiMateXml(
 			objectService: $objects,
 			registerId: 7,
 			schemaIdMap: $this->schemaIdMap,

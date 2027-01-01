@@ -244,7 +244,7 @@ class SbomControllerTest extends TestCase {
 		$controller = $this->makeController(isAdmin: true, memberGroups: [], uploadedFile: $upload);
 		$this->importService->expects($this->once())
 			->method('importForModuleVersie')
-			->with('mv-uuid-1', $this->isType('string'), 'cyclonedx-json', 'sbom.json')
+			->with('mv-uuid-1', $this->isString(), 'cyclonedx-json', 'sbom.json')
 			->willReturn(['success' => true, 'componentCount' => 0, 'operationId' => null]);
 
 		$response = $controller->importSbom('mv-uuid-1');

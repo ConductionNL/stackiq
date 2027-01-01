@@ -82,9 +82,9 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 			}
 		};
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($saveFails) {
 				$extend = $options->extend ?? [];
@@ -96,7 +96,7 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 				}
 
 				$this->saved[] = [$object, $register, $schema, $uuid];
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -111,7 +111,7 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function gebruik(array $data): ObjectEntity {
-		$gebruik = $this->createMock(originalClassName: ObjectEntity::class);
+		$gebruik = $this->createMock(type: ObjectEntity::class);
 		$gebruik->method('getObject')->willReturn($data);
 		$gebruik->method('getUuid')->willReturn('g-1');
 

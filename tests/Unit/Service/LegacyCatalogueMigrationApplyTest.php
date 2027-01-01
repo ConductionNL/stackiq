@@ -173,7 +173,7 @@ class LegacyCatalogueMigrationApplyTest extends TestCase {
 	 * @return void
 	 */
 	public function testACallerWithoutTheRightWritesNothing(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(type: CmdbWorkbookReader::class);
 		$reader->expects($this->never())->method('read');
 
 		try {
@@ -196,7 +196,7 @@ class LegacyCatalogueMigrationApplyTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function apply(array $rows, array $leftOut): array {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(type: CmdbWorkbookReader::class);
 		$reader->method('read')->willReturn(['rows' => $rows, 'warnings' => []]);
 
 		return $this->legacyService(options: ['reader' => $reader, 'objectService' => $this->objectService()])
@@ -242,7 +242,7 @@ class LegacyCatalogueMigrationApplyTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('searchObjects')->willReturnCallback(
 			function (array $query = []): array {
 				$schema = (int)$query['@self']['schema'];
@@ -299,7 +299,7 @@ class LegacyCatalogueMigrationApplyTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function entity(string $uuid, array $object): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($object);
 		return $entity;

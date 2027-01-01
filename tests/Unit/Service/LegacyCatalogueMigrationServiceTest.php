@@ -74,7 +74,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('searchObjects')->willReturnCallback(
 			static function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				if ($_rbac === true || $_multitenancy === true) {
@@ -111,7 +111,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 			'no create right' => ['user' => true, 'organisation' => 'org-9', 'mayCreate' => false],
 		];
 		foreach ($cases as $case => $arguments) {
-			$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+			$reader = $this->createMock(type: CmdbWorkbookReader::class);
 			$reader->expects($this->never())->method('assertXlsx');
 			$reader->expects($this->never())->method('read');
 			try {
@@ -207,7 +207,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePreviewReadsTheUploadAndDecidesItsRows(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(type: CmdbWorkbookReader::class);
 		$reader->expects($this->once())->method('assertXlsx')->with('/tmp/upload-1', 'export.xlsx');
 		$reader->expects($this->once())->method('read')
 			->with('/tmp/upload-1', $this->callback(static fn (object $profile): bool => $profile->maxFileBytes() > 0))
@@ -233,7 +233,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testApplyListsTheRowsItSkipsWithTheirReasons(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(CmdbWorkbookReader::class);
 		$reader->method('read')->willReturn(
 			[
 				'rows' => [
@@ -260,7 +260,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileWithoutTheExpectedColumnsStopsThePreview(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(CmdbWorkbookReader::class);
 		$reader->expects($this->once())->method('assertXlsx');
 		$reader->expects($this->once())->method('read')->willThrowException(
 			new CmdbImportException(

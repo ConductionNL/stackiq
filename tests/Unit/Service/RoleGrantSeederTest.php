@@ -94,7 +94,7 @@ final class RoleGrantSeederTest extends TestCase {
 	 * @return RoleGrantSeeder
 	 */
 	private function seeder(): RoleGrantSeeder {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => $this->stored[$key] ?? $default
 		);
@@ -105,20 +105,20 @@ final class RoleGrantSeederTest extends TestCase {
 			}
 		);
 
-		$groupManager = $this->createMock(originalClassName: IGroupManager::class);
+		$groupManager = $this->createMock(type: IGroupManager::class);
 		$groupManager->method('get')->willReturnCallback(
 			function (string $gid): ?IGroup {
 				if (isset($this->groups[$gid]) === false) {
 					return null;
 				}
 
-				$group = $this->createMock(originalClassName: IGroup::class);
+				$group = $this->createMock(type: IGroup::class);
 				$group->method('getUsers')->willReturn(array_map(fn (string $uid): IUser => $this->user(uid: $uid), $this->groups[$gid]));
 				return $group;
 			}
 		);
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (array $query): array {
 				$contact = $this->contacts[$query['username']] ?? null;
@@ -126,7 +126,7 @@ final class RoleGrantSeederTest extends TestCase {
 					return [];
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getUuid')->willReturn('cp-' . $query['username']);
 				$entity->method('getObject')->willReturn($contact);
 				return [$entity];
@@ -142,11 +142,11 @@ final class RoleGrantSeederTest extends TestCase {
 				}
 
 				$this->patches[] = [$objectId, $data];
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 
-		$registerConfig = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$registerConfig = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$registerConfig->method('getObjectService')->willReturn($objectService);
 		$registerConfig->method('getRegisterIdForObjectType')->willReturnCallback(fn (): ?int => $this->whenConfigured(id: 1));
 		$registerConfig->method('getSchemaIdForObjectType')->willReturnCallback(fn (): ?int => $this->whenConfigured(id: 3));
@@ -155,7 +155,7 @@ final class RoleGrantSeederTest extends TestCase {
 			roleGroupMap: new RoleGroupMap(appConfig: $config),
 			groupManager: $groupManager,
 			registerConfig: $registerConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end seeder()
 
@@ -167,7 +167,7 @@ final class RoleGrantSeederTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 	}//end user()

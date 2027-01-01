@@ -40,7 +40,11 @@ import { translate as t } from '@nextcloud/l10n'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import CloseCircle from 'vue-material-design-icons/CloseCircle.vue'
 import HelpCircle from 'vue-material-design-icons/HelpCircle.vue'
-import { CELL, recordSupportState } from '../../utils/complianceMatrix.js'
+import {
+	CELL,
+	recordSupportState,
+	rowSupportState,
+} from '../../utils/complianceMatrix.js'
 
 export default {
 	name: 'SupportStateCell',
@@ -54,8 +58,18 @@ export default {
 			default: null,
 		},
 
-		/** The compliancy row. */
+		/** The compliancy row, or the module row when `states` is given. */
 		row: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Support state per module uuid (from `moduleSupportStates`), for a
+		 * module list filtered on a standard: the row is then a module and its
+		 * state is read here instead of from the row itself.
+		 */
+		states: {
 			type: Object,
 			default: null,
 		},
@@ -67,6 +81,9 @@ export default {
 		 * @spec openspec/specs/module-compliance-assessment/spec.md#requirement-catalog-can-be-filtered-by-supported-standard
 		 */
 		state() {
+			if (this.states) {
+				return rowSupportState(this.states, this.row)
+			}
 			return recordSupportState(this.row)
 		},
 

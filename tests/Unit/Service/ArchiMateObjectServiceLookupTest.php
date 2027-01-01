@@ -121,15 +121,15 @@ class ArchiMateObjectServiceLookupTest extends TestCase {
 	 */
 	private function lookup(string $class, string $plan): ?ObjectServiceInterface {
 		$this->trace = [];
-		$appManager  = $this->createMock(originalClassName: IAppManager::class);
+		$appManager  = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturnCallback(
 			function (string $appId) use ($plan): bool {
 				$this->trace[] = ['appManager.isInstalled', $appId];
 				return $plan !== 'notInstalled';
 			}
 		);
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$container     = $this->createMock(originalClassName: ContainerInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
+		$container     = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($plan, $objectService) {
 				$this->trace[] = ['container.get', $id];
