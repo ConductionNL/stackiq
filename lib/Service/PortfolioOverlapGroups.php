@@ -44,7 +44,7 @@ final class PortfolioOverlapGroups {
 	 *
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-004-the-portfolio-rationalization-report-shall-show-overlapping-applications
 	 */
-	public function of(array $rows): array {
+	public function groupsOf(array $rows): array {
 		$groups = [];
 		foreach ($rows as $row) {
 			foreach (($row['overlapsWith'] ?? []) as $overlap) {
@@ -61,7 +61,7 @@ final class PortfolioOverlapGroups {
 
 		usort($list, static fn (array $left, array $right): int => strcmp($left['component'], $right['component']));
 		return $list;
-	}//end of()
+	}//end groupsOf()
 
 	/**
 	 * The groups with one overlap of a row added.
