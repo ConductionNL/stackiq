@@ -5605,7 +5605,7 @@
 			"stackiq": "yes",
 			"built": {
 				"state": "built",
-				"evidence": "Organisations > Synchronisation (src/views/sync/SyncStatusView.vue, src/manifest.d/operations-sync-status-and-progress.json) over GET /api/sync/status (lib/Controller/SyncStatusController.php): schedule, last run, running sync with phase and percentage polled every three seconds; admins and functional administrators only. Live 25 Nov 2026: tests/e2e/spec-coverage/sync-status.spec.ts 3/3 on NC 34 + PostgreSQL + OpenRegister main; docs screenshots sync-status-last-run.png, sync-status-running.png.",
+				"evidence": "Organisations > Synchronisation (a dashboard page declared in src/manifest.d/operations-sync-status-and-progress.json) over GET /api/sync/status (lib/Controller/SyncStatusController.php): schedule, last run, running sync with phase and percentage polled every three seconds; admins and functional administrators only. Live 25 Nov 2026: tests/e2e/spec-coverage/sync-status.spec.ts 3/3 on NC 34 + PostgreSQL + OpenRegister main; docs screenshots sync-status-last-run.png, sync-status-running.png.",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-11-25-operations-sync-status-and-progress",
 				"requirement": [
@@ -6084,7 +6084,7 @@
 			"stackiq": "yes",
 			"built": {
 				"state": "built",
-				"evidence": "Organisations > Synchronisation (src/views/sync/SyncStatusView.vue, src/manifest.d/operations-sync-status-and-progress.json) over GET /api/sync/status (lib/Controller/SyncStatusController.php): schedule, last run, running sync with phase and percentage polled every three seconds; admins and functional administrators only. Live 25 Nov 2026: tests/e2e/spec-coverage/sync-status.spec.ts 3/3 on NC 34 + PostgreSQL + OpenRegister main; docs screenshots sync-status-last-run.png, sync-status-running.png.",
+				"evidence": "Organisations > Synchronisation (a dashboard page declared in src/manifest.d/operations-sync-status-and-progress.json) over GET /api/sync/status (lib/Controller/SyncStatusController.php): schedule, last run, running sync with phase and percentage polled every three seconds; admins and functional administrators only. Live 25 Nov 2026: tests/e2e/spec-coverage/sync-status.spec.ts 3/3 on NC 34 + PostgreSQL + OpenRegister main; docs screenshots sync-status-last-run.png, sync-status-running.png.",
 				"owner": "ConductionNL/stackiq",
 				"change": "2026-11-25-operations-sync-status-and-progress",
 				"requirement": [

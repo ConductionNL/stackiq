@@ -3172,6 +3172,10 @@
         "Applications in use whose version ends support within the next day, earliest first.": "Applications in use whose version ends support within the next day, earliest first.",
         "Applications in use whose version ends support within the next {days} days, earliest first.": "Applications in use whose version ends support within the next {days} days, earliest first.",
         "EOL approaching": "EOL approaching",
-        "No application in use ends support soon": "No application in use ends support soon"
+        "No application in use ends support soon": "No application in use ends support soon",
+        "Every 5 minutes": "Every 5 minutes",
+        "No sync is running.": "No sync is running.",
+        "Progress": "Progress",
+        "{current.processed_items} of {current.total_items} items": "{current.processed_items} of {current.total_items} items"
 }
 }

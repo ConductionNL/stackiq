@@ -4,7 +4,7 @@
  * Behavioural e2e coverage for the Synchronisation page
  * (operations-sync-status-and-progress, task 5; REQ-SSP-004).
  *
- * Surface under test: `SyncStatusView` at /organisaties/synchronisation, a
+ * Surface under test: the Synchronisation dashboard page at /organisaties/synchronisation, a
  * child of Organisations whose menu entry carries permission `sync.view`
  * (DashboardController gives it to Nextcloud admins and functional
  * administrators only), reading GET /api/sync/status.
@@ -164,21 +164,21 @@ test.describe('operations-sync-status-and-progress', () => {
 			await expect(page).toHaveURL(new RegExp(`${PAGE_ROUTE}$`))
 
 			const main = page.locator('main').first()
-			await expect(main.locator('[data-fact="interval"]')).toHaveText(
+			await expect(main.locator('[data-testid="cn-fact-interval"]')).toHaveText(
 				'Every 5 minutes',
 			)
 			await expect(main.getByText('On', { exact: true })).toBeVisible()
-			await expect(main.locator('[data-fact="finishedAt"]')).toHaveText(
+			await expect(main.locator('[data-testid="cn-fact-finishedAt"]')).toHaveText(
 				finishedAt,
 			)
-			await expect(main.locator('[data-fact="trigger"]')).toHaveText(
+			await expect(main.locator('[data-testid="cn-fact-trigger"]')).toHaveText(
 				'Schedule',
 			)
 			await expect(
-				main.locator('[data-fact="organizationsProcessed"]'),
+				main.locator('[data-testid="cn-fact-organizationsProcessed"]'),
 			).toHaveText('12')
 			await expect(
-				main.locator('[data-fact="contactPersonsProcessed"]'),
+				main.locator('[data-testid="cn-fact-contactPersonsProcessed"]'),
 			).toHaveText('30')
 			expectNoAppErrors(bag)
 		} finally {

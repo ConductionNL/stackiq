@@ -72,7 +72,6 @@ import PortfolioReportView from './views/organisaties/PortfolioReport.vue'
 import CustomReportsView from './views/reports/CustomReportsView.vue'
 import StackiqSettingsPage from './views/settings/StackiqSettings.vue'
 import SuitesIndexView from './views/suites/SuitesIndexView.vue'
-import SyncStatusView from './views/sync/SyncStatusView.vue'
 import { createAttestationHandlers } from './services/attestation.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createMoveHandlers } from './services/moveToOrganisation.js'
@@ -169,7 +168,6 @@ export default {
 	// The organisation sync's schedule, last run and running progress
 	// (operations-sync-status-and-progress D5): it polls /api/sync/status while
 	// a run is going, which no built-in page type does.
-	SyncStatusView,
 
 	// --- Lib gap: dashboard widget extraction pending. ---
 
