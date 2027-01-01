@@ -54,6 +54,45 @@ final class ReferenceComponentPlateTest extends TestCase {
 		self::assertCount(4, $plate['items']);
 	}//end testAnUnknownFilterReadsAsAll()
 
+	public function testAViewDrawsItsLeafNodesInTheNearestNamedBox(): void {
+		$view = ['viewNodes' => [
+			['viewNodeId' => 'n1', 'name' => 'Zaakgericht', 'type' => 'group'],
+			['viewNodeId' => 'n2', 'parent' => 'n1', 'elementRef' => 'c1'],
+			['viewNodeId' => 'n3', 'parent' => 'n1', 'type' => 'label', 'name' => 'Caption'],
+			['viewNodeId' => 'n4', 'elementRef' => 'c2'],
+		]];
+
+		$plate = ReferenceComponentPlate::buildForView(view: $view, components: $this->components());
+
+		self::assertSame(['Zaakregistratie', 'Financiële'], array_column($plate['items'], 'name'));
+		self::assertSame(['Zaakgericht'], array_column($plate['groups'], 'name'));
+		self::assertSame(['Zaakgericht', ''], array_column($plate['items'], 'group'));
+	}//end testAViewDrawsItsLeafNodesInTheNearestNamedBox()
+
+	public function testANodeTheCoverageDoesNotKnowReadsItsStateFromTheApplicationsTheViewLists(): void {
+		$view = ['viewNodes' => [
+			['viewNodeId' => 'n1', 'elementRef' => 'x1', 'name' => 'Unknown', 'usage' => [['_linked_module' => ['name' => 'One']], ['moduleName' => 'Two']]],
+			['viewNodeId' => 'n2', 'elementRef' => 'x2', 'name' => 'No usage'],
+		]];
+
+		$plate = ReferenceComponentPlate::buildForView(view: $view, components: []);
+
+		self::assertCount(1, $plate['items']);
+		self::assertSame('overlap', $plate['items'][0]['state']);
+		self::assertSame('One, Two', $plate['items'][0]['applicationsText']);
+	}//end testANodeTheCoverageDoesNotKnowReadsItsStateFromTheApplicationsTheViewLists()
+
+	public function testAComponentShownTwiceOnAViewIsOneCardAndTheFilterStillApplies(): void {
+		$view = ['viewNodes' => [
+			['viewNodeId' => 'n1', 'elementRef' => 'c3'],
+			['viewNodeId' => 'n2', 'elementRef' => 'c3'],
+			['viewNodeId' => 'n3', 'elementRef' => 'c1'],
+		]];
+
+		self::assertCount(2, ReferenceComponentPlate::buildForView(view: $view, components: $this->components())['items']);
+		self::assertSame(['Kennisbank'], array_column(ReferenceComponentPlate::buildForView(view: $view, components: $this->components(), filter: 'gap')['items'], 'name'));
+	}//end testAComponentShownTwiceOnAViewIsOneCardAndTheFilterStillApplies()
+
 	/**
 	 * @return array<int, array<string, mixed>>
 	 */

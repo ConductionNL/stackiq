@@ -42,15 +42,87 @@ final class ReferenceComponentPlate {
 	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
 	 */
 	public static function build(array $components, string $filter='all'): array {
+		$entries = [];
+		foreach ($components as $component) {
+			$entries[] = [(string)($component['group'] ?? ''), $component];
+		}
+
+		return self::plate(entries: $entries, filter: $filter);
+	}//end build()
+
+	/**
+	 * The plate drawn on one GEMMA view: the view's own groups and its leaf components.
+	 *
+	 * A leaf node shows the coverage row of the component it points at, or, when
+	 * the coverage has none, a row read from the applications the view lists on
+	 * the node. A node with children is a box, a label node is text; neither is a card.
+	 *
+	 * @param array<string, mixed>             $view       The view with `viewNodes`.
+	 * @param array<int, array<string, mixed>> $components The coverage rows.
+	 * @param string                           $filter     all, gap, fillable or overlap.
+	 *
+	 * @return array{groups: array<int, array{id: string, name: string}>, items: array<int, array<string, mixed>>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-draws-the-gemma-view-the-user-picks-req-gpl-001
+	 */
+	public static function buildForView(array $view, array $components, string $filter='all'): array {
+		$nodes = array_values(
+			array_filter(
+				(array)($view['viewNodes'] ?? []),
+				static fn (mixed $node): bool => is_array($node) && ($node['type'] ?? '') !== 'label'
+			)
+		);
+
+		$byNodeId = [];
+		$parents  = [];
+		foreach ($nodes as $node) {
+			$byNodeId[(string)($node['viewNodeId'] ?? '')] = $node;
+			if (empty($node['parent']) === false) {
+				$parents[(string)$node['parent']] = true;
+			}
+		}
+
+		$rows    = self::rowsByKey(components: $components);
+		$seen    = [];
+		$entries = [];
+		foreach ($nodes as $node) {
+			$ref = (string)($node['elementRef'] ?? '');
+			if (empty($node['modelNodeId']) === false) {
+				$ref = (string)$node['modelNodeId'];
+			}
+			if ($ref === '' || isset($parents[(string)($node['viewNodeId'] ?? '')]) === true || isset($seen[$ref]) === true) {
+				continue;
+			}
+
+			$row = ($rows[$ref] ?? self::usageRow(node: $node, ref: $ref));
+			if ($row === null) {
+				continue;
+			}
+
+			$seen[$ref] = true;
+			$entries[]  = [self::groupName(node: $node, byNodeId: $byNodeId), $row];
+		}
+
+		return self::plate(entries: $entries, filter: $filter);
+	}//end buildForView()
+
+	/**
+	 * Entries of group name and row, narrowed by the filter, as groups and cards.
+	 *
+	 * @param array<int, array{0: string, 1: array<string, mixed>}> $entries The group name and row of each card.
+	 * @param string                                                $filter  The state filter.
+	 *
+	 * @return array{groups: array<int, array{id: string, name: string}>, items: array<int, array<string, mixed>>}
+	 */
+	private static function plate(array $entries, string $filter): array {
 		$groups = [];
 		$items  = [];
 
-		foreach ($components as $component) {
+		foreach ($entries as [$group, $component]) {
 			if (self::passes(component: $component, filter: $filter) === false) {
 				continue;
 			}
 
-			$group = (string)($component['group'] ?? '');
 			if ($group !== '' && isset($groups[$group]) === false) {
 				$groups[$group] = ['id' => $group, 'name' => $group];
 			}
@@ -59,7 +131,97 @@ final class ReferenceComponentPlate {
 		}
 
 		return ['groups' => array_values($groups), 'items' => $items];
-	}//end build()
+	}//end plate()
+
+	/**
+	 * The coverage rows by identifier and id, the first row winning.
+	 *
+	 * @param array<int, array<string, mixed>> $components The coverage rows.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function rowsByKey(array $components): array {
+		$rows = [];
+		foreach ($components as $row) {
+			foreach ([(string)($row['identifier'] ?? ''), (string)($row['id'] ?? '')] as $key) {
+				if ($key !== '' && isset($rows[$key]) === false) {
+					$rows[$key] = $row;
+				}
+			}
+		}
+
+		return $rows;
+	}//end rowsByKey()
+
+	/**
+	 * A row for a node the coverage does not know, read from the applications the view lists on it.
+	 *
+	 * @param array<string, mixed> $node The view node.
+	 * @param string               $ref  The element it points at.
+	 *
+	 * @return array<string, mixed>|null Null when the node lists no application.
+	 */
+	private static function usageRow(array $node, string $ref): ?array {
+		$usage = $node['usage'] ?? null;
+		if (is_array($usage) === false || $usage === []) {
+			return null;
+		}
+
+		$applications = [];
+		foreach ($usage as $item) {
+			$item           = (array)$item;
+			$applications[] = [
+				'moduleName' => (string)($item['_linked_module']['name'] ?? $item['module']['name'] ?? $item['moduleName'] ?? $item['name'] ?? ''),
+			];
+		}
+
+		$count = count($applications);
+		$state = 'overlap';
+		if ($count === 0) {
+			$state = 'gap';
+		} elseif ($count === 1) {
+			$state = 'covered';
+		}
+
+		$name = (string)($node['name'] ?? '');
+		if ($name === '') {
+			$name = $ref;
+		}
+
+		return [
+			'id' => $ref,
+			'identifier' => $ref,
+			'name' => $name,
+			'documentation' => (string)($node['documentation'] ?? $node['description'] ?? ''),
+			'state' => $state,
+			'fillable' => false,
+			'fillableBy' => [],
+			'applications' => $applications,
+		];
+	}//end usageRow()
+
+	/**
+	 * The name of the nearest named box around a node, empty when none has a name.
+	 *
+	 * @param array<string, mixed>                $node     The view node.
+	 * @param array<string, array<string, mixed>> $byNodeId The nodes by their id.
+	 *
+	 * @return string
+	 */
+	private static function groupName(array $node, array $byNodeId): string {
+		$visited = [];
+		$parent  = $byNodeId[(string)($node['parent'] ?? '')] ?? null;
+		while ($parent !== null && isset($visited[(string)($parent['viewNodeId'] ?? '')]) === false) {
+			$visited[(string)($parent['viewNodeId'] ?? '')] = true;
+			if (empty($parent['name']) === false) {
+				return (string)$parent['name'];
+			}
+
+			$parent = $byNodeId[(string)($parent['parent'] ?? '')] ?? null;
+		}
+
+		return '';
+	}//end groupName()
 
 	/**
 	 * Whether a component shows under the filter.

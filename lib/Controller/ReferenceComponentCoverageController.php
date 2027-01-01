@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Controller;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\ViewServiceInterface;
 use OCA\Stackiq\Service\ReferenceComponentPlate;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -37,6 +38,9 @@ use OCP\IRequest;
  * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-001-stackiq-shall-give-each-reference-component-a-coverage-state-for-one-organisation
  */
 class ReferenceComponentCoverageController extends Controller {
+
+	private const VIEW_ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/D';
+
 	/**
 	 * Constructor.
 	 *
@@ -45,6 +49,7 @@ class ReferenceComponentCoverageController extends Controller {
 	 * @param ReferenceCoverageServiceInterface $reportService Builds the report.
 	 * @param OrganisationReportRequest $reportRequest The requested organisation and whether the user may read it.
 	 * @param PeerUsageServiceInterface|null $peerUsage What comparable organisations use (REQ-GPL-002).
+	 * @param ViewServiceInterface|null $views Reads the GEMMA view the plate is drawn on (REQ-GPL-001).
 	 */
 	public function __construct(
 		string $appName,
@@ -52,6 +57,7 @@ class ReferenceComponentCoverageController extends Controller {
 		private readonly ReferenceCoverageServiceInterface $reportService,
 		private readonly OrganisationReportRequest $reportRequest,
 		private readonly ?PeerUsageServiceInterface $peerUsage = null,
+		private readonly ?ViewServiceInterface $views = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -93,13 +99,37 @@ class ReferenceComponentCoverageController extends Controller {
 		}
 
 		$report = $this->reportService->build(organisationUuid: $organisation);
-		$report['plate'] = ReferenceComponentPlate::build(
-			components: (array)($report['components'] ?? []),
-			filter: (string)$this->request->getParam('state', 'all')
-		);
+		$report['plate'] = $this->plate(components: (array)($report['components'] ?? []));
 
 		return new JSONResponse($report);
 	}//end report()
+	/**
+	 * The plate: the model's groups, or the groups of the GEMMA view `?view=` names, narrowed by `?state=`.
+	 *
+	 * A view that cannot be read or is named badly leaves the plate on the model's groups.
+	 *
+	 * @param array<int, array<string, mixed>> $components The coverage rows.
+	 *
+	 * @return array{groups: array<int, array{id: string, name: string}>, items: array<int, array<string, mixed>>}
+	 *
+	 * @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
+	 */
+	private function plate(array $components): array {
+		$filter = (string)$this->request->getParam('state', 'all');
+		$viewId = (string)$this->request->getParam('view', '');
+		if ($viewId === '' || $this->views === null || preg_match(self::VIEW_ID_PATTERN, $viewId) !== 1) {
+			return ReferenceComponentPlate::build(components: $components, filter: $filter);
+		}
+
+		$answer = $this->views->getView(viewId: $viewId, options: ['include_gebruik' => true]);
+		$view   = $answer['view'] ?? null;
+		if (($answer['success'] ?? false) !== true || is_array($view) === false) {
+			return ReferenceComponentPlate::build(components: $components, filter: $filter);
+		}
+
+		return ReferenceComponentPlate::buildForView(view: $view, components: $components, filter: $filter);
+	}//end plate()
+
 	/**
 	 * What comparable organisations use per reference component.
 	 *
