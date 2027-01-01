@@ -128,9 +128,9 @@ final class ContractBindings {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 		$this->registerFirstHalf(context: $context);
 		$this->registerSecondHalf(context: $context);
-		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 	}//end register()
 
 	/**
