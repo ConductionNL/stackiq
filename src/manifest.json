@@ -1508,6 +1508,19 @@
 						}
 					},
 					{
+						"id": "portfolio-value-fit",
+						"type": "portfolio-value-fit",
+						"title": "Business value against technical fit",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								}
+							}
+						}
+					},
+					{
 						"id": "portfolio-overlap",
 						"type": "record-list",
 						"title": "Overlap",
@@ -1549,7 +1562,7 @@
 								"parts": [
 									"Suggested: {suggestedTimeClassification}",
 									"{lifecyclePhase}",
-										"{annualisedCost|currency} a year"
+									"{annualisedCost|currency} a year"
 								]
 							},
 							"emptyText": "This organisation has no applications in use",
@@ -1644,18 +1657,27 @@
 					},
 					{
 						"id": 8,
-						"widgetId": "portfolio-overlap",
+						"widgetId": "portfolio-value-fit",
 						"gridX": 0,
 						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 4,
+						"sizeToContent": true
+					},
+					{
+						"id": 9,
+						"widgetId": "portfolio-overlap",
+						"gridX": 0,
+						"gridY": 10,
 						"gridWidth": 12,
 						"gridHeight": 3,
 						"sizeToContent": true
 					},
 					{
-						"id": 9,
+						"id": 10,
 						"widgetId": "portfolio-rows",
 						"gridX": 0,
-						"gridY": 9,
+						"gridY": 13,
 						"gridWidth": 12,
 						"gridHeight": 6,
 						"sizeToContent": true
