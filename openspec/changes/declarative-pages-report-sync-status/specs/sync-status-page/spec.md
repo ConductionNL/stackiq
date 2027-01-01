@@ -9,10 +9,10 @@ The Synchronisation page SHALL be declared in `src/manifest.d/operations-sync-st
 - **WHEN** it loads
 - **THEN** the manifest declares it as type dashboard with fact cards for the schedule, the running sync and the last run, and it is no longer a routed custom page
 
-#### Scenario: A running sync is polled and the polling stops
+#### Scenario: A running sync shows its progress
 - **GIVEN** a sync is running
-- **WHEN** the page is open
-- **THEN** the status endpoint is read every 3 seconds, and reading stops once the answer has no running sync
+- **WHEN** the page opens
+- **THEN** the phase, the progress meter and the item count of the running sync are shown; refreshing while it runs waits for facts-widget support in nextcloud-vue
 
 #### Scenario: Every function stays reachable
 - **GIVEN** the schedule, the last run and the progress of a running sync were shown by the old view

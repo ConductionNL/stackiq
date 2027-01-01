@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "operations-sync-status-and-progress: the organisation sync's schedule, its last run and a running sync, for Nextcloud admins and functional administrators. The menu entry carries permission sync.view, which DashboardController provides only to those users (D5); src/menu-layout.json relocates it under Organisations (ADR-097). The page is a dashboard of fact cards over that endpoint, polling while a run is going.",
+	"_note": "operations-sync-status-and-progress: the organisation sync's schedule, its last run and a running sync, for Nextcloud admins and functional administrators. The menu entry carries permission sync.view, which DashboardController provides only to those users (D5); src/menu-layout.json relocates it under Organisations (ADR-097). The page is a dashboard of fact cards over that endpoint, read once when the page opens.",
 	"menu": [
 		{
 			"id": "SyncStatusMenu",
@@ -17,7 +17,7 @@
 			"route": "/organisaties/synchronisation",
 			"type": "dashboard",
 			"title": "Synchronisation",
-			"_note": "A dashboard of three fact cards over GET /api/sync/status (Schedule, Running now, Last run). Every card reads that one endpoint, so the page asks once per round; the endpointSource polls every 3 seconds (refreshInterval) and stops for good once the answer's `current` is null, that is when no run is going (stopWhen). The endpoint refuses anyone but Nextcloud admins and functional administrators, and the page and its menu entry carry permission sync.view, which DashboardController provides only to those.",
+			"_note": "A dashboard of three fact cards over GET /api/sync/status (Schedule, Running now, Last run). Every card reads that one endpoint, so the page asks once per round; the facts widget fetches the endpoint once when the page opens (live polling waits for facts-widget support in nextcloud-vue). The endpoint refuses anyone but Nextcloud admins and functional administrators, and the page and its menu entry carry permission sync.view, which DashboardController provides only to those.",
 			"config": {
 				"description": "The organisation sync keeps organisations, contact persons and their accounts in step with the catalogue.",
 				"allowEdit": false,
@@ -28,13 +28,7 @@
 						"title": "Schedule",
 						"content": {
 							"endpointSource": {
-								"url": "/apps/stackiq/api/sync/status",
-								"refreshInterval": 3,
-								"stopWhen": {
-									"path": "current",
-									"op": "eq",
-									"value": null
-								}
+								"url": "/apps/stackiq/api/sync/status"
 							},
 							"fields": [
 								{
@@ -66,13 +60,7 @@
 						"title": "Running now",
 						"content": {
 							"endpointSource": {
-								"url": "/apps/stackiq/api/sync/status",
-								"refreshInterval": 3,
-								"stopWhen": {
-									"path": "current",
-									"op": "eq",
-									"value": null
-								}
+								"url": "/apps/stackiq/api/sync/status"
 							},
 							"fields": [
 								{
@@ -112,13 +100,7 @@
 						"title": "Last run",
 						"content": {
 							"endpointSource": {
-								"url": "/apps/stackiq/api/sync/status",
-								"refreshInterval": 3,
-								"stopWhen": {
-									"path": "current",
-									"op": "eq",
-									"value": null
-								}
+								"url": "/apps/stackiq/api/sync/status"
 							},
 							"fields": [
 								{

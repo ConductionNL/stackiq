@@ -4,7 +4,7 @@ Story: ConductionNL/stackiq#3733 (split from #3618).
 
 ## Why
 `SyncStatusView` was a hand-written view routed as `type: "custom"`. It showed
-the sync schedule, the last run and a running sync with its progress, and polled
+the sync schedule, the last run and a running sync with its progress, read once from
 `GET /api/sync/status`. A page of facts over one endpoint is what the shared
 dashboard page and the facts widget already draw.
 

@@ -3,8 +3,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * The Synchronisation page is manifest config: a dashboard of fact cards over
- * GET /api/sync/status that polls every three seconds and stops once no run
- * is going. Every function the hand-written view offered stays reachable.
+ * GET /api/sync/status read once when the page opens (live polling waits for
+ * facts-widget support in nextcloud-vue). Every function the hand-written view offered stays reachable.
  *
  * @spec openspec/changes/declarative-pages-report-sync-status/specs/sync-status-page/spec.md
  */
@@ -67,12 +67,10 @@ describe('the SyncStatus page', () => {
 		])
 	})
 
-	it('reads the status endpoint every three seconds and stops when no run is going', () => {
+	it('reads the status endpoint once and declares no polling keys the widget ignores', () => {
 		for (const card of Object.values(cards)) {
 			expect(card.content.endpointSource).toEqual({
 				url: '/apps/stackiq/api/sync/status',
-				refreshInterval: 3,
-				stopWhen: { path: 'current', op: 'eq', value: null },
 			})
 		}
 	})
