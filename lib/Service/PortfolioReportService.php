@@ -136,7 +136,8 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 	#[Override]
 	public function buildReport(string $organisationUuid): array {
 		$this->source()->resetCache();
-		$rows = $this->buildRows(organisationUuid: $organisationUuid);
+		$rows      = $this->buildRows(organisationUuid: $organisationUuid);
+		$quadrants = $this->figures()->aggregateQuadrants(rows: $rows['rows']);
 
 		return [
 			'organisation' => $organisationUuid,
@@ -145,7 +146,8 @@ class PortfolioReportService implements PortfolioReportServiceInterface {
 			'totalGebruiken' => $rows['total'],
 			'includedGebruiken' => count($rows['rows']),
 			'truncated' => $rows['truncated'],
-			'quadrants' => $this->figures()->aggregateQuadrants(rows: $rows['rows']),
+			'quadrants' => $quadrants,
+			'quadrantSummary' => $this->figures()->quadrantSummary(quadrants: $quadrants),
 			'overlap' => count(array_filter($rows['rows'], static fn (array $row): bool => ($row['overlapsWith'] ?? []) !== [])),
 			'overlapGroups' => (new PortfolioOverlapGroups())->of(rows: $rows['rows']),
 			'rows' => $rows['rows'],

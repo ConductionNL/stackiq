@@ -5,7 +5,7 @@
 
 ## 2. Manifest
 
-- [ ] 2.1 (in progress: the page, the organisation filter, the five quadrant tiles, the overlap list and the application rows are declared; still to add the quadrant chart, the quadrant summary figures and the mismatch filter) Declare `PortfolioReport` as `type: "dashboard"` with the organisation scope control, `CnStatsBlock` tiles, `CnChartWidget` and the row and overlap `CnDataTable` widgets over `GET /api/portfolio-report`.
+- [ ] 2.1 (in progress: the page, the organisation filter, the five quadrant tiles, the overlap list and the application rows are declared; the quadrant chart and the quadrant summary read the new `quadrantSummary` answer field; still to add the mismatch filter, grouping the rows by quadrant and the value/fit widget) Declare `PortfolioReport` as `type: "dashboard"` with the organisation scope control, `CnStatsBlock` tiles, `CnChartWidget` and the row and overlap `CnDataTable` widgets over `GET /api/portfolio-report`.
 - [ ] 2.2 Keep refresh, CSV export, the mismatch filter and the truncated note reachable; register the value/fit scatter as a widget.
 - [ ] 2.3 Remove the `type: "custom"` entry and the `PortfolioReportView` registration.
 

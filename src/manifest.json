@@ -1451,6 +1451,63 @@
 						}
 					},
 					{
+						"id": "quadrant-chart",
+						"type": "chart",
+						"title": "TIME quadrant counts",
+						"content": {
+							"chartKind": "bar",
+							"height": 260,
+							"legend": false,
+							"colorMap": {
+								"Tolerate": "var(--color-text-maxcontrast)",
+								"Invest": "var(--color-success)",
+								"Migrate": "var(--color-warning)",
+								"Eliminate": "var(--color-error)",
+								"Unclassified": "var(--color-border-dark)"
+							},
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrantSummary",
+								"labelsPath": "quadrant",
+								"series": [
+									{
+										"name": "Applications in use",
+										"path": "count"
+									}
+								]
+							}
+						}
+					},
+					{
+						"id": "quadrant-summary",
+						"type": "record-list",
+						"title": "Quadrant summary",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrantSummary"
+							},
+							"presentation": "rows",
+							"chevron": false,
+							"title": "{quadrant}",
+							"meta": {
+								"parts": [
+									"{eolExposedCount} EOL exposed",
+									"{annualisedCost|currency} a year",
+									"{oneOffCost|currency} one-off"
+								]
+							},
+							"trailing": "{count}",
+							"emptyText": "No figures for this organisation"
+						}
+					},
+					{
 						"id": "portfolio-overlap",
 						"type": "record-list",
 						"title": "Overlap",
@@ -1547,18 +1604,36 @@
 					},
 					{
 						"id": 6,
-						"widgetId": "portfolio-overlap",
+						"widgetId": "quadrant-chart",
 						"gridX": 3,
 						"gridY": 2,
-						"gridWidth": 9,
-						"gridHeight": 3,
+						"gridWidth": 5,
+						"gridHeight": 4,
 						"sizeToContent": true
 					},
 					{
 						"id": 7,
+						"widgetId": "quadrant-summary",
+						"gridX": 8,
+						"gridY": 2,
+						"gridWidth": 4,
+						"gridHeight": 4,
+						"sizeToContent": true
+					},
+					{
+						"id": 8,
+						"widgetId": "portfolio-overlap",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 3,
+						"sizeToContent": true
+					},
+					{
+						"id": 9,
 						"widgetId": "portfolio-rows",
 						"gridX": 0,
-						"gridY": 5,
+						"gridY": 9,
 						"gridWidth": 12,
 						"gridHeight": 6,
 						"sizeToContent": true

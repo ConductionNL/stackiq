@@ -190,6 +190,28 @@ class PortfolioReportFiguresTest extends TestCase {
 	}//end testAggregateFoldsRowsIntoTheirQuadrant()
 
 	/**
+	 * The summary lists every quadrant once, in quadrant order, each naming its quadrant with its
+	 * figures, and leaves out a key that is not a quadrant.
+	 *
+	 * @return void
+	 */
+	public function testQuadrantSummaryListsTheQuadrantsInOrder(): void {
+		$quadrants = $this->figures->aggregateQuadrants(
+			rows: [$this->row(PortfolioReportService::QUADRANT_INVEST, ['annualisedCost' => 50.0]), $this->row('Mystery')]
+		);
+
+		$summary = $this->figures->quadrantSummary(quadrants: $quadrants);
+
+		$this->assertSame(expected: PortfolioReportService::QUADRANTS, actual: array_column(array: $summary, column_key: 'quadrant'));
+		$this->assertSame(expected: 1, actual: $summary[1]['count']);
+		$this->assertEqualsWithDelta(expected: 50.0, actual: $summary[1]['annualisedCost'], delta: 0.001);
+		$this->assertSame(
+			expected: ['quadrant' => 'Tolerate', 'count' => 0, 'eolExposedCount' => 0, 'cloudTransition' => [], 'annualisedCost' => 0.0, 'oneOffCost' => 0.0],
+			actual: $summary[0]
+		);
+	}//end testQuadrantSummaryListsTheQuadrantsInOrder()
+
+	/**
 	 * A row with an unknown quadrant is folded into the unclassified one's figures under its own key.
 	 *
 	 * @return void

@@ -160,6 +160,9 @@ class PortfolioReportServiceOverlapTest extends TestCase {
 		$this->assertSame(expected: ['CRM', 'Zaaksysteem'], actual: array_keys($groups));
 		$this->assertSame(expected: ['Zaken Een', 'Zaken Twee'], actual: $groups['Zaaksysteem']['applications']);
 		$this->assertSame(expected: 'rc-zaak', actual: $groups['Zaaksysteem']['componentId']);
+
+		// And the quadrant figures as a list in quadrant order, for the page's chart and summary.
+		$this->assertSame(expected: PortfolioReportService::QUADRANTS, actual: array_column(array: $report['quadrantSummary'], column_key: 'quadrant'));
 	}//end testRowsSharingAComponentNameEachOther()
 
 	/**

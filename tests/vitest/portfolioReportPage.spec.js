@@ -46,6 +46,15 @@ describe('Portfolio rationalization page', () => {
 		}
 	})
 
+	it('charts the quadrant counts and lists the quadrant summary from the ordered quadrant list', () => {
+		const chart = widgets['quadrant-chart']
+		expect(chart.type).toBe('chart')
+		expect(chart.content.endpointSource.responsePath).toBe('quadrantSummary')
+		expect(chart.content.endpointSource.labelsPath).toBe('quadrant')
+		expect(chart.content.endpointSource.series).toEqual([{ name: 'Applications in use', path: 'count' }])
+		expect(widgets['quadrant-summary'].content.endpointSource.responsePath).toBe('quadrantSummary')
+	})
+
 	it('lists the overlap groups and the applications in use', () => {
 		expect(widgets['portfolio-overlap'].content.endpointSource.responsePath).toBe('overlapGroups')
 		expect(widgets['portfolio-rows'].content.endpointSource.responsePath).toBe('rows')
