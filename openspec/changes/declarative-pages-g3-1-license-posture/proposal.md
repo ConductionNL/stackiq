@@ -8,7 +8,7 @@ The page becomes a `type: "dashboard"` page whose widgets all read that one endp
 - the per-vendor rollup as a table over `vendors`;
 - an organisation selector in the page header whose value (`@workspace.organisation`) is passed as the `organisation` parameter, with the organisation report as a table and stats over `organisation`.
 
-The SaaS subscriptions section (all subscriptions, or only those bought outside IT) is not part of the endpoint's answer. It becomes a table widget over the licence contracts in OpenRegister with the same two filters, so no function of the old page is lost.
+The SaaS subscriptions section (all subscriptions, or only those bought outside IT) is not part of the endpoint's answer yet. Its rows join usages, contracts and modules (`saasSubscriptionRows` in `src/utils/licensePosture.js`), so a plain table over one schema cannot reproduce them. The endpoint answers them as `saas` (application, supplier and organisation names, buying department, bought outside IT, annual cost), and the page shows them as a table with an all / bought-outside-IT control, so no function of the old page is lost.
 
 `LicensePostureView` and its `type: "custom"` registration are removed; its tests move to manifest assertions.
 
