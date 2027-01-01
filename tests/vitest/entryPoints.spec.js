@@ -79,6 +79,9 @@ vi.mock('../../src/components/api/ApiDocumentationWidget.vue', () => ({
 vi.mock('../../src/components/CatalogPanels.vue', () => ({
 	default: { name: 'CatalogPanels' },
 }))
+vi.mock('../../src/components/portfolio/PortfolioValueFitWidget.vue', () => ({
+	default: { name: 'PortfolioValueFitWidget' },
+}))
 vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => ({
 	default: { name: 'UpcomingMaintenanceWidget' },
 }))
@@ -151,7 +154,7 @@ describe('main.js', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('registers the icons and the five app dashboard widgets', async () => {
+	it('registers the icons and the six app dashboard widgets', async () => {
 		await import('../../src/main.js')
 		await flushPromises()
 
@@ -171,6 +174,13 @@ describe('main.js', () => {
 				'CatalogPanels',
 				'Catalogue panels',
 				'DatabaseOutline',
+				true,
+			],
+			[
+				'portfolio-value-fit',
+				'PortfolioValueFitWidget',
+				'Business value against technical fit',
+				'ChartBoxOutline',
 				true,
 			],
 			[
