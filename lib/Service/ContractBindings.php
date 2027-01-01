@@ -58,6 +58,7 @@ use OCA\Stackiq\Kernel\Contracts\IntakeServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ItsmExchangeServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ItsmFileImportServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\LandscapeComparisonServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\LicensePostureServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\LifecycleCalendarServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\MergeOrganisatieServiceInterface;
@@ -161,6 +162,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(ContractStatusServiceInterface::class, ContractStatusService::class);
 		$context->registerServiceAlias(CronjobSettingsInterface::class, CronjobSettings::class);
 		$context->registerServiceAlias(DataQualityReportServiceInterface::class, DataQualityReportService::class);
+		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 		$context->registerServiceAlias(DemoDataServiceInterface::class, DemoDataService::class);
 		$context->registerServiceAlias(EmailSettingsInterface::class, EmailSettings::class);
 		$context->registerServiceAlias(EntryConfirmationServiceInterface::class, EntryConfirmationService::class);

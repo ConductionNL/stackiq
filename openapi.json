@@ -104,6 +104,10 @@
             "description": "Admin set-up and import, and a public-to-users status, for the service desk exchange"
         },
         {
+            "name": "license-posture",
+            "description": "Serves the licence posture of the portfolio the caller may read"
+        },
+        {
             "name": "merge",
             "description": "Admin-only organisation-merge dry-run/execute endpoints"
         },
@@ -2449,6 +2453,43 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
+        "/license-posture": {
+            "get": {
+                "operationId": "license-posture-index",
+                "summary": "The portfolio posture, for one organisation when `?organisation=` is given",
+                "description": "The portfolio posture, for one organisation when `?organisation=` is given.  An organisation the caller may not read is refused before any query.",
+                "tags": [
+                    "license-posture"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The posture, or an error.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem401"
