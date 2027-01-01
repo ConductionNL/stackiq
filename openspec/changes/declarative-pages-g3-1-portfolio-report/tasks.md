@@ -12,5 +12,5 @@
 ## 3. Cleanup and tests
 
 - [x] 3.1 Delete `PortfolioReport.vue` and its unused CSS, or reduce it to the scatter widget.
-- [ ] 3.2 Update or remove its vitest specs; add a manifest assertion for each function in the table of the proposal.
+- [x] 3.2 Update or remove its vitest specs; add a manifest assertion for each function in the table of the proposal.
 - [ ] 3.3 `npm run check:manifest`, `npm run lint`, diff check.
