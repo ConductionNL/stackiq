@@ -1,7 +1,7 @@
 ## Tasks
 
 - [ ] Check that `@conduction/nextcloud-vue` in `package.json` is a release carrying ConductionNL/nextcloud-vue#3767; bump it if not (main pins `^2.313.0-dev.30`).
-- [ ] The endpoint answers names, not only ids: `vendors[].vendorName` and the organisation report's closed contributors as `{id, name}`, resolved server side (the old view looked them up in the browser through `organisatieIndex`), with unit tests in `LicensePostureServiceTest`.
+- [ ] The endpoint answers names, not only ids (`vendors[].vendorName` done; the closed contributors still to do): `vendors[].vendorName` and the organisation report's closed contributors as `{id, name}`, resolved server side (the old view looked them up in the browser through `organisatieIndex`), with unit tests in `LicensePostureServiceTest`.
 - [ ] `LicensePosture`: declare as type:dashboard: CnStatsBlock share, per-vendor CnDataTable, per-organisation report, org selector.
 - [ ] Delete `LicensePostureView` and any CSS that is no longer used, and update or remove its specs.
 - [x] Write the OpenSpec change `openspec/changes/declarative-pages-g3-1-license-posture/` (proposal, tasks, spec delta) with this story's Given/When/Then as its scenarios, then the tests.

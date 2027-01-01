@@ -124,7 +124,8 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 */
 	private function rollups(array $read, array $config): array {
 		$catalogue = ['modules' => $read['modules'], 'usages' => $read['usages']];
-		$rollups   = ['vendors' => $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config))];
+		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config));
+		$rollups   = ['vendors' => $this->named(vendors: $vendors, config: $config)];
 		if ($read['organisation'] !== null) {
 			$rollups['organisation'] = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
 		}
@@ -133,9 +134,37 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	}//end rollups()
 
 	/**
+	 * The vendors, each with its organisation's display name: `name`, else `title`, else its id.
+	 *
+	 * @param array<int, array<string, mixed>> $vendors The vendor rows.
+	 * @param array{register: int, organisation: int} $config The register and the organisation schema id.
+	 *
+	 * @return array<int, array<string, mixed>> The rows with `vendorName`.
+	 *
+	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
+	 */
+	private function named(array $vendors, array $config): array {
+		$names = [];
+		if ($vendors !== [] && $config['organisation'] !== 0) {
+			foreach ($this->read(source: ['register' => $config['register'], 'schema' => $config['organisation']], filters: []) as $organisation) {
+				$name = ($organisation['name'] ?? $organisation['title'] ?? null);
+				if (is_string($name) === true && $name !== '' && isset($organisation['id']) === true) {
+					$names[(string)$organisation['id']] = $name;
+				}
+			}
+		}
+
+		foreach ($vendors as $index => $vendor) {
+			$vendors[$index]['vendorName'] = ($names[(string)$vendor['vendorId']] ?? (string)$vendor['vendorId']);
+		}
+
+		return $vendors;
+	}//end named()
+
+	/**
 	 * The schema ids of the catalogue configuration.
 	 *
-	 * @return array{register: int, usage: int, module: int, contract: int}
+	 * @return array{register: int, usage: int, module: int, contract: int, organisation: int}
 	 */
 	private function config(): array {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
@@ -152,8 +181,12 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
-		// The contract schema is optional: without it the vendors carry no annualised cost.
-		return $ids + ['contract' => (int)($config['contract_schema'] ?? 0)];
+		// The contract and organisation schemas are optional: without them the vendors carry
+		// no annualised cost, and their id as their name.
+		return $ids + [
+			'contract' => (int)($config['contract_schema'] ?? 0),
+			'organisation' => (int)($config['organisatie_schema'] ?? 0),
+		];
 	}//end config()
 
 	/**

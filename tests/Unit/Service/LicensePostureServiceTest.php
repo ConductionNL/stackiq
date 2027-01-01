@@ -101,6 +101,42 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertSame(0.5, $posture['organisation']['openShare']);
 	}//end testTheAnswerHoldsTheVendorRollupAndTheOrganisationReport()
 
+	public function testAVendorCarriesItsOrganisationsName(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+				50 => [['id' => 'v1', 'name' => 'Acme'], ['id' => 'v2', 'title' => 'Other']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'organisatie_schema' => 50]
+		);
+
+		$posture = $service->portfolio(organisationUuid: null);
+
+		self::assertSame('v1', $posture['vendors'][0]['vendorId']);
+		self::assertSame('Acme', $posture['vendors'][0]['vendorName']);
+		self::assertContains(50, array_map(static fn (array $call): int => $call['query']['@self']['schema'], $queries));
+	}//end testAVendorCarriesItsOrganisationsName()
+
+	public function testWithoutAnOrganisationSchemaAVendorIsNamedByItsId(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30]
+		);
+
+		$posture = $service->portfolio(organisationUuid: null);
+
+		self::assertSame('v1', $posture['vendors'][0]['vendorName']);
+		self::assertCount(2, $queries);
+	}//end testWithoutAnOrganisationSchemaAVendorIsNamedByItsId()
+
 	public function testWithoutAnOrganisationThereIsNoOrganisationReport(): void {
 		$queries = [];
 		$posture = $this->service(results: [], queries: $queries)->portfolio(organisationUuid: null);
