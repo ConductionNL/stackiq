@@ -13,3 +13,8 @@ The SaaS subscriptions section (all subscriptions, or only those bought outside 
 `LicensePostureView` and its `type: "custom"` registration are removed; its tests move to manifest assertions.
 
 Story: ConductionNL/stackiq#3729, split from ConductionNL/stackiq#3617.
+
+## Found while writing this change
+
+- `vendors[]` carries `vendorId`, `deployments`, `mix` and `annualCost`, but no name; the organisation report's `closedContributors` is a list of module ids. The old view resolved both in the browser. A declared table cannot, so the endpoint answers the names too (first task).
+- The pinned `@conduction/nextcloud-vue` (`^2.313.0-dev.30`, installed `dev.32`) already has what the page needs: `pageFilters` with `optionsFrom` for the organisation selector, `endpointSource` on `stat`, `stats-block` and `object-table` widgets, and `@workspace.<key>` tokens in their params.
