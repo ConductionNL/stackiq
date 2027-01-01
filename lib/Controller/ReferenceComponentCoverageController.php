@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Controller;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\PeerUsageServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ReferenceCoverageServiceInterface;
+use OCA\Stackiq\Service\ReferenceComponentPlate;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -91,7 +92,13 @@ class ReferenceComponentCoverageController extends Controller {
 			return new DataDownloadResponse($csv, 'reference-component-coverage-' . $organisation . '.csv', 'text/csv');
 		}
 
-		return new JSONResponse($this->reportService->build(organisationUuid: $organisation));
+		$report = $this->reportService->build(organisationUuid: $organisation);
+		$report['plate'] = ReferenceComponentPlate::build(
+			components: (array)($report['components'] ?? []),
+			filter: (string)$this->request->getParam('state', 'all')
+		);
+
+		return new JSONResponse($report);
 	}//end report()
 	/**
 	 * What comparable organisations use per reference component.
