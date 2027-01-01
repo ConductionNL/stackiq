@@ -60,6 +60,13 @@ describe('Portfolio rationalization page', () => {
 		expect(widgets['portfolio-rows'].content.endpointSource.responsePath).toBe('rows')
 	})
 
+	it('groups the applications by quadrant, Unclassified included, and marks a class that differs from the scores', () => {
+		const rows = widgets['portfolio-rows'].content
+		expect(rows.groupBy).toBe('quadrant')
+		expect(rows.groupOrder).toEqual(['Tolerate', 'Invest', 'Migrate', 'Eliminate', 'Unclassified'])
+		expect(rows.pill.cases[0].when).toEqual({ field: 'timeMismatch', op: 'eq', value: true })
+	})
+
 	it('exports the CSV of the same endpoint', () => {
 		const [action] = page.config.headerActions
 		expect(action.href).toBe(`${REPORT}?format=csv&organisation=@workspace.organisation`)

@@ -25,6 +25,10 @@
 | Rows grouped by quadrant, with the mismatch filter | `CnDataTable` on `rows`, grouped by quadrant; the mismatch filter is a table filter |
 | Truncated-answer note | The shared error and notice state of the page |
 
+## Differences from the old page
+
+- The mismatch switch ("Recorded class differs from scores") becomes a marker: every row whose recorded class differs from the one its scores suggest carries a pill saying so, in its quadrant group. The rows are no longer narrowed by a switch.
+
 ## Open points for the build
 
 - `package.json` pins `@conduction/nextcloud-vue` `^2.313.0-dev.30`: check that the installed release carries nextcloud-vue#3807 (the endpoint binding) before converting, and bump it if not.

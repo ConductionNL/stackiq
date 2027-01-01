@@ -1547,12 +1547,34 @@
 							"title": "{moduleName}",
 							"meta": {
 								"parts": [
-									"{quadrant}",
+									"Suggested: {suggestedTimeClassification}",
 									"{lifecyclePhase}",
-									"{hostingModel}"
+										"{annualisedCost|currency} a year"
 								]
 							},
-							"emptyText": "This organisation has no applications in use"
+							"emptyText": "This organisation has no applications in use",
+							"groupBy": "quadrant",
+							"groupOrder": [
+								"Tolerate",
+								"Invest",
+								"Migrate",
+								"Eliminate",
+								"Unclassified"
+							],
+							"groupEmptyLabel": "Unclassified",
+							"pill": {
+								"cases": [
+									{
+										"when": {
+											"field": "timeMismatch",
+											"op": "eq",
+											"value": true
+										},
+										"label": "Recorded class differs from scores",
+										"variant": "warning"
+									}
+								]
+							}
 						}
 					}
 				],
