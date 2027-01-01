@@ -14,7 +14,7 @@ shares the fleet's header, cards and controls (ConductionNL/stackiq#3734).
 - `GemmaPlate` is a `type: "dashboard"` page in `src/manifest.d/reference-component-coverage.json`: workspace filters for
   the organisation, the GEMMA view, the peers layer and the state, a stat grid, a grouped-cards widget and the coverage map.
 - The coverage map is the registered widget `coverage-view-map`.
-- `GemmaPlate.vue`, `PeerUsageTable.vue` and their specs are deleted. `@conduction/nextcloud-vue` moves to a release with
+- `GemmaPlate.vue`, `PeerUsageTable.vue` and their specs are deleted in parts 2 and 3 (ConductionNL/stackiq#3746, #3747); this part leaves them in the tree, unrouted. `@conduction/nextcloud-vue` moves to a release with
   `itemFilter`, `download` and the truncation warning on grouped cards.
 
 ## Impact

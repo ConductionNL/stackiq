@@ -222,6 +222,7 @@ test('the peers endpoint counts comparable organisations only and never names on
 
 // @e2e gemma-plate::a-municipality-compares-its-case-handling
 // @e2e gemma-plate::a-rare-choice-stays-anonymous
+// @e2e reference-component-coverage::every-function-is-still-reachable
 test('each card shows its own applications next to what comparable organisations use', async ({
 	page,
 }) => {
