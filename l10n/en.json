@@ -1,5 +1,12 @@
 {
     "translations": {
+        "No figures for this organisation": "No figures for this organisation",
+        "No two applications fulfil the same reference component": "No two applications fulfil the same reference component",
+        "This organisation has no applications in use": "This organisation has no applications in use",
+        "{eolExposedCount} EOL exposed": "{eolExposedCount} EOL exposed",
+        "{annualisedCost|currency} a year": "{annualisedCost|currency} a year",
+        "{oneOffCost|currency} one-off": "{oneOffCost|currency} one-off",
+        "Suggested: {suggestedTimeClassification}": "Suggested: {suggestedTimeClassification}",
         "Cost per year": "Cost per year",
         "Total per year of the running contracts": "Total per year of the running contracts",
         "{amount} one-off": "{amount} one-off",
