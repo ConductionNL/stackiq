@@ -83,19 +83,45 @@ final class ContractAnnualCost {
 	 * @return float|null
 	 */
 	private static function amount(mixed $value): ?float {
-		if (is_int($value) === true || (is_float($value) === true && is_finite($value) === true)) {
-			return (float)$value;
+		if (is_int($value) === true || is_float($value) === true) {
+			return self::finite(value: (float)$value);
 		}
 
-		if (is_string($value) === false || trim($value) === '') {
+		if (is_string($value) === false) {
 			return null;
 		}
 
-		$text = preg_replace('/,/', '.', $value, 1);
-		if (is_numeric($text) === false || is_finite((float)$text) === false) {
-			return null;
-		}
-
-		return (float)$text;
+		return self::numericText(text: $value);
 	}//end amount()
+
+	/**
+	 * A numeric string as a number, its first comma read as the decimal point; null when it is no finite number.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return float|null
+	 */
+	private static function numericText(string $text): ?float {
+		$text = preg_replace('/,/', '.', $text, 1);
+		if (trim((string)$text) === '' || is_numeric($text) === false) {
+			return null;
+		}
+
+		return self::finite(value: (float)$text);
+	}//end numericText()
+
+	/**
+	 * A number, or null when it is infinite or not a number.
+	 *
+	 * @param float $value The number.
+	 *
+	 * @return float|null
+	 */
+	private static function finite(float $value): ?float {
+		if (is_finite($value) === false) {
+			return null;
+		}
+
+		return $value;
+	}//end finite()
 }//end class

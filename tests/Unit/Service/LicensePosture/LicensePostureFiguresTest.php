@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\LicensePosture;
 
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -92,7 +93,7 @@ final class LicensePostureFiguresTest extends TestCase {
 	 */
 	#[DataProvider('vendorCatalogues')]
 	public function testTheVendorRollupMatchesTheJavaScriptUtil(array $modules, array $usages, array $contracts, array $expected): void {
-		$actual = (new LicensePostureFigures())->vendors(modules: $modules, usages: $usages, contracts: $contracts);
+		$actual = (new LicensePostureVendors())->vendors(catalogue: ['modules' => $modules, 'usages' => $usages], contracts: $contracts);
 
 		self::assertEquals($expected, $actual);
 	}//end testTheVendorRollupMatchesTheJavaScriptUtil()
@@ -107,7 +108,7 @@ final class LicensePostureFiguresTest extends TestCase {
 		$figures = new LicensePostureFigures();
 
 		foreach ($expected as $organisation => $posture) {
-			self::assertEquals($posture, $figures->organisation(organisation: (string)$organisation, modules: $modules, usages: $usages), 'organisation ' . $organisation);
+			self::assertEquals($posture, $figures->organisation(organisation: (string)$organisation, catalogue: ['modules' => $modules, 'usages' => $usages]), 'organisation ' . $organisation);
 		}
 	}//end testTheOrganisationPostureMatchesTheJavaScriptUtil()
 
@@ -116,14 +117,14 @@ final class LicensePostureFiguresTest extends TestCase {
 		$usages    = [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']];
 		$figures   = new LicensePostureFigures();
 
-		self::assertNull($figures->vendors(modules: $modules, usages: $usages, contracts: [])[0]['annualCost']);
+		self::assertNull((new LicensePostureVendors())->vendors(catalogue: ['modules' => $modules, 'usages' => $usages], contracts: [])[0]['annualCost']);
 
 		$contracts = [
 			['usage' => 'u1', 'cost' => '10,5', 'costPeriod' => 'Monthly'],
 			['usage' => 'u1', 'cost' => 1000, 'costPeriod' => 'One-off'],
 			['usage' => 'u1', 'cost' => 200, 'costPeriod' => 'Annually'],
 		];
-		self::assertEquals(326.0, $figures->vendors(modules: $modules, usages: $usages, contracts: $contracts)[0]['annualCost']);
+		self::assertEquals(326.0, (new LicensePostureVendors())->vendors(catalogue: ['modules' => $modules, 'usages' => $usages], contracts: $contracts)[0]['annualCost']);
 	}//end testAVendorWithoutAContractHasNoCostAndOneOffAmountsAreLeftOut()
 
 	public function testAnEmptyPortfolioHasNoOpenShare(): void {

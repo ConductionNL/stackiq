@@ -11,6 +11,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use Exception;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\LicensePostureService;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
@@ -179,7 +180,8 @@ final class LicensePostureServiceTest extends TestCase {
 			appManager: $apps,
 			container: $container,
 			relations: new PortfolioReportDerivation(),
-			figures: new LicensePostureFigures()
+			figures: new LicensePostureFigures(),
+			vendors: new LicensePostureVendors()
 		);
 	}//end service()
 }//end class
