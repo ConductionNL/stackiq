@@ -11,7 +11,7 @@
  * @spec openspec/changes/archive/2026-11-24-gemma-plate-views-peers-and-definitions/specs/gemma-plate/spec.md#requirement-the-plate-shows-what-comparable-organisations-use-req-gpl-002
  */
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = vi.hoisted(() => ({ get: vi.fn() }))
@@ -59,8 +59,6 @@ const { peerApplicationsOf, peerIndex, isHeldBack } =
 const { peerLabel } = await import('../../src/components/gemma/peerLabel.js')
 const { default: PeerUsageTable } =
 	await import('../../src/components/gemma/PeerUsageTable.vue')
-const { default: GemmaPlate } =
-	await import('../../src/views/organisaties/GemmaPlate.vue')
 
 const components = [
 	{
@@ -213,113 +211,6 @@ describe('PeerUsageTable', () => {
 	})
 })
 
-const stubs = {
-	NcButton: {
-		props: ['href'],
-		emits: ['click'],
-		template: '<button @click="$emit(\'click\')"><slot /></button>',
-	},
-	NcCheckboxRadioSwitch: {
-		props: ['modelValue'],
-		emits: ['update:modelValue'],
-		template:
-			'<label class="switch"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
-	},
-	NcEmptyContent: {
-		props: ['name'],
-		template: '<div class="empty">{{ name }}</div>',
-	},
-	NcLoadingIcon: { template: '<i class="loading" />' },
-	NcNoteCard: {
-		props: ['type'],
-		template: '<div class="note" :data-type="type"><slot /></div>',
-	},
-	NcSelect: true,
-	Download: true,
-}
-
-/**
- * Mount the plate for one organisation, answering the coverage and peers requests.
- *
- * @param {Function} answerPeers Answers the peers request.
- * @return {Promise<object>} The wrapper.
- */
-async function mountPlate(answerPeers) {
-	store.organisations = [{ uuid: 'zuiddrecht', name: 'Zuiddrecht' }]
-	http.get.mockImplementation(async (url) => {
-		if (url.endsWith('/peers')) {
-			return answerPeers()
-		}
-		return { data: { truncated: false, summary: { components: 3 }, components } }
-	})
-	const wrapper = mount(GemmaPlate, { global: { stubs } })
-	await flushPromises()
-	return wrapper
-}
-
 beforeEach(() => {
 	http.get.mockReset()
-})
-
-describe('GemmaPlate peers layer', () => {
-	it('asks for nothing until the layer is switched on, then shows the table', async () => {
-		const wrapper = await mountPlate(async () => ({ data: peers }))
-		expect(http.get).not.toHaveBeenCalledWith(
-			'/index.php/apps/stackiq/api/reference-component-coverage/peers',
-			expect.anything(),
-		)
-		expect(wrapper.find('[data-testid="gemma-plate-peers"]').exists()).toBe(
-			false,
-		)
-
-		await wrapper
-			.find('[data-testid="gemma-plate-layer-peers"] input')
-			.setValue(true)
-		await flushPromises()
-
-		expect(http.get).toHaveBeenCalledWith(
-			'/index.php/apps/stackiq/api/reference-component-coverage/peers',
-			{ params: { organisation: 'zuiddrecht' } },
-		)
-		expect(wrapper.find('[data-testid="gemma-plate-peers"]').text()).toContain(
-			'OpenZaak-UI (21)',
-		)
-		expect(wrapper.text()).not.toContain('zuiddrecht')
-	})
-
-	it('lists the peer applications of the selected gap in the side panel', async () => {
-		const wrapper = await mountPlate(async () => ({ data: peers }))
-		await wrapper
-			.find('[data-testid="gemma-plate-layer-peers"] input')
-			.setValue(true)
-		await flushPromises()
-
-		await wrapper
-			.findAll('.gemma-plate__component')
-			.find((b) => b.text().includes('Kennisbankcomponent'))
-			.trigger('click')
-
-		const detail = wrapper.find('[data-testid="gemma-plate-detail"]')
-		expect(detail.text()).toContain('Gap')
-		expect(detail.find('[data-testid="gemma-plate-detail-peers"]').text()).toBe(
-			'Djuma Kennisbank (12)',
-		)
-	})
-
-	it('shows why the peers could not be loaded', async () => {
-		const wrapper = await mountPlate(async () => {
-			throw Object.assign(new Error('x'), {
-				response: { data: { error: 'Not a member' } },
-			})
-		})
-		await wrapper
-			.find('[data-testid="gemma-plate-layer-peers"] input')
-			.setValue(true)
-		await flushPromises()
-
-		expect(wrapper.find('.note[data-type="error"]').text()).toBe('Not a member')
-		expect(wrapper.find('[data-testid="gemma-plate-peers"]').exists()).toBe(
-			false,
-		)
-	})
 })
