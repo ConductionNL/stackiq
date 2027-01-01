@@ -50,6 +50,7 @@ class ReferenceComponentCoverageController extends Controller {
 	 * @param OrganisationReportRequest $reportRequest The requested organisation and whether the user may read it.
 	 * @param PeerUsageServiceInterface|null $peerUsage What comparable organisations use (REQ-GPL-002).
 	 * @param ViewServiceInterface|null $views Reads the GEMMA view the plate is drawn on (REQ-GPL-001).
+	 * @param ReferenceComponentPlate $plates Shapes the coverage rows into the plate.
 	 */
 	public function __construct(
 		string $appName,
@@ -58,6 +59,7 @@ class ReferenceComponentCoverageController extends Controller {
 		private readonly OrganisationReportRequest $reportRequest,
 		private readonly ?PeerUsageServiceInterface $peerUsage = null,
 		private readonly ?ViewServiceInterface $views = null,
+		private readonly ReferenceComponentPlate $plates = new ReferenceComponentPlate(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -102,7 +104,7 @@ class ReferenceComponentCoverageController extends Controller {
 		$report['plate'] = $this->plate(components: (array)($report['components'] ?? []));
 		if ((string)$this->request->getParam('peers', '') !== '' && $this->peerUsage !== null) {
 			$peers           = $this->peerUsage->build(organisationUuid: $organisation);
-			$report['plate'] = ReferenceComponentPlate::withPeers(plate: $report['plate'], peers: (array)($peers['components'] ?? []));
+			$report['plate'] = $this->plates->withPeers(plate: $report['plate'], peers: (array)($peers['components'] ?? []));
 		}
 
 		return new JSONResponse($report);
@@ -122,16 +124,16 @@ class ReferenceComponentCoverageController extends Controller {
 		$filter = (string)$this->request->getParam('state', 'all');
 		$viewId = (string)$this->request->getParam('view', '');
 		if ($viewId === '' || $this->views === null || preg_match(self::VIEW_ID_PATTERN, $viewId) !== 1) {
-			return ReferenceComponentPlate::build(components: $components, filter: $filter);
+			return $this->plates->build(components: $components, filter: $filter);
 		}
 
 		$answer = $this->views->getView(viewId: $viewId, options: ['include_gebruik' => true]);
 		$view   = $answer['view'] ?? null;
 		if (($answer['success'] ?? false) !== true || is_array($view) === false) {
-			return ReferenceComponentPlate::build(components: $components, filter: $filter);
+			return $this->plates->build(components: $components, filter: $filter);
 		}
 
-		return ReferenceComponentPlate::buildForView(view: $view, components: $components, filter: $filter);
+		return $this->plates->buildForView(view: $view, components: $components, filter: $filter);
 	}//end plate()
 
 	/**
