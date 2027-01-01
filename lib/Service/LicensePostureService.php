@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Service;
 use Exception;
 use OCA\Stackiq\Kernel\Contracts\LicensePostureServiceInterface;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use Override;
@@ -47,6 +48,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 * @param ContainerInterface $container Lazy OpenRegister lookup.
 	 * @param PortfolioReportDerivation $relations Normalises search results.
 	 * @param LicensePostureFigures $figures Counts the deployments.
+	 * @param LicensePostureVendors $vendors The per-vendor rollup.
 	 */
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
@@ -54,6 +56,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		private readonly ContainerInterface $container,
 		private readonly PortfolioReportDerivation $relations,
 		private readonly LicensePostureFigures $figures,
+		private readonly LicensePostureVendors $vendors,
 	) {
 	}//end __construct()
 
@@ -84,15 +87,55 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			$posture['byLicense'] = new stdClass();
 		}
 
-		return $posture;
+		$read = ['modules' => $modules, 'usages' => $usages, 'organisation' => $organisationUuid];
+
+		return $posture + $this->rollups(read: $read, config: $config);
 	}//end portfolio()
 
 	/**
 	 * The register and the usage and module schema ids, checked to be usable.
 	 *
-	 * @return array{register: int, usage: int, module: int} The ids.
+	 * @return array<string, int> The ids, the contract schema 0 when not configured.
 	 *
 	 * @throws Exception When OpenRegister or the register configuration is unavailable.
+	 */
+	/**
+	 * The contract records the caller may read, none without a configured contract schema.
+	 *
+	 * @param array<string, int> $config The ids.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function contracts(array $config): array {
+		if ($config['contract'] === 0) {
+			return [];
+		}
+
+		return $this->read(source: ['register' => $config['register'], 'schema' => $config['contract']], filters: []);
+	}//end contracts()
+
+	/**
+	 * The vendor rollup, and the organisation report when an organisation is asked for.
+	 *
+	 * @param array<string, mixed> $read   The modules and usages read, and the organisation asked for.
+	 * @param array<string, int>   $config The ids.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function rollups(array $read, array $config): array {
+		$catalogue = ['modules' => $read['modules'], 'usages' => $read['usages']];
+		$rollups   = ['vendors' => $this->vendors->vendors(catalogue: $catalogue, contracts: $this->contracts(config: $config))];
+		if ($read['organisation'] !== null) {
+			$rollups['organisation'] = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
+		}
+
+		return $rollups;
+	}//end rollups()
+
+	/**
+	 * The schema ids of the catalogue configuration.
+	 *
+	 * @return array{register: int, usage: int, module: int, contract: int}
 	 */
 	private function config(): array {
 		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
@@ -109,7 +152,8 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
-		return $ids;
+		// The contract schema is optional: without it the vendors carry no annualised cost.
+		return $ids + ['contract' => (int)($config['contract_schema'] ?? 0)];
 	}//end config()
 
 	/**
