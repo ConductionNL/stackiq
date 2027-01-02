@@ -64,7 +64,6 @@ import AskView from './views/AskView.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
 import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
-import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
 import DataQualityReportView from './views/organisaties/DataQualityReport.vue'
 import GemmaPlateView from './views/organisaties/GemmaPlate.vue'
@@ -303,7 +302,6 @@ export default {
 	// derived at query time, weighted by in-production deployment. A read-only
 	// aggregation dashboard no built-in index/detail type expresses; stays custom
 	// until the lib grows a declarative aggregation/rollup widget.
-	LicensePostureView,
 
 	// Ask the catalogue (insight-assistant-answers-and-action-trail D2): one
 	// question answered by hermiq from the entries OpenRegister finds for the
@@ -333,7 +331,7 @@ export default {
 	// GET /api/portfolio-report (PortfolioReportService) reads TIME quadrant
 	// counts + EOL exposure + cloud-transition share + annualised cost as a
 	// SINGLE bounded, organisation-scoped, RBAC-checked JSON payload plus a
-	// CSV variant. Unlike LicensePostureView/LifecycleRoadmapView (client-side
+	// CSV variant. Unlike LifecycleRoadmapView (client-side
 	// derivation over full collections) this page is a thin renderer over
 	// that endpoint — no built-in index/detail/dashboard type expresses a
 	// fetched, pre-aggregated multi-metric report with a CSV export button.
