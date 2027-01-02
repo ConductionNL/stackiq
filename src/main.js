@@ -32,6 +32,7 @@ import App from './App.vue'
 import ApiDocumentationWidget from './components/api/ApiDocumentationWidget.vue'
 import CatalogPanels from './components/CatalogPanels.vue'
 import UpcomingMaintenanceWidget from './components/maintenance/UpcomingMaintenanceWidget.vue'
+import PortfolioValueFitWidget from './components/portfolio/PortfolioValueFitWidget.vue'
 import LandscapeComparisonView from './views/architecture/LandscapeComparisonView.vue'
 import CmdbOverview from './views/cmdb/CmdbOverview.vue'
 import CoverageViewMapWidget from './views/organisaties/CoverageViewMapWidget.vue'
@@ -83,6 +84,15 @@ registerDashboardWidget('catalog-panels', {
 	defaultContent: {},
 	displayName: 'Catalogue panels',
 	icon: 'DatabaseOutline',
+	card: true,
+})
+// The portfolio report's value-against-fit plot (declarative-pages-g3-1-portfolio-report):
+// no shared scatter widget exists, so the PortfolioReport dashboard mounts this one.
+registerDashboardWidget('portfolio-value-fit', {
+	renderer: PortfolioValueFitWidget,
+	defaultContent: {},
+	displayName: 'Business value against technical fit',
+	icon: 'ChartBoxOutline',
 	card: true,
 })
 // Planned maintenance on the applications the active organisation uses

@@ -623,7 +623,9 @@ class CmdbWorkbookReader {
 		$required = $profile->requiredColumns();
 		$columnsPerSheet = [];
 		$warnings = [];
-		foreach ($worksheets as $sheetName => $worksheet) {
+		foreach ($worksheets as $sheetKey => $worksheet) {
+			// PHP turns a digit-only array key into an int; the matcher takes the sheet name as a string.
+			$sheetName = (string)$sheetKey;
 			$columns = $this->resolveColumns(worksheet: $worksheet, referenced: $profile->referencedColumns());
 			(new CmdbColumnMatcher())->refuseMissingRequired(sheetName: $sheetName, missing: array_diff($required, $columns));
 			$optional = array_diff($mapped, $columns, $required, $profile->absentColumns(sheetName: $sheetName));

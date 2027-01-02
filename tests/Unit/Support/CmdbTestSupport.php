@@ -274,7 +274,7 @@ final class CmdbTestSupport {
 		foreach ($sheets as $name => $rows) {
 			$number++;
 			$types .= '<Override PartName="/xl/worksheets/sheet' . $number . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
-			$entries .= '<sheet name="' . htmlspecialchars($name, ENT_XML1) . '" sheetId="' . $number . '" r:id="rId' . $number . '"/>';
+			$entries .= '<sheet name="' . htmlspecialchars((string)$name, ENT_XML1) . '" sheetId="' . $number . '" r:id="rId' . $number . '"/>';
 			$rels .= '<Relationship Id="rId' . $number . '" Type="' . $rel . '/worksheet" Target="worksheets/sheet' . $number . '.xml"/>';
 			$parts['xl/worksheets/sheet' . $number . '.xml'] = '<?xml version="1.0" encoding="UTF-8"?>' . $prologue
 				. '<worksheet xmlns="' . $main . '"><sheetData>' . self::sheetRows(rows: $rows) . '</sheetData></worksheet>';

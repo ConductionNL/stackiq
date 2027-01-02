@@ -140,6 +140,7 @@ test.afterAll(async () => {
 })
 
 // @e2e reference-component-coverage::an-information-manager-filters-on-overlap
+// @e2e reference-component-coverage::the-plate-is-manifest-config
 test('the GEMMA plate shows the overlap with both applications and the gap', async ({
 	page,
 }) => {

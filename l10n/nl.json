@@ -1,5 +1,12 @@
 {
     "translations": {
+        "No figures for this organisation": "Geen cijfers voor deze organisatie",
+        "No two applications fulfil the same reference component": "Geen twee applicaties vervullen dezelfde referentiecomponent",
+        "This organisation has no applications in use": "Deze organisatie heeft geen applicaties in gebruik",
+        "{eolExposedCount} EOL exposed": "{eolExposedCount} met EOL-blootstelling",
+        "{annualisedCost|currency} a year": "{annualisedCost|currency} per jaar",
+        "{oneOffCost|currency} one-off": "{oneOffCost|currency} eenmalig",
+        "Suggested: {suggestedTimeClassification}": "Voorgesteld: {suggestedTimeClassification}",
         "Cost per year": "Kosten per jaar",
         "Total per year of the running contracts": "Totaal per jaar van de lopende contracten",
         "{amount} one-off": "{amount} eenmalig",
@@ -1849,6 +1856,7 @@
         "Add API": "API toevoegen",
         "No APIs registered for this application": "Geen API's geregistreerd voor deze applicatie",
         "Applications ({count}): {names}": "Applicaties ({count}): {names}",
+        "Coverage": "Dekking",
         "Coverage on a GEMMA view": "Dekking op een GEMMA-view",
         "Empty view": "Lege view",
         "GEMMA view": "GEMMA-view",

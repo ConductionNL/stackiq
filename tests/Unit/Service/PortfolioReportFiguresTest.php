@@ -23,16 +23,21 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use DateTimeImmutable;
+use OCA\Stackiq\Service\ParsesStoredDates;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\PortfolioReportFigures;
 use OCA\Stackiq\Service\PortfolioReportService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for PortfolioReportFigures.
  */
 #[CoversClass(PortfolioReportFigures::class)]
+#[UsesClass(PortfolioReportDerivation::class)]
+#[UsesTrait(ParsesStoredDates::class)]
 class PortfolioReportFiguresTest extends TestCase {
 
 	/**
@@ -188,6 +193,28 @@ class PortfolioReportFiguresTest extends TestCase {
 		$this->assertSame(1, $quadrants[PortfolioReportService::QUADRANT_INVEST]['count']);
 		$this->assertSame(0, $quadrants[PortfolioReportService::QUADRANT_TOLERATE]['count']);
 	}//end testAggregateFoldsRowsIntoTheirQuadrant()
+
+	/**
+	 * The summary lists every quadrant once, in quadrant order, each naming its quadrant with its
+	 * figures, and leaves out a key that is not a quadrant.
+	 *
+	 * @return void
+	 */
+	public function testQuadrantSummaryListsTheQuadrantsInOrder(): void {
+		$quadrants = $this->figures->aggregateQuadrants(
+			rows: [$this->row(PortfolioReportService::QUADRANT_INVEST, ['annualisedCost' => 50.0]), $this->row('Mystery')]
+		);
+
+		$summary = $this->figures->quadrantSummary(quadrants: $quadrants);
+
+		$this->assertSame(expected: PortfolioReportService::QUADRANTS, actual: array_column(array: $summary, column_key: 'quadrant'));
+		$this->assertSame(expected: 1, actual: $summary[1]['count']);
+		$this->assertEqualsWithDelta(expected: 50.0, actual: $summary[1]['annualisedCost'], delta: 0.001);
+		$this->assertSame(
+			expected: ['quadrant' => 'Tolerate', 'count' => 0, 'eolExposedCount' => 0, 'cloudTransition' => [], 'annualisedCost' => 0.0, 'oneOffCost' => 0.0],
+			actual: $summary[0]
+		);
+	}//end testQuadrantSummaryListsTheQuadrantsInOrder()
 
 	/**
 	 * A row with an unknown quadrant is folded into the unclassified one's figures under its own key.

@@ -141,12 +141,13 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 				return isset($this->plan['noModuleSchema']) === true ? null : 9;
 			}
 		);
-		$settings->method('getVoorzieningenConfig')->willReturnCallback(
-			function (): array {
-				$this->trace[] = ['settings.getVoorzieningenConfig'];
-				return isset($this->plan['noRegister']) === true ? [] : ['register' => '3'];
+		$settings->method('getRegisterIdForObjectType')->willReturnCallback(
+			function (string $type): ?int {
+				$this->trace[] = ['settings.getRegisterIdForObjectType', $type];
+				return isset($this->plan['noRegister']) === true ? null : 3;
 			}
 		);
+		$settings->expects($this->never())->method('getVoorzieningenConfig');
 
 		return new ModuleComplianceService(container: $container, settingsService: $settings, logger: $this->logger());
 
