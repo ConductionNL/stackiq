@@ -34,6 +34,7 @@ import CatalogPanels from './components/CatalogPanels.vue'
 import UpcomingMaintenanceWidget from './components/maintenance/UpcomingMaintenanceWidget.vue'
 import LandscapeComparisonView from './views/architecture/LandscapeComparisonView.vue'
 import CmdbOverview from './views/cmdb/CmdbOverview.vue'
+import CoverageViewMapWidget from './views/organisaties/CoverageViewMapWidget.vue'
 import customComponents from './customComponents.js'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
@@ -119,6 +120,15 @@ registerDashboardWidget('api-documentation', {
 	defaultContent: {},
 	displayName: 'API documentation',
 	icon: 'Api',
+	card: true,
+})
+// The GEMMA plate page's map (architecture-reference-component-coverage): the
+// organisation's coverage drawn on one GEMMA view, under the plate.
+registerDashboardWidget('coverage-view-map', {
+	renderer: CoverageViewMapWidget,
+	defaultContent: {},
+	displayName: 'Coverage on a GEMMA view',
+	icon: 'Sitemap',
 	card: true,
 })
 // With the app id, a library that reads its strings from stackiq's own

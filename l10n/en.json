@@ -1788,6 +1788,7 @@
         "Add API": "Add API",
         "No APIs registered for this application": "No APIs registered for this application",
         "Applications ({count}): {names}": "Applications ({count}): {names}",
+        "Coverage": "Coverage",
         "Coverage on a GEMMA view": "Coverage on a GEMMA view",
         "Empty view": "Empty view",
         "GEMMA view": "GEMMA view",
