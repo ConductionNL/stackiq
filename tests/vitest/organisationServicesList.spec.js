@@ -6,7 +6,7 @@
  * (catalogue-services). The Services list on the detail page is scoped to the
  * organisation as provider and its count card reads the same filter.
  *
- * @spec openspec/specs/catalogue-services/spec.md#the-organisation-page-lists-its-services
+ * @spec openspec/specs/catalogue-services/spec.md#scenario-the-organisation-page-lists-its-services
  */
 
 import * as fs from 'fs'

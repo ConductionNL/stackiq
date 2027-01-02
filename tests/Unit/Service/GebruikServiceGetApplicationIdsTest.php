@@ -171,7 +171,7 @@ class GebruikServiceGetApplicationIdsTest extends TestCase {
 	/**
 	 * Each application of a page yields one entry, the @self id first, the plain id next, null when neither exists.
 	 *
-	 * @spec openspec/specs/gebruik-services/spec.md#each-application-result-yields-a-uuid
+	 * @spec openspec/specs/gebruik-services/spec.md#scenario-each-application-result-yields-a-uuid
 	 *
 	 * @return void
 	 */

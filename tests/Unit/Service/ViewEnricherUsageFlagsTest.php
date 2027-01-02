@@ -63,7 +63,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-flag-is-not-set
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-flag-is-not-set
 	 */
 	public function testWithoutTheDeelnamesFlagOnlyOwnedGebruikIsRead(): void {
 		$this->loader->expects($this->once())->method('ownedData')
@@ -78,7 +78,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#both-flags-disabled-returns-base-view-only
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-both-flags-disabled-returns-base-view-only
 	 */
 	public function testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack(): void {
 		$this->loader->expects($this->never())->method('ownedData');
@@ -91,7 +91,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-without-gebruik-flag-still-returns-deelnames
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-without-gebruik-flag-still-returns-deelnames
 	 */
 	public function testTheDeelnamesFlagAloneReturnsSharedGebruikAndNoOwned(): void {
 		$shared = [['id' => 'g-shared', '_type' => 'deelnames', '_sourceOrganization' => 'Org B']];
@@ -136,7 +136,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-appears-in-deelnemers-of-its-own-gebruiksobject
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-organization-appears-in-deelnemers-of-its-own-gebruiksobject
 	 */
 	public function testOwnedGebruikWinsOverTheSameEntryInDeelnames(): void {
 		$owned = [['id' => 'g-1', '_type' => 'regular']];
@@ -160,7 +160,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	/**
 	 * The same module on two referentiecomponenten shows on both: owned on one, shared on the other.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#same-module-on-different-referentiecomponenten-is-not-deduplicated
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-same-module-on-different-referentiecomponenten-is-not-deduplicated
 	 */
 	public function testTheSameModuleOnTwoComponentsIsNotDeduplicatedAcrossThem(): void {
 		$this->loader->method('ownedData')->willReturn(['el-1' => [['id' => 'g-1', 'module' => 'Topdesk', '_type' => 'regular']]]);
@@ -180,7 +180,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	/**
 	 * Owned and shared gebruik are both on the view: five owned, three shared, the shared marked deelnames.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-has-both-owned-and-shared-gebruik
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-organization-has-both-owned-and-shared-gebruik
 	 */
 	public function testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames(): void {
 		$owned = static fn (string $id): array => ['id' => $id, '_type' => 'regular'];
@@ -207,7 +207,7 @@ class ViewEnricherUsageFlagsTest extends TestCase {
 	/**
 	 * An organisation with no gebruik of its own gets its two shared gebruiksobjecten, with no error and no owned read.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-has-only-deelnames-gebruik
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-organization-has-only-deelnames-gebruik
 	 */
 	public function testAnOrganisationWithOnlySharedGebruikGetsBothSharedObjects(): void {
 		$this->loader->expects($this->never())->method('ownedData');

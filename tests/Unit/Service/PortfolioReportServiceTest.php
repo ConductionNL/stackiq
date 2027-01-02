@@ -332,7 +332,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-query-sets-an-explicit-limit
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#scenario-report-query-sets-an-explicit-limit
 	 */
 	public function testBuildReportGebruikAndContractQueriesCarryLimit(): void {
 		$capturedQueries = [];
@@ -413,7 +413,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#truncation-is-disclosed-not-silent
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#scenario-truncation-is-disclosed-not-silent
 	 */
 	public function testBuildReportDisclosesTruncation(): void {
 		$objectService = $this->createMock(ObjectServiceInterface::class);
@@ -573,7 +573,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#clearing-the-classification-returns-the-gebruik-to-unclassified
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#scenario-clearing-the-classification-returns-the-gebruik-to-unclassified
 	 */
 	public function testAClearedClassificationFallsIntoUnclassified(): void {
 		$usages = [
@@ -603,7 +603,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#report-request-for-an-authorised-organisation-returns-only-that-organisations-data
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#scenario-report-request-for-an-authorised-organisation-returns-only-that-organisations-data
 	 */
 	public function testTheReportQueryIsScopedToTheRequestedOrganisation(): void {
 		$captured = [];
@@ -621,7 +621,7 @@ class PortfolioReportServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#csv-export-matches-the-on-screen-reports-scope
+	 * @spec openspec/specs/portfolio-rationalization-time/spec.md#scenario-csv-export-matches-the-on-screen-reports-scope
 	 */
 	public function testTheCsvHoldsOneRowPerReportRowWithTheSameScope(): void {
 		$reportQueries = [];

@@ -57,7 +57,7 @@ class LicenceDeclarationTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/licence-declaration/spec.md#app-store-metadata-matches-the-shipped-licence
+	 * @spec openspec/specs/licence-declaration/spec.md#scenario-app-store-metadata-matches-the-shipped-licence
 	 */
 	public function testTheAppStoreLicenceIsTheShippedLicence(): void {
 		$this->assertStringStartsWith('EUROPEAN UNION PUBLIC LICENCE v. 1.2', self::read('LICENSE'));
@@ -70,7 +70,7 @@ class LicenceDeclarationTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/licence-declaration/spec.md#metadata-files-agree
+	 * @spec openspec/specs/licence-declaration/spec.md#scenario-metadata-files-agree
 	 */
 	public function testTheMetadataFilesAgree(): void {
 		$composer = json_decode(self::read('composer.json'), true);
@@ -84,7 +84,7 @@ class LicenceDeclarationTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/licence-declaration/spec.md#spdx-scan-finds-no-agpl-identifier
+	 * @spec openspec/specs/licence-declaration/spec.md#scenario-spdx-scan-finds-no-agpl-identifier
 	 */
 	public function testNoLibFileDeclaresAgplAndEveryOneDeclaresEupl(): void {
 		$withAgpl = [];
@@ -104,7 +104,7 @@ class LicenceDeclarationTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/licence-declaration/spec.md#a-redistributor-reading-per-file-headers-inherits-eupl-terms
+	 * @spec openspec/specs/licence-declaration/spec.md#scenario-a-redistributor-reading-per-file-headers-inherits-eupl-terms
 	 */
 	public function testEveryFileHeaderNamesOnlyEupl(): void {
 		$contradicting = [];

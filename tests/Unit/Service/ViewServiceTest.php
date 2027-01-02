@@ -648,7 +648,7 @@ class ViewServiceTest extends TestCase {
 	 * getNodeProducts() returns [] (not the whole $productsData) when no
 	 * product is linked to the given node.
 	 *
-	 * @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled-and-no-products-are-linked
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-product-filter-is-enabled-and-no-products-are-linked
 	 *
 	 * @return void
 	 */

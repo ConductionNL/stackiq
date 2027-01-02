@@ -232,7 +232,7 @@ describe('overlayRows', () => {
 		expect(overlayRows(component, { own: false, shared: false })).toEqual([])
 	})
 
-	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
+	// @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-nodes-are-distinguishable-in-node-lists
 	it('lists the shared applications apart from the own ones, each naming its partner', () => {
 		const nodes = usageOverlayNodes(component, {
 			show: both,

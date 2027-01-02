@@ -83,7 +83,7 @@ describe('view store toggles', () => {
 		})
 	})
 
-	// @spec openspec/specs/view-enrichment-api/spec.md#no-filters-are-enabled
+	// @spec openspec/specs/view-enrichment-api/spec.md#scenario-no-filters-are-enabled
 	it('with every toggle off a fetch sends no enrichment parameter', async () => {
 		const store = useViewStore()
 		await store.fetchView('v1')
@@ -93,7 +93,7 @@ describe('view store toggles', () => {
 		).toEqual([])
 	})
 
-	// @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled
+	// @spec openspec/specs/view-enrichment-api/spec.md#scenario-product-filter-is-enabled
 	it('the product toggle alone sends include_products', async () => {
 		const store = useViewStore()
 		store.setIncludeProducts(true)
@@ -101,7 +101,7 @@ describe('view store toggles', () => {
 		expect(get.mock.calls[0][1]).toEqual({ params: { include_products: true } })
 	})
 
-	// @spec openspec/specs/view-enrichment-api/spec.md#gebruik-filter-is-enabled
+	// @spec openspec/specs/view-enrichment-api/spec.md#scenario-gebruik-filter-is-enabled
 	it('the gebruik toggle alone sends include_gebruik', async () => {
 		const store = useViewStore()
 		store.setIncludeGebruik(true)
@@ -109,7 +109,7 @@ describe('view store toggles', () => {
 		expect(get.mock.calls[0][1]).toEqual({ params: { include_gebruik: true } })
 	})
 
-	// @spec openspec/specs/view-enrichment-api/spec.md#deelnames-filter-is-enabled
+	// @spec openspec/specs/view-enrichment-api/spec.md#scenario-deelnames-filter-is-enabled
 	it('the deelnames toggle alone sends include_deelnames_gebruik', async () => {
 		const store = useViewStore()
 		store.setIncludeDeelnamesGebruik(true)
@@ -119,7 +119,7 @@ describe('view store toggles', () => {
 		})
 	})
 
-	// @spec openspec/specs/view-enrichment-api/spec.md#multiple-filters-enabled-simultaneously
+	// @spec openspec/specs/view-enrichment-api/spec.md#scenario-multiple-filters-enabled-simultaneously
 	it('the gebruik and deelnames toggles together send both parameters', async () => {
 		const store = useViewStore()
 		store.setIncludeGebruik(true)

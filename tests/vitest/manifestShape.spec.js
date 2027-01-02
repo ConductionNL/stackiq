@@ -72,7 +72,7 @@ function validateCopy(mutate = () => {}) {
 }
 
 describe('manifest shape', () => {
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#manifest-exists-at-the-canonical-path
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-manifest-exists-at-the-canonical-path
 	it('ships src/manifest.json on the v2 schema with openregister as its dependency', () => {
 		expect(manifest.$schema).toMatch(
 			/nextcloud-vue\/.*app-manifest-v2\.schema\.json$/,
@@ -81,13 +81,13 @@ describe('manifest shape', () => {
 		expect(manifest.dependencies).toEqual(['openregister'])
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#version-is-100
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-version-is-100
 	it('the manifest version is a semantic version of at least 1.0.0', () => {
 		const [major] = manifest.version.split('.').map(Number)
 		expect(major).toBeGreaterThanOrEqual(1)
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#contactpersonen-index-validates-with-sentinel-register
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-contactpersonen-index-validates-with-sentinel-register
 	it('the Contactpersonen index uses the sentinel register and validates on its own', () => {
 		const contacts = page('Contactpersonen')
 		expect(contacts.type).toBe('index')
@@ -99,7 +99,7 @@ describe('manifest shape', () => {
 		expect(run.stdout).toContain('PASS (0 errors)')
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#all-six-index-pages-use-the-sentinel
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-all-six-index-pages-use-the-sentinel
 	it('every schema-backed index page declares a sentinel register, a schema and columns', () => {
 		const indexes = manifest.pages.filter(
 			(p) => p.type === 'index' && p.config?.schema,
@@ -124,7 +124,7 @@ describe('manifest shape', () => {
 		}
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#contractdetail-dispatches-via-detail-with-sidebartabs
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-contractdetail-dispatches-via-detail-with-sidebartabs
 	it('ContractDetail is a detail page on the catalogContract schema and validates', () => {
 		const detail = page('ContractDetail')
 		expect(detail.type).toBe('detail')
@@ -136,13 +136,13 @@ describe('manifest shape', () => {
 		expect(run.stdout).toContain('PASS (0 errors)')
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#exactly-two-custom-pages
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-exactly-two-custom-pages
 	it('Organisaties and Dashboard are no longer custom pages', () => {
 		expect(page('Organisaties').type).toBe('index')
 		expect(page('Dashboard').type).toBe('dashboard')
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#custom-pages-reference-customcomponents-entries
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-custom-pages-reference-customcomponents-entries
 	it('every custom page names a component registered in customComponents.js', () => {
 		const registry = registeredComponents()
 		const customs = manifest.pages.filter((p) => p.type === 'custom')
@@ -152,7 +152,7 @@ describe('manifest shape', () => {
 		}
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#settings-declares-typesettings-and-delegates-to-custom-registry
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-settings-declares-typesettings-and-delegates-to-custom-registry
 	it('settings live in the Nextcloud admin section, not in a manifest page', () => {
 		expect(manifest.pages.some((p) => p.type === 'settings')).toBe(false)
 		const info = fs.readFileSync(path.join(root, 'appinfo/info.xml'), 'utf8')
@@ -163,7 +163,7 @@ describe('manifest shape', () => {
 		expect(registeredComponents().has('StackiqSettingsPage')).toBe(true)
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#no-literal-voorzieningen-register-slug
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-no-literal-voorzieningen-register-slug
 	it('no index or detail page names a literal register slug', () => {
 		const withRegister = manifest.pages.filter(
 			(p) =>

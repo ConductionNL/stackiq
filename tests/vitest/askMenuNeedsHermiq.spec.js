@@ -4,7 +4,7 @@
  *
  * The Ask entry is shown only where hermiq is installed.
  *
- * @spec openspec/specs/assistant-insight/spec.md#hermiq-is-missing
+ * @spec openspec/specs/assistant-insight/spec.md#scenario-hermiq-is-missing
  */
 
 import { describe, expect, it } from 'vitest'

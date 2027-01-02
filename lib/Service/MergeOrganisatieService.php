@@ -165,7 +165,7 @@ class MergeOrganisatieService implements MergeOrganisatieServiceInterface {
 	 * @return array{sourceUuid: string, targetUuid: string, counts: array<string, int>, blockers: array<int, array{type: string, message: string}>}
 	 *
 	 * @spec openspec/specs/organisation-merge/spec.md#requirement-the-system-shall-preview-a-merge-with-per-relation-type-counts-before-any-write
-	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
+	 * @spec openspec/specs/organisation-merge/spec.md#scenario-dry-run-writes-an-audit-entry-without-a-completion-count
 	 */
 	#[Override]
 	public function dryRun(string $sourceUuid, string $targetUuid): array {

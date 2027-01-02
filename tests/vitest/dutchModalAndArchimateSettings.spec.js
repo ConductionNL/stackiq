@@ -6,7 +6,7 @@
  * import/export settings section is wrapped and has a Dutch catalogue entry
  * that differs from the English key.
  *
- * @spec openspec/specs/fe-object-modals/spec.md#a-dutch-locale-user-opens-the-organisation-merge-confirmation
+ * @spec openspec/specs/fe-object-modals/spec.md#scenario-a-dutch-locale-user-opens-the-organisation-merge-confirmation
  */
 
 import * as fs from 'fs'

@@ -34,7 +34,7 @@ class ViewEnricherSharedUsageDedupTest extends TestCase {
 	/**
 	 * An owned and a shared application on the same referentiecomponent both stay; the shared copy of the owned one goes.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#different-modules-from-same-referentiecomponent-are-not-deduplicated
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-different-modules-from-same-referentiecomponent-are-not-deduplicated
 	 */
 	public function testDifferentModulesOnTheSameComponentAreNotDeduplicated(): void {
 		$enricher = new ViewEnricher(
