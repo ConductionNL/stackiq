@@ -214,7 +214,7 @@ class SetupControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#loading-without-any-choice-is-refused
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-loading-without-any-choice-is-refused
 	 */
 	public function testLoadingWithoutAChoiceRefusesRatherThanGuessing(): void {
 		// 🔴 NO SILENT DEFAULT. Importing because the operator clicked Run one
@@ -459,7 +459,7 @@ class SetupControllerTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/first-time-setup/spec.md#a-failed-load-leaves-the-step-open
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-failed-load-leaves-the-step-open
 	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		// The pick is recorded only after a successful load, so a failed card

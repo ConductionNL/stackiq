@@ -59,7 +59,7 @@ final class EolFeedHasNoHttpTest extends TestCase {
 	/**
 	 * No HTTP client and no URL of the feed appears in the EOL code.
 	 *
-	 * @spec openspec/specs/eol-feed-integration/spec.md#the-matchers-data-source-is-openregister-not-http
+	 * @spec openspec/specs/eol-feed-integration/spec.md#scenario-the-matchers-data-source-is-openregister-not-http
 	 *
 	 * @return void
 	 */
@@ -75,7 +75,7 @@ final class EolFeedHasNoHttpTest extends TestCase {
 	/**
 	 * The sync reads and writes through the OpenRegister object service.
 	 *
-	 * @spec openspec/specs/eol-feed-integration/spec.md#the-matchers-data-source-is-openregister-not-http
+	 * @spec openspec/specs/eol-feed-integration/spec.md#scenario-the-matchers-data-source-is-openregister-not-http
 	 *
 	 * @return void
 	 */

@@ -526,7 +526,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#execute-writes-a-summary-audit-entry
+	 * @spec openspec/specs/organisation-merge/spec.md#scenario-execute-writes-a-summary-audit-entry
 	 */
 	public function testExecuteWritesASummaryAuditEntryWithActorAndCounts(): void {
 		$service = $this->makeService(
@@ -554,7 +554,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#the-tombstone-is-applied-only-after-every-relation-type-completes
+	 * @spec openspec/specs/organisation-merge/spec.md#scenario-the-tombstone-is-applied-only-after-every-relation-type-completes
 	 */
 	public function testTheTombstoneIsWrittenOnlyAfterEveryRelationTypeCompleted(): void {
 		$service = $this->makeService(
@@ -615,7 +615,7 @@ class MergeOrganisatieServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
+	 * @spec openspec/specs/organisation-merge/spec.md#scenario-dry-run-writes-an-audit-entry-without-a-completion-count
 	 */
 	public function testDryRunWritesAnAuditEntryWithActorAndCounts(): void {
 		$service = $this->makeService(

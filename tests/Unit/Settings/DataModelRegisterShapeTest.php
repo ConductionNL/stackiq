@@ -99,7 +99,7 @@ final class DataModelRegisterShapeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/data-model-and-ggm/spec.md#the-picker-offers-data-entities-only
+	 * @spec openspec/specs/data-model-and-ggm/spec.md#scenario-the-picker-offers-data-entities-only
 	 */
 	public function testUsageDataEntitiesRelatesToBusinessObjectElements(): void {
 		$usage = self::merged()['components']['schemas']['usage'];

@@ -56,7 +56,7 @@ final class EolSyncJobTest extends TestCase {
 	/**
 	 * When the interval elapses the job runs the sync once and logs its status summary.
 	 *
-	 * @spec openspec/specs/eol-feed-integration/spec.md#the-scheduled-job-runs-the-match
+	 * @spec openspec/specs/eol-feed-integration/spec.md#scenario-the-scheduled-job-runs-the-match
 	 *
 	 * @return void
 	 */

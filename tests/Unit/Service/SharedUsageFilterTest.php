@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 class SharedUsageFilterTest extends TestCase {
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#different-modules-from-same-referentiecomponent-are-not-deduplicated
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-different-modules-from-same-referentiecomponent-are-not-deduplicated
 	 */
 	public function testAnotherApplicationOnAnOwnedComponentIsKept(): void {
 		$kept = (new SharedUsageFilter())->withoutOwned(
@@ -36,7 +36,7 @@ class SharedUsageFilterTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#same-module-from-owned-and-deelnames-sources
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-same-module-from-owned-and-deelnames-sources
 	 */
 	public function testTheSameApplicationOnTheSameComponentIsDropped(): void {
 		$kept = (new SharedUsageFilter())->withoutOwned(
@@ -48,7 +48,7 @@ class SharedUsageFilterTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#organization-appears-in-deelnemers-of-its-own-gebruiksobject
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-organization-appears-in-deelnemers-of-its-own-gebruiksobject
 	 */
 	public function testTheSameObjectIsDroppedEvenWithoutAModule(): void {
 		$kept = (new SharedUsageFilter())->withoutOwned(
@@ -60,7 +60,7 @@ class SharedUsageFilterTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#same-module-on-different-referentiecomponenten-is-not-deduplicated
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-same-module-on-different-referentiecomponenten-is-not-deduplicated
 	 */
 	public function testAnOwnedApplicationElsewhereDoesNotHideTheSharedOne(): void {
 		$shared = ['r2' => [['id' => 's1', 'module' => 'Topdesk']]];
@@ -71,7 +71,7 @@ class SharedUsageFilterTest extends TestCase {
 	/**
 	 * Two rows linked to the same module are the same application, whatever their ids.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#same-module-from-owned-and-deelnames-sources
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-same-module-from-owned-and-deelnames-sources
 	 */
 	public function testRowsLinkedToTheSameModuleAreTheSameApplication(): void {
 		$kept = (new SharedUsageFilter())->withoutOwned(

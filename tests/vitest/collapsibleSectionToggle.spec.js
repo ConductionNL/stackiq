@@ -6,7 +6,7 @@
  *
  * The collapse toggle of CollapsibleSection shows and hides its slot.
  *
- * @spec openspec/specs/fe-shell-navigation/spec.md#toggle-a-collapsible-section
+ * @spec openspec/specs/fe-shell-navigation/spec.md#scenario-toggle-a-collapsible-section
  */
 
 import { mount } from '@vue/test-utils'

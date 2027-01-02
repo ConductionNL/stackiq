@@ -82,7 +82,7 @@ class ArchiMateParsingGoldenTest extends TestCase {
 	/**
 	 * An AMEF fragment converts to its array form: attributes in a bag, text as a value, children by name.
 	 *
-	 * @spec openspec/specs/archimate-import/spec.md#req-001-case-2
+	 * @spec openspec/specs/archimate-import/spec.md#scenario-req-001-case-2
 	 *
 	 * @return void
 	 */

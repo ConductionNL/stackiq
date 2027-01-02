@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Using the catalogue asks for no payment, licence key or subscription: the app ships no
  * price, no licence check and no page that collects money.
  *
- * @spec openspec/specs/open-data-publishing/spec.md#a-municipality-uses-the-catalogue-without-paying
+ * @spec openspec/specs/open-data-publishing/spec.md#scenario-a-municipality-uses-the-catalogue-without-paying
  */
 
 namespace OCA\Stackiq\Tests\Unit;

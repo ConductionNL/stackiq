@@ -45,7 +45,7 @@ class CatalogServiceScenarioSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/catalogue-services/spec.md#a-service-without-a-provider-is-refused
+	 * @spec openspec/specs/catalogue-services/spec.md#scenario-a-service-without-a-provider-is-refused
 	 */
 	public function testAServiceWithoutAProviderIsRefusedBecauseTheProviderIsRequired(): void {
 		$service = $this->service();
@@ -60,7 +60,7 @@ class CatalogServiceScenarioSchemaTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/catalogue-services/spec.md#a-supplier-registers-hosting-and-support
+	 * @spec openspec/specs/catalogue-services/spec.md#scenario-a-supplier-registers-hosting-and-support
 	 */
 	public function testAServiceCarriesSeveralTypesAndTheApplicationsItCovers(): void {
 		$properties = $this->service()['properties'];

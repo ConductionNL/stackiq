@@ -48,7 +48,7 @@ class ViewModuleExpanderTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/view-enrichment-api/spec.md#enriched-response-contains-module-nodes
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-enriched-response-contains-module-nodes
 	 */
 	public function testEveryModuleReferentiecomponentMatchAddsAModuleNodeInViewNodeFormat(): void {
 		$modules = [
@@ -83,7 +83,7 @@ class ViewModuleExpanderTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/view-enrichment-api/spec.md#no-matching-modules-exist
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-no-matching-modules-exist
 	 */
 	public function testModulesThatMatchNoReferentiecomponentLeaveOnlyTheBaseNodes(): void {
 		$modules = [
@@ -97,7 +97,7 @@ class ViewModuleExpanderTest extends TestCase {
 	}
 
 	/**
-	 * @spec openspec/specs/view-enrichment-api/spec.md#no-matching-modules-exist
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-no-matching-modules-exist
 	 */
 	public function testNoModulesAtAllLeaveOnlyTheBaseNodes(): void {
 		$views = $this->expander([])->expandModulesToViewNodes([self::baseView()]);

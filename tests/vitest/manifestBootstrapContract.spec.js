@@ -33,7 +33,7 @@ function cloneOf(source) {
 }
 
 describe('manifest bootstrap contract', () => {
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#validator-script-exits-0
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-validator-script-exits-0
 	it('the validator script exits 0 and reports zero errors', () => {
 		const run = spawnSync(
 			process.execPath,
@@ -47,7 +47,7 @@ describe('manifest bootstrap contract', () => {
 		expect(run.stdout).toContain('Ajv validation: PASS (0 errors)')
 	})
 
-	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#manifest-validation-fails-build
+	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#scenario-manifest-validation-fails-build
 	it('the validator script exits non-zero for a manifest with a page that has no type', () => {
 		const manifest = JSON.parse(
 			fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'),
@@ -73,21 +73,21 @@ describe('manifest bootstrap contract', () => {
 		}
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#defaultpagetypes-is-shallow-cloned-at-bootstrap
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-defaultpagetypes-is-shallow-cloned-at-bootstrap
 	it('passes a shallow clone of defaultPageTypes as pageTypes', () => {
 		const clone = cloneOf('defaultPageTypes')
 		expect(clone).not.toBeNull()
 		expect(mainJs).toMatch(new RegExp(`pageTypes: ${clone}\\b`))
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#customcomponents-is-shallow-cloned-at-bootstrap
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-customcomponents-is-shallow-cloned-at-bootstrap
 	it('passes a shallow clone of customComponents as customComponents', () => {
 		const clone = cloneOf('customComponents')
 		expect(clone).not.toBeNull()
 		expect(mainJs).toMatch(new RegExp(`customComponents: ${clone}\\b`))
 	})
 
-	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#webpack-alias-exists
+	// @spec openspec/specs/softwarecatalog-manifest-v1/spec.md#scenario-webpack-alias-exists
 	it('aliases @nextcloud/axios$ to the CJS entry', () => {
 		const webpackConfig = createRequire(import.meta.url)(
 			path.join(root, 'webpack.config.js'),
@@ -97,7 +97,7 @@ describe('manifest bootstrap contract', () => {
 		)
 	})
 
-	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#manifest-declares-or-dependency
+	// @spec openspec/specs/softwarecatalog-adopt-or-abstractions/spec.md#scenario-manifest-declares-or-dependency
 	it('declares openregister as a manifest dependency', () => {
 		const manifest = JSON.parse(
 			fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'),
