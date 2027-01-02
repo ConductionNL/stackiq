@@ -183,7 +183,7 @@ final class LicensePostureServiceTest extends TestCase {
 		);
 
 		self::assertCount(2, $service->portfolio(organisationUuid: null)['saas']);
-		self::assertSame(['u1'], array_column($service->portfolio(organisationUuid: null, outsideItOnly: true)['saas'], 'usageId'));
+		self::assertSame(['u1'], array_column($service->portfolio(organisationUuid: null, saasScope: 'outside-it')['saas'], 'usageId'));
 	}//end testOutsideItOnlyKeepsTheSaasBoughtOutsideIt()
 
 	public function testWithoutAnOrganisationSchemaAVendorIsNamedByItsId(): void {
