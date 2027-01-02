@@ -55,7 +55,8 @@ final class ModuleComplianceServiceNoObjectServiceTest extends TestCase {
 
 		$settings = $this->createMock(RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->willReturn(7);
-		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '3']);
+		$settings->method('getRegisterIdForObjectType')->with('compliancy')->willReturn(3);
+		$settings->expects($this->never())->method('getVoorzieningenConfig');
 
 		$logged = &$this->logged;
 		$logger = new class($logged) extends AbstractLogger {

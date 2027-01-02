@@ -107,10 +107,30 @@ async function openPlateWithPeers(page: Page): Promise<void> {
 	await dismissSupportDialog(page)
 	await page.getByRole('combobox', { name: 'Organisation' }).fill(own)
 	await page.locator('.vs__dropdown-option', { hasText: own }).first().click()
-	await page.getByTestId('gemma-plate-layer-peers').getByRole('switch').check()
-	await expect(page.getByTestId('gemma-plate-peers')).toBeVisible({
-		timeout: 30000,
-	})
+	// The peers layer is a switch in the page's filter bar, kept in the address as ?peers=1.
+	await page
+		.getByTestId('cn-workspace-filter-toggle')
+		.filter({ hasText: 'What comparable organisations use' })
+		.getByRole('switch')
+		.check()
+	await expect(page).toHaveURL(/[?&]peers=1/)
+	await expect(page.getByTestId('cn-grouped-cards')).toContainText(
+		'Comparable organisations use:',
+		{ timeout: 30000 },
+	)
+}
+
+/**
+ * The card of one reference component on the plate.
+ *
+ * @param page The page.
+ * @param name The reference component's name.
+ */
+function plateCard(page: Page, name: string) {
+	return page
+		.getByTestId('cn-grouped-cards')
+		.getByTestId('cn-grouped-cards-item')
+		.filter({ hasText: name })
 }
 
 test.beforeAll(async () => {
@@ -202,41 +222,29 @@ test('the peers endpoint counts comparable organisations only and never names on
 
 // @e2e gemma-plate::a-municipality-compares-its-case-handling
 // @e2e gemma-plate::a-rare-choice-stays-anonymous
-test.fixme('the table shows own applications and what comparable organisations use', async ({
+// @e2e reference-component-coverage::every-function-is-still-reachable
+test('each card shows its own applications next to what comparable organisations use', async ({
 	page,
 }) => {
 	await openPlateWithPeers(page)
 
-	const table = page.getByTestId('gemma-plate-peers')
-	await expect(table).toContainText(
-		'What comparable organisations use: Municipality',
-	)
-	const row = table.locator('tr', { hasText: caseComponent })
-	await expect(row.locator('.peer-usage__own')).toContainText(ownApp)
-	await expect(row.locator('.peer-usage__peers')).toContainText(`${peerApp} (3)`)
-	await expect(row.locator('.peer-usage__peers')).toContainText(
-		`${rareApp} (fewer than 3)`,
-	)
+	// Peers are a line on each card now; the separate peers table is gone.
+	const card = plateCard(page, caseComponent)
+	await expect(card).toContainText(ownApp)
+	await expect(card).toContainText(`${peerApp} (3)`)
+	await expect(card).toContainText(`${rareApp} (<3)`)
 	for (const name of [...peerNames, outsider]) {
-		await expect(table).not.toContainText(name)
+		await expect(page.getByTestId('cn-grouped-cards')).not.toContainText(name)
 	}
 })
 
 // @e2e gemma-plate::a-gap-that-peers-fill
-test.fixme('a gap shows in the side panel with what comparable organisations use for it', async ({
+test('a gap shows on its card with what comparable organisations use for it', async ({
 	page,
 }) => {
 	await openPlateWithPeers(page)
 
-	const tile = page
-		.getByTestId('gemma-plate-groups')
-		.getByRole('button', { name: new RegExp(knowledgeComponent) })
-	await expect(tile).toHaveAttribute('data-state', 'gap')
-	await tile.click()
-
-	const detail = page.getByTestId('gemma-plate-detail')
-	await expect(detail).toContainText(knowledgeComponent)
-	await expect(detail.getByTestId('gemma-plate-detail-peers')).toContainText(
-		`${knowledgeApp} (3)`,
-	)
+	const card = plateCard(page, knowledgeComponent)
+	await expect(card.getByTestId('cn-grouped-cards-item-pill')).toHaveText('Gap')
+	await expect(card).toContainText(`Comparable organisations use: ${knowledgeApp} (3)`)
 })
