@@ -59,7 +59,7 @@ class ContractBindingsTest extends TestCase {
 	}//end aliases()
 
 	/**
-	 * Sixty-three contracts are bound, none of them twice.
+	 * Sixty-four contracts are bound, none of them twice.
 	 *
 	 * @return void
 	 */
@@ -67,7 +67,7 @@ class ContractBindingsTest extends TestCase {
 		$aliases = $this->aliases();
 		$names   = array_column($aliases, 0);
 
-		$this->assertCount(expectedCount: 63, haystack: $aliases);
+		$this->assertCount(expectedCount: 64, haystack: $aliases);
 		$this->assertSame(expected: $names, actual: array_values(array: array_unique(array: $names)));
 
 	}//end testEveryContractIsBoundExactlyOnce()

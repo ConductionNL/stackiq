@@ -97,8 +97,40 @@ final class ReferenceComponentPlateTest extends TestCase {
 		]];
 
 		self::assertCount(2, (new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components())['items']);
-		self::assertSame(['Kennisbank'], array_column((new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components(), filter: 'gap')['items'], 'name'));
+		self::assertSame(['Kennisbank'], array_column((new ReferenceComponentPlate())->narrow(plate: (new ReferenceComponentPlate())->buildForView(view: $view, components: $this->components()), filter: 'gap')['items'], 'name'));
 	}//end testAComponentShownTwiceOnAViewIsOneCardAndTheFilterStillApplies()
+
+	public function testNarrowingKeepsOnlyTheGroupsItsCardsStillName(): void {
+		$view = ['viewNodes' => [
+			['viewNodeId' => 'b1', 'name' => 'Box one', 'type' => 'group'],
+			['viewNodeId' => 'b2', 'name' => 'Box two', 'type' => 'group'],
+			['viewNodeId' => 'n1', 'parent' => 'b1', 'elementRef' => 'c1'],
+			['viewNodeId' => 'n2', 'parent' => 'b2', 'elementRef' => 'c3'],
+		]];
+		$plates = new ReferenceComponentPlate();
+		$plate  = $plates->buildForView(view: $view, components: $this->components());
+
+		$narrowed = $plates->narrow(plate: $plate, filter: 'gap');
+
+		self::assertSame(['Box one', 'Box two'], array_column($plate['groups'], 'name'));
+		self::assertSame(['Kennisbank'], array_column($narrowed['items'], 'name'));
+		self::assertSame(['Box two'], array_column($narrowed['groups'], 'name'));
+		self::assertSame($plate, $plates->narrow(plate: $plate, filter: 'all'));
+	}//end testNarrowingKeepsOnlyTheGroupsItsCardsStillName()
+
+	public function testAnUnknownNodeWithOneApplicationIsCoveredAndNamedByItsModelNode(): void {
+		$view = ['viewNodes' => [
+			['viewNodeId' => 'n1', 'modelNodeId' => 'm1', 'elementRef' => 'ignored', 'usage' => [['module' => ['name' => 'Only']]]],
+		]];
+
+		$items = (new ReferenceComponentPlate())->buildForView(view: $view, components: [])['items'];
+
+		self::assertCount(1, $items);
+		self::assertSame('m1', $items[0]['id']);
+		self::assertSame('m1', $items[0]['name']);
+		self::assertSame('covered', $items[0]['state']);
+		self::assertSame('Only', $items[0]['applicationsText']);
+	}//end testAnUnknownNodeWithOneApplicationIsCoveredAndNamedByItsModelNode()
 
 	public function testPeersAreWrittenOnTheCardsByIdOrIdentifierWithHeldBackCountsMarked(): void {
 		$components = [
