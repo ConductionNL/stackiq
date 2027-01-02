@@ -53,7 +53,7 @@ final class LicensePostureSaas {
 		foreach ($catalogue['usages'] as $record) {
 			$usage = self::dataOf(record: $record);
 			if (self::isSaas(usage: $usage) === true) {
-				$rows[] = $this->row(record: $record, usage: $usage, context: ['suppliers' => $suppliers, 'costRows' => $costRows]);
+				$rows[] = $this->row(record: $record, context: ['suppliers' => $suppliers, 'costRows' => $costRows]);
 			}
 		}
 
@@ -82,12 +82,12 @@ final class LicensePostureSaas {
 	 * The row of one SaaS usage.
 	 *
 	 * @param mixed                $record  The usage record.
-	 * @param array<string, mixed> $usage   The usage's data.
 	 * @param array<string, mixed> $context The supplier index and the contracts' cost rows.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function row(mixed $record, array $usage, array $context): array {
+	private function row(mixed $record, array $context): array {
+		$usage    = self::dataOf(record: $record);
 		$usageId  = self::relationId(value: ($record['id'] ?? $record['@self']['id'] ?? $usage['id'] ?? ''));
 		$moduleId = self::relationId(value: ($usage['module'] ?? null));
 
