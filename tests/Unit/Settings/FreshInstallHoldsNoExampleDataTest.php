@@ -69,7 +69,7 @@ class FreshInstallHoldsNoExampleDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#a-fresh-install-holds-no-example-objects
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-fresh-install-holds-no-example-objects
 	 */
 	public function testNoInstallStepImportsTheExampleDataset(): void {
 		$this->assertSame(
@@ -88,7 +88,7 @@ class FreshInstallHoldsNoExampleDataTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/first-time-setup/spec.md#a-fresh-install-holds-no-example-objects
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-fresh-install-holds-no-example-objects
 	 */
 	public function testTheWizardOffersTheExampleDataAsAnOptionalStep(): void {
 		$manifest = json_decode((string) file_get_contents($this->root() . '/src/manifest.json'), true);

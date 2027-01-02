@@ -297,7 +297,7 @@ class ViewControllerProductsEnrichmentTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/view-enrichment-api/spec.md#product-filter-is-enabled-but-no-product-schema-is-configured
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-product-filter-is-enabled-but-no-product-schema-is-configured
 	 */
 	public function testUnconfiguredDienstSchemaAnswersEmptyProducts(): void {
 		$this->dienstConfigured = false;

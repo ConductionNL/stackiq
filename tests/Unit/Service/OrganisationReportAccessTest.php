@@ -39,7 +39,7 @@ final class OrganisationReportAccessTest extends TestCase {
 	/**
 	 * @param array<int,string> $groups The user's groups.
 	 *
-	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#ambtenaar-retains-the-unrestricted-read
+	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#scenario-ambtenaar-retains-the-unrestricted-read
 	 * @spec openspec/specs/vendor-visibility-rbac/spec.md#municipality-user-is-denied-another-municipality-s-report
 	 */
 	#[DataProvider('cases')]

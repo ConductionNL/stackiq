@@ -60,7 +60,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * Vendors serialise as schema.org Organization and advertise the vendor role.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#vendor-objects-serialize-with-the-semantic-type
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-vendor-objects-serialize-with-the-semantic-type
 	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-the-fleet-vendor-role-resolves-to-stackiq-when-installed
 	 *
 	 * @return void
@@ -76,7 +76,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * Modules and suites serialise as schema.org SoftwareApplication.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#product-objects-serialize-as-softwareapplication
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-product-objects-serialize-as-softwareapplication
 	 *
 	 * @return void
 	 */
@@ -90,7 +90,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * The provider reference names the vendor role and still resolves to a local organization.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#vendor-reference-declares-the-role-while-resolving-locally
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-vendor-reference-declares-the-role-while-resolving-locally
 	 *
 	 * @return void
 	 */
@@ -107,7 +107,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * Modules are matched as duplicates on name and supplier, declared on the schema.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#duplicate-products-by-name-and-supplier-are-surfaced
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-duplicate-products-by-name-and-supplier-are-surfaced
 	 *
 	 * @return void
 	 */
@@ -123,7 +123,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * Vendors are scored on contact link, type and status, with the contact link weighing most.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#a-vendor-missing-its-contact-link-scores-lower
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-a-vendor-missing-its-contact-link-scores-lower
 	 *
 	 * @return void
 	 */
@@ -139,7 +139,7 @@ class MasterDataDeclarationTest extends TestCase {
 	/**
 	 * Vendors that share a contact link are the same vendor.
 	 *
-	 * @spec openspec/specs/vendor-product-master-data/spec.md#the-same-vendor-from-two-peers-becomes-one-duplicate-candidate
+	 * @spec openspec/specs/vendor-product-master-data/spec.md#scenario-the-same-vendor-from-two-peers-becomes-one-duplicate-candidate
 	 *
 	 * @return void
 	 */

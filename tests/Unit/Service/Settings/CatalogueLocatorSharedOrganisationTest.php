@@ -522,7 +522,7 @@ class CatalogueLocatorSharedOrganisationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/shared-organisation/spec.md#a-missing-projection-does-not-blank-the-lookup
+	 * @spec openspec/specs/shared-organisation/spec.md#scenario-a-missing-projection-does-not-blank-the-lookup
 	 */
 	public function testAMissingProjectionFallsThroughToTheLocalSchema(): void {
 		$service = $this->makeService(localSchemaId: '39', projectionId: null);

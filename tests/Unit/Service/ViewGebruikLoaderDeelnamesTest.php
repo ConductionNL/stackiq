@@ -266,8 +266,8 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 	/**
 	 * Fifty shared usages from ten organisations all come back, each with its owner's name.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-query-handles-large-result-sets
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-node-includes-owning-organization-name
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-query-handles-large-result-sets
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-node-includes-owning-organization-name
 	 *
 	 * @return void
 	 */
@@ -292,7 +292,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 	/**
 	 * A failing owned query leaves the deelnames intact.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#regular-gebruik-query-fails-but-deelnames-succeeds
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-regular-gebruik-query-fails-but-deelnames-succeeds
 	 *
 	 * @return void
 	 */

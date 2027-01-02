@@ -320,8 +320,8 @@ describe('the Show applications control', () => {
 		expect(switches(wrapper)).toHaveLength(0)
 	})
 
-	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-toggle-triggers-re-fetch-with-correct-parameters
-	// @spec openspec/specs/deelnames-gebruik/spec.md#tooltip-shows-source-organization-for-deelnames-nodes
+	// @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-toggle-triggers-re-fetch-with-correct-parameters
+	// @spec openspec/specs/deelnames-gebruik/spec.md#scenario-tooltip-shows-source-organization-for-deelnames-nodes
 	it('loads shared usage only and nests it, dashed and badged, inside its component', async () => {
 		const { wrapper } = await open('g1')
 
@@ -373,7 +373,7 @@ describe('the Show applications control', () => {
 		expect(row.attributes('title')).toBe(name)
 	})
 
-	// @spec openspec/specs/deelnames-gebruik/spec.md#deelnames-nodes-are-distinguishable-in-node-lists
+	// @spec openspec/specs/deelnames-gebruik/spec.md#scenario-deelnames-nodes-are-distinguishable-in-node-lists
 	it('shows both kinds with both switches on, and the legend lists both', async () => {
 		const { wrapper } = await open('g1')
 

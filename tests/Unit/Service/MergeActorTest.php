@@ -10,7 +10,7 @@ declare(strict_types=1);
 /**
  * The actor a merge dry run is audited under.
  *
- * @spec openspec/specs/organisation-merge/spec.md#dry-run-writes-an-audit-entry-without-a-completion-count
+ * @spec openspec/specs/organisation-merge/spec.md#scenario-dry-run-writes-an-audit-entry-without-a-completion-count
  */
 
 namespace OCA\Stackiq\Tests\Unit\Service;

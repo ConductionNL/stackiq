@@ -64,7 +64,7 @@ class SharedUsageScopeTest extends TestCase {
 	/**
 	 * A usage whose participants are plain organisation ids is shared with each of them.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-deelnemers-array-of-uuids
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-gebruiksobject-with-deelnemers-array-of-uuids
 	 *
 	 * @return void
 	 */
@@ -79,7 +79,7 @@ class SharedUsageScopeTest extends TestCase {
 	/**
 	 * A usage whose participants are organisation objects is shared with the organisation named by the id.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-deelnemers-array-of-objects
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-gebruiksobject-with-deelnemers-array-of-objects
 	 *
 	 * @return void
 	 */
@@ -96,8 +96,8 @@ class SharedUsageScopeTest extends TestCase {
 	/**
 	 * A usage with no participants field or an empty one is shared with nobody, only its owner holds it.
 	 *
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-without-deelnemers-field
-	 * @spec openspec/specs/deelnames-gebruik/spec.md#gebruiksobject-with-empty-deelnemers-array
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-gebruiksobject-without-deelnemers-field
+	 * @spec openspec/specs/deelnames-gebruik/spec.md#scenario-gebruiksobject-with-empty-deelnemers-array
 	 *
 	 * @return void
 	 */
