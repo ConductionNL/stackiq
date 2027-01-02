@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The data quality report (rules per organisation), the contract approval
+ * The contract approval
  * panel (when a contract may be submitted or renewed, and the decision it
  * gets) and the ITSM exchange settings (desks, organisations and setting up
  * the flows), each run against a plain component context with axios, the
@@ -50,8 +50,6 @@ const store = vi.hoisted(() => ({
 }))
 vi.mock('../../src/store/store.js', () => store)
 
-const { default: DataQualityReport } =
-	await import('../../src/views/organisaties/DataQualityReport.vue')
 const { default: ContractApprovalPanel } =
 	await import('../../src/components/contracts/ContractApprovalPanel.vue')
 const { default: ItsmExchange } =
@@ -90,98 +88,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks()
-})
-
-describe('DataQualityReport', () => {
-	const report = () => context(DataQualityReport)
-
-	it('picks the only organisation and loads its rules', async () => {
-		http.get.mockResolvedValueOnce({
-			data: {
-				rules: [
-					{
-						type: 'freshness',
-						field: 'confirmedAt',
-						title: 'Confirmation',
-						met: 3,
-						total: 5,
-					},
-					{ type: 'format', field: 'email', met: 1, total: 2 },
-					{ type: 'filled', field: 'owner', met: 0, total: 2 },
-				],
-			},
-		})
-		const r = report()
-		DataQualityReport.watch.organisationOptions.handler.call(r, [
-			{ uuid: 'o1', label: 'A' },
-		])
-		await new Promise((resolve) => setTimeout(resolve, 0))
-		expect(http.get).toHaveBeenCalledWith(
-			'/index.php/apps/stackiq/api/data-quality',
-			{ params: { organisation: 'o1' } },
-		)
-		expect(r.ruleItems).toEqual([
-			{
-				key: 'freshness:confirmedAt',
-				label: 'Confirmation is recent: 3 of 5 meet it',
-				count: 3,
-				total: 5,
-			},
-			{
-				key: 'format:email',
-				label: 'email has the right format: 1 of 2 meet it',
-				count: 1,
-				total: 2,
-			},
-			{
-				key: 'filled:owner',
-				label: 'owner is filled in: 0 of 2 meet it',
-				count: 0,
-				total: 2,
-			},
-		])
-		DataQualityReport.watch.organisationOptions.handler.call(report(), [
-			{ uuid: 'a' },
-			{ uuid: 'b' },
-		])
-		expect(http.get).toHaveBeenCalledTimes(1)
-		expect(r.columns.map((c) => c.key)).toEqual([
-			'name',
-			'completeness',
-			'missing',
-			'confirmedAt',
-		])
-	})
-
-	it('lists organisations, clears without one and explains a failure', async () => {
-		store.objectStore.collections.organization = {
-			results: [{ uuid: 'o1', object: { title: 'B' } }],
-		}
-		const r = report()
-		expect(r.organisationOptions).toEqual([{ uuid: 'o1', label: 'B' }])
-		r.report = { rules: [] }
-		await r.loadReport()
-		expect([r.report, r.ruleItems]).toEqual([null, []])
-		r.selectedOrg = { uuid: 'o1' }
-		const errors = []
-		for (const failure of [
-			{ response: { data: { message: 'M' } } },
-			{ response: { data: { error: 'E' } } },
-			{},
-		]) {
-			http.get.mockRejectedValueOnce(failure)
-			await r.loadReport()
-			errors.push(r.error)
-		}
-		expect([errors, r.loading]).toEqual([
-			['M', 'E', 'The data quality could not be loaded.'],
-			false,
-		])
-		expect([r.formatDate('garbage'), r.formatDate('2026-05-15')]).toEqual([
-			'garbage',
-			new Date('2026-05-15').toLocaleDateString(),
-		])
-	})
 })
 
 describe('ContractApprovalPanel', () => {

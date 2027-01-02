@@ -8,10 +8,15 @@
 
 import { friaStatus } from './utils/aiAct.js'
 import { annualisedCostCell } from './utils/contractCost.js'
+import { completenessPercent, confirmedDate, missingFieldList } from './utils/dataQualityCells.js'
 
 export default {
 	// The FRIA column of the AI systems list (landscape-ai-system-inventory).
 	friaStatus,
 	// The cost column of the Contracten index: cost per year, or marked one-off.
 	annualisedCost: annualisedCostCell,
+	// The columns of the Data quality page's table of least complete entries.
+	completenessPercent,
+	missingFieldList,
+	confirmedDate,
 }
