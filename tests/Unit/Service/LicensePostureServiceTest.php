@@ -11,6 +11,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use Exception;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSaas;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSeats;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\LicensePostureService;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
@@ -85,7 +87,7 @@ final class LicensePostureServiceTest extends TestCase {
 				],
 				30 => [
 					['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1'],
-					['id' => 'm2', 'licentietype' => 'Closed source', 'provider' => 'v1'],
+					['id' => 'm2', 'licentietype' => 'Closed source', 'provider' => 'v1', 'name' => 'Closed suite'],
 				],
 				40 => [['usage' => 'u2', 'cost' => 100, 'costPeriod' => 'Monthly']],
 			],
@@ -98,8 +100,108 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertSame(['Open source' => 1, 'Closed source' => 1, 'Unknown' => 0], $posture['vendors'][0]['mix']);
 		self::assertEquals(1200, $posture['vendors'][0]['annualCost']);
 		self::assertSame(['m2'], $posture['organisation']['closedContributors']);
+		self::assertSame([['id' => 'm2', 'name' => 'Closed suite']], $posture['organisation']['closedModules']);
 		self::assertSame(0.5, $posture['organisation']['openShare']);
 	}//end testTheAnswerHoldsTheVendorRollupAndTheOrganisationReport()
+
+	public function testAVendorCarriesItsOrganisationsName(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+				50 => [['id' => 'v1', 'name' => 'Acme'], ['id' => 'v2', 'title' => 'Other']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'organisatie_schema' => 50]
+		);
+
+		$posture = $service->portfolio(organisationUuid: null);
+
+		self::assertSame('v1', $posture['vendors'][0]['vendorId']);
+		self::assertSame('Acme', $posture['vendors'][0]['vendorName']);
+		self::assertContains(50, array_map(static fn (array $call): int => $call['query']['@self']['schema'], $queries));
+	}//end testAVendorCarriesItsOrganisationsName()
+
+	public function testASaasRowCarriesTheApplicationSupplierAndOrganisationNames(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'consumer' => 'org-1', 'cloudServiceModel' => 'SaaS', 'boughtOutsideIt' => true]],
+				30 => [['id' => 'm1', 'licentietype' => 'Closed source', 'provider' => 'v1', 'name' => 'Mailer']],
+				50 => [['id' => 'v1', 'name' => 'Acme'], ['id' => 'org-1', 'name' => 'Gemeente Zuiddrecht']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'organisatie_schema' => 50]
+		);
+
+		$row = $service->portfolio(organisationUuid: null)['saas'][0];
+
+		self::assertSame('Mailer', $row['applicationName']);
+		self::assertSame('Acme', $row['supplierName']);
+		self::assertSame('Gemeente Zuiddrecht', $row['organisationName']);
+		self::assertTrue($row['boughtOutsideIt']);
+	}//end testASaasRowCarriesTheApplicationSupplierAndOrganisationNames()
+
+	public function testASeatRowCarriesTheApplicationAndOrganisationNamesOverUseFirst(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'consumer' => 'org-1']],
+				30 => [['id' => 'm1', 'licentietype' => 'Closed source', 'name' => 'Mailer']],
+				40 => [
+					['id' => 'c1', 'usage' => 'u1', 'contractNumber' => 'C-1', 'licenceMetric' => 'Per user', 'licencesBought' => 10, 'licencesInUse' => 8],
+					['id' => 'c2', 'usage' => 'u1', 'contractNumber' => 'C-2', 'licenceMetric' => 'Per user', 'licencesBought' => 10, 'licencesInUse' => 14],
+					['id' => 'c3', 'usage' => 'u1', 'contractNumber' => 'C-3', 'licenceMetric' => 'Per organisation', 'licencesBought' => 1, 'licencesInUse' => 1],
+				],
+				50 => [['id' => 'org-1', 'name' => 'Gemeente Zuiddrecht']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'contract_schema' => 40, 'organisatie_schema' => 50]
+		);
+
+		$seats = $service->portfolio(organisationUuid: null)['seats'];
+
+		self::assertSame(['C-2', 'C-1'], array_column($seats, 'contractNumber'));
+		self::assertSame('over', $seats[0]['state']);
+		self::assertSame(4, $seats[0]['over']);
+		self::assertSame('Mailer', $seats[0]['applicationName']);
+		self::assertSame('Gemeente Zuiddrecht', $seats[0]['organisationName']);
+	}//end testASeatRowCarriesTheApplicationAndOrganisationNamesOverUseFirst()
+
+	public function testOutsideItOnlyKeepsTheSaasBoughtOutsideIt(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [
+					['id' => 'u1', 'module' => 'm1', 'cloudServiceModel' => 'SaaS', 'boughtOutsideIt' => true],
+					['id' => 'u2', 'module' => 'm1', 'cloudServiceModel' => 'SaaS'],
+				],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+			],
+			queries: $queries
+		);
+
+		self::assertCount(2, $service->portfolio(organisationUuid: null)['saas']);
+		self::assertSame(['u1'], array_column($service->portfolio(organisationUuid: null, saasScope: 'outside-it')['saas'], 'usageId'));
+	}//end testOutsideItOnlyKeepsTheSaasBoughtOutsideIt()
+
+	public function testWithoutAnOrganisationSchemaAVendorIsNamedByItsId(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'startDateInProduction' => '2025-01-01']],
+				30 => [['id' => 'm1', 'licentietype' => 'Open source', 'provider' => 'v1']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30]
+		);
+
+		$posture = $service->portfolio(organisationUuid: null);
+
+		self::assertSame('v1', $posture['vendors'][0]['vendorName']);
+		self::assertCount(2, $queries);
+	}//end testWithoutAnOrganisationSchemaAVendorIsNamedByItsId()
 
 	public function testWithoutAnOrganisationThereIsNoOrganisationReport(): void {
 		$queries = [];
@@ -181,7 +283,9 @@ final class LicensePostureServiceTest extends TestCase {
 			container: $container,
 			relations: new PortfolioReportDerivation(),
 			figures: new LicensePostureFigures(),
-			vendors: new LicensePostureVendors()
+			vendors: new LicensePostureVendors(),
+			saas: new LicensePostureSaas(),
+			seats: new LicensePostureSeats()
 		);
 	}//end service()
 }//end class

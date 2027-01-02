@@ -1,5 +1,8 @@
 {
     "translations": {
+        "All organisations": "All organisations",
+        "No closed-source modules in production": "No closed-source modules in production",
+        "Closed-source module": "Closed-source module",
         "Cost per year": "Cost per year",
         "Total per year of the running contracts": "Total per year of the running contracts",
         "{amount} one-off": "{amount} one-off",
@@ -2558,6 +2561,8 @@
         "All subscriptions": "All subscriptions",
         "Bought outside IT": "Bought outside IT",
         "No subscriptions bought outside IT": "No subscriptions bought outside IT",
+        "Over licence": "Over licence",
+        "Over by": "Over by",
         "No SaaS subscriptions": "No SaaS subscriptions",
         "Buying department": "Buying department",
         "The department that bought this application, when it is not IT.": "The department that bought this application, when it is not IT.",

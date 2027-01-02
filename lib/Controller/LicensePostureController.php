@@ -58,8 +58,10 @@ class LicensePostureController extends Controller {
 	/**
 	 * The portfolio posture, for one organisation when `?organisation=` is given.
 	 *
-	 * The answer also holds the per-vendor rollup (`vendors`) and, for an organisation, its open-source-first
-	 * report (`organisation`). An organisation the caller may not read is refused before any query.
+	 * The answer also holds the per-vendor rollup (`vendors`), the SaaS subscriptions (`saas`, only those bought
+	 * outside IT with `?saas=outside-it`), the seat rows of the counted licence contracts (`seats`) and, for an
+	 * organisation, its open-source-first report (`organisation`).
+	 * An organisation the caller may not read is refused before any query.
 	 *
 	 * @return JSONResponse The posture, or an error.
 	 *
@@ -74,7 +76,8 @@ class LicensePostureController extends Controller {
 		}
 
 		try {
-			return new JSONResponse($this->posture->portfolio(organisationUuid: $this->nullIfEmpty(value: $organisation)));
+			$saasScope = (string)$this->request->getParam('saas', '');
+			return new JSONResponse($this->posture->portfolio(organisationUuid: $this->nullIfEmpty(value: $organisation), saasScope: $saasScope));
 		} catch (Exception $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}

@@ -3,9 +3,10 @@
 /**
  * Behavioural e2e coverage for the software license-posture (SAM) surface.
  *
- * Page component under test: src/views/LicensePostureView.vue.
+ * Page under test: the declared `LicensePosture` dashboard in src/manifest.json
+ * (stat widgets and object tables over GET /api/license-posture).
  *
- * Drives the REAL UI of the LicensePosture manifest custom page: the nav entry
+ * Drives the REAL UI of the LicensePosture manifest dashboard: the nav entry
  * reaches the posture dashboard, which renders the portfolio open-vs-closed
  * share (weighted by in-production deployment), the per-vendor rollup
  * (deployments + licence mix + annualised cost consumed from
@@ -29,14 +30,14 @@ import {
 	expectNoAppErrors,
 	navClickTo,
 } from './_helpers.ts'
-import { LicensePostureView } from './page-components.ts'
+import { LicensePosturePage } from './page-components.ts'
 
 // @e2e software-license-posture::open-source-vs-closed-source-share-reflects-deployments-not-catalogue-rows
 test('license posture: nav reaches the dashboard; portfolio share renders', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
-	await navClickTo(page, LicensePostureView)
+	await navClickTo(page, LicensePosturePage)
 
 	const main = page.locator(APP_MAIN).first()
 	await expect(main).toBeVisible({ timeout: 30000 })
@@ -44,10 +45,10 @@ test('license posture: nav reaches the dashboard; portfolio share renders', asyn
 		main.getByText(/License posture|Portfolio posture/i).first(),
 	).toBeVisible({ timeout: 30000 })
 
-	// The portfolio posture KPI block (open-source share) renders.
-	await expect(page.getByTestId('posture-portfolio')).toBeVisible({
-		timeout: 30000,
-	})
+	// The open-source share stat widget renders.
+	await expect(
+		main.getByText('Open-source share (in production)').first(),
+	).toBeVisible({ timeout: 30000 })
 
 	expectNoAppErrors(bag)
 })
@@ -60,7 +61,7 @@ test('license posture: per-vendor rollup renders deployments, mix and cost colum
 	page,
 }) => {
 	const bag = collectAppErrors(page)
-	await navClickTo(page, LicensePostureView)
+	await navClickTo(page, LicensePosturePage)
 
 	const main = page.locator(APP_MAIN).first()
 	await expect(main).toBeVisible({ timeout: 30000 })
@@ -68,7 +69,9 @@ test('license posture: per-vendor rollup renders deployments, mix and cost colum
 	// The per-vendor section renders (a rollup table or its empty-state). The
 	// cost column consumes contract-administration and degrades to "—" without
 	// contracts; either way the section is reachable without app errors.
-	await expect(page.getByTestId('posture-vendor')).toBeVisible({ timeout: 30000 })
+	await expect(main.getByText('Per-vendor rollup').first()).toBeVisible({
+		timeout: 30000,
+	})
 
 	expectNoAppErrors(bag)
 })
@@ -78,14 +81,19 @@ test('license posture: per-organisation report surface is present', async ({
 	page,
 }) => {
 	const bag = collectAppErrors(page)
-	await navClickTo(page, LicensePostureView)
+	await navClickTo(page, LicensePosturePage)
 
 	const main = page.locator(APP_MAIN).first()
 	await expect(main).toBeVisible({ timeout: 30000 })
 
-	// The per-organisation open-source-first report section (with its org
-	// selector) renders.
-	await expect(page.getByTestId('posture-org')).toBeVisible({ timeout: 30000 })
+	// The per-organisation open-source-first report widget renders, and the
+	// page's organisation selector is reachable.
+	await expect(
+		main.getByText('Per-organisation open-source-first report').first(),
+	).toBeVisible({ timeout: 30000 })
+	await expect(main.getByText('Organisation').first()).toBeVisible({
+		timeout: 30000,
+	})
 
 	expectNoAppErrors(bag)
 })

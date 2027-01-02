@@ -28,8 +28,8 @@ export const ComplianceMatrixView = 'Compliance matrix'
 /** `src/views/KwetsbaarhedenView.vue` — app-navigation label. */
 export const KwetsbaarhedenView = 'Vulnerabilities'
 
-/** `src/views/LicensePostureView.vue` — app-navigation label. */
-export const LicensePostureView = 'License posture'
+/** The declared `LicensePosture` dashboard page in `src/manifest.json` — app-navigation label. */
+export const LicensePosturePage = 'License posture'
 
 /** `src/views/LifecycleRoadmapView.vue` — app-navigation label. */
 export const LifecycleRoadmapView = 'Portfolio roadmap'

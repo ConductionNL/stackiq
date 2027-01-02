@@ -1,5 +1,8 @@
 {
     "translations": {
+        "All organisations": "Alle organisaties",
+        "No closed-source modules in production": "Geen closed-source modules in productie",
+        "Closed-source module": "Module met gesloten broncode",
         "Cost per year": "Kosten per jaar",
         "Total per year of the running contracts": "Totaal per jaar van de lopende contracten",
         "{amount} one-off": "{amount} eenmalig",
@@ -2619,6 +2622,8 @@
         "All subscriptions": "Alle abonnementen",
         "Bought outside IT": "Buiten IT aangeschaft",
         "No subscriptions bought outside IT": "Geen abonnementen buiten IT aangeschaft",
+        "Over licence": "Boven licentie",
+        "Over by": "Overschrijding",
         "No SaaS subscriptions": "Geen SaaS-abonnementen",
         "Buying department": "Inkopende afdeling",
         "The department that bought this application, when it is not IT.": "De afdeling die deze applicatie heeft aangeschaft, als dat niet IT is.",

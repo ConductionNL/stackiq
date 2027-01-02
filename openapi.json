@@ -2470,7 +2470,7 @@
             "get": {
                 "operationId": "license-posture-index",
                 "summary": "The portfolio posture, for one organisation when `?organisation=` is given",
-                "description": "The portfolio posture, for one organisation when `?organisation=` is given.  The answer also holds the per-vendor rollup (`vendors`) and, for an organisation, its open-source-first report (`organisation`). An organisation the caller may not read is refused before any query.",
+                "description": "The portfolio posture, for one organisation when `?organisation=` is given.  The answer also holds the per-vendor rollup (`vendors`), the SaaS subscriptions (`saas`, only those bought outside IT with `?saas=outside-it`), the seat rows of the counted licence contracts (`seats`) and, for an organisation, its open-source-first report (`organisation`). An organisation the caller may not read is refused before any query.",
                 "tags": [
                     "license-posture"
                 ],
