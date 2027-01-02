@@ -23,16 +23,21 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use DateTimeImmutable;
+use OCA\Stackiq\Service\ParsesStoredDates;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\PortfolioReportFigures;
 use OCA\Stackiq\Service\PortfolioReportService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for PortfolioReportFigures.
  */
 #[CoversClass(PortfolioReportFigures::class)]
+#[UsesClass(PortfolioReportDerivation::class)]
+#[UsesTrait(ParsesStoredDates::class)]
 class PortfolioReportFiguresTest extends TestCase {
 
 	/**
