@@ -60,9 +60,9 @@ describe('the license posture page', () => {
 
 	it('lists the vendors, the SaaS subscriptions and the organisation report from their parts of the answer', () => {
 		expect(widget('vendors').content.endpointSource.responsePath).toBe('vendors')
-		expect(widget('vendors').content.columns.map((column) => column.key)).toContain(
-			'vendorName',
-		)
+		expect(
+			widget('vendors').content.columns.map((column) => column.key),
+		).toContain('vendorName')
 		expect(widget('saas').content.endpointSource.responsePath).toBe('saas')
 		expect(widget('saas').content.endpointSource.params.saas).toBe(
 			'@workspace.saasScope?',
@@ -77,9 +77,9 @@ describe('the license posture page', () => {
 			'state',
 			'over',
 		])
-		expect(widget('organisation-report').content.endpointSource.responsePath).toBe(
-			'organisation.closedModules',
-		)
+		expect(
+			widget('organisation-report').content.endpointSource.responsePath,
+		).toBe('organisation.closedModules')
 		expect(widget('organisation-report').visibleWhen.field).toBe(
 			'@workspace.organisation',
 		)
