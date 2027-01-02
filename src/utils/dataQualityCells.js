@@ -11,6 +11,7 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {number|null|undefined} value A fraction between 0 and 1.
  * @return {string} The percentage, for example `80%`.
+ * @spec openspec/changes/declarative-pages-report-data-quality/specs/catalogue-data-quality/spec.md
  */
 export function completenessPercent(value) {
 	return Math.round((Number(value) || 0) * 100) + '%'
@@ -21,6 +22,7 @@ export function completenessPercent(value) {
  *
  * @param {Array<string>|null|undefined} value The titles of the missing fields.
  * @return {string} The fields separated by commas, or "Nothing".
+ * @spec openspec/changes/declarative-pages-report-data-quality/specs/catalogue-data-quality/spec.md
  */
 export function missingFieldList(value) {
 	return Array.isArray(value) && value.length > 0
@@ -33,6 +35,7 @@ export function missingFieldList(value) {
  *
  * @param {string|null|undefined} value An ISO date.
  * @return {string} The date, "Never" when there is none, the value as given when it is no date.
+ * @spec openspec/changes/declarative-pages-report-data-quality/specs/catalogue-data-quality/spec.md
  */
 export function confirmedDate(value) {
 	if (!value) {
