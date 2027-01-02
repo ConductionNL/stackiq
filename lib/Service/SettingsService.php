@@ -21,6 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service;
 
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\SettingsServiceInterface;
@@ -796,7 +799,10 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 		// into opencatalogi's app config now points it at schemas that no
 		// longer exist there, which reads as a configured integration and
 		// resolves to nothing.
-		$schemas = $schemaMapper->findAll();
+		$schemas = $schemaMapper->listSchemas(
+			search: new SchemaSearchConditions(),
+			page: new SchemaPage(query: new ListQuery(limit: ListQuery::UNBOUNDED), multitenancy: true)
+		);
 		$themeSchemaId = null;
 
 		foreach ($schemas as $schema) {
@@ -1751,7 +1757,7 @@ class SettingsService implements RegisterConfigReaderInterface, SettingsServiceI
 	 */
 	private function schemaSlugExists(string $slug, object $schemaMapper): bool {
 		try {
-			return empty($schemaMapper->findBySlug(slug: $slug, limit: 1)) === false;
+			return empty($schemaMapper->slugMatches(slug: $slug, query: new ListQuery(limit: 1), multitenancy: true)) === false;
 		} catch (\Throwable $e) {
 			return false;
 		}

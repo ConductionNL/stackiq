@@ -112,7 +112,7 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 	 */
 	public function testAllSchemasAndObjectTypesResolveReportsOk(): void {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findBySlug')->willReturn([new \stdClass()]);
+		$schemaMapper->method('slugMatches')->willReturn([new \stdClass()]);
 
 		[$service] = $this->makeServiceForVerification($schemaMapper, resolvedObjectType: 42);
 
@@ -136,7 +136,7 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 	 */
 	public function testUnresolvedSchemaSlugIsReportedAndLogged(): void {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findBySlug')->willReturn([]);
+		$schemaMapper->method('slugMatches')->willReturn([]);
 
 		[$service, $logger] = $this->makeServiceForVerification($schemaMapper, resolvedObjectType: 42);
 
@@ -159,7 +159,7 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 	 */
 	public function testUnresolvedObjectTypeIsReported(): void {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findBySlug')->willReturn([new \stdClass()]);
+		$schemaMapper->method('slugMatches')->willReturn([new \stdClass()]);
 
 		[$service] = $this->makeServiceForVerification($schemaMapper, resolvedObjectType: null);
 
@@ -177,7 +177,7 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 	 */
 	public function testEmptySchemasReportsOkWithoutTouchingSchemaMapper(): void {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->expects($this->never())->method('findBySlug');
+		$schemaMapper->expects($this->never())->method('slugMatches');
 
 		[$service] = $this->makeServiceForVerification($schemaMapper, resolvedObjectType: 42);
 
