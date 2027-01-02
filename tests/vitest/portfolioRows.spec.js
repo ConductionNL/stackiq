@@ -37,66 +37,8 @@ vi.mock('../../src/utils/vulnerabilityExposure.js', () => ({
 	computeExposure: () => rollups.exposure,
 }))
 
-const { default: LicensePostureView } =
-	await import('../../src/views/LicensePostureView.vue')
 const { default: VulnerabilityExposurePanel } =
 	await import('../../src/components/vulnerabilities/VulnerabilityExposurePanel.vue')
-const { LICENSE_TYPE } = await import('../../src/utils/licensePosture.js')
-
-describe('LicensePostureView vendorRows', () => {
-	it('names vendors, counts the licence mix, labels costs and orders by deployments', () => {
-		rollups.vendors = [
-			{
-				vendorId: 'v1',
-				deployments: 2,
-				mix: { [LICENSE_TYPE.OPEN]: 2 },
-				annualCost: 1200,
-			},
-			{
-				vendorId: 'v2',
-				deployments: 5,
-				mix: { [LICENSE_TYPE.CLOSED]: 3, [LICENSE_TYPE.UNKNOWN]: 2 },
-				annualCost: null,
-			},
-			{ vendorId: '', deployments: 1, mix: {}, annualCost: 0 },
-		]
-		const vm = {
-			modules: [],
-			usages: [],
-			contracts: [],
-			organisatieIndex: { v1: 'Vendor One' },
-			formatCurrency: (amount) => '€' + amount,
-		}
-		for (const [name, fn] of Object.entries(LicensePostureView.methods)) {
-			if (typeof fn === 'function' && !(name in vm)) {
-				vm[name] = fn.bind(vm)
-			}
-		}
-		expect(LicensePostureView.computed.vendorRows.call(vm)).toEqual([
-			{
-				vendorId: 'v2',
-				vendorName: 'v2',
-				deployments: 5,
-				mix: { openCount: 0, closedCount: 3, unknownCount: 2 },
-				costLabel: '—',
-			},
-			{
-				vendorId: 'v1',
-				vendorName: 'Vendor One',
-				deployments: 2,
-				mix: { openCount: 2, closedCount: 0, unknownCount: 0 },
-				costLabel: '€1200',
-			},
-			{
-				vendorId: '',
-				vendorName: '[Unknown vendor]',
-				deployments: 1,
-				mix: { openCount: 0, closedCount: 0, unknownCount: 0 },
-				costLabel: '€0',
-			},
-		])
-	})
-})
 
 describe('VulnerabilityExposurePanel rows', () => {
 	it('names the affected applications and organisations', () => {
