@@ -204,7 +204,8 @@ class FakeXlsxReader {
 			throw self::$listFailure;
 		}
 
-		return array_keys(self::$sheets);
+		// A digit-only sheet name is an int array key; the real reader lists every name as a string.
+		return array_map('strval', array_keys(self::$sheets));
 	}//end listWorksheetNames()
 
 	/**
@@ -252,7 +253,8 @@ class FakeXlsxReader {
 		}
 
 		$worksheets = [];
-		foreach (self::$sheets as $name => $rows) {
+		foreach (self::$sheets as $sheetKey => $rows) {
+			$name = (string)$sheetKey;
 			if ($this->loadSheetsOnly !== null && in_array($name, $this->loadSheetsOnly, true) === false) {
 				continue;
 			}

@@ -448,6 +448,49 @@ class CmdbWorkbookReaderLogicTest extends TestCase {
 	}//end testAMissingRequiredColumnIsRefusedAfterTheHeaderPass()
 
 	/**
+	 * The profile of a workbook whose one source sheet is named with digits only.
+	 *
+	 * @return CmdbImportProfile
+	 */
+	private function digitSheetProfile(): CmdbImportProfile {
+		return $this->profile(overrides: ['sheets' => [['name' => '2024', 'absentColumns' => []]], 'sheetPrecedence' => ['2024']]);
+	}//end digitSheetProfile()
+
+	/**
+	 * A source sheet named "2024" resolves its columns and a missing optional column names it as a string.
+	 *
+	 * @return void
+	 */
+	public function testADigitOnlySheetNameIsResolvedAndNamedAsAString(): void {
+		FakeXlsxReader::$sheets = ['2024' => self::sheet(['APPID', 'Applicatie Naam'], [['A-1', 'Een']])];
+
+		$result = $this->read(profile: $this->digitSheetProfile(), path: $this->package(sheets: ['2024' => [['APPID', 'Applicatie Naam']]]));
+
+		$this->assertSame([['sheet' => '2024', 'row' => 2, 'cells' => ['APPID' => 'A-1', 'Applicatie Naam' => 'Een'], 'uncached' => []]], $result['rows']);
+		$this->assertNotSame([], $result['importWarnings']);
+		foreach ($result['importWarnings'] as $warning) {
+			$this->assertSame('2024', $warning['sheet']);
+		}
+	}//end testADigitOnlySheetNameIsResolvedAndNamedAsAString()
+
+	/**
+	 * A missing required column of a sheet named "2024" is refused with MISSING_COLUMN naming the sheet.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRequiredColumnOfADigitOnlySheetNamesTheSheet(): void {
+		FakeXlsxReader::$sheets = ['2024' => self::sheet(['APPID', 'Vendor'], [['M-1', 'Acme']])];
+
+		try {
+			$this->read(profile: $this->digitSheetProfile(), path: $this->package(sheets: ['2024' => [['APPID', 'Vendor']]]));
+			$this->fail('CmdbImportException expected');
+		} catch (CmdbImportException $e) {
+			$this->assertSame(CmdbImportException::MISSING_COLUMN, $e->getErrorCode());
+			$this->assertSame(['sheet' => '2024', 'column' => 'Applicatie Naam'], $e->getDetails());
+		}
+	}//end testAMissingRequiredColumnOfADigitOnlySheetNamesTheSheet()
+
+	/**
 	 * A sheet list that cannot be read is NOT_XLSX, naming the failure's class and keeping it.
 	 *
 	 * @return void
