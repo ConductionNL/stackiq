@@ -55,10 +55,27 @@ final class LicensePostureSeats {
 			}
 		}
 
-		usort($rows, static fn (array $left, array $right): int => (self::rank(row: $left) <=> self::rank(row: $right)) ?: ($right['over'] <=> $left['over']));
+		usort($rows, static fn (array $left, array $right): int => self::compare(left: $left, right: $right));
 
 		return $rows;
 	}//end rows()
+
+	/**
+	 * Over-licence rows first, the most over first.
+	 *
+	 * @param array<string, mixed> $left  A seat row.
+	 * @param array<string, mixed> $right Another seat row.
+	 *
+	 * @return int
+	 */
+	private static function compare(array $left, array $right): int {
+		$byRank = (self::rank(row: $left) <=> self::rank(row: $right));
+		if ($byRank !== 0) {
+			return $byRank;
+		}
+
+		return ($right['over'] <=> $left['over']);
+	}//end compare()
 
 	/**
 	 * The usage data by usage id.
