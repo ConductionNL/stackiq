@@ -1,5 +1,8 @@
 {
     "translations": {
+        "of 100, against {summary.ruleCount} rules": "van 100, bij {summary.ruleCount} regels",
+        "% of {summary.entries} applications in use": "% van {summary.entries} toepassingen in gebruik",
+        "{title} ({type}): {met} of {total} meet it": "{title} ({type}): {met} van {total} voldoen",
         "Business value {businessValue}": "Bedrijfswaarde {businessValue}",
         "Technical fit {technicalFit}": "Technische geschiktheid {technicalFit}",
         "Risk score {riskScore}": "Risicoscore {riskScore}",
