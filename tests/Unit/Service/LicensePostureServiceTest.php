@@ -12,6 +12,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use Exception;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureSaas;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSeats;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\LicensePostureService;
 use OCA\Stackiq\Service\PortfolioReportDerivation;
@@ -142,6 +143,32 @@ final class LicensePostureServiceTest extends TestCase {
 		self::assertTrue($row['boughtOutsideIt']);
 	}//end testASaasRowCarriesTheApplicationSupplierAndOrganisationNames()
 
+	public function testASeatRowCarriesTheApplicationAndOrganisationNamesOverUseFirst(): void {
+		$queries = [];
+		$service = $this->service(
+			results: [
+				20 => [['id' => 'u1', 'module' => 'm1', 'consumer' => 'org-1']],
+				30 => [['id' => 'm1', 'licentietype' => 'Closed source', 'name' => 'Mailer']],
+				40 => [
+					['id' => 'c1', 'usage' => 'u1', 'contractNumber' => 'C-1', 'licenceMetric' => 'Per user', 'licencesBought' => 10, 'licencesInUse' => 8],
+					['id' => 'c2', 'usage' => 'u1', 'contractNumber' => 'C-2', 'licenceMetric' => 'Per user', 'licencesBought' => 10, 'licencesInUse' => 14],
+					['id' => 'c3', 'usage' => 'u1', 'contractNumber' => 'C-3', 'licenceMetric' => 'Per organisation', 'licencesBought' => 1, 'licencesInUse' => 1],
+				],
+				50 => [['id' => 'org-1', 'name' => 'Gemeente Zuiddrecht']],
+			],
+			queries: $queries,
+			config: ['register' => 1, 'gebruik_schema' => 20, 'module_schema' => 30, 'contract_schema' => 40, 'organisatie_schema' => 50]
+		);
+
+		$seats = $service->portfolio(organisationUuid: null)['seats'];
+
+		self::assertSame(['C-2', 'C-1'], array_column($seats, 'contractNumber'));
+		self::assertSame('over', $seats[0]['state']);
+		self::assertSame(4, $seats[0]['over']);
+		self::assertSame('Mailer', $seats[0]['applicationName']);
+		self::assertSame('Gemeente Zuiddrecht', $seats[0]['organisationName']);
+	}//end testASeatRowCarriesTheApplicationAndOrganisationNamesOverUseFirst()
+
 	public function testOutsideItOnlyKeepsTheSaasBoughtOutsideIt(): void {
 		$queries = [];
 		$service = $this->service(
@@ -257,7 +284,8 @@ final class LicensePostureServiceTest extends TestCase {
 			relations: new PortfolioReportDerivation(),
 			figures: new LicensePostureFigures(),
 			vendors: new LicensePostureVendors(),
-			saas: new LicensePostureSaas()
+			saas: new LicensePostureSaas(),
+			seats: new LicensePostureSeats()
 		);
 	}//end service()
 }//end class

@@ -1,0 +1,181 @@
+<?php
+
+/**
+ * The seat rows of the licence posture.
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @category  Service
+ * @package   OCA\Stackiq\Service\LicensePosture
+ * @author    Conduction b.v. <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://github.com/ConductionNL/stackiq
+ *
+ * @spec openspec/specs/licence-seats/spec.md#requirement-req-lsc-003-the-license-posture-page-shall-list-every-counted-licence-contract-with-its-seat-state-over-use-first
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Stackiq\Service\LicensePosture;
+
+/**
+ * One row per counted licence contract, as `seatRows` in `src/utils/licensePosture.js` gives them.
+ *
+ * @spec openspec/specs/licence-seats/spec.md#requirement-req-lsc-003-the-license-posture-page-shall-list-every-counted-licence-contract-with-its-seat-state-over-use-first
+ */
+final class LicensePostureSeats {
+	use LicenseRecords;
+
+	/**
+	 * Metrics that do not count seats.
+	 */
+	public const UNCOUNTED_METRICS = ['Per organisation', 'Other'];
+
+	/**
+	 * The seat row of every contract that counts its licences, over-licence rows first (most over first).
+	 * A contract is left out when its metric is uncounted or empty, or when `licencesBought` is empty.
+	 *
+	 * @param array<int, array<string, mixed>> $contracts The contract records.
+	 * @param array<int, array<string, mixed>> $usages    The usage records, to find the application and the organisation.
+	 *
+	 * @return array<int, array{contractId: string, contractNumber: string, moduleId: string, consumerId: string,
+	 *     metric: string, bought: int, inUse: int|null, state: string, over: int}>
+	 *
+	 * @spec openspec/specs/licence-seats/spec.md#requirement-req-lsc-003-the-license-posture-page-shall-list-every-counted-licence-contract-with-its-seat-state-over-use-first
+	 */
+	public function rows(array $contracts, array $usages): array {
+		$usageIndex = [];
+		foreach ($usages as $record) {
+			$id = self::recordId(record: $record);
+			if ($id !== '') {
+				$usageIndex[$id] = self::dataOf(record: $record);
+			}
+		}
+
+		$rows = [];
+		foreach ($contracts as $record) {
+			$data     = self::dataOf(record: $record);
+			$metric = $data['licenceMetric'] ?? '';
+			$bought = self::seatCount(value: ($data['licencesBought'] ?? null));
+			$inUse  = self::seatCount(value: ($data['licencesInUse'] ?? null));
+			if (is_string($metric) === false || $metric === '' || $bought === null || in_array($metric, self::UNCOUNTED_METRICS, true) === true) {
+				continue;
+			}
+
+			$usage  = ($usageIndex[self::relationId(value: ($data['usage'] ?? null))] ?? []);
+			$rows[] = [
+				'contractId'     => self::recordId(record: $record),
+				'contractNumber' => (string)($data['contractNumber'] ?? ''),
+				'moduleId'       => self::relationId(value: ($usage['module'] ?? null)),
+				'consumerId'     => self::relationId(value: ($usage['consumer'] ?? null)),
+				'metric'         => $metric,
+				'bought'         => $bought,
+				'inUse'          => $inUse,
+				'state'          => self::state(inUse: $inUse, bought: $bought),
+				'over'           => self::over(inUse: $inUse, bought: $bought),
+			];
+		}
+
+		usort(
+			$rows,
+			static function (array $left, array $right): int {
+				$byRank = (self::rank(row: $left) <=> self::rank(row: $right));
+				if ($byRank !== 0) {
+					return $byRank;
+				}
+
+				return ($right['over'] <=> $left['over']);
+			}
+		);
+
+		return $rows;
+	}//end rows()
+
+	/**
+	 * Where a counted contract stands: in use against bought.
+	 *
+	 * @param int|null $inUse  The licences in use, null when unknown.
+	 * @param int      $bought The licences bought.
+	 *
+	 * @return string `unknown` without a count in use, `over` above what was bought, else `within`.
+	 */
+	private static function state(?int $inUse, int $bought): string {
+		if ($inUse === null) {
+			return 'unknown';
+		}
+
+		if ($inUse > $bought) {
+			return 'over';
+		}
+
+		return 'within';
+	}//end state()
+
+	/**
+	 * How many licences are in use above what was bought, 0 when none or not counted.
+	 *
+	 * @param int|null $inUse  The licences in use, null when unknown.
+	 * @param int      $bought The licences bought.
+	 *
+	 * @return int
+	 */
+	private static function over(?int $inUse, int $bought): int {
+		if ($inUse === null || $inUse <= $bought) {
+			return 0;
+		}
+
+		return ($inUse - $bought);
+	}//end over()
+
+	/**
+	 * The sort rank of a row: over-licence rows first.
+	 *
+	 * @param array<string, mixed> $row A seat row.
+	 *
+	 * @return int 0 for an over-licence row, else 1.
+	 */
+	private static function rank(array $row): int {
+		if ($row['state'] === 'over') {
+			return 0;
+		}
+
+		return 1;
+	}//end rank()
+
+	/**
+	 * A licence count: a whole number of zero or more, or null when empty or not one.
+	 *
+	 * @param mixed $value The raw field value.
+	 *
+	 * @return int|null
+	 */
+	private static function seatCount(mixed $value): ?int {
+		if ($value === null || $value === '' || is_numeric($value) === false) {
+			return null;
+		}
+
+		$number = (float)$value;
+		if ($number < 0 || floor($number) !== $number) {
+			return null;
+		}
+
+		return (int)$number;
+	}//end seatCount()
+
+	/**
+	 * The id of a record, in the envelope or the data bag.
+	 *
+	 * @param mixed $record A record.
+	 *
+	 * @return string The id, or '' when it has none.
+	 */
+	private static function recordId(mixed $record): string {
+		if (is_array($record) === false) {
+			return '';
+		}
+
+		return self::relationId(value: ($record['id'] ?? $record['uuid'] ?? $record['@self']['id'] ?? self::dataOf(record: $record)['id'] ?? ''));
+	}//end recordId()
+}//end class

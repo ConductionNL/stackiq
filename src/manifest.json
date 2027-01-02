@@ -1439,6 +1439,59 @@
 						}
 					},
 					{
+						"id": "seats",
+						"type": "object-table",
+						"title": "Seats",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/license-posture",
+								"params": {
+									"organisation": "@workspace.organisation?"
+								},
+								"responsePath": "seats"
+							},
+							"emptyText": "No licence contracts with counts",
+							"columns": [
+								{
+									"key": "applicationName",
+									"label": "Application"
+								},
+								{
+									"key": "organisationName",
+									"label": "Organisation"
+								},
+								{
+									"key": "metric",
+									"label": "Licence metric"
+								},
+								{
+									"key": "bought",
+									"label": "Licences bought"
+								},
+								{
+									"key": "inUse",
+									"label": "Licences in use"
+								},
+								{
+									"key": "state",
+									"label": "Status",
+									"formatter": "valueMap",
+									"formatterOptions": {
+										"map": {
+											"within": "Within licence",
+											"over": "Over licence",
+											"unknown": "Unknown"
+										}
+									}
+								},
+								{
+									"key": "over",
+									"label": "Over by"
+								}
+							]
+						}
+					},
+					{
 						"id": "organisation-report",
 						"type": "object-table",
 						"title": "Per-organisation open-source-first report",

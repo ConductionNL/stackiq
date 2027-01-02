@@ -67,6 +67,16 @@ describe('the license posture page', () => {
 		expect(widget('saas').content.endpointSource.params.saas).toBe(
 			'@workspace.saasScope?',
 		)
+		expect(widget('seats').content.endpointSource.responsePath).toBe('seats')
+		expect(widget('seats').content.columns.map((column) => column.key)).toEqual([
+			'applicationName',
+			'organisationName',
+			'metric',
+			'bought',
+			'inUse',
+			'state',
+			'over',
+		])
 		expect(widget('organisation-report').content.endpointSource.responsePath).toBe(
 			'organisation.closedModules',
 		)

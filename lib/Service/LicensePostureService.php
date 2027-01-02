@@ -24,6 +24,7 @@ use Exception;
 use OCA\Stackiq\Kernel\Contracts\LicensePostureServiceInterface;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureFigures;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureSaas;
+use OCA\Stackiq\Service\LicensePosture\LicensePostureSeats;
 use OCA\Stackiq\Service\LicensePosture\LicensePostureVendors;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
@@ -51,6 +52,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	 * @param LicensePostureFigures $figures Counts the deployments.
 	 * @param LicensePostureVendors $vendors The per-vendor rollup.
 	 * @param LicensePostureSaas $saas The SaaS subscription rows.
+	 * @param LicensePostureSeats $seats The seat rows of the licence contracts.
 	 */
 	public function __construct(
 		private readonly CatalogueLocator $catalogue,
@@ -60,6 +62,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		private readonly LicensePostureFigures $figures,
 		private readonly LicensePostureVendors $vendors,
 		private readonly LicensePostureSaas $saas,
+		private readonly LicensePostureSeats $seats,
 	) {
 	}//end __construct()
 
@@ -134,8 +137,9 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		if (($read['outsideItOnly'] ?? false) === true) {
 			$saas = array_values(array_filter($saas, static fn (array $row): bool => $row['boughtOutsideIt'] === true));
 		}
+		$seats     = $this->seats->rows(contracts: $contracts, usages: $read['usages']);
 		$names     = ['organisations' => [], 'modules' => self::namesOf(records: $read['modules'])];
-		if (($vendors !== [] || $saas !== []) && $config['organisation'] !== 0) {
+		if (($vendors !== [] || $saas !== [] || $seats !== []) && $config['organisation'] !== 0) {
 			$names['organisations'] = self::namesOf(
 				records: $this->read(source: ['register' => $config['register'], 'schema' => $config['organisation']], filters: [])
 			);
@@ -144,6 +148,7 @@ class LicensePostureService implements LicensePostureServiceInterface {
 		$rollups = [
 			'vendors' => self::vendorsNamed(vendors: $vendors, names: $names['organisations']),
 			'saas'    => self::saasNamed(rows: $saas, names: $names),
+			'seats'   => self::seatsNamed(rows: $seats, names: $names),
 		];
 		if ($read['organisation'] !== null) {
 			$report                  = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
@@ -211,6 +216,25 @@ class LicensePostureService implements LicensePostureServiceInterface {
 
 		return $rows;
 	}//end saasNamed()
+
+	/**
+	 * The seat rows with the application and organisation names, each else its id.
+	 *
+	 * @param array<int, array<string, mixed>>                                          $rows  The seat rows.
+	 * @param array{organisations: array<string, string>, modules: array<string, string>} $names The names by id.
+	 *
+	 * @return array<int, array<string, mixed>> The rows with `applicationName` and `organisationName`.
+	 *
+	 * @spec openspec/specs/licence-seats/spec.md#requirement-req-lsc-003-the-license-posture-page-shall-list-every-counted-licence-contract-with-its-seat-state-over-use-first
+	 */
+	private static function seatsNamed(array $rows, array $names): array {
+		foreach ($rows as $index => $row) {
+			$rows[$index]['applicationName']  = ($names['modules'][$row['moduleId']] ?? $row['moduleId']);
+			$rows[$index]['organisationName'] = ($names['organisations'][$row['consumerId']] ?? $row['consumerId']);
+		}
+
+		return $rows;
+	}//end seatsNamed()
 
 	/**
 	 * The modules with these ids as `{id, name}`, the name being the module's `name`, else its `title`, else its id.
