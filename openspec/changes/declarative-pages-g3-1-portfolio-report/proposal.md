@@ -27,6 +27,9 @@
 
 ## Differences from the old page
 
+- Export CSV is hidden until an organisation is chosen (a `visibleWhen` on the workspace organisation), because the export needs one; the old page showed a disabled button.
+- Refresh is the page's own actions menu (Refresh), not a button in the header.
+- The overlap line names the applications of a group joined by " · " (`{applications|values}`).
 - The mismatch switch ("Recorded class differs from scores") becomes a marker: every row whose recorded class differs from the one its scores suggest carries a pill saying so, in its quadrant group. The rows are no longer narrowed by a switch.
 
 ## Open points for the build

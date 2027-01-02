@@ -1315,7 +1315,11 @@
 						"id": "export-csv",
 						"label": "Export CSV",
 						"icon": "Download",
-						"href": "/apps/stackiq/api/portfolio-report?format=csv&organisation=@workspace.organisation"
+						"href": "/apps/stackiq/api/portfolio-report?format=csv&organisation=@workspace.organisation",
+						"visibleWhen": {
+							"workspace": "organisation",
+							"op": "notEmpty"
+						}
 					}
 				],
 				"widgets": [
@@ -1532,7 +1536,7 @@
 							"title": "{component}",
 							"meta": {
 								"parts": [
-									"{applications}"
+									"{applications|values}"
 								]
 							},
 							"emptyText": "No two applications fulfil the same reference component"
