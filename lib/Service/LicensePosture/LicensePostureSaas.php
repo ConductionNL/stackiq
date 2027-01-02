@@ -47,31 +47,14 @@ final class LicensePostureSaas {
 	 * @spec openspec/changes/declarative-pages-g3-1-license-posture/specs/software-license-posture/spec.md
 	 */
 	public function rows(array $catalogue, array $contracts): array {
-		$suppliers = [];
-		foreach ($this->moduleIndex(modules: $catalogue['modules']) as $moduleId => $module) {
-			$suppliers[$moduleId] = self::relationId(value: ($module['provider'] ?? null));
-		}
-
-		$costRows = $this->costRows(contracts: $contracts);
-		$cost     = new ContractAnnualCost();
-		$rows     = [];
+		$suppliers = $this->supplierIndex(modules: $catalogue['modules']);
+		$costRows  = $this->costRows(contracts: $contracts);
+		$rows      = [];
 		foreach ($catalogue['usages'] as $record) {
 			$usage = self::dataOf(record: $record);
-			if (self::isSaas(usage: $usage) === false) {
-				continue;
+			if (self::isSaas(usage: $usage) === true) {
+				$rows[] = $this->row(record: $record, usage: $usage, context: ['suppliers' => $suppliers, 'costRows' => $costRows]);
 			}
-
-			$usageId  = self::relationId(value: ($record['id'] ?? $record['@self']['id'] ?? $usage['id'] ?? ''));
-			$moduleId = self::relationId(value: ($usage['module'] ?? null));
-			$rows[]   = [
-				'usageId'         => $usageId,
-				'moduleId'        => $moduleId,
-				'supplierId'      => ($suppliers[$moduleId] ?? ''),
-				'consumerId'      => self::relationId(value: ($usage['consumer'] ?? null)),
-				'department'      => (string)($usage['buyingDepartment'] ?? ''),
-				'boughtOutsideIt' => (($usage['boughtOutsideIt'] ?? false) === true),
-				'annualCost'      => $this->annualCost(usageId: $usageId, costRows: $costRows, cost: $cost),
-			];
 		}
 
 		usort($rows, static fn (array $left, array $right): int => (($right['annualCost'] ?? -1) <=> ($left['annualCost'] ?? -1)));
@@ -80,42 +63,60 @@ final class LicensePostureSaas {
 	}//end rows()
 
 	/**
+	 * The supplier id of every module, by module id.
+	 *
+	 * @param array<int, array<string, mixed>> $modules The module records.
+	 *
+	 * @return array<string, string>
+	 */
+	private function supplierIndex(array $modules): array {
+		$suppliers = [];
+		foreach ($this->moduleIndex(modules: $modules) as $moduleId => $module) {
+			$suppliers[$moduleId] = self::relationId(value: ($module['provider'] ?? null));
+		}
+
+		return $suppliers;
+	}//end supplierIndex()
+
+	/**
+	 * The row of one SaaS usage.
+	 *
+	 * @param mixed                $record  The usage record.
+	 * @param array<string, mixed> $usage   The usage's data.
+	 * @param array<string, mixed> $context The supplier index and the contracts' cost rows.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function row(mixed $record, array $usage, array $context): array {
+		$usageId  = self::relationId(value: ($record['id'] ?? $record['@self']['id'] ?? $usage['id'] ?? ''));
+		$moduleId = self::relationId(value: ($usage['module'] ?? null));
+
+		return [
+			'usageId'         => $usageId,
+			'moduleId'        => $moduleId,
+			'supplierId'      => ($context['suppliers'][$moduleId] ?? ''),
+			'consumerId'      => self::relationId(value: ($usage['consumer'] ?? null)),
+			'department'      => (string)($usage['buyingDepartment'] ?? ''),
+			'boughtOutsideIt' => (($usage['boughtOutsideIt'] ?? false) === true),
+			'annualCost'      => $this->annualCost(usageId: $usageId, costRows: $context['costRows']),
+		];
+	}//end row()
+
+	/**
 	 * The annualised cost of one usage's contracts, or null when no contract names the usage.
 	 *
 	 * @param string                                                         $usageId  The usage.
 	 * @param array<int, array{usage: string, cost: mixed, period: mixed}> $costRows The contracts' usage, cost and period.
-	 * @param ContractAnnualCost                                             $cost     The cost arithmetic.
 	 *
 	 * @return float|null
 	 */
-	private function annualCost(string $usageId, array $costRows, ContractAnnualCost $cost): ?float {
+	private function annualCost(string $usageId, array $costRows): ?float {
 		if ($usageId === '') {
 			return null;
 		}
 
-		return $cost->forUsages(usageIds: [$usageId => true], rows: $costRows);
+		return (new ContractAnnualCost())->forUsages(usageIds: [$usageId => true], rows: $costRows);
 	}//end annualCost()
-
-	/**
-	 * The contracts as cost rows: the usage they belong to, the amount and the period.
-	 *
-	 * @param array<int, array<string, mixed>> $contracts The contract records.
-	 *
-	 * @return array<int, array{usage: string, cost: mixed, period: mixed}>
-	 */
-	private function costRows(array $contracts): array {
-		$rows = [];
-		foreach ($contracts as $record) {
-			$contract = self::dataOf(record: $record);
-			$rows[]   = [
-				'usage'  => self::relationId(value: ($contract['usage'] ?? null)),
-				'cost'   => ($contract['cost'] ?? null),
-				'period' => ($contract['costPeriod'] ?? null),
-			];
-		}
-
-		return $rows;
-	}//end costRows()
 
 	/**
 	 * Whether a usage's cloud service model (one value or a list) is SaaS.
