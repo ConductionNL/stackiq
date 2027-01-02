@@ -59,6 +59,13 @@ export default {
 		},
 	},
 
+	/**
+	 * Reads the report named in the content, filling its tokens from the page's workspace.
+	 *
+	 * @param {object} props The component props.
+	 * @return {object} The report answer, the loading flag, the error and the translate function.
+	 * @spec openspec/changes/declarative-pages-g3-1-portfolio-report/specs/portfolio-rationalization-time/spec.md#requirement-the-portfolio-report-page-is-manifest-config
+	 */
 	setup(props) {
 		const workspace = inject('cnWorkspaceContext', null)
 		const source = computed(() => props.content?.endpointSource || null)

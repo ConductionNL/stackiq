@@ -88,6 +88,9 @@ vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => 
 vi.mock('../../src/views/cmdb/CmdbOverview.vue', () => ({
 	default: { name: 'CmdbOverview' },
 }))
+vi.mock('../../src/views/organisaties/CoverageViewMapWidget.vue', () => ({
+	default: { name: 'CoverageViewMapWidget' },
+}))
 vi.mock('../../src/views/architecture/LandscapeComparisonView.vue', () => ({
 	default: { name: 'LandscapeComparisonView' },
 }))
@@ -203,6 +206,13 @@ describe('main.js', () => {
 				'ApiDocumentationWidget',
 				'API documentation',
 				'Api',
+				true,
+			],
+			[
+				'coverage-view-map',
+				'CoverageViewMapWidget',
+				'Coverage on a GEMMA view',
+				'Sitemap',
 				true,
 			],
 		])

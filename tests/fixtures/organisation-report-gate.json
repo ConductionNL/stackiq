@@ -80,7 +80,11 @@
     "ReferenceComponentCoverageController own organisation": {
         "status": 200,
         "body": {
-            "report": "json"
+            "report": "json",
+            "plate": {
+                "groups": [],
+                "items": []
+            }
         },
         "calls": [
             [

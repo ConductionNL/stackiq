@@ -47,46 +47,66 @@ final class PortfolioOverlapGroups {
 	public function groupsOf(array $rows): array {
 		$groups = [];
 		foreach ($rows as $row) {
-			foreach (($row['overlapsWith'] ?? []) as $overlap) {
-				$groups = $this->add(groups: $groups, overlap: $overlap, moduleName: (string) ($row['moduleName'] ?? ''));
-			}
+			$groups = $this->addRow(groups: $groups, row: $row);
 		}
 
-		$list = [];
-		foreach ($groups as $group) {
-			$applications = array_keys($group['applications']);
-			usort($applications, static fn (string $left, string $right): int => strcmp($left, $right));
-			$list[] = ['componentId' => $group['componentId'], 'component' => $group['component'], 'applications' => $applications];
-		}
-
+		$list = array_map(callback: [$this, 'listed'], array: array_values($groups));
 		usort($list, static fn (array $left, array $right): int => strcmp($left['component'], $right['component']));
 		return $list;
 	}//end groupsOf()
 
 	/**
-	 * The groups with one overlap of a row added.
+	 * The groups with every overlap of one row added, the row's application named in each.
 	 *
-	 * @param array<string, array<string, mixed>> $groups     The groups so far, keyed by component id.
-	 * @param mixed                               $overlap    One `overlapsWith` entry.
-	 * @param string                              $moduleName The row's application name.
+	 * @param array<string, array<string, mixed>> $groups The groups so far, keyed by component id.
+	 * @param array<string, mixed>                $row    A report row carrying `moduleName` and `overlapsWith`.
 	 *
 	 * @return array<string, array<string, mixed>> The groups.
 	 */
-	private function add(array $groups, mixed $overlap, string $moduleName): array {
-		if (is_array($overlap) === false) {
-			return $groups;
+	private function addRow(array $groups, array $row): array {
+		foreach (($row['overlapsWith'] ?? []) as $overlap) {
+			if (is_array($overlap) === false) {
+				continue;
+			}
+
+			$componentId = (string) ($overlap['componentId'] ?? '');
+			$component   = (string) ($overlap['component'] ?? '');
+			$group       = $groups[$componentId] ?? ['componentId' => $componentId, 'component' => $component, 'applications' => []];
+			$names       = array_merge([$row['moduleName'] ?? ''], (array) ($overlap['modules'] ?? []));
+			$groups[$componentId] = $this->withNames(group: $group, names: $names);
 		}
 
-		$componentId = (string) ($overlap['componentId'] ?? '');
-		$component   = (string) ($overlap['component'] ?? '');
-		$group       = $groups[$componentId] ?? ['componentId' => $componentId, 'component' => $component, 'applications' => []];
-		foreach (array_merge([$moduleName], (array) ($overlap['modules'] ?? [])) as $name) {
+		return $groups;
+	}//end addRow()
+
+	/**
+	 * The group with the non-empty names added to its applications, each once.
+	 *
+	 * @param array<string, mixed> $group The group.
+	 * @param array<int, mixed>    $names The application names.
+	 *
+	 * @return array<string, mixed> The group.
+	 */
+	private function withNames(array $group, array $names): array {
+		foreach ($names as $name) {
 			if ((string) $name !== '') {
 				$group['applications'][(string) $name] = true;
 			}
 		}
 
-		$groups[$componentId] = $group;
-		return $groups;
-	}//end add()
+		return $group;
+	}//end withNames()
+
+	/**
+	 * One group as the answer lists it: its applications sorted by name.
+	 *
+	 * @param array<string, mixed> $group The group, applications as keys.
+	 *
+	 * @return array{componentId: string, component: string, applications: array<int, string>} The listed group.
+	 */
+	private function listed(array $group): array {
+		$applications = array_map('strval', array_keys($group['applications']));
+		sort($applications, SORT_STRING);
+		return ['componentId' => $group['componentId'], 'component' => $group['component'], 'applications' => $applications];
+	}//end listed()
 }//end class

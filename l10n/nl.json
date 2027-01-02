@@ -1,5 +1,8 @@
 {
     "translations": {
+        "Business value {businessValue}": "Bedrijfswaarde {businessValue}",
+        "Technical fit {technicalFit}": "Technische geschiktheid {technicalFit}",
+        "Risk score {riskScore}": "Risicoscore {riskScore}",
         "No figures for this organisation": "Geen cijfers voor deze organisatie",
         "No two applications fulfil the same reference component": "Geen twee applicaties vervullen dezelfde referentiecomponent",
         "This organisation has no applications in use": "Deze organisatie heeft geen applicaties in gebruik",
@@ -1856,6 +1859,7 @@
         "Add API": "API toevoegen",
         "No APIs registered for this application": "Geen API's geregistreerd voor deze applicatie",
         "Applications ({count}): {names}": "Applicaties ({count}): {names}",
+        "Coverage": "Dekking",
         "Coverage on a GEMMA view": "Dekking op een GEMMA-view",
         "Empty view": "Lege view",
         "GEMMA view": "GEMMA-view",

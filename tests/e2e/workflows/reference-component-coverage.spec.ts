@@ -140,27 +140,33 @@ test.afterAll(async () => {
 })
 
 // @e2e reference-component-coverage::an-information-manager-filters-on-overlap
+// @e2e reference-component-coverage::the-plate-is-manifest-config
 test('the GEMMA plate shows the overlap with both applications and the gap', async ({
 	page,
 }) => {
 	await openFor(page, '/gemma-plaat')
 
-	const plate = page.getByTestId('gemma-plate-groups')
-	const tile = plate.getByRole('button', { name: new RegExp(doubled) })
-	await expect(tile).toHaveAttribute('data-state', 'overlap', { timeout: 30000 })
-	await expect(tile).toContainText(`${RUN_ID} application A`)
-	await expect(tile).toContainText(`${RUN_ID} application B`)
-	await expect(
-		plate.getByRole('button', { name: new RegExp(missing) }),
-	).toHaveAttribute('data-state', 'gap')
+	// The plate is the shared grouped-cards widget: one card per reference
+	// component, its state as the card's pill and its applications in the meta.
+	const plate = page.getByTestId('cn-grouped-cards')
+	const card = (name: string) =>
+		plate.getByTestId('cn-grouped-cards-item').filter({ hasText: name })
+	await expect(card(doubled).getByTestId('cn-grouped-cards-item-pill')).toHaveText(
+		'Overlap',
+		{ timeout: 30000 },
+	)
+	await expect(card(doubled)).toContainText(`${RUN_ID} application A`)
+	await expect(card(doubled)).toContainText(`${RUN_ID} application B`)
+	await expect(card(missing).getByTestId('cn-grouped-cards-item-pill')).toHaveText('Gap')
 
-	await page.getByTestId('gemma-plate-filter-overlap').click()
-	await expect(
-		plate.getByRole('button', { name: new RegExp(missing) }),
-	).toHaveCount(0)
-	await expect(
-		plate.getByRole('button', { name: new RegExp(doubled) }),
-	).toBeVisible()
+	// The state filter is a chip row kept in the address; it hides cards without a new read.
+	await page
+		.getByTestId('cn-workspace-filter-chips')
+		.getByText('Overlap', { exact: true })
+		.click()
+	await expect(page).toHaveURL(/[?&]state=overlap/)
+	await expect(card(missing)).toHaveCount(0)
+	await expect(card(doubled)).toBeVisible()
 })
 
 // @e2e reference-component-coverage::an-information-manager-sees-their-applications-on-a-gemma-view
