@@ -137,23 +137,17 @@ class LicensePostureService implements LicensePostureServiceInterface {
 	private function rollups(array $read, array $config): array {
 		$catalogue = ['modules' => $read['modules'], 'usages' => $read['usages']];
 		$contracts = $this->contracts(config: $config);
-		$vendors   = $this->vendors->vendors(catalogue: $catalogue, contracts: $contracts);
-		$saas      = $this->saas->rows(catalogue: $catalogue, contracts: $contracts);
-		if (($read['saasScope'] ?? '') === self::OUTSIDE_IT) {
-			$saas = array_values(array_filter($saas, static fn (array $row): bool => $row['boughtOutsideIt'] === true));
-		}
-		$seats     = $this->seats->rows(contracts: $contracts, usages: $read['usages']);
-		$names     = ['organisations' => [], 'modules' => self::namesOf(records: $read['modules'])];
-		if (($vendors !== [] || $saas !== [] || $seats !== []) && $config['organisation'] !== 0) {
-			$names['organisations'] = self::namesOf(
-				records: $this->read(source: ['register' => $config['register'], 'schema' => $config['organisation']], filters: [])
-			);
-		}
+		$tables    = [
+			'vendors' => $this->vendors->vendors(catalogue: $catalogue, contracts: $contracts),
+			'saas'    => $this->saasRows(catalogue: $catalogue, contracts: $contracts, scope: (string)($read['saasScope'] ?? '')),
+			'seats'   => $this->seats->rows(contracts: $contracts, usages: $read['usages']),
+		];
+		$names     = $this->names(read: $read, config: $config, fill: array_filter($tables) !== []);
 
 		$rollups = [
-			'vendors' => self::vendorsNamed(vendors: $vendors, names: $names['organisations']),
-			'saas'    => self::saasNamed(rows: $saas, names: $names),
-			'seats'   => self::seatsNamed(rows: $seats, names: $names),
+			'vendors' => self::vendorsNamed(vendors: $tables['vendors'], names: $names['organisations']),
+			'saas'    => self::saasNamed(rows: $tables['saas'], names: $names),
+			'seats'   => self::seatsNamed(rows: $tables['seats'], names: $names),
 		];
 		if ($read['organisation'] !== null) {
 			$report                  = $this->figures->organisation(organisation: $read['organisation'], catalogue: $catalogue);
@@ -162,6 +156,43 @@ class LicensePostureService implements LicensePostureServiceInterface {
 
 		return $rollups;
 	}//end rollups()
+
+	/**
+	 * The SaaS rows, only those bought outside IT when the scope says so.
+	 *
+	 * @param array{modules: array<int, array<string, mixed>>, usages: array<int, array<string, mixed>>} $catalogue The modules and usages.
+	 * @param array<int, array<string, mixed>>                                                           $contracts The contract records.
+	 * @param string                                                                                     $scope     The SaaS scope asked for.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function saasRows(array $catalogue, array $contracts, string $scope): array {
+		$rows = $this->saas->rows(catalogue: $catalogue, contracts: $contracts);
+		if ($scope !== self::OUTSIDE_IT) {
+			return $rows;
+		}
+
+		return array_values(array_filter($rows, static fn (array $row): bool => $row['boughtOutsideIt'] === true));
+	}//end saasRows()
+
+	/**
+	 * The module names, and the organisation names when a table needs them and the schema is configured.
+	 *
+	 * @param array<string, mixed> $read   The modules read.
+	 * @param array<string, int>   $config The ids.
+	 * @param bool                 $fill   Whether any table has rows to name.
+	 *
+	 * @return array{organisations: array<string, string>, modules: array<string, string>}
+	 */
+	private function names(array $read, array $config, bool $fill): array {
+		$names = ['organisations' => [], 'modules' => self::namesOf(records: $read['modules'])];
+		if ($fill === true && $config['organisation'] !== 0) {
+			$source                 = ['register' => $config['register'], 'schema' => $config['organisation']];
+			$names['organisations'] = self::namesOf(records: $this->read(source: $source, filters: []));
+		}
+
+		return $names;
+	}//end names()
 
 	/**
 	 * The display names of records by id: `name`, else `title`; records without either are left out.
@@ -275,13 +306,23 @@ class LicensePostureService implements LicensePostureServiceInterface {
 			throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
 		}
 
-		// The contract and organisation schemas are optional: without them the vendors carry
-		// no annualised cost, and their id as their name.
-		return $ids + [
+		return $ids + $this->optionalIds(config: $config);
+	}//end config()
+
+	/**
+	 * The contract and organisation schema ids, 0 when not configured: without them the vendors carry
+	 * no annualised cost, and their id as their name.
+	 *
+	 * @param array<string, mixed> $config The catalogue configuration.
+	 *
+	 * @return array{contract: int, organisation: int}
+	 */
+	private function optionalIds(array $config): array {
+		return [
 			'contract' => (int)($config['contract_schema'] ?? 0),
 			'organisation' => (int)($config['organisatie_schema'] ?? 0),
 		];
-	}//end config()
+	}//end optionalIds()
 
 	/**
 	 * One bounded read of a schema with the caller's rights.

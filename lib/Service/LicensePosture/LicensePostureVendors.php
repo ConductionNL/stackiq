@@ -118,27 +118,6 @@ final class LicensePostureVendors {
 	}//end counted()
 
 	/**
-	 * The contracts as the rows the cost is added up from: the usage they belong to, the amount and the period.
-	 *
-	 * @param array<int, array<string, mixed>> $contracts The contract records.
-	 *
-	 * @return array<int, array{usage: string, cost: mixed, period: mixed}>
-	 */
-	private function costRows(array $contracts): array {
-		$rows = [];
-		foreach ($contracts as $record) {
-			$contract = self::dataOf(record: $record);
-			$rows[]   = [
-				'usage'  => self::relationId(value: ($contract['usage'] ?? null)),
-				'cost'   => ($contract['cost'] ?? null),
-				'period' => ($contract['costPeriod'] ?? null),
-			];
-		}
-
-		return $rows;
-	}//end costRows()
-
-	/**
 	 * A usage record's uuid: its own id, its `@self` id or the id in its data; empty when it has none.
 	 *
 	 * @param mixed $record The usage record.

@@ -46,52 +46,70 @@ final class LicensePostureSeats {
 	 * @spec openspec/specs/licence-seats/spec.md#requirement-req-lsc-003-the-license-posture-page-shall-list-every-counted-licence-contract-with-its-seat-state-over-use-first
 	 */
 	public function rows(array $contracts, array $usages): array {
-		$usageIndex = [];
-		foreach ($usages as $record) {
-			$id = self::recordId(record: $record);
-			if ($id !== '') {
-				$usageIndex[$id] = self::dataOf(record: $record);
-			}
-		}
-
-		$rows = [];
+		$usageIndex = $this->usageIndex(usages: $usages);
+		$rows       = [];
 		foreach ($contracts as $record) {
-			$data     = self::dataOf(record: $record);
-			$metric = $data['licenceMetric'] ?? '';
-			$bought = self::seatCount(value: ($data['licencesBought'] ?? null));
-			$inUse  = self::seatCount(value: ($data['licencesInUse'] ?? null));
-			if (is_string($metric) === false || $metric === '' || $bought === null || in_array($metric, self::UNCOUNTED_METRICS, true) === true) {
-				continue;
+			$row = $this->row(record: $record, usageIndex: $usageIndex);
+			if ($row !== null) {
+				$rows[] = $row;
 			}
-
-			$usage  = ($usageIndex[self::relationId(value: ($data['usage'] ?? null))] ?? []);
-			$rows[] = [
-				'contractId'     => self::recordId(record: $record),
-				'contractNumber' => (string)($data['contractNumber'] ?? ''),
-				'moduleId'       => self::relationId(value: ($usage['module'] ?? null)),
-				'consumerId'     => self::relationId(value: ($usage['consumer'] ?? null)),
-				'metric'         => $metric,
-				'bought'         => $bought,
-				'inUse'          => $inUse,
-				'state'          => self::state(inUse: $inUse, bought: $bought),
-				'over'           => self::over(inUse: $inUse, bought: $bought),
-			];
 		}
 
-		usort(
-			$rows,
-			static function (array $left, array $right): int {
-				$byRank = (self::rank(row: $left) <=> self::rank(row: $right));
-				if ($byRank !== 0) {
-					return $byRank;
-				}
-
-				return ($right['over'] <=> $left['over']);
-			}
-		);
+		usort($rows, static fn (array $left, array $right): int => (self::rank(row: $left) <=> self::rank(row: $right)) ?: ($right['over'] <=> $left['over']));
 
 		return $rows;
 	}//end rows()
+
+	/**
+	 * The usage data by usage id.
+	 *
+	 * @param array<int, array<string, mixed>> $usages The usage records.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function usageIndex(array $usages): array {
+		$index = [];
+		foreach ($usages as $record) {
+			$id = self::recordId(record: $record);
+			if ($id !== '') {
+				$index[$id] = self::dataOf(record: $record);
+			}
+		}
+
+		return $index;
+	}//end usageIndex()
+
+	/**
+	 * The seat row of one contract, null when it counts no seats.
+	 *
+	 * @param mixed                                $record     The contract record.
+	 * @param array<string, array<string, mixed>> $usageIndex The usage data by id.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function row(mixed $record, array $usageIndex): ?array {
+		$data   = self::dataOf(record: $record);
+		$metric = $data['licenceMetric'] ?? '';
+		$bought = self::seatCount(value: ($data['licencesBought'] ?? null));
+		if (is_string($metric) === false || $metric === '' || $bought === null || in_array($metric, self::UNCOUNTED_METRICS, true) === true) {
+			return null;
+		}
+
+		$inUse = self::seatCount(value: ($data['licencesInUse'] ?? null));
+		$usage = ($usageIndex[self::relationId(value: ($data['usage'] ?? null))] ?? []);
+
+		return [
+			'contractId'     => self::recordId(record: $record),
+			'contractNumber' => (string)($data['contractNumber'] ?? ''),
+			'moduleId'       => self::relationId(value: ($usage['module'] ?? null)),
+			'consumerId'     => self::relationId(value: ($usage['consumer'] ?? null)),
+			'metric'         => $metric,
+			'bought'         => $bought,
+			'inUse'          => $inUse,
+			'state'          => self::state(inUse: $inUse, bought: $bought),
+			'over'           => self::over(inUse: $inUse, bought: $bought),
+		];
+	}//end row()
 
 	/**
 	 * Where a counted contract stands: in use against bought.
@@ -152,16 +170,11 @@ final class LicensePostureSeats {
 	 * @return int|null
 	 */
 	private static function seatCount(mixed $value): ?int {
-		if ($value === null || $value === '' || is_numeric($value) === false) {
+		if (is_numeric($value) === false || (float)$value < 0 || floor((float)$value) !== (float)$value) {
 			return null;
 		}
 
-		$number = (float)$value;
-		if ($number < 0 || floor($number) !== $number) {
-			return null;
-		}
-
-		return (int)$number;
+		return (int)$value;
 	}//end seatCount()
 
 	/**
