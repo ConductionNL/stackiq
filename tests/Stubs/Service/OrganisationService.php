@@ -43,6 +43,15 @@ abstract class OrganisationService {
 	abstract public function getActiveOrganisation(?array $preloadedOrgs = null): ?Organisation;
 
 	/**
+	 * Whether the current user can access the organisation.
+	 *
+	 * @param string $uuid The organisation UUID.
+	 *
+	 * @return bool
+	 */
+	abstract public function hasAccessToOrganisation(string $uuid): bool;
+
+	/**
 	 * Get the default organisation, creating it when it does not exist yet.
 	 *
 	 * @return Organisation

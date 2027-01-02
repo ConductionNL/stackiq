@@ -52,6 +52,13 @@ class OrganisatieService {
 	private const SLUG_CONFLICT = 'OCA\\OpenRegister\\Exception\\OrganisationSlugConflictException';
 
 	/**
+	 * Why the last created organisation was left a root organisation, or null.
+	 *
+	 * @var string|null
+	 */
+	private ?string $parentLinkWarning = null;
+
+	/**
 	 * OrganisatieService constructor.
 	 *
 	 * @param LoggerInterface $logger Logger interface
@@ -79,6 +86,7 @@ class OrganisatieService {
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
 	public function createOrganisationInOpenRegister(array $objectData): ?object {
+		$this->parentLinkWarning = null;
 		try {
 			return $this->createOrganisation(objectData: $objectData);
 		} catch (\Exception $e) {
@@ -470,6 +478,14 @@ class OrganisatieService {
 		$organisationEntity->setParent($parentOrgUuid);
 		$saved = $organisationMapper->save($organisationEntity);
 
+		if ($this->creatorHasAccess(organisationUuid: (string) $saved->getUuid()) === false) {
+			return $this->rollBackParentLink(
+				organisationMapper: $organisationMapper,
+				organisationEntity: $saved,
+				parentOrgUuid: $parentOrgUuid
+			);
+		}
+
 		$this->logger->info(
 			'OrganisatieService: Linked organisation to parent',
 			$this->parentLinkContext(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid)
@@ -477,6 +493,64 @@ class OrganisatieService {
 
 		return $saved;
 	}//end saveParentLink()
+
+	/**
+	 * Whether the current user can still open the organisation after the parent link.
+	 *
+	 * @param string $organisationUuid The organisation UUID.
+	 *
+	 * @return bool False only when OpenRegister reports no access.
+	 */
+	private function creatorHasAccess(string $organisationUuid): bool {
+		try {
+			$organisations = $this->container->get('OCA\\OpenRegister\\Service\\OrganisationService');
+
+			return $organisations->hasAccessToOrganisation($organisationUuid) === true;
+		} catch (\Throwable $e) {
+			// Access that cannot be read is not a reason to undo the link.
+			$this->logger->debug('OrganisatieService: Could not check the creator\'s access', ['error' => $e->getMessage()]);
+			return true;
+		}
+	}//end creatorHasAccess()
+
+	/**
+	 * Undo a parent link that cost the creator access, and remember why.
+	 *
+	 * @param object $organisationMapper The OrganisationMapper.
+	 * @param \OCA\OpenRegister\Db\Organisation $organisationEntity The linked organisation entity.
+	 * @param string $parentOrgUuid The parent that was set.
+	 *
+	 * @return \OCA\OpenRegister\Db\Organisation The organisation as a root organisation.
+	 *
+	 * @spec openspec/specs/organisatie-service/spec.md
+	 */
+	private function rollBackParentLink(
+		object $organisationMapper,
+		\OCA\OpenRegister\Db\Organisation $organisationEntity,
+		string $parentOrgUuid,
+	): \OCA\OpenRegister\Db\Organisation {
+		$organisationEntity->setParent(null);
+		$saved = $organisationMapper->save($organisationEntity);
+
+		$this->parentLinkWarning = 'The new organisation was kept as a root organisation: linking it to its parent would remove your access to it.';
+		$this->logger->warning(
+			'OrganisatieService: Parent link would remove the creator\'s access, rolled back',
+			$this->parentLinkContext(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid)
+		);
+
+		return $saved;
+	}//end rollBackParentLink()
+
+	/**
+	 * The warning for the last creation: set when the parent link was rolled back.
+	 *
+	 * @return string|null The warning, or null when the parent link held.
+	 *
+	 * @spec openspec/specs/organisatie-service/spec.md
+	 */
+	public function getParentLinkWarning(): ?string {
+		return $this->parentLinkWarning;
+	}//end getParentLinkWarning()
 
 	/**
 	 * The log context naming the organisation and the parent it is linked to.
