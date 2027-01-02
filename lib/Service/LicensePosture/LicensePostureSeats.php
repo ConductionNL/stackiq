@@ -112,21 +112,35 @@ final class LicensePostureSeats {
 			return null;
 		}
 
-		$inUse = self::seatCount(value: ($data['licencesInUse'] ?? null));
 		$usage = ($usageIndex[self::relationId(value: ($data['usage'] ?? null))] ?? []);
+
+		return $this->rowOf(record: $record, counts: ['metric' => $metric, 'bought' => $bought, 'usage' => $usage]);
+	}//end row()
+
+	/**
+	 * The seat row of a counted contract.
+	 *
+	 * @param mixed                $record The contract record.
+	 * @param array<string, mixed> $counts The metric, the licences bought and the contract's usage data.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function rowOf(mixed $record, array $counts): array {
+		$data  = self::dataOf(record: $record);
+		$inUse = self::seatCount(value: ($data['licencesInUse'] ?? null));
 
 		return [
 			'contractId'     => self::recordId(record: $record),
 			'contractNumber' => (string)($data['contractNumber'] ?? ''),
-			'moduleId'       => self::relationId(value: ($usage['module'] ?? null)),
-			'consumerId'     => self::relationId(value: ($usage['consumer'] ?? null)),
-			'metric'         => $metric,
-			'bought'         => $bought,
+			'moduleId'       => self::relationId(value: ($counts['usage']['module'] ?? null)),
+			'consumerId'     => self::relationId(value: ($counts['usage']['consumer'] ?? null)),
+			'metric'         => $counts['metric'],
+			'bought'         => $counts['bought'],
 			'inUse'          => $inUse,
-			'state'          => self::state(inUse: $inUse, bought: $bought),
-			'over'           => self::over(inUse: $inUse, bought: $bought),
+			'state'          => self::state(inUse: $inUse, bought: $counts['bought']),
+			'over'           => self::over(inUse: $inUse, bought: $counts['bought']),
 		];
-	}//end row()
+	}//end rowOf()
 
 	/**
 	 * Where a counted contract stands: in use against bought.
