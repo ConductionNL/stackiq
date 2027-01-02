@@ -6019,6 +6019,7 @@ OC.L10N.register(
         "Add API": "API toevoegen",
         "No APIs registered for this application": "Geen API's geregistreerd voor deze applicatie",
         "Applications ({count}): {names}": "Applicaties ({count}): {names}",
+        "Coverage": "Dekking",
         "Coverage on a GEMMA view": "Dekking op een GEMMA-view",
         "Empty view": "Lege view",
         "GEMMA view": "GEMMA-view",

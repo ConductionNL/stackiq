@@ -67,7 +67,6 @@ import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
 import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
 import DataQualityReportView from './views/organisaties/DataQualityReport.vue'
-import GemmaPlateView from './views/organisaties/GemmaPlate.vue'
 import PortfolioReportView from './views/organisaties/PortfolioReport.vue'
 import CustomReportsView from './views/reports/CustomReportsView.vue'
 import StackiqSettingsPage from './views/settings/StackiqSettings.vue'
@@ -353,12 +352,6 @@ export default {
 	// organisation type, with Keep access / Remove role / Disable account per row.
 	// @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	AccessReviewView,
-	// --- Lib gap: the GEMMA plate. ---
-	// GET /api/reference-component-coverage joins one organisation's usages
-	// with the GEMMA reference components; a component nobody uses has no
-	// facet bucket, so no index or dashboard page can show the gaps.
-	// @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
-	GemmaPlateView,
 	// --- Lib gap: today's landscape next to the plan or a scenario. ---
 	// GET /api/landscape-comparison derives both landscapes from the usage
 	// dates and a scenario's change set; the scenario page also applies an
