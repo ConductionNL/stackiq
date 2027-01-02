@@ -296,7 +296,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			return null;
 		}
 
-		$registerId = $this->settingsService->getVoorzieningenConfig()['register'] ?? null;
+		$registerId = $this->settingsService->getRegisterIdForObjectType('compliancy');
 		if ($registerId === null) {
 			$this->logger->warning('ModuleComplianceService: Voorzieningen register not configured', ['moduleUuid' => $moduleUuid]);
 			return null;
@@ -478,8 +478,7 @@ class ModuleComplianceService implements ModuleComplianceServiceInterface {
 			throw new \RuntimeException('Compliance schema not configured');
 		}
 
-		$voorzieningenConfig = $this->settingsService->getVoorzieningenConfig();
-		$registerId = $voorzieningenConfig['register'] ?? null;
+		$registerId = $this->settingsService->getRegisterIdForObjectType('compliancy');
 		if ($registerId === null) {
 			throw new \RuntimeException('Voorzieningen register not configured');
 		}

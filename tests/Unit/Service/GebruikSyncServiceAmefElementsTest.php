@@ -187,7 +187,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingConfiguration(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7']);
+		$this->configure(['amef_register' => '7']);
 		$this->objectService->expects($this->never())->method('searchObjects');
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => [['id' => 'r-1']]]));
@@ -206,7 +206,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testElementsWithoutSlugs(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7', 'element_schema' => '8']);
+		$this->configure(['amef_register' => '7', 'element_schema' => '8']);
 		$this->objectService->method('searchObjects')->willReturn([$this->element(['name' => 'no slug'])]);
 		$this->objectService->expects($this->never())->method('saveObject');
 
@@ -230,7 +230,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testElementsWithSlugsAreSaved(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(
+		$this->configure(
 			['amef_register' => '7', 'element_schema' => '8', 'register' => '3', 'gebruik_schema' => '4']
 		);
 		$this->objectService->method('searchObjects')->willReturnOnConsecutiveCalls(
@@ -271,7 +271,7 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testFailingSaveIsReported(): void {
-		$this->settingsService->method('getVoorzieningenConfig')->willReturn(['amef_register' => '7', 'element_schema' => '8']);
+		$this->configure(['amef_register' => '7', 'element_schema' => '8']);
 		$this->objectService->method('searchObjects')->willReturn([$this->element(['slug' => 'a'])]);
 
 		$stats = $this->process($this->gebruik(['usedForReferenceComponents' => [['id' => 'r-1']]]));
@@ -286,4 +286,19 @@ class GebruikSyncServiceAmefElementsTest extends TestCase {
 		);
 		$this->assertSame('error Failed to update gebruik object', $this->trail()[2]);
 	}//end testFailingSaveIsReported()
+	/**
+	 * Gives the resolver the ids a voorzieningen config used to carry.
+	 *
+	 * @param array<string, string> $config The register and schema ids by their old config key.
+	 *
+	 * @return void
+	 */
+	private function configure(array $config): void {
+		// The AMEF register and element schema stay on the config; the usage ids come from the resolver.
+		$this->settingsService->method('getVoorzieningenConfig')->willReturn($config);
+		$id = static fn (string $key) => (isset($config[$key]) === true ? (int)$config[$key] : null);
+		$this->settingsService->method('getRegisterIdForObjectType')->with('usage')->willReturn($id('register'));
+		$this->settingsService->method('getSchemaIdForObjectType')->with('usage')->willReturn($id('gebruik_schema'));
+	}//end configure()
+
 }//end class
