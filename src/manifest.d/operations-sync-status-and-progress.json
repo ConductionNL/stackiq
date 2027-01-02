@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "operations-sync-status-and-progress: the organisation sync's schedule, its last run and a running sync, for Nextcloud admins and functional administrators. The menu entry carries permission sync.view, which DashboardController provides only to those users (D5); src/menu-layout.json relocates it under Organisations (ADR-097). The page is custom because it polls GET /api/sync/status while a run is going, which no built-in page type does.",
+	"_note": "operations-sync-status-and-progress: the organisation sync's schedule, its last run and a running sync, for Nextcloud admins and functional administrators. The menu entry carries permission sync.view, which DashboardController provides only to those users (D5); src/menu-layout.json relocates it under Organisations (ADR-097). The page is a dashboard of fact cards over that endpoint, read once when the page opens.",
 	"menu": [
 		{
 			"id": "SyncStatusMenu",
@@ -15,10 +15,182 @@
 		{
 			"id": "SyncStatus",
 			"route": "/organisaties/synchronisation",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Synchronisation",
-			"component": "SyncStatusView",
-			"_note": "Custom, not a built-in type: the page asks GET /api/sync/status again every three seconds while a run is going and stops when it ends, which no built-in page type does. The endpoint refuses anyone but Nextcloud admins and functional administrators with 403; the menu entry hides itself for them through permission sync.view.",
+			"_note": "A dashboard of three fact cards over GET /api/sync/status (Schedule, Running now, Last run). Every card reads that one endpoint, so the page asks once per round; the facts widget fetches the endpoint once when the page opens (live polling waits for facts-widget support in nextcloud-vue). The endpoint refuses anyone but Nextcloud admins and functional administrators, and the page and its menu entry carry permission sync.view, which DashboardController provides only to those.",
+			"config": {
+				"description": "The organisation sync keeps organisations, contact persons and their accounts in step with the catalogue.",
+				"allowEdit": false,
+				"widgets": [
+					{
+						"id": "sync-schedule",
+						"type": "facts",
+						"title": "Schedule",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/sync/status"
+							},
+							"fields": [
+								{
+									"key": "interval",
+									"label": "Runs",
+									"path": "interval",
+									"map": {
+										"0": "Not scheduled",
+										"60": "Every minute",
+										"300": "Every 5 minutes",
+										"3600": "Every hour"
+									}
+								},
+								{
+									"key": "enabled",
+									"label": "Scheduled sync",
+									"path": "enabled",
+									"map": {
+										"true": "On",
+										"false": "Off"
+									}
+								}
+							]
+						}
+					},
+					{
+						"id": "sync-running",
+						"type": "facts",
+						"title": "Running now",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/sync/status"
+							},
+							"fields": [
+								{
+									"key": "phase",
+									"label": "Running",
+									"path": "current.phase",
+									"map": {
+										"initializing": "Starting",
+										"processing_organizations": "Processing organisations",
+										"processing_contacts": "Processing contact persons",
+										"processing_users": "Processing users",
+										"finalizing": "Finishing",
+										"completed": "Completed"
+									}
+								},
+								{
+									"as": "meter",
+									"key": "progress",
+									"label": "Progress",
+									"path": "current.percentage",
+									"limit": 100,
+									"format": "number",
+									"decimals": 0
+								},
+								{
+									"key": "items",
+									"as": "text",
+									"template": "{current.processed_items} of {current.total_items} items"
+								}
+							],
+							"emptyText": "No sync is running."
+						}
+					},
+					{
+						"id": "sync-last-run",
+						"type": "facts",
+						"title": "Last run",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/sync/status"
+							},
+							"fields": [
+								{
+									"key": "finishedAt",
+									"label": "Finished",
+									"path": "lastRun.finishedAt"
+								},
+								{
+									"key": "startedAt",
+									"label": "Started",
+									"path": "lastRun.startedAt"
+								},
+								{
+									"key": "trigger",
+									"label": "Started by",
+									"path": "lastRun.trigger",
+									"map": {
+										"manual": "Started by hand",
+										"scheduled": "Schedule"
+									}
+								},
+								{
+									"key": "organizationsProcessed",
+									"label": "Organisations processed",
+									"path": "lastRun.organizationsProcessed",
+									"format": "number"
+								},
+								{
+									"key": "entitiesCreated",
+									"label": "Entities created",
+									"path": "lastRun.entitiesCreated",
+									"format": "number"
+								},
+								{
+									"key": "entitiesUpdated",
+									"label": "Entities updated",
+									"path": "lastRun.entitiesUpdated",
+									"format": "number"
+								},
+								{
+									"key": "contactPersonsProcessed",
+									"label": "Contact persons processed",
+									"path": "lastRun.contactPersonsProcessed",
+									"format": "number"
+								},
+								{
+									"key": "usersCreated",
+									"label": "Users created",
+									"path": "lastRun.usersCreated",
+									"format": "number"
+								},
+								{
+									"key": "errorCount",
+									"label": "Errors",
+									"path": "lastRun.errorCount",
+									"format": "number",
+									"emptyValue": "0"
+								}
+							],
+							"emptyText": "The sync has not run yet."
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "sync-schedule",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": "2",
+						"widgetId": "sync-running",
+						"gridX": 0,
+						"gridY": 3,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": "3",
+						"widgetId": "sync-last-run",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 3
+					}
+				]
+			},
 			"permission": "sync.view"
 		}
 	]

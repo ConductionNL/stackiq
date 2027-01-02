@@ -1421,7 +1421,6 @@ OC.L10N.register(
         "external recipients are off": "externe ontvangers staan uit",
         "not on the item": "staat niet op het item",
         "not a valid address": "geen geldig adres",
-        "Progress": "Voortgang",
         "(current step)": "(huidige stap)",
         "(completed)": "(afgerond)",
         "(upcoming)": "(volgt nog)",
@@ -7311,7 +7310,11 @@ OC.L10N.register(
         "Applications in use whose version ends support within the next day, earliest first.": "Applicaties in gebruik waarvan de versie binnen een dag de ondersteuning verliest, de eerste bovenaan.",
         "Applications in use whose version ends support within the next {days} days, earliest first.": "Applicaties in gebruik waarvan de versie binnen {days} dagen de ondersteuning verliest, de eerste bovenaan.",
         "EOL approaching": "Einde ondersteuning nadert",
-        "No application in use ends support soon": "Geen applicatie in gebruik verliest binnenkort de ondersteuning"
+        "No application in use ends support soon": "Geen applicatie in gebruik verliest binnenkort de ondersteuning",
+        "Every 5 minutes": "Elke 5 minuten",
+        "No sync is running.": "Er loopt geen synchronisatie.",
+        "Progress": "Voortgang",
+        "{current.processed_items} of {current.total_items} items": "{current.processed_items} van {current.total_items} items"
     },
     "nplurals=2; plural=(n != 1);"
 )
