@@ -138,9 +138,13 @@ test('a usage row shows 10,000 euro a year beside business value 4 and risk 2', 
 		.first()
 		.click()
 
-	const row = page.getByTestId('pr-row').filter({ hasText: application })
+	// The "Applications in use" record list of the dashboard: one row per usage,
+	// its meta line carrying the scores and the annualised cost.
+	const row = page
+		.getByTestId('cn-record-list-item')
+		.filter({ hasText: application })
 	await expect(row).toBeVisible({ timeout: 30000 })
-	// Business value / technical fit / risk score.
-	await expect(row).toContainText('4 / 3 / 2')
+	await expect(row).toContainText('Business value 4')
+	await expect(row).toContainText('Risk score 2')
 	await expect(row).toContainText('10.000')
 })

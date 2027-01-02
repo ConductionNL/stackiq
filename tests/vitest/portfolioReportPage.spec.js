@@ -67,6 +67,14 @@ describe('Portfolio rationalization page', () => {
 		expect(rows.pill.cases[0].when).toEqual({ field: 'timeMismatch', op: 'eq', value: true })
 	})
 
+	it("shows each application's cost beside its business value, technical fit and risk score", () => {
+		const parts = widgets['portfolio-rows'].content.meta.parts
+		expect(parts).toContain('Business value {businessValue}')
+		expect(parts).toContain('Technical fit {technicalFit}')
+		expect(parts).toContain('Risk score {riskScore}')
+		expect(parts).toContain('{annualisedCost|currency} a year')
+	})
+
 	it('exports the CSV of the same endpoint', () => {
 		const [action] = page.config.headerActions
 		expect(action.href).toBe(`${REPORT}?format=csv&organisation=@workspace.organisation`)

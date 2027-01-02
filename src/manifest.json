@@ -1556,6 +1556,9 @@
 							"meta": {
 								"parts": [
 									"Suggested: {suggestedTimeClassification}",
+									"Business value {businessValue}",
+									"Technical fit {technicalFit}",
+									"Risk score {riskScore}",
 									"{lifecyclePhase}",
 									"{annualisedCost|currency} a year"
 								]

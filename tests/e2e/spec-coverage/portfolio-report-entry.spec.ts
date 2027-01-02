@@ -31,7 +31,11 @@ test('Reports in the navigation shows the portfolio card, and the card opens /po
 
 	await card.click()
 	await expect(page).toHaveURL(/\/apps\/stackiq\/portfolio-report\/?$/)
+	// The dashboard's own header: its organisation filter and the CSV export.
 	await expect(
-		main.getByRole('button', { name: 'Refresh report' }).first(),
+		main.getByTestId('cn-page-filter-organisation').first(),
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		main.getByText('Export CSV', { exact: true }).first(),
 	).toBeVisible({ timeout: 30000 })
 })
