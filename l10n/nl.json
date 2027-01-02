@@ -1,5 +1,8 @@
 {
     "translations": {
+        "Business value {businessValue}": "Bedrijfswaarde {businessValue}",
+        "Technical fit {technicalFit}": "Technische geschiktheid {technicalFit}",
+        "Risk score {riskScore}": "Risicoscore {riskScore}",
         "No figures for this organisation": "Geen cijfers voor deze organisatie",
         "No two applications fulfil the same reference component": "Geen twee applicaties vervullen dezelfde referentiecomponent",
         "This organisation has no applications in use": "Deze organisatie heeft geen applicaties in gebruik",

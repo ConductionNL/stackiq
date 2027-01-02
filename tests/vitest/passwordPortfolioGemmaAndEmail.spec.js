@@ -4,11 +4,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * The change password dialog (its own SHA-1, the breached-password check by
- * hash prefix, the requirements and saving), the portfolio report, the GEMMA
+ * hash prefix, the requirements and saving), the GEMMA
  * reference component plate and the email settings section, each run against
  * a plain component context with their stores and APIs doubled.
- *
- * @spec openspec/specs/portfolio-rationalization-time/spec.md
  */
 
 import { createHash } from 'node:crypto'
@@ -63,8 +61,8 @@ vi.mock('../../src/store/store.js', () => store)
 
 const { default: ChangePasswordDialog } =
 	await import('../../src/dialogs/ChangePasswordDialog.vue')
-const { default: PortfolioReport } =
-	await import('../../src/views/organisaties/PortfolioReport.vue')
+const { default: GemmaPlate } =
+	await import('../../src/views/organisaties/GemmaPlate.vue')
 const { default: EmailConfiguration } =
 	await import('../../src/views/settings/sections/EmailConfiguration.vue')
 
@@ -253,170 +251,116 @@ describe('ChangePasswordDialog', () => {
 	})
 })
 
-describe('PortfolioReport', () => {
-	const report = () => context(PortfolioReport)
+describe('GemmaPlate', () => {
+	const plate = () => context(GemmaPlate)
 	const { objectStore } = store
 
-	beforeEach(() => {
-		Object.assign(objectStore, {
-			collections: {},
-			settings: null,
-			objectTypeRegistry: {},
-			fetchSettings: null,
-			registerObjectType: null,
-			fetchCollection: null,
-		})
-	})
-
-	it('lists the organisations under whichever id they carry', () => {
-		objectStore.collections.organization = {
-			results: [
-				{ uuid: ' u1 ', object: { name: 'Gemeente A' } },
-				{ '@self': { id: 'u2' }, title: 'B' },
-				{ id: 'u3' },
-			],
-		}
-		expect(report().organisationOptions).toEqual([
-			{ uuid: 'u1', label: 'Gemeente A' },
-			{ uuid: 'u2', label: 'B' },
-			{ uuid: 'u3', label: 'u3' },
-		])
-		objectStore.collections.organization = undefined
-		expect(report().organisationOptions).toEqual([])
-	})
-
-	it('registers the organisation type from the settings and loads them', async () => {
-		objectStore.fetchSettings = vi.fn(async () => {
-			objectStore.settings = { voorzieningen: { register: 'reg1' } }
-		})
-		objectStore.registerObjectType = vi.fn()
-		objectStore.fetchCollection = vi.fn()
-		await PortfolioReport.mounted.call(report())
-		expect([
-			objectStore.registerObjectType.mock.calls[0],
-			objectStore.fetchCollection.mock.calls[0],
-		]).toEqual([
-			[
-				'organization',
-				'organization',
-				'reg1',
-				{ registerSlug: 'stackiq', schemaSlug: 'organization' },
-			],
-			['organization', { _limit: 1000 }],
-		])
-		objectStore.objectTypeRegistry = { organization: {} }
-		await report().loadOrganisations()
-		expect([
-			objectStore.fetchSettings.mock.calls.length,
-			objectStore.registerObjectType.mock.calls.length,
-		]).toEqual([1, 1])
-		objectStore.fetchCollection = vi.fn(async () => {
-			throw new Error('x')
-		})
-		await report().loadOrganisations()
-		expect(console.error).toHaveBeenCalled()
-	})
-
-	it('loads the report for the chosen organisation, and nothing without one', async () => {
-		const r = report()
-		r.report = { rows: [] }
-		await r.loadReport()
-		expect([r.report, http.get.mock.calls.length]).toEqual([null, 0])
-		r.selectedOrg = { uuid: 'u1' }
+	it('picks the only organisation by itself and loads its coverage', async () => {
 		http.get.mockResolvedValueOnce({
 			data: {
-				quadrants: {
-					Invest: {
-						count: 2,
-						eolExposedCount: 1,
-						cloudTransition: { SaaS: 2 },
-						annualisedCost: 1000,
-						oneOffCost: 0,
+				components: [
+					{
+						group: 'Zaak',
+						state: 'gap',
+						fillable: true,
+						applications: [],
 					},
-				},
-				rows: [
-					{ quadrant: 'Invest', timeMismatch: true },
-					{ quadrant: 'Migrate' },
+					{
+						state: 'covered',
+						applications: [{ moduleName: 'Zaaksysteem' }, {}],
+					},
 				],
 			},
 		})
-		await r.loadReport()
-		expect(http.get).toHaveBeenCalledWith(
-			'/index.php/apps/stackiq/api/portfolio-report',
+		const p = plate()
+		GemmaPlate.watch.organisationOptions.handler.call(p, [
+			{ uuid: 'u1', label: 'A' },
+		])
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect([http.get.mock.calls[0][1], p.selectedOrg]).toEqual([
 			{ params: { organisation: 'u1' } },
+			{ uuid: 'u1', label: 'A' },
+		])
+		expect(p.groups.map((g) => [g.name, g.components.length])).toEqual([
+			['Zaak', 1],
+			['Other', 1],
+		])
+		p.filter = 'fillable'
+		expect(p.groups.map((g) => g.name)).toEqual(['Zaak'])
+		expect(p.csvUrl).toBe(
+			'/index.php/apps/stackiq/api/reference-component-coverage?organisation=u1&format=csv',
 		)
-		expect(
-			r.quadrantSummary.map((q) => [q.key, q.count, q.cloudTransitionLabel]),
-		).toEqual([
-			['Tolerate', 0, '—'],
-			['Invest', 2, 'SaaS: 2'],
-			['Migrate', 0, '—'],
-			['Eliminate', 0, '—'],
-			['Unclassified', 0, '—'],
+		GemmaPlate.watch.organisationOptions.handler.call(p, [{ uuid: 'u2' }])
+		GemmaPlate.watch.organisationOptions.handler.call(plate(), [
+			{ uuid: 'a' },
+			{ uuid: 'b' },
 		])
-		expect([r.chartSeries[0].data, r.chartCategories]).toEqual([
-			[0, 2, 0, 0, 0],
-			['Tolerate', 'Invest', 'Migrate', 'Eliminate', 'Unclassified'],
-		])
-		expect(Object.keys(r.chartColorMap)).toEqual([
-			'Tolerate',
-			'Invest',
-			'Migrate',
-			'Eliminate',
-			'Unclassified',
-		])
-		expect(r.groupedRows.map((g) => g.rows.length)).toEqual([0, 1, 1, 0, 0])
-		r.onlyMismatch = true
-		expect(r.groupedRows.map((g) => g.rows.length)).toEqual([0, 1, 0, 0, 0])
+		expect(http.get).toHaveBeenCalledTimes(1)
+		objectStore.collections.organization = {
+			results: [{ uuid: 'u9', name: 'N' }],
+		}
+		expect(plate().organisationOptions).toEqual([{ uuid: 'u9', label: 'N' }])
 	})
 
-	it('says why the report could not be loaded', async () => {
-		const r = report()
-		r.selectedOrg = { uuid: 'u1' }
-		http.get.mockRejectedValueOnce({
-			response: { data: { message: 'No access' } },
-		})
-		await r.loadReport()
-		http.get.mockRejectedValueOnce({})
-		const s = report()
-		s.selectedOrg = { uuid: 'u1' }
-		await s.loadReport()
+	it('clears the coverage without an organisation and explains a failure', async () => {
+		const p = plate()
+		Object.assign(p, { coverage: { components: [] }, selected: { id: 1 } })
+		await p.loadCoverage()
 		expect([
-			r.error,
-			s.error,
-			s.report,
-			s.loading,
-			s.quadrantSummary,
-			s.groupedRows,
+			p.coverage,
+			p.selected,
+			http.get.mock.calls.length,
+			p.csvUrl,
 		]).toEqual([
-			'No access',
-			'Failed to load the portfolio report.',
 			null,
+			null,
+			0,
+			'/index.php/apps/stackiq/api/reference-component-coverage?organisation=&format=csv',
+		])
+		p.selectedOrg = { uuid: 'u1' }
+		const errors = []
+		for (const failure of [
+			{ response: { data: { message: 'M' } } },
+			{ response: { data: { error: 'E' } } },
+			{},
+		]) {
+			http.get.mockRejectedValueOnce(failure)
+			await p.loadCoverage()
+			errors.push(p.error)
+		}
+		expect([errors, p.loading, p.coverage]).toEqual([
+			['M', 'E', 'The coverage could not be loaded.'],
 			false,
-			[],
-			[],
+			null,
 		])
 	})
 
-	it('exports the CSV for the chosen organisation and labels scores', () => {
-		const open = vi.fn()
-		vi.stubGlobal('open', open)
-		const r = report()
-		r.exportCsv()
-		r.selectedOrg = { uuid: 'u 1' }
-		r.exportCsv()
-		expect(open.mock.calls).toEqual([
-			[
-				'/index.php/apps/stackiq/api/portfolio-report?organisation=u%201&format=csv',
-				'_blank',
-			],
-		])
+	it('labels a component by its state and its applications', () => {
+		const p = plate()
 		expect([
-			r.scoresLabel({}),
-			r.scoresLabel({ businessValue: 4, riskScore: 2 }),
-			r.quadrantLabel('Invest'),
-			r.quadrantLabel('Odd'),
-		]).toEqual(['—', '4 / - / 2', 'Invest', 'Odd'])
+			p.stateLabel({ state: 'overlap' }),
+			p.stateLabel({ state: 'covered' }),
+			p.stateLabel({ state: 'gap', fillable: true }),
+			p.stateLabel({ state: 'gap' }),
+		]).toEqual(['Overlap', 'Covered', 'Gap, fillable', 'Gap'])
+		expect([
+			p.stateVariant('gap'),
+			p.stateVariant('covered'),
+			p.stateVariant('overlap'),
+			p.stateVariant('odd'),
+		]).toEqual(['error', 'success', 'warning', 'default'])
+		expect([
+			p.applicationNames({
+				applications: [{ moduleName: 'A' }, { moduleName: 'B' }],
+			}),
+			p.applicationNames({ applications: [{}] }),
+		]).toEqual(['A, B', 'No application'])
+		expect(p.filterOptions.map((o) => o.id)).toEqual([
+			'all',
+			'gap',
+			'fillable',
+			'overlap',
+		])
 	})
 })
 

@@ -16,8 +16,8 @@ import type { Page } from '@playwright/test'
  * echoes the nav label for every route. So each test asserts on markup only the
  * page component under test declares — the GEMMA dimension filters that
  * `FacetedCatalogIndexView` builds from `DIMENSION_LABELS`, the "New suite"
- * action `SuitesIndexView` puts in its own action slot, the quadrant table
- * `PortfolioReport` renders from its own `quadrantSummary`, and the "Sync now"
+ * action `SuitesIndexView` puts in its own action slot, the widgets
+ * `PortfolioReport` declares in its manifest dashboard, and the "Sync now"
  * control that exists only inside `EolSyncSettings`.
  *
  * Those anchors are also dataset-independent: they are declared by the
@@ -28,7 +28,7 @@ import type { Page } from '@playwright/test'
  * Components proved reachable here:
  *   - src/views/FacetedCatalogIndexView.vue   (Applications and Services)
  *   - src/views/suites/SuitesIndexView.vue    (Suites)
- *   - src/views/organisaties/PortfolioReport.vue (Portfolio rationalization)
+ *   - the PortfolioReport manifest dashboard (Portfolio rationalization)
  *   - src/views/settings/sections/EolSyncSettings.vue (admin settings section)
  *
  * @spec openspec/specs/gemma-faceted-search/spec.md
@@ -154,25 +154,22 @@ test('portfolio rationalization: PortfolioReport renders its report chrome', asy
 	const main = page.locator(APP_MAIN).first()
 	await expect(main).toBeVisible({ timeout: 30000 })
 
-	// The refresh control is declared unconditionally by THIS component and by
-	// nothing else in the app.
-	//
-	// ⚠️ NOT `[data-testid="pr-summary"]`: that section sits behind
-	// `v-else-if="selectedOrg && report"`. On an instance with no organisation
-	// selected the page correctly renders its empty state instead, so asserting
-	// the summary table would be asserting on seed data, not on the page.
+	// The page is a manifest dashboard since stackiq#3730: the library's
+	// dashboard page with the organisation filter and the CSV export in its
+	// header, and the "Applications in use" list among its widgets. All of it is
+	// declared by this page's manifest entry, so none of it depends on seed data.
+	await expect(main.getByTestId('cn-dashboard-page').first()).toBeVisible({
+		timeout: 30000,
+	})
 	await expect(
-		main.getByRole('button', { name: 'Refresh report' }).first(),
+		main.getByTestId('cn-page-filter-organisation').first(),
 	).toBeVisible({ timeout: 30000 })
-
-	// …and the page is in one of its two legitimate states: the org-picker
-	// empty state, or the rendered quadrant summary. Both are this page's own
-	// markup; neither is the shell.
-	const emptyState = main
-		.getByText('Pick an organisation above', { exact: false })
-		.first()
-	const summary = page.locator('[data-testid="pr-summary"]')
-	await expect(emptyState.or(summary)).toBeVisible({ timeout: 30000 })
+	await expect(
+		main.getByText('Export CSV', { exact: true }).first(),
+	).toBeVisible({ timeout: 30000 })
+	await expect(
+		main.getByText('Applications in use', { exact: true }).first(),
+	).toBeVisible({ timeout: 30000 })
 
 	expectNoAppErrors(bag)
 })

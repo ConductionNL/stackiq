@@ -67,7 +67,6 @@ import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
 import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
 import DataQualityReportView from './views/organisaties/DataQualityReport.vue'
-import PortfolioReportView from './views/organisaties/PortfolioReport.vue'
 import CustomReportsView from './views/reports/CustomReportsView.vue'
 import StackiqSettingsPage from './views/settings/StackiqSettings.vue'
 import SuitesIndexView from './views/suites/SuitesIndexView.vue'
@@ -328,16 +327,6 @@ export default {
 	// the lib grows a facet-sidebar mode whose counts/narrowing are computed by
 	// an external, non-schema-field aggregation (see FacetedCatalogIndexView.vue).
 	FacetedCatalogIndexView,
-	// --- Lib gap: composed backend-aggregate rationalization report. ---
-	// GET /api/portfolio-report (PortfolioReportService) reads TIME quadrant
-	// counts + EOL exposure + cloud-transition share + annualised cost as a
-	// SINGLE bounded, organisation-scoped, RBAC-checked JSON payload plus a
-	// CSV variant. Unlike LicensePostureView/LifecycleRoadmapView (client-side
-	// derivation over full collections) this page is a thin renderer over
-	// that endpoint — no built-in index/detail/dashboard type expresses a
-	// fetched, pre-aggregated multi-metric report with a CSV export button.
-	// @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md
-	PortfolioReportView,
 	// The Custom reports page (insight-exports-and-custom-reports, REQ-CER-004):
 	// the caller's OpenRegister export profiles over the catalogue register.
 	CustomReportsView,

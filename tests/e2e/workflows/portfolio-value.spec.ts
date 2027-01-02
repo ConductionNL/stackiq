@@ -122,7 +122,7 @@ test('scoring value 5 and fit 2 suggests Migrate and keeps Tolerate recorded', a
 })
 
 // @e2e application-value-assessment::finding-the-classes-to-revisit
-test('the mismatch filter lists a usage whose scores contradict its class and leaves out one that agrees', async ({
+test('the mismatch marker flags a usage whose scores contradict its class and not one that agrees', async ({
 	page,
 }) => {
 	await gotoAppRoute(page, '/portfolio-report')
@@ -133,9 +133,13 @@ test('the mismatch filter lists a usage whose scores contradict its class and le
 		.first()
 		.click()
 	await expect(page.getByTestId('pr-value-fit')).toBeVisible({ timeout: 30000 })
-	await page.getByTestId('pr-mismatch-filter').click()
-	const rows = page.getByTestId('pr-row')
+	// The dashboard groups the rows by recorded class and marks a row whose
+	// scores suggest another class with a pill, instead of the old filter.
+	const rows = page.getByTestId('cn-record-list-item')
+	const mismatch = 'Recorded class differs from scores'
 	await expect(rows.filter({ hasText: appY })).toBeVisible({ timeout: 30000 })
 	await expect(rows.filter({ hasText: appY })).toContainText('Eliminate')
-	await expect(rows.filter({ hasText: appZ })).toHaveCount(0)
+	await expect(rows.filter({ hasText: appY })).toContainText(mismatch)
+	await expect(rows.filter({ hasText: appZ })).toBeVisible()
+	await expect(rows.filter({ hasText: appZ })).not.toContainText(mismatch)
 })
