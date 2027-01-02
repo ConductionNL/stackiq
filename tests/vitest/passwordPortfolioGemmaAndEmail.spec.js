@@ -4,11 +4,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * The change password dialog (its own SHA-1, the breached-password check by
- * hash prefix, the requirements and saving), the portfolio report, the GEMMA
- * reference component plate and the email settings section, each run against
+ * hash prefix, the requirements and saving)
+ * and the email settings section, each run against
  * a plain component context with their stores and APIs doubled.
- *
- * @spec openspec/specs/portfolio-rationalization-time/spec.md
  */
 
 import { createHash } from 'node:crypto'
@@ -63,8 +61,6 @@ vi.mock('../../src/store/store.js', () => store)
 
 const { default: ChangePasswordDialog } =
 	await import('../../src/dialogs/ChangePasswordDialog.vue')
-const { default: PortfolioReport } =
-	await import('../../src/views/organisaties/PortfolioReport.vue')
 const { default: EmailConfiguration } =
 	await import('../../src/views/settings/sections/EmailConfiguration.vue')
 
@@ -250,173 +246,6 @@ describe('ChangePasswordDialog', () => {
 			'error',
 			'Failed to change password: Too recent',
 		])
-	})
-})
-
-describe('PortfolioReport', () => {
-	const report = () => context(PortfolioReport)
-	const { objectStore } = store
-
-	beforeEach(() => {
-		Object.assign(objectStore, {
-			collections: {},
-			settings: null,
-			objectTypeRegistry: {},
-			fetchSettings: null,
-			registerObjectType: null,
-			fetchCollection: null,
-		})
-	})
-
-	it('lists the organisations under whichever id they carry', () => {
-		objectStore.collections.organization = {
-			results: [
-				{ uuid: ' u1 ', object: { name: 'Gemeente A' } },
-				{ '@self': { id: 'u2' }, title: 'B' },
-				{ id: 'u3' },
-			],
-		}
-		expect(report().organisationOptions).toEqual([
-			{ uuid: 'u1', label: 'Gemeente A' },
-			{ uuid: 'u2', label: 'B' },
-			{ uuid: 'u3', label: 'u3' },
-		])
-		objectStore.collections.organization = undefined
-		expect(report().organisationOptions).toEqual([])
-	})
-
-	it('registers the organisation type from the settings and loads them', async () => {
-		objectStore.fetchSettings = vi.fn(async () => {
-			objectStore.settings = { voorzieningen: { register: 'reg1' } }
-		})
-		objectStore.registerObjectType = vi.fn()
-		objectStore.fetchCollection = vi.fn()
-		await PortfolioReport.mounted.call(report())
-		expect([
-			objectStore.registerObjectType.mock.calls[0],
-			objectStore.fetchCollection.mock.calls[0],
-		]).toEqual([
-			[
-				'organization',
-				'organization',
-				'reg1',
-				{ registerSlug: 'stackiq', schemaSlug: 'organization' },
-			],
-			['organization', { _limit: 1000 }],
-		])
-		objectStore.objectTypeRegistry = { organization: {} }
-		await report().loadOrganisations()
-		expect([
-			objectStore.fetchSettings.mock.calls.length,
-			objectStore.registerObjectType.mock.calls.length,
-		]).toEqual([1, 1])
-		objectStore.fetchCollection = vi.fn(async () => {
-			throw new Error('x')
-		})
-		await report().loadOrganisations()
-		expect(console.error).toHaveBeenCalled()
-	})
-
-	it('loads the report for the chosen organisation, and nothing without one', async () => {
-		const r = report()
-		r.report = { rows: [] }
-		await r.loadReport()
-		expect([r.report, http.get.mock.calls.length]).toEqual([null, 0])
-		r.selectedOrg = { uuid: 'u1' }
-		http.get.mockResolvedValueOnce({
-			data: {
-				quadrants: {
-					Invest: {
-						count: 2,
-						eolExposedCount: 1,
-						cloudTransition: { SaaS: 2 },
-						annualisedCost: 1000,
-						oneOffCost: 0,
-					},
-				},
-				rows: [
-					{ quadrant: 'Invest', timeMismatch: true },
-					{ quadrant: 'Migrate' },
-				],
-			},
-		})
-		await r.loadReport()
-		expect(http.get).toHaveBeenCalledWith(
-			'/index.php/apps/stackiq/api/portfolio-report',
-			{ params: { organisation: 'u1' } },
-		)
-		expect(
-			r.quadrantSummary.map((q) => [q.key, q.count, q.cloudTransitionLabel]),
-		).toEqual([
-			['Tolerate', 0, '—'],
-			['Invest', 2, 'SaaS: 2'],
-			['Migrate', 0, '—'],
-			['Eliminate', 0, '—'],
-			['Unclassified', 0, '—'],
-		])
-		expect([r.chartSeries[0].data, r.chartCategories]).toEqual([
-			[0, 2, 0, 0, 0],
-			['Tolerate', 'Invest', 'Migrate', 'Eliminate', 'Unclassified'],
-		])
-		expect(Object.keys(r.chartColorMap)).toEqual([
-			'Tolerate',
-			'Invest',
-			'Migrate',
-			'Eliminate',
-			'Unclassified',
-		])
-		expect(r.groupedRows.map((g) => g.rows.length)).toEqual([0, 1, 1, 0, 0])
-		r.onlyMismatch = true
-		expect(r.groupedRows.map((g) => g.rows.length)).toEqual([0, 1, 0, 0, 0])
-	})
-
-	it('says why the report could not be loaded', async () => {
-		const r = report()
-		r.selectedOrg = { uuid: 'u1' }
-		http.get.mockRejectedValueOnce({
-			response: { data: { message: 'No access' } },
-		})
-		await r.loadReport()
-		http.get.mockRejectedValueOnce({})
-		const s = report()
-		s.selectedOrg = { uuid: 'u1' }
-		await s.loadReport()
-		expect([
-			r.error,
-			s.error,
-			s.report,
-			s.loading,
-			s.quadrantSummary,
-			s.groupedRows,
-		]).toEqual([
-			'No access',
-			'Failed to load the portfolio report.',
-			null,
-			false,
-			[],
-			[],
-		])
-	})
-
-	it('exports the CSV for the chosen organisation and labels scores', () => {
-		const open = vi.fn()
-		vi.stubGlobal('open', open)
-		const r = report()
-		r.exportCsv()
-		r.selectedOrg = { uuid: 'u 1' }
-		r.exportCsv()
-		expect(open.mock.calls).toEqual([
-			[
-				'/index.php/apps/stackiq/api/portfolio-report?organisation=u%201&format=csv',
-				'_blank',
-			],
-		])
-		expect([
-			r.scoresLabel({}),
-			r.scoresLabel({ businessValue: 4, riskScore: 2 }),
-			r.quadrantLabel('Invest'),
-			r.quadrantLabel('Odd'),
-		]).toEqual(['—', '4 / - / 2', 'Invest', 'Odd'])
 	})
 })
 

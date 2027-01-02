@@ -20,6 +20,10 @@ declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
+
 /**
  * Stub for the OpenRegister SchemaMapper with the surface used by
  * Stackiq tests.
@@ -44,5 +48,26 @@ abstract class SchemaMapper {
 		bool $_rbac = true,
 		bool $_multitenancy = true,
 	): array;
+
+	/**
+	 * Schemas whose slug or former slug matches, as one page.
+	 *
+	 * @param string    $slug         The slug to search for.
+	 * @param ListQuery $query        The limit and offset.
+	 * @param bool      $multitenancy Whether to apply the organisation filter.
+	 *
+	 * @return array<int, object> Array of matching schema entities.
+	 */
+	abstract public function slugMatches(string $slug, ListQuery $query, bool $multitenancy): array;
+
+	/**
+	 * The schemas of a listing.
+	 *
+	 * @param SchemaSearchConditions $search The search conditions.
+	 * @param SchemaPage             $page   The page and the organisation filter.
+	 *
+	 * @return array<int, object> Array of schema entities.
+	 */
+	abstract public function listSchemas(SchemaSearchConditions $search, SchemaPage $page): array;
 
 }//end class

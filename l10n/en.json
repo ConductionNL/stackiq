@@ -1,5 +1,11 @@
 {
     "translations": {
+        "of 100, against {summary.ruleCount} rules": "of 100, against {summary.ruleCount} rules",
+        "% of {summary.entries} applications in use": "% of {summary.entries} applications in use",
+        "{title} ({type}): {met} of {total} meet it": "{title} ({type}): {met} of {total} meet it",
+        "Business value {businessValue}": "Business value {businessValue}",
+        "Technical fit {technicalFit}": "Technical fit {technicalFit}",
+        "Risk score {riskScore}": "Risk score {riskScore}",
         "No figures for this organisation": "No figures for this organisation",
         "No two applications fulfil the same reference component": "No two applications fulfil the same reference component",
         "This organisation has no applications in use": "This organisation has no applications in use",

@@ -66,8 +66,6 @@ import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
 import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
-import DataQualityReportView from './views/organisaties/DataQualityReport.vue'
-import PortfolioReportView from './views/organisaties/PortfolioReport.vue'
 import CustomReportsView from './views/reports/CustomReportsView.vue'
 import StackiqSettingsPage from './views/settings/StackiqSettings.vue'
 import SuitesIndexView from './views/suites/SuitesIndexView.vue'
@@ -328,16 +326,6 @@ export default {
 	// the lib grows a facet-sidebar mode whose counts/narrowing are computed by
 	// an external, non-schema-field aggregation (see FacetedCatalogIndexView.vue).
 	FacetedCatalogIndexView,
-	// --- Lib gap: composed backend-aggregate rationalization report. ---
-	// GET /api/portfolio-report (PortfolioReportService) reads TIME quadrant
-	// counts + EOL exposure + cloud-transition share + annualised cost as a
-	// SINGLE bounded, organisation-scoped, RBAC-checked JSON payload plus a
-	// CSV variant. Unlike LicensePostureView/LifecycleRoadmapView (client-side
-	// derivation over full collections) this page is a thin renderer over
-	// that endpoint — no built-in index/detail/dashboard type expresses a
-	// fetched, pre-aggregated multi-metric report with a CSV export button.
-	// @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md
-	PortfolioReportView,
 	// The Custom reports page (insight-exports-and-custom-reports, REQ-CER-004):
 	// the caller's OpenRegister export profiles over the catalogue register.
 	CustomReportsView,
@@ -345,7 +333,6 @@ export default {
 	// GET /api/data-quality evaluates the usage schema's declared quality
 	// rules over one organisation's usages, bounded like the portfolio report.
 	// @spec openspec/changes/archive/2026-11-25-landscape-completeness-score/specs/catalogue-data-quality/spec.md#requirement-req-cdq-003-a-data-quality-page-shows-how-complete-and-current-an-organisation-s-register-is
-	DataQualityReportView,
 	// --- Lib gap: the access review of one organisation's people. ---
 	// GET /api/access-review/{organisationUuid} derives each person's roles and
 	// their sources from the contact person, the mapped groups and the

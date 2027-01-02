@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "landscape-completeness-score (board SkDataQuality): the Data quality page, a child of Reports & Compliance (ADR-097: no new top-level entry). A custom page because it renders one organisation-scoped, bounded report endpoint (GET /api/data-quality) like the portfolio report; the rules it counts are the usage schema's x-openregister-quality in lib/Settings/register.d/data-quality.json.",
+	"_note": "landscape-completeness-score (board SkDataQuality): the Data quality page, a child of Reports & Compliance (ADR-097: no new top-level entry). A type:dashboard page over one organisation-scoped, bounded report endpoint (GET /api/data-quality): stat tiles, a progress bar per declared rule and a table of the least complete entries. The rules it counts are the usage schema's x-openregister-quality in lib/Settings/register.d/data-quality.json.",
 	"menu": [
 		{
 			"id": "ReportsCompliance",
@@ -13,10 +13,114 @@
 		{
 			"id": "DataQuality",
 			"route": "/datakwaliteit",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Data quality",
-			"component": "DataQualityReportView",
-			"_note": "A report, not a list or a detail: it shows the register score, average completeness, the declared rules with how many entries meet each, and the least complete entries with what is missing, all from one organisation-scoped GET /api/data-quality answer. No standard page type renders that combination."
+			"config": {
+				"widgets": [
+					{
+						"id": "quality-controls",
+						"type": "workspace-filter",
+						"showTitle": false,
+						"content": {
+							"layout": "bar",
+							"controls": [
+								{
+									"label": "Organisation",
+									"writes": "@workspace.organisation",
+									"urlKey": "organisation",
+									"objectSource": {
+										"register": "@resolve:voorzieningen_register",
+										"schema": "organization",
+										"labelField": "name",
+										"placeholder": "Select an organisation",
+										"ariaLabel": "Organisation"
+									}
+								}
+							]
+						}
+					},
+					{
+						"id": "quality-summary",
+						"type": "stat-grid",
+						"title": "Data quality",
+						"showTitle": false,
+						"content": {
+							"columns": 3,
+							"tiles": "box",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/data-quality",
+								"params": {
+									"organisation": "@workspace.organisation"
+								}
+							},
+							"cells": [
+								{
+									"label": "Register score",
+									"valueField": "summary.score",
+									"caption": "of 100, against {summary.ruleCount} rules"
+								},
+								{
+									"label": "Average completeness",
+									"valueField": "summary.completeness",
+									"caption": "% of {summary.entries} applications in use"
+								},
+								{
+									"label": "Not confirmed",
+									"valueField": "summary.notConfirmed",
+									"caption": "entries never or too long ago confirmed"
+								}
+							]
+						}
+					},
+					{
+						"id": "quality-rules",
+						"type": "progress-list",
+						"title": "Rule set",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/data-quality",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "rules"
+							},
+							"label": "{title} ({type}): {met} of {total} meet it",
+							"countField": "met",
+							"totalField": "total",
+							"emptyText": "Pick an organisation above to see the quality of its register."
+						}
+					},
+					{
+						"id": "quality-lowest",
+						"type": "object-table",
+						"title": "Completeness per application",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/data-quality",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "lowest"
+							},
+							"columns": [
+								{ "key": "name", "label": "Application" },
+								{ "key": "completeness", "label": "Completeness", "formatter": "completenessPercent" },
+								{ "key": "missing", "label": "Missing", "formatter": "missingFieldList" },
+								{ "key": "confirmedAt", "label": "Last confirmed", "formatter": "confirmedDate" }
+							],
+							"rowRoute": "GebruikDetail",
+							"emptyText": "No applications in use for this organisation"
+						}
+					}
+				],
+				"layout": [
+					{ "id": "1", "widgetId": "quality-controls", "gridX": 0, "gridY": 0, "gridWidth": 12, "gridHeight": 2, "showTitle": false },
+					{ "id": "2", "widgetId": "quality-summary", "gridX": 0, "gridY": 2, "gridWidth": 12, "gridHeight": 3, "showTitle": false },
+					{ "id": "3", "widgetId": "quality-rules", "gridX": 0, "gridY": 5, "gridWidth": 12, "gridHeight": 6 },
+					{ "id": "4", "widgetId": "quality-lowest", "gridX": 0, "gridY": 11, "gridWidth": 12, "gridHeight": 10 }
+				]
+			},
+			"_note": "A report over one organisation-scoped GET /api/data-quality answer: the register score, average completeness and entries not confirmed; the declared rules with how many entries meet each; and the least complete entries first with what is missing. The server refuses an organisation the reader may not see, as before. The page scope is the organisation, kept in the address."
 		}
 	]
 }

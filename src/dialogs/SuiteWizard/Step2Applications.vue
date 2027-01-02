@@ -10,7 +10,7 @@
 
  Registers `module` by SCHEMA SLUG against `voorzieningenConfig.register`
  (never via `voorzieningen_config.module_schema`, which is not reliably
- populated — see sc#392 / PortfolioReport.vue's identical fix for
+ populated — see sc#392, the same fix as for
  `organisatie`).
 
  @spec openspec/specs/suite-wizard/spec.md#requirement-the-system-shall-register-the-suite-and-module-object-types-by-schema-slug
