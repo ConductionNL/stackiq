@@ -165,9 +165,12 @@ final class SettingsServiceConfigureOpenCatalogiTest extends TestCase {
 			}
 
 			/**
+			 * @param \OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions $search The search conditions.
+			 * @param \OCA\OpenRegister\Db\SchemaListing\SchemaPage $page The page.
+			 *
 			 * @return array<int, object> The schemas.
 			 */
-			public function findAll(): array {
+			public function listSchemas(\OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions $search, \OCA\OpenRegister\Db\SchemaListing\SchemaPage $page): array {
 				return $this->rows;
 			}
 		};

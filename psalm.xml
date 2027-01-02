@@ -98,6 +98,8 @@
              ObjectService take since openregister #9103. Copies of
              openregister/lib/Kernel/Contracts/, shared with the PHPUnit stubs. -->
         <file name="tests/Stubs/OpenRegister/Kernel/Contracts/ListQuery.php" preloadClasses="true" />
+        <file name="tests/Stubs/Db/SchemaListing/SchemaSearchConditions.php" preloadClasses="true" />
+        <file name="tests/Stubs/Db/SchemaListing/SchemaPage.php" preloadClasses="true" />
         <file name="tests/Stubs/OpenRegister/Kernel/Contracts/ObjectSelection.php" preloadClasses="true" />
         <file name="tests/Stubs/OpenRegister/Kernel/Contracts/SearchOptions.php" preloadClasses="true" />
         <!-- Integriq's connection-registry events (adopt-connection-registry).
