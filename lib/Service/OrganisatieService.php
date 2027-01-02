@@ -479,20 +479,31 @@ class OrganisatieService {
 		$saved = $organisationMapper->save($organisationEntity);
 
 		if ($this->creatorHasAccess(organisationUuid: (string) $saved->getUuid()) === false) {
-			return $this->rollBackParentLink(
-				organisationMapper: $organisationMapper,
-				organisationEntity: $saved,
-				parentOrgUuid: $parentOrgUuid
-			);
+			return $this->rollBackParentLink(organisationEntity: $saved, parentOrgUuid: $parentOrgUuid);
 		}
 
+		$this->logParentLinked(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid);
+
+		return $saved;
+	}//end saveParentLink()
+
+	/**
+	 * Log the parent link.
+	 *
+	 * @param \OCA\OpenRegister\Db\Organisation $organisationEntity The linked organisation entity.
+	 * @param string $parentOrgUuid The parent that was set.
+	 *
+	 * @return void
+	 */
+	private function logParentLinked(
+		\OCA\OpenRegister\Db\Organisation $organisationEntity,
+		string $parentOrgUuid,
+	): void {
 		$this->logger->info(
 			'OrganisatieService: Linked organisation to parent',
 			$this->parentLinkContext(organisationEntity: $organisationEntity, parentOrgUuid: $parentOrgUuid)
 		);
-
-		return $saved;
-	}//end saveParentLink()
+	}//end logParentLinked()
 
 	/**
 	 * Whether the current user can still open the organisation after the parent link.
@@ -516,7 +527,6 @@ class OrganisatieService {
 	/**
 	 * Undo a parent link that cost the creator access, and remember why.
 	 *
-	 * @param object $organisationMapper The OrganisationMapper.
 	 * @param \OCA\OpenRegister\Db\Organisation $organisationEntity The linked organisation entity.
 	 * @param string $parentOrgUuid The parent that was set.
 	 *
@@ -525,10 +535,10 @@ class OrganisatieService {
 	 * @spec openspec/specs/organisatie-service/spec.md
 	 */
 	private function rollBackParentLink(
-		object $organisationMapper,
 		\OCA\OpenRegister\Db\Organisation $organisationEntity,
 		string $parentOrgUuid,
 	): \OCA\OpenRegister\Db\Organisation {
+		$organisationMapper = $this->container->get('OCA\OpenRegister\Db\OrganisationMapper');
 		$organisationEntity->setParent(null);
 		$saved = $organisationMapper->save($organisationEntity);
 
