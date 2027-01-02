@@ -51,6 +51,7 @@ class OrganisatieServiceParentLinkCreateTest extends TestCase {
 		$active->setUuid('parent-1');
 		$organisations = $this->createMock(OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturn($active);
+		$organisations->method('hasAccessToOrganisation')->willReturn(true);
 		$organisations->method('createOrganisation')->willReturnCallback(
 			static function (NewOrganisation $details): Organisation {
 				$entity = new Organisation();

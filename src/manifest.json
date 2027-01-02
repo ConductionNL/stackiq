@@ -1287,10 +1287,405 @@
 		{
 			"id": "PortfolioReport",
 			"route": "/portfolio-report",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "Portfolio rationalization",
-			"component": "PortfolioReportView",
-			"_note": "Gartner TIME rationalization report (openspec/changes/portfolio-rationalization-time): a per-organisation, RBAC-scoped, bounded server-side aggregate (GET /api/portfolio-report) combining TIME quadrant counts (Tolerate/Invest/Migrate/Eliminate + Unclassified) with EOL exposure (application-lifecycle-tracking derivation), cloud-transition share (cloudDienstverleningsmodel), and annualised cost overlay (contract-administration derivation) per quadrant, plus a CSV export of the underlying rows. Unlike LifecycleRoadmap/LicensePosture (which derive client-side over full collections), this report reads a single composed backend endpoint so aggregation stays bounded and organisation-scoped server-side per design.md Decision 3/4 — no built-in index/detail/dashboard type expresses a fetched, pre-aggregated multi-metric report with a CSV export variant."
+			"_note": "Gartner TIME rationalization report (openspec/changes/portfolio-rationalization-time), declared as manifest config by openspec/changes/declarative-pages-g3-1-portfolio-report (stackiq#3730). Every widget reads the one bounded, organisation-scoped answer of GET /api/portfolio-report for the organisation chosen in the header; the endpoint keeps its RBAC check and its CSV variant.",
+			"config": {
+				"description": "TIME classification (Tolerate / Invest / Migrate / Eliminate) of an organisation's applications in use, combined with end-of-support exposure, cloud-transition share, and annualised contract cost.",
+				"allowEdit": false,
+				"showWidgetActions": false,
+				"appId": "stackiq",
+				"pageId": "PortfolioReport",
+				"documentationUrl": "https://stackiq.conduction.nl",
+				"pageFilters": [
+					{
+						"key": "organisation",
+						"label": "Organisation",
+						"type": "select",
+						"placeholder": "Select an organisation",
+						"optionsFrom": {
+							"register": "stackiq",
+							"schema": "organization",
+							"labelField": "name"
+						}
+					}
+				],
+				"headerActions": [
+					{
+						"id": "export-csv",
+						"label": "Export CSV",
+						"icon": "Download",
+						"href": "/apps/stackiq/api/portfolio-report?format=csv&organisation=@workspace.organisation",
+						"visibleWhen": {
+							"workspace": "organisation",
+							"op": "notEmpty"
+						}
+					}
+				],
+				"widgets": [
+					{
+						"id": "quadrant-tolerate",
+						"type": "stat",
+						"title": "Tolerate",
+						"content": {
+							"label": "Tolerate",
+							"layout": "stacked",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrants.Tolerate"
+							},
+							"valueField": "count",
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							}
+						}
+					},
+					{
+						"id": "quadrant-invest",
+						"type": "stat",
+						"title": "Invest",
+						"content": {
+							"label": "Invest",
+							"layout": "stacked",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrants.Invest"
+							},
+							"valueField": "count",
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							}
+						}
+					},
+					{
+						"id": "quadrant-migrate",
+						"type": "stat",
+						"title": "Migrate",
+						"content": {
+							"label": "Migrate",
+							"layout": "stacked",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrants.Migrate"
+							},
+							"valueField": "count",
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"variantWhen": [
+								{
+									"op": "gt",
+									"value": 0,
+									"variant": "warning"
+								}
+							]
+						}
+					},
+					{
+						"id": "quadrant-eliminate",
+						"type": "stat",
+						"title": "Eliminate",
+						"content": {
+							"label": "Eliminate",
+							"layout": "stacked",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrants.Eliminate"
+							},
+							"valueField": "count",
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"variantWhen": [
+								{
+									"op": "gt",
+									"value": 0,
+									"variant": "error"
+								}
+							]
+						}
+					},
+					{
+						"id": "quadrant-unclassified",
+						"type": "stat",
+						"title": "Unclassified",
+						"content": {
+							"label": "Unclassified",
+							"layout": "stacked",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrants.Unclassified"
+							},
+							"valueField": "count",
+							"format": {
+								"style": "decimal",
+								"decimals": 0
+							},
+							"variantWhen": [
+								{
+									"op": "gt",
+									"value": 0,
+									"variant": "warning"
+								}
+							]
+						}
+					},
+					{
+						"id": "quadrant-chart",
+						"type": "chart",
+						"title": "TIME quadrant counts",
+						"content": {
+							"chartKind": "bar",
+							"height": 260,
+							"legend": false,
+							"colorMap": {
+								"Tolerate": "var(--color-text-maxcontrast)",
+								"Invest": "var(--color-success)",
+								"Migrate": "var(--color-warning)",
+								"Eliminate": "var(--color-error)",
+								"Unclassified": "var(--color-border-dark)"
+							},
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrantSummary",
+								"labelsPath": "quadrant",
+								"series": [
+									{
+										"name": "Applications in use",
+										"path": "count"
+									}
+								]
+							}
+						}
+					},
+					{
+						"id": "quadrant-summary",
+						"type": "record-list",
+						"title": "Quadrant summary",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "quadrantSummary"
+							},
+							"presentation": "rows",
+							"chevron": false,
+							"title": "{quadrant}",
+							"meta": {
+								"parts": [
+									"{eolExposedCount} EOL exposed",
+									"{annualisedCost|currency} a year",
+									"{oneOffCost|currency} one-off"
+								]
+							},
+							"trailing": "{count}",
+							"emptyText": "No figures for this organisation"
+						}
+					},
+					{
+						"id": "portfolio-value-fit",
+						"type": "portfolio-value-fit",
+						"title": "Business value against technical fit",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								}
+							}
+						}
+					},
+					{
+						"id": "portfolio-overlap",
+						"type": "record-list",
+						"title": "Overlap",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "overlapGroups"
+							},
+							"presentation": "rows",
+							"chevron": false,
+							"title": "{component}",
+							"meta": {
+								"parts": [
+									"{applications|values}"
+								]
+							},
+							"emptyText": "No two applications fulfil the same reference component"
+						}
+					},
+					{
+						"id": "portfolio-rows",
+						"type": "record-list",
+						"title": "Applications in use",
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/portfolio-report",
+								"params": {
+									"organisation": "@workspace.organisation"
+								},
+								"responsePath": "rows"
+							},
+							"presentation": "rows",
+							"chevron": false,
+							"title": "{moduleName}",
+							"meta": {
+								"parts": [
+									"Suggested: {suggestedTimeClassification}",
+									"Business value {businessValue}",
+									"Technical fit {technicalFit}",
+									"Risk score {riskScore}",
+									"{lifecyclePhase}",
+									"{annualisedCost|currency} a year"
+								]
+							},
+							"emptyText": "This organisation has no applications in use",
+							"groupBy": "quadrant",
+							"groupOrder": [
+								"Tolerate",
+								"Invest",
+								"Migrate",
+								"Eliminate",
+								"Unclassified"
+							],
+							"groupEmptyLabel": "Unclassified",
+							"pill": {
+								"cases": [
+									{
+										"when": {
+											"field": "timeMismatch",
+											"op": "eq",
+											"value": true
+										},
+										"label": "Recorded class differs from scores",
+										"variant": "warning"
+									}
+								]
+							}
+						}
+					}
+				],
+				"layout": [
+					{
+						"id": 1,
+						"widgetId": "quadrant-tolerate",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"sizeToContent": true
+					},
+					{
+						"id": 2,
+						"widgetId": "quadrant-invest",
+						"gridX": 3,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"sizeToContent": true
+					},
+					{
+						"id": 3,
+						"widgetId": "quadrant-migrate",
+						"gridX": 6,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"sizeToContent": true
+					},
+					{
+						"id": 4,
+						"widgetId": "quadrant-eliminate",
+						"gridX": 9,
+						"gridY": 0,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"sizeToContent": true
+					},
+					{
+						"id": 5,
+						"widgetId": "quadrant-unclassified",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 3,
+						"gridHeight": 2,
+						"sizeToContent": true
+					},
+					{
+						"id": 6,
+						"widgetId": "quadrant-chart",
+						"gridX": 3,
+						"gridY": 2,
+						"gridWidth": 5,
+						"gridHeight": 4,
+						"sizeToContent": true
+					},
+					{
+						"id": 7,
+						"widgetId": "quadrant-summary",
+						"gridX": 8,
+						"gridY": 2,
+						"gridWidth": 4,
+						"gridHeight": 4,
+						"sizeToContent": true
+					},
+					{
+						"id": 8,
+						"widgetId": "portfolio-value-fit",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 4,
+						"sizeToContent": true
+					},
+					{
+						"id": 9,
+						"widgetId": "portfolio-overlap",
+						"gridX": 0,
+						"gridY": 10,
+						"gridWidth": 12,
+						"gridHeight": 3,
+						"sizeToContent": true
+					},
+					{
+						"id": 10,
+						"widgetId": "portfolio-rows",
+						"gridX": 0,
+						"gridY": 13,
+						"gridWidth": 12,
+						"gridHeight": 6,
+						"sizeToContent": true
+					}
+				]
+			}
 		},
 		{
 			"id": "FeaturesRoadmap",

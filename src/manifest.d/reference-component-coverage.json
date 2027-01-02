@@ -1,11 +1,17 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "architecture-reference-component-coverage (board SkGemmaMap): the GEMMA plate, a child of Reports & Compliance (ADR-097: no new top-level entry). A custom page because it renders one organisation-scoped, bounded join of usages and GEMMA reference components (GET /api/reference-component-coverage), which no facet can express: a component nobody uses has no bucket.",
+	"_note": "architecture-reference-component-coverage (board SkGemmaMap): the GEMMA plate, a child of Reports & Compliance (ADR-097: no new top-level entry). A dashboard page over one organisation-scoped, bounded join of usages and GEMMA reference components (GET /api/reference-component-coverage), which no facet can express: a component nobody uses has no bucket.",
 	"menu": [
 		{
 			"id": "ReportsCompliance",
 			"children": [
-				{ "id": "GemmaPlate", "label": "GEMMA plate", "icon": "Sitemap", "route": "GemmaPlate", "order": 20 }
+				{
+					"id": "GemmaPlate",
+					"label": "GEMMA plate",
+					"icon": "Sitemap",
+					"route": "GemmaPlate",
+					"order": 20
+				}
 			]
 		}
 	],
@@ -13,10 +19,240 @@
 		{
 			"id": "GemmaPlate",
 			"route": "/gemma-plaat",
-			"type": "custom",
+			"type": "dashboard",
 			"title": "GEMMA plate",
-			"component": "GemmaPlateView",
-			"_note": "A plate, not a list: the GEMMA reference components grouped as the GEMMA model groups them, each with the applications the organisation uses for it and its state (covered, gap or overlap), from one organisation-scoped GET /api/reference-component-coverage answer. No standard page type renders grouped coverage like this."
+			"config": {
+				"widgets": [
+					{
+						"id": "gemma-controls",
+						"type": "workspace-filter",
+						"showTitle": false,
+						"content": {
+							"layout": "bar",
+							"controls": [
+								{
+									"label": "Organisation",
+									"writes": "@workspace.organisation",
+									"urlKey": "organisation",
+									"objectSource": {
+										"register": "@resolve:voorzieningen_register",
+										"schema": "organization",
+										"labelField": "name",
+										"placeholder": "Select an organisation",
+										"ariaLabel": "Organisation"
+									}
+								},
+								{
+									"style": "select",
+									"label": "GEMMA view",
+									"writes": "@workspace.view",
+									"urlKey": "view",
+									"allLabel": "The whole GEMMA model",
+									"endpointSource": {
+										"url": "/apps/stackiq/api/views",
+										"responsePath": "views"
+									}
+								},
+								{
+									"style": "toggle",
+									"label": "What comparable organisations use",
+									"writes": "@workspace.peers",
+									"urlKey": "peers",
+									"onValue": "1",
+									"offValue": "",
+									"align": "end"
+								}
+							]
+						}
+					},
+					{
+						"id": "gemma-summary",
+						"type": "stat-grid",
+						"title": "Coverage",
+						"showTitle": false,
+						"content": {
+							"columns": 4,
+							"tiles": "box",
+							"endpointSource": {
+								"url": "/apps/stackiq/api/reference-component-coverage",
+								"params": {
+									"organisation": "@workspace.organisation"
+								}
+							},
+							"cells": [
+								{
+									"label": "Reference components",
+									"valueField": "summary.components",
+									"caption": "{summary.usagesWithoutComponent} applications in use name no reference component, so they cover nothing on this plate."
+								},
+								{
+									"label": "Covered",
+									"valueField": "summary.covered"
+								},
+								{
+									"label": "Gaps",
+									"valueField": "summary.gap",
+									"caption": "{summary.fillable} fillable with an application in use"
+								},
+								{
+									"label": "Overlap",
+									"valueField": "summary.overlap"
+								}
+							]
+						}
+					},
+					{
+						"id": "gemma-state",
+						"type": "workspace-filter",
+						"showTitle": false,
+						"content": {
+							"style": "chips",
+							"label": "Show",
+							"writes": "@workspace.state",
+							"urlKey": "state",
+							"default": "all",
+							"options": [
+								{
+									"value": "all",
+									"label": "All"
+								},
+								{
+									"value": "gap",
+									"label": "Gaps"
+								},
+								{
+									"value": "fillable",
+									"label": "Fillable gaps"
+								},
+								{
+									"value": "overlap",
+									"label": "Overlap"
+								}
+							]
+						}
+					},
+					{
+						"id": "gemma-plate",
+						"type": "grouped-cards",
+						"title": "GEMMA plate",
+						"showTitle": false,
+						"content": {
+							"endpointSource": {
+								"url": "/apps/stackiq/api/reference-component-coverage",
+								"params": {
+									"organisation": "@workspace.organisation",
+									"view": "@workspace.view?",
+									"peers": "@workspace.peers?"
+								}
+							},
+							"itemsPath": "plate.items",
+							"groupsPath": "plate.groups",
+							"itemGroupField": "group",
+							"ungroupedTitle": "Other",
+							"groupTitle": "{name}",
+							"itemTitle": "{name}",
+							"columns": 3,
+							"itemMeta": [
+								"{applicationsText}",
+								"Applications in use that offer it: {fillableByText}",
+								"Comparable organisations use: {peersText}",
+								"{documentation}"
+							],
+							"itemPill": {
+								"field": "state",
+								"labels": {
+									"covered": "Covered",
+									"gap": "Gap",
+									"overlap": "Overlap"
+								}
+							},
+							"itemFilter": {
+								"value": "@workspace.state",
+								"path": "shows"
+							},
+							"download": {
+								"label": "Download",
+								"fileName": "reference-component-coverage.csv",
+								"columns": [
+									{
+										"header": "Group",
+										"value": "{group}"
+									},
+									{
+										"header": "Component",
+										"value": "{name}"
+									},
+									{
+										"header": "State",
+										"value": "{state}"
+									},
+									{
+										"header": "Applications",
+										"value": "{applicationsText}"
+									}
+								]
+							},
+							"truncatedText": "The plate covers the first applications in use only.",
+							"emptyText": "Pick an organisation above to see its applications on the GEMMA plate."
+						}
+					},
+					{
+						"id": "gemma-map",
+						"type": "coverage-view-map",
+						"title": "Coverage on a GEMMA view",
+						"showTitle": false,
+						"content": {}
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "gemma-controls",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 2,
+						"showTitle": false
+					},
+					{
+						"id": "2",
+						"widgetId": "gemma-summary",
+						"gridX": 0,
+						"gridY": 2,
+						"gridWidth": 12,
+						"gridHeight": 3,
+						"showTitle": false
+					},
+					{
+						"id": "3",
+						"widgetId": "gemma-state",
+						"gridX": 0,
+						"gridY": 5,
+						"gridWidth": 12,
+						"gridHeight": 1,
+						"showTitle": false
+					},
+					{
+						"id": "4",
+						"widgetId": "gemma-plate",
+						"gridX": 0,
+						"gridY": 6,
+						"gridWidth": 12,
+						"gridHeight": 14,
+						"showTitle": false
+					},
+					{
+						"id": "5",
+						"widgetId": "gemma-map",
+						"gridX": 0,
+						"gridY": 20,
+						"gridWidth": 12,
+						"gridHeight": 12,
+						"showTitle": false
+					}
+				]
+			},
+			"_note": "A plate, not a list: the GEMMA reference components grouped as the GEMMA model (or the GEMMA view the user picks) groups them, each with the applications the organisation uses for it and its state (covered, gap or overlap), from one organisation-scoped GET /api/reference-component-coverage answer (its `plate` key). The page scope is the organisation, the view, the state filter and the peers layer, all workspace filters kept in the address."
 		}
 	]
 }

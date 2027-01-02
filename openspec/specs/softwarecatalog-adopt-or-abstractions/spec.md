@@ -99,6 +99,8 @@ feature flags) MUST remain on `IAppConfig`.
   `IAppConfig` value only when the resolver has no answer
 <!-- partly covered: register ids are not on a page. The schema ids the service asks through the settings service (`getSchemaIdForObjectType('compliancy')`, `('module')`) take the resolver route covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdRoutesThroughResolverWhenAvailable and ::testGetRegisterIdRoutesThroughResolverWhenAvailable (phpunit). Not yet: the register id comes from `getVoorzieningenConfig()['register']`, which reads `voorzieningen_config` (or the legacy `voorzieningen_register` key) with IAppConfig::getValueString; ConductionNL/stackiq#3257 moves it to the resolver with its test. The service does not hold the resolver itself, so the wording above names the old design -->
 
+@e2e exclude covered by tests/Unit/Service/ModuleComplianceServiceNoObjectServiceTest.php, ModuleComplianceServiceUpdateFlowTest.php and ModuleComplianceBulkSyncGoldenTest.php (phpunit): the service asks the settings resolver for the compliancy register and never reads the voorzieningen config; each test fails when it does. The resolver call is `getRegisterIdForObjectType`, not `resolveForObjectType`.
+
 #### Scenario: Sync services use resolver
 @e2e exclude spec drift: GebruikSyncService and OrganizationSyncService read their registers and schemas through the settings service (RegisterConfigReaderInterface) and the voorzieningen config, not through RegisterResolverService directly; the resolver sits behind CatalogueLocator (tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php, phpunit), so no test can hold the sentence as written
 
@@ -113,6 +115,8 @@ feature flags) MUST remain on `IAppConfig`.
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
 <!-- not covered yet: GebruikSyncService takes `amef_register`, `element_schema` and `gebruik_schema` from `getVoorzieningenConfig()`, which reads IAppConfig, not the resolver; ConductionNL/stackiq#3257 moves it to the resolver with its test. The wording above names the old design, where each sync service held the resolver -->
+
+@e2e exclude partly covered by tests/Unit/Service/GebruikSyncServiceAmefElementsTest.php, GebruikSyncServiceStatusDatesTest.php and GebruikSyncServiceFailurePathsTest.php (phpunit): GebruikSyncService takes the usage register and schema from the settings resolver; the AMEF register and element schema stay on the voorzieningen config, because the resolver returns the voorzieningen register for an element. OrganizationSyncService is not covered by this slice.
 
 #### Scenario: Resolver fallback during upgrade window
 

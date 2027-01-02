@@ -199,11 +199,11 @@ final class SettingsServiceFailureEdgesTest extends TestCase {
 			 * Find a schema by slug.
 			 *
 			 * @param string $slug  The slug.
-			 * @param int    $limit The limit.
+			 * @param \OCA\OpenRegister\Kernel\Contracts\ListQuery $query The query.
 			 *
 			 * @return array
 			 */
-			public function findBySlug(string $slug, int $limit): array {
+			public function slugMatches(string $slug, \OCA\OpenRegister\Kernel\Contracts\ListQuery $query, bool $multitenancy): array {
 				$this->lookedUp[] = $slug;
 				if ($slug === 'broken') {
 					throw new \RuntimeException('lookup failed');

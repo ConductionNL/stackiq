@@ -104,7 +104,8 @@ final class ModuleComplianceServiceUpdateFlowTest extends TestCase {
 
 		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getSchemaIdForObjectType')->with('compliancy')->willReturn($schemaId);
-		$settings->method('getVoorzieningenConfig')->willReturn($config);
+		$settings->method('getRegisterIdForObjectType')->with('compliancy')->willReturn(isset($config['register']) === true ? (int)$config['register'] : null);
+		$settings->expects($this->never())->method('getVoorzieningenConfig');
 
 		$records = &$this->records;
 		$logger  = new class($records) extends AbstractLogger {

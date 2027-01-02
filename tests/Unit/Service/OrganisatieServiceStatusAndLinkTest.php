@@ -181,8 +181,14 @@ class OrganisatieServiceStatusAndLinkTest extends TestCase {
 		$saved  = new Organisation();
 		$mapper = $this->createMock(OrganisationMapper::class);
 		$mapper->method('save')->willReturn($saved);
+		$organisations = $this->createMock(OrganisationService::class);
+		$organisations->method('hasAccessToOrganisation')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === 'OCA\\OpenRegister\\Db\\OrganisationMapper' ? $mapper : $organisations
+		);
 
-		$this->assertSame($saved, $this->invoke($this->service($this->containerWith($mapper)), 'linkParentOrganisation', [$entity, 'parent']));
+		$this->assertSame($saved, $this->invoke($this->service($container), 'linkParentOrganisation', [$entity, 'parent']));
 		$this->assertSame([['info', 'OrganisatieService: Linked organisation to parent', ['uuid' => 'child', 'parent' => 'parent']]], $this->logs);
 
 		$this->logs = [];

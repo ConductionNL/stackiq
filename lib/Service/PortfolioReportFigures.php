@@ -165,6 +165,27 @@ final class PortfolioReportFigures {
 	}//end aggregateQuadrants()
 
 	/**
+	 * The quadrant figures as a list in quadrant order, each entry naming its quadrant,
+	 * so a table or chart can bind to it directly.
+	 *
+	 * @param array<string, array<string, mixed>> $quadrants The figures keyed by quadrant (aggregateQuadrants()).
+	 *
+	 * @return array<int, array<string, mixed>> One entry per quadrant: `quadrant` and its figures.
+	 *
+	 * @spec openspec/changes/portfolio-rationalization-time/specs/portfolio-rationalization-time/spec.md#requirement-portfolio-rationalization-report-aggregates-per-organisation
+	 */
+	public function quadrantSummary(array $quadrants): array {
+		$summary = [];
+		foreach (PortfolioReportService::QUADRANTS as $quadrant) {
+			if (isset($quadrants[$quadrant]) === true) {
+				$summary[] = ['quadrant' => $quadrant] + $quadrants[$quadrant];
+			}
+		}
+
+		return $summary;
+	}//end quadrantSummary()
+
+	/**
 	 * Every quadrant in rendered order, with zeroed figures.
 	 *
 	 * @return array<string,array<string,mixed>> Quadrant key → empty aggregate.

@@ -79,11 +79,17 @@ vi.mock('../../src/components/api/ApiDocumentationWidget.vue', () => ({
 vi.mock('../../src/components/CatalogPanels.vue', () => ({
 	default: { name: 'CatalogPanels' },
 }))
+vi.mock('../../src/components/portfolio/PortfolioValueFitWidget.vue', () => ({
+	default: { name: 'PortfolioValueFitWidget' },
+}))
 vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => ({
 	default: { name: 'UpcomingMaintenanceWidget' },
 }))
 vi.mock('../../src/views/cmdb/CmdbOverview.vue', () => ({
 	default: { name: 'CmdbOverview' },
+}))
+vi.mock('../../src/views/organisaties/CoverageViewMapWidget.vue', () => ({
+	default: { name: 'CoverageViewMapWidget' },
 }))
 vi.mock('../../src/views/architecture/LandscapeComparisonView.vue', () => ({
 	default: { name: 'LandscapeComparisonView' },
@@ -151,7 +157,7 @@ describe('main.js', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('registers the icons and the five app dashboard widgets', async () => {
+	it('registers the icons and the six app dashboard widgets', async () => {
 		await import('../../src/main.js')
 		await flushPromises()
 
@@ -174,6 +180,13 @@ describe('main.js', () => {
 				true,
 			],
 			[
+				'portfolio-value-fit',
+				'PortfolioValueFitWidget',
+				'Business value against technical fit',
+				'ChartBoxOutline',
+				true,
+			],
+			[
 				'upcoming-maintenance',
 				'UpcomingMaintenanceWidget',
 				'Planned maintenance',
@@ -193,6 +206,13 @@ describe('main.js', () => {
 				'ApiDocumentationWidget',
 				'API documentation',
 				'Api',
+				true,
+			],
+			[
+				'coverage-view-map',
+				'CoverageViewMapWidget',
+				'Coverage on a GEMMA view',
+				'Sitemap',
 				true,
 			],
 		])

@@ -20,9 +20,6 @@ declare(strict_types=1);
 
 namespace OCA\Stackiq\Service\LicensePosture;
 
-use DateTimeImmutable;
-use Throwable;
-
 /**
  * Counts the in-production deployments by licence type, as `portfolioPosture` in `src/utils/licensePosture.js` does.
  *
@@ -32,11 +29,8 @@ use Throwable;
  * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-portfolio-licence-posture-is-one-backend-answer
  */
 final class LicensePostureFigures {
-	public const OPEN = 'Open source';
+	use LicenseRecords;
 
-	public const CLOSED = 'Closed source';
-
-	public const UNKNOWN = 'Unknown';
 
 	/**
 	 * The posture of the in-production usages, weighted by deployment.
@@ -61,6 +55,55 @@ final class LicensePostureFigures {
 
 		return $tally + ['openShare' => self::openShare(tally: $tally), 'byLicense' => $mix];
 	}//end portfolio()
+
+	/**
+	 * The open-source-first posture of one organisation, as `perOrganisationPosture` gives it: the
+	 * open and closed share of the applications it runs, and the closed-source modules behind the
+	 * closed share.
+	 *
+	 * @param string                                                                                     $organisation The organisation's uuid.
+	 * @param array{modules: array<int, array<string, mixed>>, usages: array<int, array<string, mixed>>} $catalogue    The modules and usages.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/license-posture-endpoint/specs/software-license-posture/spec.md#requirement-the-vendor-rollup-and-the-organisation-report-are-backend-answers
+	 */
+	public function organisation(string $organisation, array $catalogue): array {
+		$tally  = ['total' => 0, 'open' => 0, 'closed' => 0, 'unknown' => 0];
+		$closed = [];
+		foreach ($this->typesRunBy(organisation: $organisation, catalogue: $catalogue) as [$moduleId, $type]) {
+			$tally = $this->counted(tally: $tally, type: $type);
+			if ($type === self::CLOSED) {
+				$closed[$moduleId] = true;
+			}
+		}
+
+		return $tally + ['openShare' => self::openShare(tally: $tally), 'closedContributors' => array_map('strval', array_keys($closed))];
+	}//end organisation()
+
+	/**
+	 * The module id and licence type of each in-production usage of an organisation.
+	 *
+	 * @param string                                                                                     $organisation The organisation's uuid.
+	 * @param array{modules: array<int, array<string, mixed>>, usages: array<int, array<string, mixed>>} $catalogue    The modules and usages.
+	 *
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	private function typesRunBy(string $organisation, array $catalogue): array {
+		$index = $this->moduleIndex(modules: $catalogue['modules']);
+		$found = [];
+		foreach ($catalogue['usages'] as $record) {
+			$usage = self::dataOf(record: $record);
+			if ($this->inProduction(usage: $usage) === false || self::relationId(value: ($usage['consumer'] ?? null)) !== $organisation) {
+				continue;
+			}
+
+			$moduleId = self::relationId(value: ($usage['module'] ?? null));
+			$found[]  = [$moduleId, self::licenseType(value: (($index[$moduleId] ?? [])['licentietype'] ?? null))];
+		}
+
+		return $found;
+	}//end typesRunBy()
 
 	/**
 	 * The open share among the deployments of a known licence type.
@@ -122,119 +165,6 @@ final class LicensePostureFigures {
 
 		return $tally;
 	}//end counted()
-
-	/**
-	 * The module data bags by module id, skipping a module without an id.
-	 *
-	 * @param array<int, array<string, mixed>> $modules The module records.
-	 *
-	 * @return array<string, array<string, mixed>> The module data by id.
-	 */
-	private function moduleIndex(array $modules): array {
-		$index = [];
-		foreach ($modules as $module) {
-			$id = self::relationId(value: ($module['uuid'] ?? $module['id'] ?? ($module['@self']['id'] ?? null)));
-			if ($id !== '') {
-				$index[$id] = self::dataOf(record: $module);
-			}
-		}
-
-		return $index;
-	}//end moduleIndex()
-
-	/**
-	 * Whether a usage has started in production and is not phased out.
-	 *
-	 * @param array<string, mixed> $usage The usage data.
-	 *
-	 * @return boolean True when it is in production.
-	 */
-	private function inProduction(array $usage): bool {
-		$started  = self::dated(value: ($usage['startDateInProduction'] ?? null));
-		$finished = self::dated(value: ($usage['startDateOutPhased'] ?? null));
-
-		return $started === true && $finished === false;
-	}//end inProduction()
-
-	/**
-	 * Whether a value is a parseable date.
-	 *
-	 * @param mixed $value The raw value.
-	 *
-	 * @return boolean True when it is a non-blank, parseable date string.
-	 */
-	private static function dated(mixed $value): bool {
-		if (is_string($value) === false || trim($value) === '') {
-			return false;
-		}
-
-		try {
-			new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return false;
-		}
-
-		return true;
-	}//end dated()
-
-	/**
-	 * The record's own data when it wraps it in `object`, else the record.
-	 *
-	 * @param mixed $record A record.
-	 *
-	 * @return array<string, mixed> The data bag.
-	 */
-	private static function dataOf(mixed $record): array {
-		if (is_array($record) === false) {
-			return [];
-		}
-
-		if (is_array($record['object'] ?? null) === true) {
-			return $record['object'];
-		}
-
-		return $record;
-	}//end dataOf()
-
-	/**
-	 * The id a relation value names: a string as it is, an object by its uuid or id.
-	 *
-	 * @param mixed $value A relation value.
-	 *
-	 * @return string The id, or '' when it names none.
-	 */
-	private static function relationId(mixed $value): string {
-		if (is_string($value) === true) {
-			return trim($value);
-		}
-
-		if (is_array($value) === false) {
-			return '';
-		}
-
-		$id = ($value['uuid'] ?? $value['id'] ?? ($value['@self']['id'] ?? null));
-
-		if (is_scalar($id) === true) {
-			return trim((string)$id);
-		}
-
-		return '';
-	}//end relationId()
-
-	/**
-	 * A licence type on the open, closed or unknown axis.
-	 *
-	 * @param mixed $value The raw `licentietype`.
-	 *
-	 * @return string One of the type constants.
-	 */
-	private static function licenseType(mixed $value): string {
-		if ($value === self::OPEN || $value === self::CLOSED) {
-			return $value;
-		}
-
-		return self::UNKNOWN;
-	}//end licenseType()
 
 	/**
 	 * The licence a module names, or Unknown.

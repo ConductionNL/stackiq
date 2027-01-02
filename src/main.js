@@ -32,8 +32,10 @@ import App from './App.vue'
 import ApiDocumentationWidget from './components/api/ApiDocumentationWidget.vue'
 import CatalogPanels from './components/CatalogPanels.vue'
 import UpcomingMaintenanceWidget from './components/maintenance/UpcomingMaintenanceWidget.vue'
+import PortfolioValueFitWidget from './components/portfolio/PortfolioValueFitWidget.vue'
 import LandscapeComparisonView from './views/architecture/LandscapeComparisonView.vue'
 import CmdbOverview from './views/cmdb/CmdbOverview.vue'
+import CoverageViewMapWidget from './views/organisaties/CoverageViewMapWidget.vue'
 import customComponents from './customComponents.js'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
@@ -84,6 +86,15 @@ registerDashboardWidget('catalog-panels', {
 	icon: 'DatabaseOutline',
 	card: true,
 })
+// The portfolio report's value-against-fit plot (declarative-pages-g3-1-portfolio-report):
+// no shared scatter widget exists, so the PortfolioReport dashboard mounts this one.
+registerDashboardWidget('portfolio-value-fit', {
+	renderer: PortfolioValueFitWidget,
+	defaultContent: {},
+	displayName: 'Business value against technical fit',
+	icon: 'ChartBoxOutline',
+	card: true,
+})
 // Planned maintenance on the applications the active organisation uses
 // (lifecycle-maintenance-and-supplier-roadmap): it joins the organisation's
 // usages to the maintenance windows of their applications.
@@ -119,6 +130,15 @@ registerDashboardWidget('api-documentation', {
 	defaultContent: {},
 	displayName: 'API documentation',
 	icon: 'Api',
+	card: true,
+})
+// The GEMMA plate page's map (architecture-reference-component-coverage): the
+// organisation's coverage drawn on one GEMMA view, under the plate.
+registerDashboardWidget('coverage-view-map', {
+	renderer: CoverageViewMapWidget,
+	defaultContent: {},
+	displayName: 'Coverage on a GEMMA view',
+	icon: 'Sitemap',
 	card: true,
 })
 // With the app id, a library that reads its strings from stackiq's own

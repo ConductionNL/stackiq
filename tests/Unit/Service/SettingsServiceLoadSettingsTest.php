@@ -145,11 +145,11 @@ final class SettingsServiceLoadSettingsTest extends TestCase {
 
 					/**
 					 * @param string $slug  The slug.
-					 * @param int    $limit The limit.
+					 * @param \OCA\OpenRegister\Kernel\Contracts\ListQuery $query The query.
 					 *
 					 * @return array<int, string>
 					 */
-					public function findBySlug(string $slug, int $limit): array {
+					public function slugMatches(string $slug, \OCA\OpenRegister\Kernel\Contracts\ListQuery $query, bool $multitenancy): array {
 						return in_array($slug, $this->slugs, true) ? [$slug] : [];
 					}
 				};

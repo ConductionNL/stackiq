@@ -83,7 +83,9 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 		};
 
 		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
-		$settings->method('getVoorzieningenConfig')->willReturn($config);
+		$settings->method('getRegisterIdForObjectType')->with('usage')->willReturn(isset($config['register']) === true ? (int)$config['register'] : null);
+		$settings->method('getSchemaIdForObjectType')->with('usage')->willReturn(isset($config['gebruik_schema']) === true ? (int)$config['gebruik_schema'] : null);
+		$settings->expects($this->never())->method('getVoorzieningenConfig');
 		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($saveFails) {
