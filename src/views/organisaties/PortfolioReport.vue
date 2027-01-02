@@ -4,7 +4,7 @@
 <!--
  Portfolio rationalization report — Gartner TIME quadrant view.
 
- Unlike LifecycleRoadmapView (which derives its figures
+ Unlike LifecycleRoadmapView / LicensePostureView (which derive their figures
  client-side over full collections fetched into the browser), this page reads
  a single composed, bounded, organisation-scoped backend endpoint
  (`GET /api/portfolio-report`) — the report aggregation itself, including

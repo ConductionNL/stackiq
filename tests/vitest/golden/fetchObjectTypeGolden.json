@@ -446,6 +446,155 @@
 			]
 		]
 	},
+	"LicensePostureView, unregistered, config resolves": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"registerObjectType",
+				"thing",
+				"s",
+				"r"
+			],
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, already registered": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, no registry yet": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"registerObjectType",
+				"thing",
+				"s",
+				"r"
+			],
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, config throws": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, config without schema": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, no getSchemaConfig": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, no registerObjectType": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
+	"LicensePostureView, no fetchCollection": {
+		"outcome": "resolved",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"registerObjectType",
+				"thing",
+				"s",
+				"r"
+			]
+		]
+	},
+	"LicensePostureView, fetchCollection rejects": {
+		"outcome": "rejected: fetch failed",
+		"trace": [
+			[
+				"getSchemaConfig",
+				"thing"
+			],
+			[
+				"registerObjectType",
+				"thing",
+				"s",
+				"r"
+			],
+			[
+				"fetchCollection",
+				"thing",
+				{
+					"_limit": 1000
+				}
+			]
+		]
+	},
 	"KwetsbaarhedenView, unregistered, config resolves": {
 		"outcome": "resolved",
 		"trace": [

@@ -39,6 +39,8 @@ const components = {
 	).default,
 	LifecycleRoadmapView: (await import('../../src/views/LifecycleRoadmapView.vue'))
 		.default,
+	LicensePostureView: (await import('../../src/views/LicensePostureView.vue'))
+		.default,
 	KwetsbaarhedenView: (await import('../../src/views/KwetsbaarhedenView.vue'))
 		.default,
 	ComplianceMatrixView: (await import('../../src/views/ComplianceMatrixView.vue'))

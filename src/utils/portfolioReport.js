@@ -73,7 +73,7 @@ export function cloudTransitionLabel(cloudTransition) {
 /**
  * Format a cost figure as a euro label, falling back to a plain rounded
  * figure if `Intl.NumberFormat` is unavailable. Zero/falsy amounts render
- * as an em dash (matches the License posture page's "—" convention for absent
+ * as an em dash (matches `LicensePostureView`'s "—" convention for absent
  * figures).
  *
  * @param {number} amount The amount.

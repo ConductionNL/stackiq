@@ -69,4 +69,10 @@ describe('wiring', () => {
 			/^\tContractSeatsPanel,$/m,
 		)
 	})
+
+	it('shows the Seats section on the License posture page from seatRows()', () => {
+		const view = read('../../src/views/LicensePostureView.vue')
+		expect(view).toContain('data-testid="posture-seats"')
+		expect(view).toMatch(/seatRows\(this\.contracts, this\.usages\)/)
+	})
 })

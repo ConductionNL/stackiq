@@ -34,6 +34,8 @@ vi.mock('../../src/composables/useLiveCollections.js', () => ({
 }))
 
 const views = {
+	LicensePostureView: (await import('../../src/views/LicensePostureView.vue'))
+		.default,
 	LifecycleRoadmapView: (await import('../../src/views/LifecycleRoadmapView.vue'))
 		.default,
 	SbomComponentsPanel: (
@@ -68,6 +70,22 @@ function computed(view, name, state = {}) {
 }
 
 describe('uuid lookups', () => {
+	it('builds the license posture indexes', () => {
+		store.collections = { organization: { results: RECORDS } }
+		expect(computed('LicensePostureView', 'organisatieIndex')).toEqual({
+			u1: 'Named',
+			i2: 'Only title',
+			s3: 'Object name',
+			nested: 'nested',
+			'plain-uuid': 'plain-uuid',
+		})
+		expect(
+			computed('LicensePostureView', 'moduleNameIndex', { modules: RECORDS }),
+		).toEqual(computed('LicensePostureView', 'organisatieIndex'))
+		store.collections = {}
+		expect(computed('LicensePostureView', 'organisatieIndex')).toEqual({})
+	})
+
 	it('builds the lifecycle roadmap indexes and options', () => {
 		store.collections = {
 			moduleVersion: { results: RECORDS },
