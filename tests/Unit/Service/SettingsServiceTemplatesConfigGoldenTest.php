@@ -30,6 +30,8 @@ use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -37,15 +39,15 @@ use Psr\Log\NullLogger;
 /**
  * Golden cases for the template defaults and the config normalisation.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @covers \OCA\Stackiq\Service\Settings\EmailSettings
- * @uses   \OCA\Stackiq\Service\Settings\EmailTemplateDefaults
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueLocator
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\EmailSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\EmailTemplateDefaults::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
 class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 
 	/**
@@ -54,7 +56,7 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testTemplates(): void {
-		$service = new EmailSettings(config: $this->createMock(originalClassName: IAppConfig::class), logger: new NullLogger());
+		$service = new EmailSettings(config: $this->createMock(type: IAppConfig::class), logger: new NullLogger());
 		$out     = [];
 		foreach (['organization_registration', 'organization_activation', 'user_creation', 'welcome', ''] as $name) {
 			$out[($name === '' ? '(empty)' : $name)] = [
@@ -105,7 +107,7 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function service(array $stored, array &$written=[]): SettingsService {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default='') => ($stored[$key] ?? $default)
 		);
@@ -124,8 +126,8 @@ class SettingsServiceTemplatesConfigGoldenTest extends TestCase {
 			'appName' => 'stackiq',
 			'catalogue' => new CatalogueLocator(
 				config: $config,
-				appManager: $this->createMock(originalClassName: IAppManager::class),
-				container: $this->createMock(originalClassName: ContainerInterface::class),
+				appManager: $this->createMock(type: IAppManager::class),
+				container: $this->createMock(type: ContainerInterface::class),
 				logger: new NullLogger()
 			),
 		];

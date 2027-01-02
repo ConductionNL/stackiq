@@ -37,6 +37,7 @@ use OCP\DB\IResult;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,9 +45,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Pins performContactSync(), performUserSync() and getSyncStatusWithErrorHandling().
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 final class OrganizationSyncContactAndUserStepsTest extends TestCase {
 
 	/**
@@ -351,9 +351,12 @@ final class OrganizationSyncContactAndUserStepsTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnPostgresTheUserStepUsesJsonbContainment(): void {
-		$this->platform = $this->getMockBuilder(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class)
-			->disableOriginalConstructor()
-			->getMock();
+		// Doctrine is not always installed in the test tree, and PHPUnit 13 no longer mocks a missing class.
+		if (class_exists(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class) === false) {
+			class_alias(\stdClass::class, \Doctrine\DBAL\Platforms\PostgreSQLPlatform::class);
+		}
+
+		$this->platform = (new \ReflectionClass(\Doctrine\DBAL\Platforms\PostgreSQLPlatform::class))->newInstanceWithoutConstructor();
 
 		$this->service()->performUserSync();
 

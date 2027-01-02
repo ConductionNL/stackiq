@@ -28,19 +28,19 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The contract seam at MCP behaves as the REST routes do.
- *
- * @covers \OCA\Stackiq\Mcp\StackiqToolProvider
- * @covers \OCA\Stackiq\Mcp\McpContractTools
- * @covers \OCA\Stackiq\Mcp\McpContractGate
- * @covers \OCA\Stackiq\Mcp\McpAdminGate
- * @covers \OCA\Stackiq\Mcp\McpArgumentValidator
  */
+#[CoversClass(\OCA\Stackiq\Mcp\StackiqToolProvider::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpContractTools::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpContractGate::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpAdminGate::class)]
+#[CoversClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
 class McpContractToolsTest extends TestCase {
 
 	private const CONTRACT = '123e4567-e89b-42d3-a456-426614174000';
@@ -101,8 +101,8 @@ class McpContractToolsTest extends TestCase {
 		return new StackiqToolProvider(
 			new McpContractTools($adminGate, $gate, new McpArgumentValidator(), $this->approvals),
 			$this->createMock(McpReadTools::class),
-			$this->createMock(originalClassName: McpWriteTools::class),
-			$this->createMock(originalClassName: McpDraftTools::class)
+			$this->createMock(type: McpWriteTools::class),
+			$this->createMock(type: McpDraftTools::class)
 		);
 	}//end provider()
 

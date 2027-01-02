@@ -31,6 +31,8 @@ The delete and lock dialogs SHALL confirm the action with the user and dispatch 
 `DeleteObject.vue` confirms and dispatches deletion; `LockObject.vue` confirms and dispatches lock/unlock.
 
 #### Scenario: Confirm a delete
+
+@e2e tests/e2e/workflows/vulnerabilities.spec.ts
 - WHEN the user confirms deletion
 - THEN the dialog MUST dispatch the delete action and report the result
 
@@ -41,6 +43,8 @@ The bulk-operation modals SHALL apply an operation (delete, depublish, publish, 
 `MassDeleteObject.vue`, `MassDepublishObjects.vue`, `MassPublishObjects.vue`, `MassLockObjects.vue`, `MassUnlockObjects.vue` and `MassValidateObjects.vue` each confirm the operation, iterate the selection through the store's mass-operation action, and surface progress and outcome.
 
 #### Scenario: Bulk publish selected objects
+
+@e2e tests/e2e/spec-coverage/publish-from-list.spec.ts
 - WHEN the user confirms a bulk publish over the current selection
 - THEN the modal MUST dispatch the operation for each selected object and report the aggregate result
 
@@ -51,6 +55,8 @@ The selected-objects list SHALL display the current selection and allow removing
 `SelectedObjectsList.vue` renders the selection from store state and dispatches selection mutations.
 
 #### Scenario: Remove an object from the selection
+
+@e2e tests/e2e/spec-coverage/publish-from-list.spec.ts
 - WHEN the user removes an item from the selected list
 - THEN it MUST be removed from the selection state
 

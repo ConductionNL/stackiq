@@ -23,17 +23,20 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\GebruikSyncService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\GebruikStatusDates;
 
 /**
  * processSpecificGebruik(): the latest phase whose start date has passed becomes the status and is saved.
  * Dates are relative to the run, so no test pins a clock value.
- *
- * @covers \OCA\Stackiq\Service\GebruikSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\GebruikSyncService::class)]
+#[UsesClass(GebruikStatusDates::class)]
 final class GebruikSyncServiceStatusDatesTest extends TestCase {
 
 	/**
@@ -79,11 +82,11 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 			}
 		};
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getRegisterIdForObjectType')->with('usage')->willReturn(isset($config['register']) === true ? (int)$config['register'] : null);
 		$settings->method('getSchemaIdForObjectType')->with('usage')->willReturn(isset($config['gebruik_schema']) === true ? (int)$config['gebruik_schema'] : null);
 		$settings->expects($this->never())->method('getVoorzieningenConfig');
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($saveFails) {
 				$extend = $options->extend ?? [];
@@ -95,7 +98,7 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 				}
 
 				$this->saved[] = [$object, $register, $schema, $uuid];
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -110,7 +113,7 @@ final class GebruikSyncServiceStatusDatesTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function gebruik(array $data): ObjectEntity {
-		$gebruik = $this->createMock(originalClassName: ObjectEntity::class);
+		$gebruik = $this->createMock(type: ObjectEntity::class);
 		$gebruik->method('getObject')->willReturn($data);
 		$gebruik->method('getUuid')->willReturn('g-1');
 

@@ -36,6 +36,9 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
@@ -43,11 +46,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden cases for the contact person object sync.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
- * @uses   \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
 class OrganizationSyncContactPersonGoldenTest extends TestCase {
 
 	/**
@@ -272,7 +275,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 			}
 		};
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (...$args) {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -298,7 +301,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 			}
 		);
 
-		$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$mapper = $this->createMock(type: OrganisationMapper::class);
 		$mapper->method('findByUuid')->willReturnCallback(
 			function (string $uuid) {
 				$this->trace[] = ['mapper.findByUuid', $uuid];
@@ -318,7 +321,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 			}
 		);
 
-		$handler = $this->createMock(originalClassName: ContactPersonHandler::class);
+		$handler = $this->createMock(type: ContactPersonHandler::class);
 		$handler->method('isFirstContactForOrganization')->willReturnCallback(
 			function ($contact, $data) {
 				$this->trace[] = ['handler.isFirst', $contact->getUuid(), $data];
@@ -339,7 +342,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function () {
 				$this->trace[] = ['settings.getVoorzieningenConfig'];
@@ -363,7 +366,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 			'objectService'        => $objects,
 			'organisationMapper'   => $mapper,
 			'organisationService'  => $this->organisationService(),
-			'emailService'         => $this->createMock(originalClassName: SymfonyEmailService::class),
+			'emailService'         => $this->createMock(type: SymfonyEmailService::class),
 		];
 		foreach ($properties as $name => $value) {
 			$reflection->getProperty($name)->setValue($service, $value);
@@ -379,7 +382,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @return OrganisatieService
 	 */
 	private function organisationService(): OrganisatieService {
-		$service = $this->createMock(originalClassName: OrganisatieService::class);
+		$service = $this->createMock(type: OrganisatieService::class);
 		$service->method('createOrganisationInOpenRegister')->willReturnCallback(
 			function (array $data) {
 				$this->trace[] = ['organisations.create', $data];
@@ -444,7 +447,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 
@@ -595,10 +598,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param string   $organizationUuid The organisation uuid.
 	 * @param \Closure $plan             The doubles' answers.
 	 *
-	 * @dataProvider contactCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('contactCases')]
 	public function testContactPerson(array $contactData, string $organizationUuid, \Closure $plan): void {
 		$this->plan = array_merge(['find' => [], 'save' => [], 'org' => []], $plan($this));
 		$service    = $this->service();
@@ -648,10 +651,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param \Closure $plan    The doubles' answers.
 	 * @param bool     $created Whether a user account is made.
 	 *
-	 * @dataProvider eventCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('eventCases')]
 	public function testTheEventPathNeedsAnActiveOrganisationEntity(\Closure $plan, bool $created): void {
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => []], $plan($this));
 		$this->trace = [];
@@ -691,10 +694,10 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 	 * @param array $args   userUID, register, schema and, when given, the override.
 	 * @param array $save   The save answers.
 	 *
-	 * @dataProvider ownerCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('ownerCases')]
 	public function testOwnerUpdate(array $object, array $args, array $save): void {
 		$this->plan = ['find' => [], 'save' => $save, 'org' => []];
 		$service    = $this->service();
@@ -882,7 +885,7 @@ class OrganizationSyncContactPersonGoldenTest extends TestCase {
 
 		$joined = array_column(array: $this->calls(name: 'handler.addUserToOrganizationEntity'), column_key: 1);
 		self::assertSame(expected: [['c-e', 'u-9', 'org-e']], actual: $joined);
-		self::assertGreaterThanOrEqual(expected: 2, actual: count(value: $saves), message: 'the owner update saves the contact again');
+		self::assertGreaterThanOrEqual(minimum: 2, actual: count(value: $saves), message: 'the owner update saves the contact again');
 
 	}//end testTheEventPathStoresTheNewAccount()
 

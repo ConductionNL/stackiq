@@ -418,6 +418,7 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 			'k1' => [
 				'id' => 'view-1',
 				'viewNodes' => [
+					// Without a height the parent counts as 60 high: the two modules stack inside it, 10 wide and 13 high.
 					['viewNodeId' => 'p', 'modelNodeId' => 'node-model-b', 'x' => 10, 'y' => 20, 'width' => 30],
 					['viewNodeId' => 'q'],
 				],
@@ -428,6 +429,16 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 		];
 
 		$expanded = $this->call(method: 'enricher', args: [])->expandModulesToViewNodes(views: $views);
+		// Each added module node is tied to its parent node by a synthetic specialization relationship.
+		$relationships = $expanded['k1']['viewRelationships'];
+		unset($expanded['k1']['viewRelationships']);
+		$this->assertSame(['Specialization', 'Specialization'], array_column($relationships, 'type'));
+		$this->assertSame(['p', 'p'], array_column($relationships, 'targetId'));
+		$this->assertSame(
+			array_column(array_slice($expanded['k1']['viewNodes'], 2), 'viewNodeId'),
+			array_column($relationships, 'sourceId')
+		);
+
 		$expanded['k1']['viewNodes'] = $this->stableIds(nodes: $expanded['k1']['viewNodes']);
 		$expanded['k4']['viewNodes'] = $this->stableIds(nodes: $expanded['k4']['viewNodes']);
 
@@ -448,10 +459,10 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 					[
 						'modelNodeId' => 'mod-a',
 						'viewNodeId' => 'module-mod-a',
-						'x' => 60,
-						'y' => 20,
-						'width' => 150,
-						'height' => 50,
+						'x' => 20,
+						'y' => 40,
+						'width' => 10,
+						'height' => 13,
 						'parent' => 'p',
 						'name' => 'module a',
 						'type' => 'module',
@@ -479,10 +490,10 @@ class ViewServiceNodeEnrichmentGoldenTest extends TestCase {
 					[
 						'modelNodeId' => 'mod-m',
 						'viewNodeId' => 'module-mod-m',
-						'x' => 60,
-						'y' => 20,
-						'width' => 150,
-						'height' => 50,
+						'x' => 20,
+						'y' => 57,
+						'width' => 10,
+						'height' => 13,
 						'parent' => 'p',
 						'name' => 'module m',
 						'type' => 'module',

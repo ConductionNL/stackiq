@@ -31,6 +31,7 @@ use OCA\Stackiq\Service\ModerationService;
 use OCA\Stackiq\Service\ReviewAggregateService;
 use OCA\Stackiq\Service\ReviewService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -64,9 +65,8 @@ class ObjectTypeTargetCharacterisationTest extends TestCase {
 	 * @param string|null  $argument The object type argument.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider resolvers
 	 */
+	#[DataProvider('resolvers')]
 	public function testBothIdsGiveTheTarget(string $class, string $method, ?string $argument): void {
 		[$target, $asked] = $this->resolve(class: $class, method: $method, argument: $argument, ids: ['register' => 4, 'schema' => 12]);
 		$this->assertSame(expected: ['register' => 4, 'schema' => 12], actual: $target);
@@ -82,9 +82,8 @@ class ObjectTypeTargetCharacterisationTest extends TestCase {
 	 * @param string|null  $argument The object type argument.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider resolvers
 	 */
+	#[DataProvider('resolvers')]
 	public function testAMissingIdGivesNull(string $class, string $method, ?string $argument): void {
 		$this->assertNull(actual: $this->resolve(class: $class, method: $method, argument: $argument, ids: ['register' => null, 'schema' => 12])[0]);
 		$this->assertNull(actual: $this->resolve(class: $class, method: $method, argument: $argument, ids: ['register' => 4, 'schema' => null])[0]);
@@ -134,7 +133,7 @@ class ObjectTypeTargetCharacterisationTest extends TestCase {
 	 */
 	private function resolve(string $class, string $method, ?string $argument, array $ids): array {
 		$asked   = new \ArrayObject();
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			static function (string $type) use ($asked, $ids): ?int {
 				$asked[] = ['register', $type];

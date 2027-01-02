@@ -39,6 +39,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Kernel\Contracts\OwnershipTransferServiceInterface;
 use OCA\Stackiq\Service\Organisation\OwnershipMap;
+use OCA\Stackiq\Service\Organisation\OwnershipMove;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use Override;
@@ -57,7 +58,7 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @var array<string, array{field: string, schema: string}>
 	 */
 	private const LINKED = [
-		'usage' => ['field' => 'koppelingen', 'schema' => 'connection'],
+		'usage' => ['field' => 'connections', 'schema' => 'connection'],
 	];
 
 	/**
@@ -136,9 +137,10 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	#[Override]
 	public function execute(array $objects, string $source, string $target): array {
 		$plan = $this->plan(objects: $objects, source: $source, target: $target);
+		$move = new OwnershipMove(source: $source, target: $target);
 		$moved = 0;
 		foreach ($plan['items'] as $item) {
-			if ($item['action'] === 'move' && $this->moveItem(item: $item, source: $source, target: $target) === true) {
+			if ($item['action'] === 'move' && $this->moveItem(item: $item, move: $move) === true) {
 				$moved++;
 			}
 		}
@@ -151,19 +153,18 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	/**
 	 * Save one planned entry as owned by the target.
 	 *
-	 * @param array<string, mixed> $item   The plan item, `{schema, id}`
-	 * @param string               $source The organisation it is moved from
-	 * @param string               $target The organisation it is moved to
+	 * @param array<string, mixed> $item The plan item, `{schema, id}`
+	 * @param OwnershipMove        $move The move it is part of
 	 *
 	 * @return bool True only when a write happened: without OpenRegister or a schema nothing was saved.
 	 */
-	private function moveItem(array $item, string $source, string $target): bool {
+	private function moveItem(array $item, OwnershipMove $move): bool {
 		$entity = $this->find(schema: $item['schema'], id: $item['id']);
 		if ($entity === null) {
 			return false;
 		}
 
-		$data = self::movedTo(data: $entity->getObject(), schema: $item['schema'], source: $source, target: $target);
+		$data = $move->applyTo(data: $entity->getObject(), schema: $item['schema']);
 		return $this->save(schema: $item['schema'], id: $item['id'], data: $data) === true;
 	}//end moveItem()
 
@@ -181,41 +182,8 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-landscape-move-between-organisations/specs/move-between-organisations/spec.md#requirement-req-mbo-001-an-administrator-moves-chosen-entries-to-another-organisation-and-they-keep-their-identity
 	 */
 	public static function movedTo(array $data, string $schema, string $source, string $target): array {
-		$self = $data['@self'] ?? [];
-		if (is_array($self) === false) {
-			$self = [];
-		}
-
-		$self['organisation'] = $target;
-		$data['@self'] = $self;
-
-		return self::reassignOwningField(data: $data, schema: $schema, source: $source, target: $target);
+		return (new OwnershipMove(source: $source, target: $target))->applyTo(data: $data, schema: $schema);
 	}//end movedTo()
-
-	/**
-	 * Point the schema's owning field at the target when it names the source or no one.
-	 *
-	 * @param array  $data   The object data
-	 * @param string $schema The schema slug
-	 * @param string $source The organisation the object leaves
-	 * @param string $target The organisation the object moves to
-	 *
-	 * @return array The data with its owning field reassigned where it belonged to the source
-	 */
-	private static function reassignOwningField(array $data, string $schema, string $source, string $target): array {
-		// An owning field belongs to the source when it names the source or no one;
-		// a field naming a third organisation is left as it is.
-		$map   = new OwnershipMap();
-		$field = $map->owningFieldOf(schema: $schema);
-		if ($field !== null) {
-			$owner = $map->referenceId(value: ($data[$field] ?? null));
-			if ($owner === '' || $owner === $source) {
-				$data[$field] = $target;
-			}
-		}
-
-		return $data;
-	}//end reassignOwningField()
 
 	/**
 	 * One chosen entry, planned.
@@ -234,13 +202,9 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$id = trim((string) ($parts['object']['id'] ?? ''));
 		$item = ['schema' => $schema, 'id' => $id, 'name' => '', 'action' => 'skip', 'reason' => null];
 
-		if (in_array($schema, (new OwnershipMap())->movableSchemas(), true) === false || $id === '') {
-			$item['reason'] = 'This kind of entry cannot move between organisations';
-			return $item;
-		}
-
-		if ($parts['targetKnown'] === false) {
-			$item['reason'] = 'The target organisation is unknown or the same as the source';
+		$refusal = $this->refusalBeforeLookup(item: $item, targetKnown: $parts['targetKnown']);
+		if ($refusal !== null) {
+			$item['reason'] = $refusal;
 			return $item;
 		}
 
@@ -259,6 +223,26 @@ class OwnershipTransferService implements OwnershipTransferServiceInterface {
 		$item['action'] = 'move';
 		return $item;
 	}//end planItem()
+
+	/**
+	 * Why an entry is skipped before it is looked up, or null when it may be looked up.
+	 *
+	 * @param array<string, mixed> $item        The plan item: its `schema` and `id`.
+	 * @param bool                 $targetKnown Whether the target organisation exists and differs from the source.
+	 *
+	 * @return string|null The reason.
+	 */
+	private function refusalBeforeLookup(array $item, bool $targetKnown): ?string {
+		if (in_array($item['schema'], (new OwnershipMap())->movableSchemas(), true) === false || $item['id'] === '') {
+			return 'This kind of entry cannot move between organisations';
+		}
+
+		if ($targetKnown === false) {
+			return 'The target organisation is unknown or the same as the source';
+		}
+
+		return null;
+	}//end refusalBeforeLookup()
 
 	/**
 	 * Linked entries of the source organisation that do not move.

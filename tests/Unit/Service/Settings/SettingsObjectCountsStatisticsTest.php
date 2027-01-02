@@ -24,6 +24,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,10 +34,10 @@ use RuntimeException;
 /**
  * AMEF counts, the combined statistics, and how each degrades on failure.
  *
- * @covers \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 class SettingsObjectCountsStatisticsTest extends TestCase {
 
 	/**
@@ -79,9 +80,9 @@ class SettingsObjectCountsStatisticsTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->settings = $this->createMock(originalClassName: SettingsService::class);
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->settings = $this->createMock(type: SettingsService::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -147,7 +148,7 @@ class SettingsObjectCountsStatisticsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingConfigCountsZero(): void {
-		$this->settings->method('getObjectService')->willReturn($this->createMock(originalClassName: ObjectServiceInterface::class));
+		$this->settings->method('getObjectService')->willReturn($this->createMock(type: ObjectServiceInterface::class));
 		$this->settings->method('getVoorzieningenConfig')->willThrowException(new RuntimeException('config down'));
 		$this->logger->expects($this->once())->method('error')->with(
 			'SettingsService: Failed to get Voorzieningen object counts',
@@ -167,7 +168,7 @@ class SettingsObjectCountsStatisticsTest extends TestCase {
 	 * @return void
 	 */
 	public function testStatisticsCombineConfigAndCounts(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturn(4);
 		$voorzieningen = ['register' => '5', 'organisatie_schema' => '1'];
 		$amef = ['register_id' => '9', 'elements_schema' => '2'];
@@ -250,7 +251,7 @@ class SettingsObjectCountsStatisticsTest extends TestCase {
 	 * @return void
 	 */
 	private function archiMate(array $counts): void {
-		$archiMate = $this->createMock(originalClassName: ArchiMateService::class);
+		$archiMate = $this->createMock(type: ArchiMateService::class);
 		foreach (['getElementObjects', 'getOrganizationObjects', 'getViewObjects', 'getRelationshipObjects', 'getModelObjects'] as $getter) {
 			$archiMate->method($getter)->willReturn(array_fill(0, ($counts[$getter] ?? 0), ['id' => 'x']));
 		}

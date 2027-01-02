@@ -31,6 +31,8 @@ use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,12 +47,12 @@ use ReflectionProperty;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\BackgroundJob
  *
- * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob
- * @covers \OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
- * @uses \OCA\Stackiq\Service\Contactpersoon\ContactsUidLink
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncJob::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\OrganizationContactSyncRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactsUidLink::class)]
 class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 
 	/**
@@ -87,7 +89,7 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('setRegister')->willReturnCallback(
 			function (int|string $register): ObjectServiceInterface {
 				$this->registers[] = $register;
@@ -97,12 +99,12 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 		$this->objects->method('setSchema')->willReturnSelf();
 		$this->objects->method('findAll')->willReturn([['id' => 'org-1', 'name' => 'Gemeente A']]);
 
-		$this->contacts = $this->createMock(originalClassName: StackiqContactSyncServiceInterface::class);
+		$this->contacts = $this->createMock(type: StackiqContactSyncServiceInterface::class);
 		$this->contacts->method('isAvailable')->willReturn(true);
 		$this->contacts->method('findContactByUid')->willReturn(null);
 		$this->contacts->method('syncToContacts')->willReturn('fresh-uid');
 
-		$this->profiles = $this->createMock(originalClassName: OrganisationProfileWriter::class);
+		$this->profiles = $this->createMock(type: OrganisationProfileWriter::class);
 	}//end setUp()
 
 	/**
@@ -111,7 +113,7 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	private function refresh(): void {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(2);
 		$settings->method('getObjectService')->willReturn($this->objects);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
@@ -126,14 +128,14 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 
 		$job = new OrganizationContactSyncJob(
-			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			timeFactory: $this->createMock(type: ITimeFactory::class),
 			sync: new OrganizationContactSyncRun(
-				orgSyncService: $this->createMock(originalClassName: OrganizationSyncServiceInterface::class),
+				orgSyncService: $this->createMock(type: OrganizationSyncServiceInterface::class),
 				contactSync: $this->contacts,
 				settingsService: $settings,
-				cronjobSettings: $this->createMock(originalClassName: CronjobSettingsInterface::class),
-				appManager: $this->createMock(originalClassName: IAppManager::class),
-				logger: $this->createMock(originalClassName: LoggerInterface::class),
+				cronjobSettings: $this->createMock(type: CronjobSettingsInterface::class),
+				appManager: $this->createMock(type: IAppManager::class),
+				logger: $this->createMock(type: LoggerInterface::class),
 				links: new ContactsUidLink(profiles: $this->profiles)
 			)
 		);
@@ -177,7 +179,7 @@ class OrganizationContactSyncJobSharedOrganisationTest extends TestCase {
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				self::assertSame(expected: 'fresh-uid', actual: $object['contactsUid']);
 				self::assertSame(expected: [7, 30, 'org-1'], actual: [$options->target->register, $options->target->schema, $options->uuid]);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 

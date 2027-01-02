@@ -21,6 +21,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Organisation;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,12 +38,12 @@ use RuntimeException;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\Organisation
  *
- * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileReader
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfilePlan::class)]
 class OrganisationProfileReaderTest extends TestCase {
 
 	/**
@@ -64,8 +66,8 @@ class OrganisationProfileReaderTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$this->logger  = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -78,7 +80,7 @@ class OrganisationProfileReaderTest extends TestCase {
 	 * @return OrganisationProfileReader
 	 */
 	private function reader(int $organisationSchema = 30, ?int $register = 2, bool $withProfileSchema = true): OrganisationProfileReader {
-		$config = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$config = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$config->method('getSchemaIdForObjectType')->with('organization')->willReturn($organisationSchema);
 		$config->method('getVoorzieningenRegisterId')->willReturn($register);
 		$config->method('getObjectService')->willReturn($this->objects);
@@ -124,7 +126,7 @@ class OrganisationProfileReaderTest extends TestCase {
 				};
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Db\SchemaMapper')->willReturn($mapper);
 
 		return new OrganisationProfileReader(registerConfig: $config, container: $container, logger: $this->logger);

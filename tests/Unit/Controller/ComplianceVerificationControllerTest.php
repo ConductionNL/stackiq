@@ -27,13 +27,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerificationController.
- *
- * @covers \OCA\Stackiq\Controller\ComplianceVerificationController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ComplianceVerificationController::class)]
 final class ComplianceVerificationControllerTest extends TestCase {
 
 	/**
@@ -45,25 +45,25 @@ final class ComplianceVerificationControllerTest extends TestCase {
 	 * @return ComplianceVerificationController
 	 */
 	private function controller(ComplianceVerificationService $service, bool $signedIn=true): ComplianceVerificationController {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('rita');
 		$user->method('getDisplayName')->willReturn('Rita Reviewer');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$current = null;
 		if ($signedIn === true) {
 			$current = $user;
 		}
 
 		$session->method('getUser')->willReturn($current);
-		$group = $this->createMock(originalClassName: IGroup::class);
+		$group = $this->createMock(type: IGroup::class);
 		$group->method('getGID')->willReturn('functioneel-beheerder');
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([$group]);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->with('rita', 'core', 'organisation')->willReturn('org-g');
 
 		return new ComplianceVerificationController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			verification: $service,
 			userSession: $session,
 			groupManager: $groups,
@@ -77,7 +77,7 @@ final class ComplianceVerificationControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheReviewerGroupsAndOrganisationReachTheAction(): void {
-		$service = $this->createMock(originalClassName: ComplianceVerificationService::class);
+		$service = $this->createMock(type: ComplianceVerificationService::class);
 		$service->expects($this->once())->method('verify')
 			->with('c1', 'Rita Reviewer', ['functioneel-beheerder'], 'org-g', $this->matchesRegularExpression(
 				pattern: '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/'
@@ -96,7 +96,7 @@ final class ComplianceVerificationControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutASessionNothingIsAsked(): void {
-		$service = $this->createMock(originalClassName: ComplianceVerificationService::class);
+		$service = $this->createMock(type: ComplianceVerificationService::class);
 		$service->expects($this->never())->method('verify');
 
 		$this->assertSame(expected: 401, actual: $this->controller(service: $service, signedIn: false)->verify(id: 'c1')->getStatus());

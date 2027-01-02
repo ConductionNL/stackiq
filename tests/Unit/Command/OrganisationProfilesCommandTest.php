@@ -23,6 +23,8 @@ namespace OCA\Stackiq\Tests\Unit\Command;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Command\OrganisationProfilesCommand;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -31,12 +33,11 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * `occ stackiq:organisations:profiles` over fake OpenRegister services.
- *
- * @covers \OCA\Stackiq\Command\OrganisationProfilesCommand
- * @covers \OCA\Stackiq\Command\OrganisationProfileSave
- * @uses \OCA\Stackiq\Command\ObjectPages
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
+#[CoversClass(\OCA\Stackiq\Command\OrganisationProfilesCommand::class)]
+#[CoversClass(\OCA\Stackiq\Command\OrganisationProfileSave::class)]
+#[UsesClass(\OCA\Stackiq\Command\ObjectPages::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfilePlan::class)]
 class OrganisationProfilesCommandTest extends TestCase {
 
 	/**
@@ -466,7 +467,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 			'OCA\OpenRegister\Service\ObjectService' => $objectService,
 		];
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($services): object {
 				if ($this->openRegisterInstalled === false) {
@@ -484,7 +485,7 @@ class OrganisationProfilesCommandTest extends TestCase {
 				return $services[$id];
 			}
 		);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->with('openregister')->willReturnCallback(fn (): bool => $this->openRegisterInstalled);
 
 		return new CommandTester(command: new OrganisationProfilesCommand(container: $container, logger: new NullLogger(), appManager: $appManager));

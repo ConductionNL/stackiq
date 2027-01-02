@@ -30,17 +30,18 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers UsageClassificationSubscriber with the real OpenRegister event classes.
- *
- * @covers \OCA\Stackiq\EventListener\UsageClassificationSubscriber
- * @uses   \OCA\Stackiq\Service\UsageClassification
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  */
+#[CoversClass(\OCA\Stackiq\EventListener\UsageClassificationSubscriber::class)]
+#[UsesClass(\OCA\Stackiq\Service\UsageClassification::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 final class UsageClassificationSubscriberTest extends TestCase {
 
 	/**
@@ -103,7 +104,7 @@ final class UsageClassificationSubscriberTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function usage(array $data, int $schema=12): ObjectEntity {
-		$entity = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$entity = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$entity->method('getUuid')->willReturn('usage-1');
 		$entity->method('getId')->willReturn(7);
 		$entity->method('getRegister')->willReturn('3');

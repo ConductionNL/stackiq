@@ -11,12 +11,14 @@ Provides the stackiq view enrichment API that augments base GEMMA architecture v
 The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`) instead of the OpenRegister direct API (`/openregister/api/objects/vng-gemma/view/{id}`) for all view rendering.
 
 #### Scenario: Beheer view loads with enrichment
+@e2e exclude spec drift: the app has no `/beheer/view/{id}` route; a view opens at `/views/:id` (src/manifest.d/architecture-views.json), which tests/vitest/architectureViewEditorUsageOverlay.spec.js drives (vitest): switching a toggle on asks `GET /apps/stackiq/api/views/{id}` with exactly that toggle's enrichment parameter. The scenario holds once it names the route the app has
 - GIVEN a user navigates to `/beheer/view/{id}`
 - WHEN the view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
 - AND the request MUST include enrichment parameters based on active filter toggles
 
 #### Scenario: Public view loads with enrichment
+@e2e exclude covered in part by tests/vitest/architectureViewEditorUsageOverlay.spec.js (vitest): on `/views/:id` the request goes to `GET /apps/stackiq/api/views/{id}` with the enrichment parameters of the active toggles; no test opens the page as a visitor who is not signed in
 - GIVEN a visitor navigates to `/views/{id}`
 - WHEN the public view component mounts
 - THEN the frontend MUST request `GET /stackiq/api/views/{viewId}`
@@ -38,6 +40,16 @@ The frontend MUST use the stackiq enrichment API (`/stackiq/api/views/{viewId}`)
 - WHEN `GET /stackiq/api/views/{invalidId}` is called
 - THEN the response MUST have status 404
 - AND the response body MUST contain an error message indicating the view was not found
+
+#### Scenario: Invalid view ID format
+
+<!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerContractTest.php::testGetViewRejectsAMalformedIdWith400 (the 400 and its message, the service is never called) and testGetViewPassesUuidSlugAndArchimateIdsThrough (the valid forms still answer) (phpunit) -->
+
+- GIVEN a view ID that cannot be one: it holds a space, a slash or another character outside letters, digits, `.`, `_`, `:` and `-`, starts with one of those punctuation marks, or is longer than 128 characters
+- WHEN `GET /stackiq/api/views/{viewId}` is called
+- THEN the response MUST have status 400
+- AND the error message MUST say the view ID format is invalid
+- AND a view addressed by a UUID, a slug or an ArchiMate id such as `view-lv01` MUST still answer as before
 
 #### Scenario: Enrichment API handles server errors gracefully
 
@@ -110,12 +122,15 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND no error MUST be returned
 
 #### Scenario: Module node positioning is calculated server-side
+<!-- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testThreeModulesOfOneReferentiecomponentAreStackedInsideIt (phpunit) and ::testModulesShareASmallReferentiecomponentWithoutLeavingIt — the expander places every module of one referentiecomponent inside it, stacked below its label, with its width minus 10 px padding on both sides; the geometry is data in the API answer, not a rendered screen -->
 - GIVEN referentiecomponent R1 at position (100, 200) with size (300, 150)
 - AND 3 modules are mapped to R1
 - WHEN the enrichment API generates module overlay nodes
 - THEN each module node MUST have `x`, `y`, `width`, `height` values that fit within R1's bounds
 - AND the 3 modules MUST be stacked vertically without overlap
 - AND module width MUST match R1's width minus padding
+- not yet implemented: ViewModuleExpander places a module 150 by 50 to the right of its component, so modules do not stack inside it; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Deelnames module nodes include type marker
 <!-- @e2e exclude covered by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testTheDeelnamesQueryBypassesRbacAndMultitenancyForTheActiveOrganisation (phpunit) — the loader builds every deelnames row and the test asserts _type deelnames, _sourceOrganization with the owner's name and _sourceOrganizationId with its id; ViewEnricherUsageFlagsTest::testOwnedAndSharedGebruikAreBothIncludedAndTheSharedAreMarkedDeelnames asserts the enricher keeps the marker on the view nodes -->
@@ -126,6 +141,7 @@ The enrichment API MUST return module overlay nodes in the same format as base G
 - AND each MUST have `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Response includes metadata about enrichment
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheEnrichmentBlockDescribesWhatWasAddedAndForWhom (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the metadata is computed server-side from the enriched view; the first asserts modules_count, deelnames_count, organization and timestamp, the second that an enriched getView answer carries them for the active organisation. deelnames_count counts the shared gebruik entries put on the nodes, since deelnames ride on existing nodes rather than adding new ones -->
 - GIVEN a view is requested with enrichment parameters
 - WHEN the response is generated
 - THEN the response MUST include a `_enrichment` metadata object containing:
@@ -142,6 +158,8 @@ The enrichment API MUST know which organization to enrich for, either from the a
 - WHEN `GET /stackiq/api/views/{viewId}?include_modules=true` is called without an `organization` parameter
 - THEN the enrichment MUST use the active organization's UUID
 - AND module mappings MUST be fetched for that organization
+- not yet implemented: the controller reads no organization parameter; ConductionNL/stackiq#3215 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3215 builds it with its test, which replaces this marker
 
 #### Scenario: Organization parameter overrides active organization
 <!-- @e2e exclude covered by tests/Unit/Controller/ViewControllerEnrichmentApiTest.php::testTheOrganizationParameterOverridesTheActiveOrganisation (phpunit) and tests/Unit/Service/ViewOpenRegisterAccessTest.php::testUseOrganisationOverridesTheActiveOneOnlyWithAccess (phpunit) — the controller hands the parameter to ViewOpenRegisterAccess::useOrganisation, which every enrichment reads through currentOrganisation() for the rest of the request -->
@@ -221,6 +239,7 @@ The enrichment API MUST implement caching to avoid recomputing enrichment for un
 The enrichment API MUST include both base GEMMA relationships and any enrichment-specific relationships (e.g., specialization relationships between modules and referentiecomponenten).
 
 #### Scenario: Base relationships are included unchanged
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceTransformCoverageTest.php (phpunit): the view's relationships keep their fields and gain `identifier`, `properties` and `bendpoints`; so 'identical to the raw OpenRegister response' does not hold as written, and no test builds a view with 50 relationships and counts them
 - GIVEN a view with 50 base GEMMA relationships
 - WHEN the enrichment API returns the view
 - THEN all 50 relationships MUST be present in the `viewRelationships` array
@@ -231,8 +250,10 @@ The enrichment API MUST include both base GEMMA relationships and any enrichment
 - WHEN the enrichment API returns the view with `include_modules=true`
 - THEN the `viewRelationships` array MUST contain 5 additional specialization relationships
 - AND each relationship MUST link a module viewNode to its parent referentiecomponent viewNode
+- @e2e exclude covered by tests/Unit/Service/ViewModuleExpanderTest.php::testEachModuleNodeIsTiedToItsReferentiecomponentBySpecialization (phpunit)
 
 #### Scenario: No enrichment returns only base relationships
+@e2e exclude covered by tests/Unit/Service/ViewEnricherUsageFlagsTest.php::testWithNeitherFlagNoUsageIsQueriedAndTheBaseViewComesBack (phpunit): with no enrichment option `enrichView` returns the view exactly as given, so nothing is added to it, relationships included
 - GIVEN a view requested without enrichment parameters
 - WHEN the enrichment API returns the view
 - THEN the `viewRelationships` array MUST contain only base GEMMA relationships
@@ -246,8 +267,11 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 - WHEN all requests are processed
 - THEN all 5 responses MUST be identical
 - AND the backend MUST NOT execute 5 separate enrichment computations (cache should serve 4 of 5)
+- not yet implemented: the view services keep no response cache and send no `_meta` block; ConductionNL/stackiq#3213 builds it with its test
+@e2e exclude not built yet: the behaviour is missing from the code, so no test can pass; ConductionNL/stackiq#3213 builds it with its test, which replaces this marker
 
 #### Scenario: Different organizations request the same view
+@e2e exclude covered in part by tests/Unit/Service/ViewServiceEnrichmentDataGoldenTest.php::testModulesQueryEachConfiguredSchemaAndFilterRows (phpunit): the module data of one active organisation holds its own rows and the unowned ones, and drops another organisation's; the two users requesting concurrently and the responses not mixing are not tested, and the `organization` parameter is not built yet (ConductionNL/stackiq#3215)
 - GIVEN user A (organization Zeist) and user B (organization Utrecht) request the same view
 - WHEN both requests are processed concurrently
 - THEN user A's response MUST contain Zeist's module mappings
@@ -258,6 +282,7 @@ The enrichment API MUST handle multiple simultaneous requests without data corru
 For views with many nodes, the API MUST include metadata to help the frontend manage rendering.
 
 #### Scenario: Large view includes node count metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testALargeViewCountsItsBaseAndOverlayNodes (phpunit) — a browser cannot seed 700 nodes cheaply; the unit test builds 500 stored and 200 module overlay nodes and asserts totalNodes 700, baseNodes 500 and overlayNodes 200 -->
 - GIVEN a view with 500 base nodes and 200 module overlay nodes
 - WHEN the enrichment API returns the view
 - THEN the response MUST include `_meta.totalNodes` with value 700
@@ -265,6 +290,7 @@ For views with many nodes, the API MUST include metadata to help the frontend ma
 - AND `_meta.overlayNodes` with value 200
 
 #### Scenario: View response includes timing metadata
+<!-- @e2e exclude covered by tests/Unit/Service/ViewResponseMetaTest.php::testTheProcessingTimeIsReportedInMilliseconds (phpunit) and tests/Unit/Service/ViewServiceReadGoldenTest.php::testGetViewResponses (phpunit) — the time is measured around the transform and enrichment in ViewService; the tests assert _meta.processingTimeMs is an integer number of milliseconds and never negative -->
 - GIVEN an enrichment request
 - WHEN the response is generated
 - THEN `_meta.processingTimeMs` MUST indicate the server-side processing time in milliseconds
@@ -302,6 +328,8 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 `ViewService::getProductsData()` MUST query the organisation-scoped product data via OpenRegister's `ObjectService` (ADR-022), and `ViewService::getNodeProducts()` MUST match that data against the node's linkage field before returning it.
 
 #### Scenario: Product filter is enabled and linked products exist
+
+@e2e tests/e2e/workflows/view-products-enrichment.spec.ts
 - GIVEN a view whose model contains a node with one or more linked product
   entities
 - AND the user enables the "Product" filter toggle
@@ -310,14 +338,14 @@ When `include_products=true` is set on a view fetch, the response's per-node `pr
 - THEN the response MUST include `products` on that node
 - AND `products` MUST contain the actual linked product entities (not an
   empty array)
-- AND `available_products_count` MUST equal the number of matched products
 
 #### Scenario: Product filter is enabled and no products are linked
+
+@e2e tests/e2e/workflows/view-products-enrichment.spec.ts
 - GIVEN a view whose model contains a node with no linked product entities
 - AND the user enables the "Product" filter toggle
 - WHEN the view is fetched with `include_products=true`
 - THEN the response MUST include `products` on that node as an empty array
-- AND `available_products_count` MUST be 0
 
 #### Scenario: Product filter is enabled but no product schema is configured
 

@@ -35,6 +35,9 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 if (class_exists('OCA\\OpenRegister\\Exception\\OrganisationSlugConflictException') === false) {
@@ -46,11 +49,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden cases for the organisation entity sync.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
- * @uses   \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
 class OrganizationSyncEntityGoldenTest extends TestCase {
 
 	/**
@@ -290,7 +293,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 			}
 		};
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (...$args) {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -322,7 +325,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 			}
 		);
 
-		$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$mapper = $this->createMock(type: OrganisationMapper::class);
 		$mapper->method('findBySlug')->willReturnCallback(
 			function (string $slug) {
 				$this->trace[] = ['mapper.findBySlug', $slug];
@@ -356,7 +359,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 			}
 		);
 
-		$handler = $this->createMock(originalClassName: ContactPersonHandler::class);
+		$handler = $this->createMock(type: ContactPersonHandler::class);
 		$handler->method('isFirstContactForOrganization')->willReturnCallback(
 			function ($contact, $data) {
 				$this->trace[] = ['handler.isFirst', $contact->getUuid(), $data];
@@ -377,7 +380,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function () {
 				$this->trace[] = ['settings.getVoorzieningenConfig'];
@@ -419,7 +422,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return \OCP\IAppConfig
 	 */
 	private function appConfig(): \OCP\IAppConfig {
-		$config = $this->createMock(originalClassName: \OCP\IAppConfig::class);
+		$config = $this->createMock(type: \OCP\IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default='', bool $lazy=false) {
 				$this->trace[] = ['config.get', $app, $key, $lazy];
@@ -443,14 +446,14 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return \Psr\Container\ContainerInterface
 	 */
 	private function container(): \Psr\Container\ContainerInterface {
-		$organisations = $this->createMock(originalClassName: \OCA\OpenRegister\Service\OrganisationService::class);
+		$organisations = $this->createMock(type: \OCA\OpenRegister\Service\OrganisationService::class);
 		$organisations->method('getDefaultOrganisationUuid')->willReturnCallback(
 			function () {
 				$this->trace[] = ['organisations.getDefaultOrganisationUuid'];
 				return array_key_exists('default', $this->plan) === true ? $this->plan['default'] : 'o-default';
 			}
 		);
-		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container = $this->createMock(type: \Psr\Container\ContainerInterface::class);
 		$container->method('get')->with('OCA\\OpenRegister\\Service\\OrganisationService')->willReturn($organisations);
 		return $container;
 
@@ -462,7 +465,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return OrganisatieService
 	 */
 	private function organisationService(): OrganisatieService {
-		$service = $this->createMock(originalClassName: OrganisatieService::class);
+		$service = $this->createMock(type: OrganisatieService::class);
 		$service->method('createOrganisationInOpenRegister')->willReturnCallback(
 			function (array $data) {
 				$this->trace[] = ['organisations.create', $data];
@@ -531,7 +534,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(string $uid): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return $user;
 
@@ -543,7 +546,7 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return SymfonyEmailService
 	 */
 	private function emailService(): SymfonyEmailService {
-		$mail = $this->createMock(originalClassName: SymfonyEmailService::class);
+		$mail = $this->createMock(type: SymfonyEmailService::class);
 		foreach (['sendOrganizationRegistrationEmail', 'sendOrganizationActivationEmail'] as $method) {
 			$mail->method($method)->willReturnCallback(
 				function (array $data) use ($method) {
@@ -706,9 +709,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param \Closure $plan       Builds the doubles' answers.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider entityCases
 	 */
+	#[DataProvider('entityCases')]
 	public function testEnsureEntity(array $object, bool $sendEmails, \Closure $plan): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [null], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1011,13 +1013,13 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 		$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0, 'usersUpdated' => 0];
 		$service     = $this->service();
 
-		$organisations = $this->createMock(originalClassName: \OCA\OpenRegister\Service\OrganisationService::class);
+		$organisations = $this->createMock(type: \OCA\OpenRegister\Service\OrganisationService::class);
 		$organisations->method('getDefaultOrganisationUuid')->willReturn('o-default');
-		$users = $this->createMock(originalClassName: \OCP\IUserManager::class);
-		$users->expects($this->once())->method('get')->with('alice')->willReturn($this->createMock(originalClassName: IUser::class));
-		$groups = $this->createMock(originalClassName: \OCP\IGroupManager::class);
+		$users = $this->createMock(type: \OCP\IUserManager::class);
+		$users->expects($this->once())->method('get')->with('alice')->willReturn($this->createMock(type: IUser::class));
+		$groups = $this->createMock(type: \OCP\IGroupManager::class);
 		$groups->method('get')->with('admin')->willReturn(null);
-		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container = $this->createMock(type: \Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturnMap(
 			[
 				['OCA\\OpenRegister\\Service\\OrganisationService', $organisations],
@@ -1152,9 +1154,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes a link would make; a check makes none.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testCheckOrganisationLink(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1197,9 +1198,8 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @param array<int, string> $writes  The writes expected, in order.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider linkCases
 	 */
+	#[DataProvider('linkCases')]
 	public function testLinkOrganisationEntity(string $outcome, \Closure $plan, array $writes): void {
 		$this->trace = [];
 		$this->plan  = array_merge(['find' => [], 'save' => [], 'org' => [], 'slug' => []], $plan($this));
@@ -1253,6 +1253,27 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	}//end testProcessSpecificOrganizationMailsOnCreate()
 
 	/**
+	 * A new organisation is created and mailed when the caller asks for mail, and created without mail when it does not.
+	 *
+	 * @return void
+	 */
+	public function testANewOrganisationIsCreatedAndMailedOnlyWhenAsked(): void {
+		$missing = new \OCP\AppFramework\Db\DoesNotExistException('missing');
+		foreach ([true => 1, false => 0] as $sendEmails => $mails) {
+			$this->trace = [];
+			$this->plan  = ['find' => [null], 'save' => [], 'org' => [$missing], 'slug' => [$missing]];
+			$stats       = ['entitiesCreated' => 0, 'entitiesUpdated' => 0];
+
+			$entity = $this->service()->ensureOrganisationEntityPublic($this->entity(object: ['name' => 'Gemeente Q', 'status' => 'actief'], uuid: 'o-1'), $stats, (bool) $sendEmails);
+
+			self::assertNotNull($entity, 'the entity must be created');
+			self::assertSame(1, $stats['entitiesCreated']);
+			self::assertCount($mails, array_filter($this->trace, fn (array $call) => $call[0] === 'mail.sendOrganizationRegistrationEmail'));
+		}
+
+	}//end testANewOrganisationIsCreatedAndMailedOnlyWhenAsked()
+
+	/**
 	 * A database whose count and batch queries answer the given rows.
 	 *
 	 * @param array<int, array<string, string>> $rows The organisations without an entity.
@@ -1260,20 +1281,20 @@ class OrganizationSyncEntityGoldenTest extends TestCase {
 	 * @return \OCP\IDBConnection
 	 */
 	private function batchDatabase(array $rows): \OCP\IDBConnection {
-		$result = $this->createMock(originalClassName: \OCP\DB\IResult::class);
+		$result = $this->createMock(type: \OCP\DB\IResult::class);
 		$result->method('fetchOne')->willReturn(count($rows));
 		$result->method('fetchAll')->willReturn($rows);
 
-		$query = $this->createMock(originalClassName: \OCP\DB\QueryBuilder\IQueryBuilder::class);
+		$query = $this->createMock(type: \OCP\DB\QueryBuilder\IQueryBuilder::class);
 		foreach (['select', 'from', 'leftJoin', 'where', 'andWhere', 'orderBy', 'setMaxResults'] as $method) {
 			$query->method($method)->willReturnSelf();
 		}
 
-		$query->method('createFunction')->willReturn($this->createMock(originalClassName: \OCP\DB\QueryBuilder\IQueryFunction::class));
+		$query->method('createFunction')->willReturn($this->createMock(type: \OCP\DB\QueryBuilder\IQueryFunction::class));
 		$query->method('createNamedParameter')->willReturn(':status');
 		$query->method('executeQuery')->willReturn($result);
 
-		$database = $this->createMock(originalClassName: \OCP\IDBConnection::class);
+		$database = $this->createMock(type: \OCP\IDBConnection::class);
 		$database->method('getQueryBuilder')->willReturn($query);
 		return $database;
 	}//end batchDatabase()

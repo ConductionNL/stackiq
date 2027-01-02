@@ -26,6 +26,7 @@ use OCA\Stackiq\Repair\BackfillContractApprovalState;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +36,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Existing contracts without an approval state get "none", and nothing else changes.
  *
- * @covers \OCA\Stackiq\Repair\BackfillContractApprovalState
  *
  * @spec openspec/specs/contract-administration/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Repair\BackfillContractApprovalState::class)]
 class BackfillContractApprovalStateTest extends TestCase {
 
 	/**
@@ -72,11 +73,11 @@ class BackfillContractApprovalStateTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->apps = $this->createMock(originalClassName: IAppManager::class);
-		$this->settings = $this->createMock(originalClassName: SettingsService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->output = $this->createMock(originalClassName: IOutput::class);
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->apps = $this->createMock(type: IAppManager::class);
+		$this->settings = $this->createMock(type: SettingsService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
+		$this->output = $this->createMock(type: IOutput::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -114,7 +115,7 @@ class BackfillContractApprovalStateTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function contract(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		$entity->method('getRegister')->willReturn('5');

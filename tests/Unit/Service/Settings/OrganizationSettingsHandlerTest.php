@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use InvalidArgumentException;
 use OCA\Stackiq\Service\Settings\OrganizationSettingsHandler;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -31,10 +32,10 @@ use Psr\Log\LoggerInterface;
 /**
  * The three access group lists: their defaults, their stored form and the names they refuse.
  *
- * @covers \OCA\Stackiq\Service\Settings\OrganizationSettingsHandler
  *
  * @spec exclude Group settings accessor; defaults and validation are pinned here.
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\OrganizationSettingsHandler::class)]
 class OrganizationSettingsHandlerTest extends TestCase {
 
 	/**
@@ -48,7 +49,7 @@ class OrganizationSettingsHandlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->config = $this->createMock(originalClassName: IAppConfig::class);
+		$this->config = $this->createMock(type: IAppConfig::class);
 	}//end setUp()
 
 	/**
@@ -57,7 +58,7 @@ class OrganizationSettingsHandlerTest extends TestCase {
 	 * @return OrganizationSettingsHandler
 	 */
 	private function handler(): OrganizationSettingsHandler {
-		return new OrganizationSettingsHandler(config: $this->config, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new OrganizationSettingsHandler(config: $this->config, logger: $this->createMock(type: LoggerInterface::class));
 	}//end handler()
 
 	/**

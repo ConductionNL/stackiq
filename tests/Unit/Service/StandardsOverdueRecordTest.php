@@ -27,14 +27,14 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Stackiq\Service\StandardsOverdueRecord
- * @covers \OCA\Stackiq\Controller\StandardsOverdueController
- * @uses \OCA\Stackiq\Service\AppConfigJson
- */
+#[CoversClass(\OCA\Stackiq\Service\StandardsOverdueRecord::class)]
+#[CoversClass(\OCA\Stackiq\Controller\StandardsOverdueController::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class StandardsOverdueRecordTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ final class StandardsOverdueRecordTest extends TestCase {
 	 * @return StandardsOverdueRecord
 	 */
 	private function record(): StandardsOverdueRecord {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
 				$this->assertSame(expected: StandardsOverdueRecord::CONFIG_KEY, actual: $key);
@@ -120,7 +120,7 @@ final class StandardsOverdueRecordTest extends TestCase {
 	public function testTheRouteAnswersTheStoredCountToAdminsOnly(): void {
 		$controller = new StandardsOverdueController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			record: $this->record()
 		);
 		$this->stored = '{"overdue":4,"checkedAt":"2026-11-30T03:00:00+00:00"}';

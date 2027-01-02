@@ -43,6 +43,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -51,9 +52,8 @@ use RuntimeException;
 
 /**
  * Tests for the email settings save paths and the connection report.
- *
- * @covers \OCA\Stackiq\Controller\SettingsController
  */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
 class SettingsControllerConnectionReportTest extends TestCase {
 
 	/**
@@ -73,18 +73,18 @@ class SettingsControllerConnectionReportTest extends TestCase {
 	 * @return SettingsController
 	 */
 	private function makeController(array $params, ?ConnectionReportService $reports, bool $writeFails = false): SettingsController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('admin');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(true);
 
-		$this->settingsService = $this->createMock(originalClassName: SettingsService::class);
-		$emailSettings = $this->createMock(originalClassName: EmailSettings::class);
+		$this->settingsService = $this->createMock(type: SettingsService::class);
+		$emailSettings = $this->createMock(type: EmailSettings::class);
 		if ($writeFails === true) {
 			$emailSettings->method('updateEmailSettings')->willThrowException(new RuntimeException('write failed'));
 		} else {
@@ -94,21 +94,21 @@ class SettingsControllerConnectionReportTest extends TestCase {
 		return new SettingsController(
 			appName: 'stackiq',
 			request: $request,
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appManager: $this->createMock(originalClassName: IAppManager::class),
+			config: $this->createMock(type: IAppConfig::class),
+			container: $this->createMock(type: ContainerInterface::class),
+			appManager: $this->createMock(type: IAppManager::class),
 			groupManager: $groups,
 			userSession: $session,
 			settingsService: $this->settingsService,
 			cronjobSettings: $this->createMock(CronjobSettings::class),
-			orgSyncSvc: $this->createMock(originalClassName: OrganizationSyncService::class),
-			archiMateService: $this->createMock(originalClassName: ArchiMateService::class),
-			roleGroupSettings: $this->createMock(originalClassName: RoleGroupSettings::class),
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class),
-			archiMateImportControl: $this->createMock(originalClassName: ArchiMateImportControl::class),
-			eolSyncService: $this->createMock(originalClassName: EolSyncService::class),
+			orgSyncSvc: $this->createMock(type: OrganizationSyncService::class),
+			archiMateService: $this->createMock(type: ArchiMateService::class),
+			roleGroupSettings: $this->createMock(type: RoleGroupSettings::class),
+			progressTracker: $this->createMock(type: ProgressTracker::class),
+			archiMateImportControl: $this->createMock(type: ArchiMateImportControl::class),
+			eolSyncService: $this->createMock(type: EolSyncService::class),
 			emailSettings: $emailSettings,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			connectionReports: $reports
 		);
 	}//end makeController()
@@ -119,7 +119,7 @@ class SettingsControllerConnectionReportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheEmailEndpointAsksForAReport(): void {
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('emailSettingsSaved')->willReturn(true);
 
 		$response = $this->makeController(params: ['emailSettings' => ['enabled' => false]], reports: $reports)->updateEmailSettings();
@@ -133,7 +133,7 @@ class SettingsControllerConnectionReportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheGenericSaveAsksOnlyWhenItWritesEmailSettings(): void {
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->once())->method('emailSettingsSaved')->willReturn(true);
 
 		$this->makeController(params: ['emailSettings' => ['enabled' => true]], reports: $reports)->update();
@@ -146,7 +146,7 @@ class SettingsControllerConnectionReportTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedSaveAsksForNothing(): void {
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$reports->expects($this->never())->method('emailSettingsSaved');
 
 		$controller = $this->makeController(params: ['emailSettings' => ['enabled' => true]], reports: $reports, writeFails: true);
@@ -164,7 +164,7 @@ class SettingsControllerConnectionReportTest extends TestCase {
 	public function testTheResponseIsTheSameWithAndWithoutTheReporter(): void {
 		$params = ['emailSettings' => ['enabled' => false]];
 
-		$reports = $this->createMock(originalClassName: ConnectionReportService::class);
+		$reports = $this->createMock(type: ConnectionReportService::class);
 		$with    = $this->makeController(params: $params, reports: $reports)->updateEmailSettings();
 		$without = $this->makeController(params: $params, reports: null)->updateEmailSettings();
 

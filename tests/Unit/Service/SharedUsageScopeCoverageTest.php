@@ -10,14 +10,15 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\SharedUsageScope;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Malformed rows and id-less usages in the shared-usage merge and connections.
- *
- * @covers \OCA\Stackiq\Service\SharedUsageScope
- * @uses   \OCA\Stackiq\Service\RelationRefs
  */
+#[CoversClass(\OCA\Stackiq\Service\SharedUsageScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 final class SharedUsageScopeCoverageTest extends TestCase {
 
 	/**
@@ -42,7 +43,7 @@ final class SharedUsageScopeCoverageTest extends TestCase {
 	 */
 	public function testConnectionsSkipNonArrayUsages(): void {
 		$connections = SharedUsageScope::connections(
-			['junk', ['id' => 'u-1', 'consumer' => 'org-a', 'participants' => ['org-b'], 'koppelingen' => ['k-1']]],
+			['junk', ['id' => 'u-1', 'consumer' => 'org-a', 'participants' => ['org-b'], 'connections' => ['k-1']]],
 			'org-b'
 		);
 

@@ -65,6 +65,9 @@ final class EnvironmentListenerRegistrar {
 		$context->registerEventListener(ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class);
 		// A completed environment window writes maintenance-completed into the change log (REQ-MSR-008).
 		$context->registerEventListener(ObjectUpdatedEvent::class, MaintenanceCompletedListener::class);
+		// A planned environment window gets its agreement ticket, and an approval comes back (maintenance-agreement-ticket).
+		$context->registerEventListener(ObjectCreatedEvent::class, MaintenanceAgreementListener::class);
+		$context->registerEventListener(ObjectUpdatedEvent::class, MaintenanceAgreementListener::class);
 		// A changed app list or Nextcloud version of a client environment becomes environment events (client-environment-installation).
 		$context->registerEventListener(ObjectUpdatedEvent::class, EnvironmentChangeListener::class);
 	}//end register()

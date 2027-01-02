@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -42,16 +44,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Cases for the merge blockers and the field re-pointing.
  *
- * @covers \OCA\Stackiq\Service\MergeOrganisatieService
- * @covers \OCA\Stackiq\Service\MergeBlockers
  *
  * @spec openspec/specs/organisation-merge/spec.md#requirement-merge-requests-must-be-validated-and-rejected-with-blockers-before-any-write
- * @uses \OCA\Stackiq\Service\FieldRepoint
- * @uses \OCA\Stackiq\Service\MergeRun
- * @uses \OCA\Stackiq\Service\CatalogueReferenceMap
- * @uses   \OCA\Stackiq\Service\MergeGroupMembership
- * @uses   \OCA\Stackiq\Service\MergeActor
  */
+#[CoversClass(\OCA\Stackiq\Service\MergeOrganisatieService::class)]
+#[CoversClass(\OCA\Stackiq\Service\MergeBlockers::class)]
+#[UsesClass(\OCA\Stackiq\Service\FieldRepoint::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\CatalogueReferenceMap::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeGroupMembership::class)]
+#[UsesClass(\OCA\Stackiq\Service\MergeActor::class)]
 class MergeOrganisatieBlockersTest extends TestCase {
 
 	/**
@@ -143,7 +145,7 @@ class MergeOrganisatieBlockersTest extends TestCase {
 	private function service(array $organisations, array $objects): MergeOrganisatieService {
 		$this->trace = [];
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('find')->willReturnCallback(
 			function ($id) use ($organisations) {
 				$this->trace[] = ['find', $id];
@@ -176,25 +178,25 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objectService);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(100);
 		// The organisation is read from the register its schema lives in (REQ-SSO-104).
 		$settings->method('getRegisterIdForObjectType')->willReturn(100);
 		$schemaIds = ['organization' => 1, 'usage' => 2, 'contactPerson' => 4, 'connection' => 5];
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ($schemaIds[$type] ?? null));
 
-		$events = $this->createMock(originalClassName: IEventDispatcher::class);
+		$events = $this->createMock(type: IEventDispatcher::class);
 		$events->method('dispatchTyped')->willReturnCallback(
 			function ($event) {
 				$this->trace[] = ['audit', get_class($event)];
 			}
 		);
 
-		$progress = $this->createMock(originalClassName: ProgressTracker::class);
+		$progress = $this->createMock(type: ProgressTracker::class);
 		$progress->method('startOperation')->willReturn('op-1');
 
 		$trace  = &$this->trace;
@@ -221,7 +223,7 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			}
 		};
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 
 		return new MergeOrganisatieService(
 			$container,
@@ -230,9 +232,9 @@ class MergeOrganisatieBlockersTest extends TestCase {
 			$logger,
 			$events,
 			$settings,
-			$this->createMock(originalClassName: \OCA\Stackiq\Service\OrganisatieService::class),
+			$this->createMock(type: \OCA\Stackiq\Service\OrganisatieService::class),
 			$progress,
-			$this->createMock(originalClassName: OrganizationHandler::class)
+			$this->createMock(type: OrganizationHandler::class)
 		);
 
 	}//end service()

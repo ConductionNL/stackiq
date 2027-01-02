@@ -19,6 +19,7 @@ no directory traffic SHALL be attempted.
 
 #### Scenario: Admin enables federation and the instance announces itself
 
+@e2e tests/e2e/workflows/federation-settings.spec.ts
 - **WHEN** an admin enables federation in the stackiq admin settings with a directory URL configured
 - **THEN** the instance's catalog is announced to the directory via the OpenCatalogi broadcast machinery
 - **AND** the settings UI shows the registration status (registered / failed with reason)
@@ -97,8 +98,9 @@ remove objects originating from that same peer.
 
 #### Scenario: Peer entry shows its source and cannot be edited
 
+<!-- @e2e exclude covered by tests/vitest/provenanceNotice.spec.js::'keeps the organisation page of a mirror read only and shows the notice first' and ::'badges a mirror on the Organisations cards and offers it no edit or delete' (vitest) - what a peer mirrors is an organisation profile (FederationService::PEER_MIRROR_TYPE), so the entry is an organisation; the tests assert the page is read only, the notice comes first, and the cards offer View only -->
 
-- **WHEN** a user views a software entry that was merged from a peer catalog
+- **WHEN** a user views an organisation entry that was merged from a peer catalog
 - **THEN** the entry displays the source organisation and instance attribution
 - **AND** edit/delete actions are not offered for the entry
 
@@ -206,8 +208,9 @@ Pulling a peer SHALL fetch that peer's public listing of published entries over 
 
 The peers table SHALL show per peer its name, address, last successful pull, number of mirrored objects and last error. A mirrored entry SHALL show "From: <peer catalogue name>" with a link to the entry at the peer on its detail page and a source badge in lists, and SHALL offer no edit or delete action.
 
-#### Scenario: A user opens a mirrored application
-- GIVEN an application mirrored from Softwarecatalogus Drechtsteden
+#### Scenario: A user opens a mirrored organisation
+<!-- @e2e exclude covered by tests/vitest/provenanceNotice.spec.js::'says "From:" with the link on the page of a mirror' and ::'keeps the organisation page of a mirror read only and shows the notice first' (vitest) - the notice names the peer catalogue and links to the entry at the peer, and the page is read only, so no edit action is offered; what a peer mirrors is an organisation profile, not an application -->
+- GIVEN an organisation mirrored from Softwarecatalogus Drechtsteden
 - WHEN a user opens it
 - THEN the page says "From: Softwarecatalogus Drechtsteden" with a link to the original, and the edit action is not offered
 

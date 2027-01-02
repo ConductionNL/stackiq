@@ -22,14 +22,15 @@ namespace OCA\Stackiq\Tests\Unit\Repair;
 
 use OCA\Stackiq\Repair\MigrateRegisterSlugDecisions;
 use OCA\Stackiq\Repair\SlugRenamePlanner;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pure decisions behind the register slug migration.
- *
- * @covers \OCA\Stackiq\Repair\MigrateRegisterSlugDecisions
- * @uses   \OCA\Stackiq\Repair\SlugRenamePlanner
  */
+#[CoversClass(\OCA\Stackiq\Repair\MigrateRegisterSlugDecisions::class)]
+#[UsesClass(\OCA\Stackiq\Repair\SlugRenamePlanner::class)]
 class MigrateRegisterSlugDecisionsTest extends TestCase {
 
 	/**

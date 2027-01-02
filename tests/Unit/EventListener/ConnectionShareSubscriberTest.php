@@ -26,17 +26,18 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ConnectionShareSubscriber;
 use OCA\Stackiq\Service\ConnectionShareSync;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ConnectionShareSubscriber with the real OpenRegister event classes.
- *
- * @covers \OCA\Stackiq\EventListener\ConnectionShareSubscriber
- * @uses   \OCA\Stackiq\Service\ConnectionShareSync
- * @uses   \OCA\Stackiq\Service\RelationRefs
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ConnectionShareSubscriber::class)]
+#[UsesClass(\OCA\Stackiq\Service\ConnectionShareSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 final class ConnectionShareSubscriberTest extends TestCase {
 
 	/**
@@ -55,7 +56,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return ConnectionShareSubscriber
 	 */
 	private function subscriber(bool $syncFails=false, ?int $usageSchema=12): ConnectionShareSubscriber {
-		$sync = $this->createMock(originalClassName: ConnectionShareSync::class);
+		$sync = $this->createMock(type: ConnectionShareSync::class);
 		$sync->method('sync')->willReturnCallback(
 			function (array $connections, ?string $deletedUsage=null) use ($syncFails) {
 				if ($syncFails === true) {
@@ -66,15 +67,15 @@ final class ConnectionShareSubscriberTest extends TestCase {
 				return count($connections);
 			}
 		);
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $type) => ['usage' => $usageSchema][$type] ?? null);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		if ($syncFails === true) {
 			$logger->expects($this->once())->method('error');
 		}
 
 		$services = [ConnectionShareSync::class => $sync, ObjectTypeLocatorInterface::class => $types, LoggerInterface::class => $logger];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id]);
 
 		return new ConnectionShareSubscriber(container: $container);
@@ -89,7 +90,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function usage(array $data, int $schema=12): ObjectEntity {
-		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$entity->method('getUuid')->willReturn('usage-1');
 		$entity->method('getSchema')->willReturn((string)$schema);
 		$entity->method('getObject')->willReturn($data);
@@ -102,7 +103,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return void
 	 */
 	public function testASharedUsageCreatedSyncsItsConnections(): void {
-		$this->subscriber()->handle(new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']])));
+		$this->subscriber()->handle(new ObjectCreatedEvent($this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']])));
 
 		$this->assertSame(expected: [[['c1'], null]], actual: $this->calls);
 	}
@@ -114,8 +115,8 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 */
 	public function testAnUpdateSyncsTheConnectionsListedBeforeAndAfter(): void {
 		$this->subscriber()->handle(new ObjectUpdatedEvent(
-			$this->usage(data: ['koppelingen' => ['c2'], 'participants' => ['org-b']]),
-			$this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']])
+			$this->usage(data: ['connections' => ['c2'], 'participants' => ['org-b']]),
+			$this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']])
 		));
 
 		$this->assertSame(expected: [[['c2', 'c1'], null]], actual: $this->calls);
@@ -127,7 +128,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeletedSharedUsageSyncsWithoutItself(): void {
-		$this->subscriber()->handle(new ObjectDeletedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']])));
+		$this->subscriber()->handle(new ObjectDeletedEvent($this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']])));
 
 		$this->assertSame(expected: [[['c1'], 'usage-1']], actual: $this->calls);
 	}
@@ -139,8 +140,8 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 */
 	public function testAnUnsharedUsageAndAnotherSchemaDoNothing(): void {
 		$subscriber = $this->subscriber();
-		$subscriber->handle(new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1']])));
-		$subscriber->handle(new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']], schema: 99)));
+		$subscriber->handle(new ObjectCreatedEvent($this->usage(data: ['connections' => ['c1']])));
+		$subscriber->handle(new ObjectCreatedEvent($this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']], schema: 99)));
 
 		$this->assertSame(expected: [], actual: $this->calls);
 	}
@@ -152,7 +153,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 */
 	public function testAFailingSyncIsLoggedAndDoesNotEscape(): void {
 		$this->subscriber(syncFails: true)->handle(
-			new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']]))
+			new ObjectCreatedEvent($this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']]))
 		);
 
 		$this->assertSame(expected: [], actual: $this->calls);
@@ -181,7 +182,7 @@ final class ConnectionShareSubscriberTest extends TestCase {
 	 */
 	public function testWithoutAUsageSchemaNothingSyncs(): void {
 		$this->subscriber(usageSchema: null)->handle(
-			new ObjectCreatedEvent($this->usage(data: ['koppelingen' => ['c1'], 'participants' => ['org-b']]))
+			new ObjectCreatedEvent($this->usage(data: ['connections' => ['c1'], 'participants' => ['org-b']]))
 		);
 
 		$this->assertSame(expected: [], actual: $this->calls);

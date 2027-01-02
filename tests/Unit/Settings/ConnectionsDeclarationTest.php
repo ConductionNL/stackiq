@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\ConnectionReportService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,9 +43,8 @@ use PHPUnit\Framework\TestCase;
  * validated against the schema itself, fetched from integriq `development`
  * with `gh api` (last changed in 64b437fc2df24827985ce6e919fe5e47c5205617,
  * integriq#2024), when each amendment was adopted.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ConnectionsDeclarationTest extends TestCase {
 
 	/**
@@ -218,7 +218,7 @@ class ConnectionsDeclarationTest extends TestCase {
 			$this->assertMatchesRegularExpression(pattern: '/^[a-z0-9]+(-[a-z0-9]+)*$/', string: $key);
 			$this->assertNotSame(expected: '', actual: trim((string) ($connection['title'] ?? '')), message: $key . ' has no title');
 			$this->assertStringStartsWith(prefix: '/', string: (string) ($connection['settingsUrl'] ?? '/'), message: $key);
-			$this->assertGreaterThan(expected: $previousOrder, actual: $connection['order'], message: $key . ' breaks the page order');
+			$this->assertGreaterThan(minimum: $previousOrder, actual: $connection['order'], message: $key . ' breaks the page order');
 			$previousOrder = $connection['order'];
 		}
 	}//end testEveryEntryHasTheShapeIntegriqValidates()
@@ -355,7 +355,7 @@ class ConnectionsDeclarationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
+	 * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-007-the-cmdb-page-says-what-stackiq-is
 	 */
 	public function testTheServiceDeskExchangeIsReportedAndSwitchedByTheSetUp(): void {
 		$itsm = $this->connectionsByKey()['itsm'];

@@ -23,6 +23,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\ModuleEventProcessor;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -33,11 +35,11 @@ use OCA\Stackiq\Tests\Support\LegacyObjectArgs;
 /**
  * Which organisation events reach the organisation sync, and how failures are contained.
  *
- * @covers \OCA\Stackiq\Service\ModuleEventProcessor
  *
  * @spec exclude Event routing for organisation objects; the routing rules are pinned here.
- * @uses   \OCA\Stackiq\Service\OrganisationWithContacts
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleEventProcessor::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationWithContacts::class)]
 class ModuleEventProcessorTest extends TestCase {
 
 	private const SCHEMAS = [
@@ -75,9 +77,9 @@ class ModuleEventProcessorTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->settings = $this->createMock(originalClassName: SettingsService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->settings = $this->createMock(type: SettingsService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->sync = new class {
 			/**
 			 * @var array<int,object>

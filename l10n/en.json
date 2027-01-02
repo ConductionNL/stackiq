@@ -1,5 +1,8 @@
 {
     "translations": {
+        "Cost per year": "Cost per year",
+        "Total per year of the running contracts": "Total per year of the running contracts",
+        "{amount} one-off": "{amount} one-off",
         "Use": "Use",
         "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.": "What the client does with the app, in their own words, for example 'Zaakgericht werken, 48 zaaktypen'. Shown under the app's name in the portal.",
         "A state the portal shows instead of the app store state: planned (an update is planned) or trial.": "A state the portal shows instead of the app store state: planned (an update is planned) or trial.",
@@ -384,6 +387,7 @@
         "Select a register": "Select a register",
         "Select a schema": "Select a schema",
         "Select an organisation": "Select an organisation",
+        "Select an organisation type": "Select an organisation type",
         "Select groups for user: {username}": "Select groups for user: {username}",
         "Select one or more standards": "Select one or more standards",
         "Select one or more {type} to use mass actions": "Select one or more {type} to use mass actions",
@@ -1781,6 +1785,7 @@
         "Add API": "Add API",
         "No APIs registered for this application": "No APIs registered for this application",
         "Applications ({count}): {names}": "Applications ({count}): {names}",
+        "Coverage": "Coverage",
         "Coverage on a GEMMA view": "Coverage on a GEMMA view",
         "Empty view": "Empty view",
         "GEMMA view": "GEMMA view",
@@ -1794,6 +1799,7 @@
         "Our application": "Our application",
         "Shared with a partner": "Shared with a partner",
         "Legend": "Legend",
+        "The shared applications could not be loaded. The view shows only your own.": "The shared applications could not be loaded. The view shows only your own.",
         "The applications on this view could not be loaded.": "The applications on this view could not be loaded.",
         "(Do not map)": "(Do not map)",
         "{count} error": "{count} error",

@@ -26,14 +26,14 @@ use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\ContractApprovalListener;
 use OCA\Stackiq\Service\ContractApprovalGuard;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-SCCD-007: a contract becomes Active only through an approved decision.
- *
- * @covers \OCA\Stackiq\Service\ContractApprovalGuard
- * @covers \OCA\Stackiq\EventListener\ContractApprovalListener
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalGuard::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ContractApprovalListener::class)]
 final class ContractApprovalGuardTest extends TestCase {
 	private const SCHEMA = '12';
 

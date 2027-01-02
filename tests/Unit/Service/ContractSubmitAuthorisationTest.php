@@ -28,6 +28,7 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +36,11 @@ use Psr\Log\NullLogger;
 /**
  * Golden cases for the submit ownership guard.
  *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
  *
  * @spec openspec/changes/archive/2026-11-28-contract-approval-ownership-guard/specs/contract-decision-delegation/spec.md
- * @covers \OCA\Stackiq\Service\ContractRecordStore
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
 class ContractSubmitAuthorisationTest extends TestCase {
 
 	/**
@@ -63,24 +64,24 @@ class ContractSubmitAuthorisationTest extends TestCase {
 
 		$entity = null;
 		if ($contract !== null) {
-			$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+			$entity = $this->createMock(type: ObjectEntityInterface::class);
 			$entity->method('getObject')->willReturn($contract);
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id) use ($entity) {
 				$this->finds[] = $id;
 				return $entity;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturn(1);
 		$locator->method('getSchemaIdForObjectType')->willReturn(3);
 
-		$service = new ContractApprovalService($container, $locator, $this->createMock(originalClassName: IEventDispatcher::class), new NullLogger());
+		$service = new ContractApprovalService($container, $locator, $this->createMock(type: IEventDispatcher::class), new NullLogger());
 		return $service->authorizeSubmit('c-1', $groups, $org);
 
 	}//end authorize()

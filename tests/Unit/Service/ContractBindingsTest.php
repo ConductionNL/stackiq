@@ -25,6 +25,7 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\ViewService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,9 +33,8 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ContractBindings
  */
+#[CoversClass(\OCA\Stackiq\Service\ContractBindings::class)]
 class ContractBindingsTest extends TestCase {
 
 	/**
@@ -44,7 +44,7 @@ class ContractBindingsTest extends TestCase {
 	 */
 	private function aliases(): array {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->atLeastOnce())->method('registerServiceAlias')->willReturnCallback(
 			function (string $alias, string $target) use (&$aliases): void {
 				$aliases[] = [$alias, $target];
@@ -59,7 +59,7 @@ class ContractBindingsTest extends TestCase {
 	}//end aliases()
 
 	/**
-	 * Sixty-three contracts are bound, none of them twice.
+	 * Sixty-four contracts are bound, none of them twice.
 	 *
 	 * @return void
 	 */
@@ -67,7 +67,7 @@ class ContractBindingsTest extends TestCase {
 		$aliases = $this->aliases();
 		$names   = array_column($aliases, 0);
 
-		$this->assertCount(expectedCount: 63, haystack: $aliases);
+		$this->assertCount(expectedCount: 64, haystack: $aliases);
 		$this->assertSame(expected: $names, actual: array_values(array: array_unique(array: $names)));
 
 	}//end testEveryContractIsBoundExactlyOnce()

@@ -218,7 +218,7 @@ class EnvironmentChangeDiff {
 	 * @return string|null The text.
 	 */
 	private function text(mixed $value): ?string {
-		if (is_string($value) === false && is_int($value) === false && is_float($value) === false) {
+		if (is_scalar($value) === false || is_bool($value) === true) {
 			return null;
 		}
 

@@ -29,16 +29,17 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the full organisation sync.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationFullSyncTest extends TestCase {
 
 	/**
@@ -144,7 +145,7 @@ class OrganizationFullSyncTest extends TestCase {
 			}
 		};
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function () use ($config) {
 				if ($config instanceof \Throwable) {
@@ -155,7 +156,7 @@ class OrganizationFullSyncTest extends TestCase {
 			}
 		);
 
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($objects) {
 				if (isset($query['organization']) === true) {
@@ -167,7 +168,7 @@ class OrganizationFullSyncTest extends TestCase {
 		);
 		$objectService->method('find')->willThrowException(new \RuntimeException('find not under test'));
 
-		$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$mapper = $this->createMock(type: OrganisationMapper::class);
 		$mapper->method('findByUuid')->willThrowException(new \RuntimeException('mapper not under test'));
 
 		$reflection = new \ReflectionClass(OrganizationSyncService::class);
@@ -285,16 +286,16 @@ class OrganizationFullSyncTest extends TestCase {
 		foreach ([0 => 'full', 10 => 'incremental', -1 => 'incremental'] as $minutesBack => $mode) {
 			$this->trace = [];
 			$logged      = [];
-			$logger      = $this->createMock(originalClassName: \Psr\Log\LoggerInterface::class);
+			$logger      = $this->createMock(type: \Psr\Log\LoggerInterface::class);
 			$logger->method('info')->willReturnCallback(
 				function (string $message, array $context=[]) use (&$logged) {
 					$logged[] = [$message, ($context['syncMode'] ?? null), ($context['minutesBack'] ?? null)];
 				}
 			);
 
-			$settings = $this->createMock(originalClassName: SettingsService::class);
+			$settings = $this->createMock(type: SettingsService::class);
 			$settings->method('getVoorzieningenConfig')->willReturn(['register' => '3', 'organisatie_schema' => '4']);
-			$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+			$objectService = $this->createMock(type: ObjectServiceInterface::class);
 			$objectService->method('searchObjects')->willReturn([]);
 
 			$reflection = new \ReflectionClass(OrganizationSyncService::class);

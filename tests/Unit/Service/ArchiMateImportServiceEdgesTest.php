@@ -29,17 +29,18 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Pins the import's missing-file answer and the connection helpers.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses   \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
 final class ArchiMateImportServiceEdgesTest extends TestCase {
 
 	/**
@@ -190,4 +191,28 @@ final class ArchiMateImportServiceEdgesTest extends TestCase {
 		$this->assertNull($section->invoke($service, 99));
 		$this->assertNull($section->invoke($service, null));
 	}//end testASchemaIdMapsToItsSection()
+
+	/**
+	 * A view node keeps its own label and a specific type, takes the element's name, type and
+	 * documentation otherwise, and copies the element fields it stores.
+	 *
+	 * @return void
+	 */
+	public function testAViewNodeIsEnrichedFromItsElement(): void {
+		$element  = ['name' => 'Elem', 'documentation' => 'Doc', 'gemmaType' => 'Applicatie', 'section' => 'element', 'objectId' => 'o-1'];
+		$labelled = ['name' => 'Label', 'type' => 'element', 'font' => []];
+		$this->call(method: 'enrichViewNodeFromElement', args: ['viewNode' => &$labelled, 'element' => $element]);
+
+		$this->assertSame(expected: 'Label', actual: $labelled['name']);
+		$this->assertSame(expected: 'applicatie', actual: $labelled['type']);
+		$this->assertSame(expected: 'Doc', actual: $labelled['description']);
+		$this->assertSame(expected: 'element', actual: $labelled['elementSection']);
+		$this->assertSame(expected: 'o-1', actual: $labelled['objectId']);
+
+		$typed = ['name' => null, 'type' => 'businessactor'];
+		$this->call(method: 'enrichViewNodeFromElement', args: ['viewNode' => &$typed, 'element' => $element]);
+
+		$this->assertSame(expected: 'Elem', actual: $typed['name']);
+		$this->assertSame(expected: 'businessactor', actual: $typed['type']);
+	}//end testAViewNodeIsEnrichedFromItsElement()
 }//end class

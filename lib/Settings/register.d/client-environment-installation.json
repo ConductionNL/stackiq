@@ -27,7 +27,7 @@
         "title": "Environment",
         "x-schema-org": "schema:Service",
         "description": "One Nextcloud installation run for a client, or run by a client itself and reported: where it runs, what runs on it and which client it belongs to.",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "icon": "Server",
         "required": [
           "host",
@@ -40,6 +40,11 @@
                 "status": {
                   "not": {
                     "const": "planned"
+                  }
+                },
+                "source": {
+                  "not": {
+                    "const": "probe"
                   }
                 }
               }
@@ -162,7 +167,7 @@
           "client": {
             "type": "string",
             "title": "Client",
-            "description": "The pipelinq client the environment belongs to (uuid). Required unless the environment is planned.",
+            "description": "The pipelinq client the environment belongs to (uuid). Required unless the environment is planned or found by an uptime probe.",
             "order": 8,
             "facetable": true,
             "format": "uuid"

@@ -22,6 +22,9 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Stackiq\Service\ModuleComplianceService;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -32,10 +35,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * The result, the OpenRegister calls and the log lines of
  * ModuleComplianceService::bulkSyncModuleStandards(), as recorded.
  *
- * @covers \OCA\Stackiq\Service\ModuleComplianceService
  *
  * @spec openspec/specs/method-decomposition/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\ModuleComplianceService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\BulkSyncResults::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\ModuleStandardsWriter::class)]
+#[UsesClass(\OCA\Stackiq\Service\ModuleCompliance\StandardVersionCollector::class)]
 class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 
 	/**
@@ -88,9 +94,8 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testBulkSyncMatchesTheRecording(array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];
@@ -113,7 +118,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 	 */
 	private function service(): ModuleComplianceService {
 		$objectService = $this->objectService();
-		$container     = $this->createMock(originalClassName: ContainerInterface::class);
+		$container     = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objectService) {
 				$this->trace[] = ['container.get', $id];
@@ -125,7 +130,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
 			function (string $type): ?int {
 				$this->trace[] = ['settings.getSchemaIdForObjectType', $type];
@@ -154,7 +159,7 @@ class ModuleComplianceBulkSyncGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query): array {
 				$this->trace[] = ['objects.searchObjects', $query];

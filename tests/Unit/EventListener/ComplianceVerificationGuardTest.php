@@ -24,15 +24,16 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\Stackiq\EventListener\ComplianceVerificationGuard;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers ComplianceVerificationGuard with the OpenRegister pre-save events.
- *
- * @covers \OCA\Stackiq\EventListener\ComplianceVerificationGuard
- * @uses   \OCA\Stackiq\Service\ComplianceVerification
- * @uses   \OCA\Stackiq\Service\ComplianceVerificationService
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ComplianceVerificationGuard::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerificationService::class)]
 final class ComplianceVerificationGuardTest extends TestCase {
 
 	/**
@@ -41,7 +42,7 @@ final class ComplianceVerificationGuardTest extends TestCase {
 	 * @return ComplianceVerificationGuard
 	 */
 	private function guard(): ComplianceVerificationGuard {
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => ['compliancy' => 20][$t] ?? null);
 
 		return new ComplianceVerificationGuard(types: $types);
@@ -56,7 +57,7 @@ final class ComplianceVerificationGuardTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function object(array $data, int $schema=20): ObjectEntity {
-		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMockForAbstractClass();
+		$entity = $this->getMockBuilder(className: ObjectEntity::class)->disableOriginalConstructor()->getMock();
 		$entity->method('getSchema')->willReturn((string)$schema);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;

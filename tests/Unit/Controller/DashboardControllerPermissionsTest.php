@@ -32,6 +32,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,13 +44,12 @@ use Psr\Log\LoggerInterface;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Controller
- *
- * @covers \OCA\Stackiq\Controller\DashboardController
- * @uses   \OCA\Stackiq\Service\ShellPermissions
- * @uses   \OCA\Stackiq\Service\ShellState
- * @uses   \OCA\Stackiq\Service\SyncAccessPolicy
- * @uses   \OCA\Stackiq\Service\ShellOrganisations
  */
+#[CoversClass(\OCA\Stackiq\Controller\DashboardController::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellPermissions::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellState::class)]
+#[UsesClass(\OCA\Stackiq\Service\SyncAccessPolicy::class)]
+#[UsesClass(\OCA\Stackiq\Service\ShellOrganisations::class)]
 class DashboardControllerPermissionsTest extends TestCase {
 
 	/**
@@ -63,17 +64,17 @@ class DashboardControllerPermissionsTest extends TestCase {
 	private function provided(?string $uid, bool $isAdmin, bool $inGroup): array {
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$memberships = [];
 		if ($inGroup === true) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn('functioneel-beheerder');
 			$memberships[] = $group;
 		}
@@ -85,7 +86,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 		);
 
 		$provided = [];
-		$state    = $this->createMock(originalClassName: IInitialState::class);
+		$state    = $this->createMock(type: IInitialState::class);
 		$state->expects($this->once())->method('provideInitialState')->willReturnCallback(
 			function (string $key, mixed $value) use (&$provided): void {
 				$provided[] = [$key, $value];
@@ -94,7 +95,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 
 		$controller = new DashboardController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			initialState: $state,
 			shellState: new ShellState(permissions: new ShellPermissions(groupManager: $groups))
@@ -160,11 +161,11 @@ class DashboardControllerPermissionsTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePageAlsoProvidesTheOrganisations(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('henk');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroups')->willReturn([]);
 
 		$active = new Organisation();
@@ -172,14 +173,14 @@ class DashboardControllerPermissionsTest extends TestCase {
 		$active->setName('Oost');
 		$active->setId(7);
 		$active->setSlug('oost');
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getActiveOrganisation')->willReturn($active);
 		$organisations->method('getUserOrganisations')->willReturn([$active]);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($organisations);
 
 		$provided = [];
-		$state    = $this->createMock(originalClassName: IInitialState::class);
+		$state    = $this->createMock(type: IInitialState::class);
 		$state->expects($this->exactly(count: 2))->method('provideInitialState')->willReturnCallback(
 			function (string $key, mixed $value) use (&$provided): void {
 				$provided[] = [$key, $value];
@@ -188,7 +189,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 
 		$controller = new DashboardController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			initialState: $state,
 			shellState: new ShellState(
@@ -196,7 +197,7 @@ class DashboardControllerPermissionsTest extends TestCase {
 				organisations: new ShellOrganisations(
 					groupManager: $groups,
 					container: $container,
-					logger: $this->createMock(originalClassName: LoggerInterface::class)
+					logger: $this->createMock(type: LoggerInterface::class)
 				)
 			)
 		);

@@ -24,14 +24,14 @@ use OCA\Stackiq\Service\ViewService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewController's list and plain read (REQ-CLR-021).
- *
- * @covers \OCA\Stackiq\Controller\ViewController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ViewController::class)]
 final class ViewControllerTest extends TestCase {
 
 	/**
@@ -42,17 +42,17 @@ final class ViewControllerTest extends TestCase {
 	 * @return ViewController
 	 */
 	private function controller(ViewService $views): ViewController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn([]);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, $default=null) => $default);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$session = $this->createMock(type: IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: IUser::class));
 
 		return new ViewController(
 			appName: 'stackiq',
 			request: $request,
 			viewService: $views,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			userSession: $session
 		);
 	}//end controller()
@@ -63,7 +63,7 @@ final class ViewControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testASignedInClientGetsTheImportedViewsWithTheirIdAndName(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getAllViews')->willReturn([
 			'success' => true,
 			'views' => [
@@ -101,7 +101,7 @@ final class ViewControllerTest extends TestCase {
 			],
 			'enrichments_applied' => [],
 		];
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with('id-gemma-2', [])->willReturn($imported);
 
 		$response = $this->controller(views: $views)->getView(viewId: 'id-gemma-2');

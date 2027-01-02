@@ -32,6 +32,7 @@ use OCA\Stackiq\Service\ContractApprovalService;
 use OCA\Stackiq\Service\ObjectSaver;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,14 +41,16 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for matching and projecting a concluded decision outcome.
  *
- * @covers \OCA\Stackiq\Service\ContractApprovalService
- * @uses   \OCA\Stackiq\Service\SearchBounds
  *
  * @spec openspec/specs/contract-decision-delegation/spec.md
- * @covers \OCA\Stackiq\Service\ContractRecordStore
- * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 #[UsesClass(ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractApprovalService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContractRecordStore::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ContractOutcomeGoldenTest extends TestCase {
 
 	/**
@@ -158,7 +161,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy) {
 				$this->trace[] = ['searchObjects', $query, $_rbac, $_multitenancy];
@@ -200,7 +203,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 	 * @return ContractApprovalService
 	 */
 	private function service(): ContractApprovalService {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				$this->trace[] = ['container.get', $id];
@@ -212,7 +215,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 			}
 		);
 
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			function (string $objectType) {
 				$this->trace[] = ['registerId', $objectType];
@@ -253,7 +256,7 @@ class ContractOutcomeGoldenTest extends TestCase {
 		return new ContractApprovalService(
 			$container,
 			$locator,
-			$this->createMock(originalClassName: IEventDispatcher::class),
+			$this->createMock(type: IEventDispatcher::class),
 			$logger
 		);
 

@@ -29,10 +29,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Stackiq\Service\PortfolioReportCsv
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
- */
 #[CoversClass(PortfolioReportCsv::class)]
 #[UsesClass(PortfolioReportDerivation::class)]
 final class PortfolioReportServiceCsvBufferTest extends TestCase {

@@ -31,6 +31,9 @@ use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -38,16 +41,16 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for the SettingsService object counts.
  *
- * @covers \OCA\Stackiq\Service\SettingsService
- * @uses   \OCA\Stackiq\Service\Settings\SettingsObjectCounts
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses \OCA\Stackiq\Service\Settings\CatalogueLocator
- * @uses   \OCA\Stackiq\Service\Settings\AmefConfigReader
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
+#[CoversClass(\OCA\Stackiq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\OpenRegisterServices::class)]
 class SettingsServiceObjectCountsGoldenTest extends TestCase {
 
 	/**
@@ -135,10 +138,10 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 	 *
 	 * @param array $plan The doubles' answers.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testObjectCounts(array $plan): void {
 		$service = $this->service(plan: $plan);
 		$out     = [];
@@ -213,7 +216,7 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 			}
 		};
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default='') use ($plan) {
 				$this->trace[] = ['config.get', $app, $key];
@@ -225,12 +228,12 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 			}
 		);
 
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn($plan['apps']);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app) => in_array($app, $plan['apps'], true));
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturnCallback(
 			function (array $query) {
 				$this->trace[] = ['objects.count', $query];
@@ -238,7 +241,7 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 			}
 		);
 
-		$archimate = $this->createMock(originalClassName: ArchiMateService::class);
+		$archimate = $this->createMock(type: ArchiMateService::class);
 		$getters = [
 			'element' => 'getElementObjects',
 			'organization' => 'getOrganizationObjects',
@@ -261,7 +264,7 @@ class SettingsServiceObjectCountsGoldenTest extends TestCase {
 
 		$archimate->method('getArchiMateStatus')->willThrowException(new \RuntimeException('status down'));
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($plan, $objects, $archimate) {
 				$this->trace[] = ['container.get', $id];

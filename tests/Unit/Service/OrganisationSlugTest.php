@@ -21,15 +21,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\OrganisationSlug;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The slug matches OpenRegister's generateSlug(), and the name is the one OpenRegister receives.
  *
- * @covers \OCA\Stackiq\Service\OrganisationSlug
  *
  * @spec openspec/specs/organisatie-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganisationSlug::class)]
 class OrganisationSlugTest extends TestCase {
 
 	/**
@@ -54,9 +56,8 @@ class OrganisationSlugTest extends TestCase {
 	 * @param string $slug The slug OpenRegister gives it.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider slugs
 	 */
+	#[DataProvider('slugs')]
 	public function testTheSlugOfAName(string $name, string $slug): void {
 		self::assertSame($slug, (new OrganisationSlug())->fromName(name: $name));
 	}//end testTheSlugOfAName()
@@ -76,6 +77,12 @@ class OrganisationSlugTest extends TestCase {
 			'named 0'         => [['id' => $id, 'name' => '0'], 'Organisation abcd1234'],
 			'named unknown'   => [['id' => $id, 'name' => 'unknown'], 'unknown'],
 			'no id'           => [['name' => 'Unknown'], 'Organisation '],
+			'name wins over naam'      => [['id' => $id, 'naam' => 'Org NL', 'name' => 'Org EN'], 'Org EN'],
+			'naam when name is empty'  => [['id' => $id, 'naam' => 'Org NL', 'name' => ''], 'Org NL'],
+			'naam when name is missing' => [['id' => $id, 'naam' => 'Org NL'], 'Org NL'],
+			'naam when name is Unknown' => [['id' => $id, 'naam' => 'Org NL', 'name' => 'Unknown'], 'Org NL'],
+			'both empty'               => [['id' => $id, 'naam' => '', 'name' => ''], 'Organisation abcd1234'],
+			'both Unknown'             => [['id' => $id, 'naam' => 'Unknown', 'name' => 'Unknown'], 'Organisation abcd1234'],
 		];
 	}//end names()
 
@@ -86,9 +93,8 @@ class OrganisationSlugTest extends TestCase {
 	 * @param string $name       The name OpenRegister receives.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider names
 	 */
+	#[DataProvider('names')]
 	public function testTheNameOpenRegisterReceives(array $objectData, string $name): void {
 		$slugs = new OrganisationSlug();
 		self::assertSame($name, $slugs->nameFor(objectData: $objectData));

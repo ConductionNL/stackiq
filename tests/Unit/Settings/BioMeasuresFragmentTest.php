@@ -24,14 +24,14 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Service\Settings\SeedNaturalKeys;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * Every shipped measure is a complete bioMeasure seed on the stackiq register.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class BioMeasuresFragmentTest extends TestCase {
 
 	/**
@@ -79,7 +79,7 @@ class BioMeasuresFragmentTest extends TestCase {
 	 */
 	public function testEveryMeasureHasCodeNameThemeVersionAndSource(): void {
 		$measures = self::measures();
-		$this->assertGreaterThanOrEqual(expected: 100, actual: count($measures));
+		$this->assertGreaterThanOrEqual(minimum: 100, actual: count($measures));
 
 		$themes = [];
 		foreach ($measures as $measure) {
@@ -88,7 +88,7 @@ class BioMeasuresFragmentTest extends TestCase {
 			$this->assertSame(expected: $code, actual: $measure['name']);
 			$this->assertSame(expected: 'BIO 2.0', actual: $measure['bioVersion']);
 			$this->assertNotSame(expected: '', actual: trim($measure['omschrijving']));
-			$this->assertLessThanOrEqual(expected: 5000, actual: mb_strlen($measure['omschrijving']));
+			$this->assertLessThanOrEqual(maximum: 5000, actual: mb_strlen($measure['omschrijving']));
 			$this->assertStringNotContainsString(needle: '<', haystack: $measure['omschrijving'], message: $code);
 			$this->assertStringStartsWith(prefix: self::SOURCE . '#', string: $measure['bron']);
 			$this->assertArrayNotHasKey(key: 'bbnLevel', array: $measure, message: 'BIO2 has no BBN levels');

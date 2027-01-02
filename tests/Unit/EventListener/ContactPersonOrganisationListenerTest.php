@@ -33,17 +33,18 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-003: a contact person only from an administrator, or from a member of its
  * organisation who may add members; an existing account only when it is already a member.
- *
- * @covers \OCA\Stackiq\EventListener\ContactPersonOrganisationListener
- * @covers \OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard
- * @covers \OCA\Stackiq\Service\Contactpersoon\SystemContactWrites
- * @uses   \OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ContactPersonOrganisationListener::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonOrganisationGuard::class)]
+#[CoversClass(\OCA\Stackiq\Service\Contactpersoon\SystemContactWrites::class)]
+#[UsesClass(\OCA\Stackiq\Service\Contactpersoon\ContactPersonWrite::class)]
 final class ContactPersonOrganisationListenerTest extends TestCase {
 	private const SCHEMA = '41';
 
@@ -91,6 +92,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 	 */
 	private bool $organisatieLookupFails = false;
 
+	/**
+	 * A signed-in user outside the organisation is refused before anything is saved.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-another-organisation
+	 *
+	 * @return void
+	 */
 	public function testASignedInUserOutsideTheOrganisationCannotAddAnAccountToIt(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'new@example.org']);
 
@@ -116,6 +124,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 		self::assertTrue($event->isPropagationStopped());
 	}//end testAMemberWithoutTheRightToAddMembersIsRefused()
 
+	/**
+	 * A member manager of the organisation adds a contact person with a new e-mail address.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-own-organisation
+	 *
+	 * @return void
+	 */
 	public function testAMemberManagerAddsAContactToTheOwnOrganisation(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'new@example.org']);
 
@@ -133,6 +148,13 @@ final class ContactPersonOrganisationListenerTest extends TestCase {
 		self::assertFalse($event->isPropagationStopped());
 	}//end testAnAdministratorMayWriteAnyContact()
 
+	/**
+	 * A contact person may not name an account that belongs to another organisation.
+	 *
+	 * @spec openspec/specs/contactpersoon-sync/spec.md#scenario-req-003-an-existing-account
+	 *
+	 * @return void
+	 */
 	public function testAContactCannotNameAnExistingAccountOfAnotherOrganisation(): void {
 		$event = $this->creating(data: ['organisation' => self::ORG_X, 'email' => 'victim-a']);
 

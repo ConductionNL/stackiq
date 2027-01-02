@@ -64,41 +64,68 @@ class GebruikService implements GebruikServiceInterface {
 	 * @spec openspec/specs/gebruik-services/spec.md
 	 */
 	private function getGebruiksConfiguration(): array {
-		// Try to get voorzieningen configuration from CatalogueLocator.
-		try {
-			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
+		$voorzieningenConfig = $this->readCatalogueConfiguration();
+		$registerId = $voorzieningenConfig['register'] ?? null;
+		$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
+		$applicatieSchema = $voorzieningenConfig['module_schema'] ?? null;
 
-			$this->logger->debug('Retrieved voorzieningen configuration', ['config' => $voorzieningenConfig]);
-
-			$registerId = $voorzieningenConfig['register'] ?? null;
-			$gebruikSchema = $voorzieningenConfig['gebruik_schema'] ?? null;
-			$applicatieSchema = $voorzieningenConfig['module_schema'] ?? null;
-
-			// If configuration is available, use it.
-			if (empty($registerId) === false && empty($gebruikSchema) === false) {
-				return [
-					'registerId' => $registerId ?? 'null',
-					'gebruikSchema' => $gebruikSchema ?? 'null',
-					'applicatieSchema' => $applicatieSchema ?? 'null',
-				];
-			}
-		} catch (Exception $e) {
-			$this->logger->warning('Failed to get voorzieningen configuration from SettingsService', ['error' => $e->getMessage()]);
-		}//end try
+		// If configuration is available, use it.
+		if (empty($registerId) === false && empty($gebruikSchema) === false) {
+			return [
+				'registerId' => $registerId,
+				'gebruikSchema' => $gebruikSchema,
+				'applicatieSchema' => $applicatieSchema ?? 'null',
+			];
+		}
 
 		// No hardcoded fallback - configuration must be properly set.
+		$this->notConfigured(voorzieningenConfig: $voorzieningenConfig);
+	}//end getGebruiksConfiguration()
+
+	/**
+	 * Log what the voorzieningen configuration lacks, and refuse.
+	 *
+	 * @param array|null $voorzieningenConfig The configuration read, or null when it could not be read.
+	 *
+	 * @return never
+	 *
+	 * @throws Exception Always: the register or the gebruik schema is not configured.
+	 *
+	 * @spec openspec/specs/gebruik-services/spec.md
+	 */
+	private function notConfigured(?array $voorzieningenConfig): never {
 		$this->logger->error(
 			'Failed to get voorzieningen configuration - no fallback provided',
 			[
-				'registerId' => $registerId ?? 'null',
-				'gebruikSchema' => $gebruikSchema ?? 'null',
+				'registerId' => $voorzieningenConfig['register'] ?? null,
+				'gebruikSchema' => $voorzieningenConfig['gebruik_schema'] ?? null,
 				'voorzieningenConfig' => $voorzieningenConfig ?? 'null',
-				'applicatieSchema' => $applicatieSchema ?? 'null',
+				'applicatieSchema' => $voorzieningenConfig['module_schema'] ?? 'null',
 			]
 		);
 
 		throw new Exception('Voorzieningen configuration not found. Please configure the schemas in the admin panel.');
-	}//end getGebruiksConfiguration()
+	}//end notConfigured()
+
+	/**
+	 * Read the voorzieningen configuration, or null when the lookup throws.
+	 *
+	 * @return array|null The configuration, or null when it could not be read.
+	 *
+	 * @spec openspec/specs/gebruik-services/spec.md
+	 */
+	private function readCatalogueConfiguration(): ?array {
+		try {
+			$voorzieningenConfig = $this->catalogue->getVoorzieningenConfig();
+		} catch (Exception $e) {
+			$this->logger->warning('Failed to get voorzieningen configuration from SettingsService', ['error' => $e->getMessage()]);
+			return null;
+		}
+
+		$this->logger->debug('Retrieved voorzieningen configuration', ['config' => $voorzieningenConfig]);
+
+		return $voorzieningenConfig;
+	}//end readCatalogueConfiguration()
 
 	/**
 	 * Get ObjectService from OpenRegister app.
@@ -160,7 +187,7 @@ class GebruikService implements GebruikServiceInterface {
 					$object = $object->getObject();
 				}
 
-				unset($object['interneAnnotation']);
+				unset($object['internalAnnotation']);
 
 				return $object;
 			},

@@ -25,15 +25,16 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\Stackiq\EventListener\ObjectEventPayload;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
  * Which object a created or updated event hands its subscribers.
- *
- * @covers \OCA\Stackiq\EventListener\ObjectEventPayload
  */
+#[CoversTrait(\OCA\Stackiq\EventListener\ObjectEventPayload::class)]
 class ObjectEventPayloadTest extends TestCase {
 
 	/**
@@ -57,7 +58,7 @@ class ObjectEventPayloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testACreatedEventYieldsItsObject(): void {
-		$object = $this->createMock(originalClassName: ObjectEntity::class);
+		$object = $this->createMock(type: ObjectEntity::class);
 
 		$this->assertSame($object, $this->extract(new ObjectCreatedEvent($object)));
 	}//end testACreatedEventYieldsItsObject()
@@ -68,8 +69,8 @@ class ObjectEventPayloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUpdatedEventYieldsTheNewObject(): void {
-		$new = $this->createMock(originalClassName: ObjectEntity::class);
-		$old = $this->createMock(originalClassName: ObjectEntity::class);
+		$new = $this->createMock(type: ObjectEntity::class);
+		$old = $this->createMock(type: ObjectEntity::class);
 
 		$this->assertSame($new, $this->extract(new ObjectUpdatedEvent($new, $old)));
 	}//end testAnUpdatedEventYieldsTheNewObject()
@@ -82,7 +83,7 @@ class ObjectEventPayloadTest extends TestCase {
 	public function testAnyOtherEventYieldsNothing(): void {
 		$this->assertNull($this->extract(new Event()));
 		if (class_exists(ObjectDeletedEvent::class) === true) {
-			$this->assertNull($this->extract(new ObjectDeletedEvent($this->createMock(originalClassName: ObjectEntity::class))));
+			$this->assertNull($this->extract(new ObjectDeletedEvent($this->createMock(type: ObjectEntity::class))));
 		}
 	}//end testAnyOtherEventYieldsNothing()
 }//end class

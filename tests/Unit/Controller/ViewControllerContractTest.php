@@ -235,6 +235,39 @@ class ViewControllerContractTest extends TestCase {
 	}//end testGetViewRejectsAnEmptyIdWith400()
 
 	/**
+	 * GET /api/views/{viewId} — an id that cannot be a view id is a 400 with the format named, and the service is not called.
+	 *
+	 * @return void
+	 */
+	public function testGetViewRejectsAMalformedIdWith400(): void {
+		$controller = $this->makeController();
+		$this->withUser();
+		$this->viewService->expects($this->never())->method('getView');
+
+		foreach (['bad id!', '../etc/passwd', 'a/b', str_repeat('a', 200), '-leading', "view-lv01\n"] as $viewId) {
+			$response = $controller->getView($viewId);
+
+			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $viewId);
+			$this->assertSame('Invalid view ID format', $response->getData()['error']);
+		}
+	}//end testGetViewRejectsAMalformedIdWith400()
+
+	/**
+	 * A UUID, a slug and an ArchiMate id still reach the service.
+	 *
+	 * @return void
+	 */
+	public function testGetViewPassesUuidSlugAndArchimateIdsThrough(): void {
+		$controller = $this->makeController();
+		$this->withUser();
+		$this->viewService->expects($this->exactly(3))->method('getView')->willReturn(['success' => true, 'view' => ['id' => 'x']]);
+
+		foreach (['3f2b8c1e-9a4d-4c3b-8d6e-1a2b3c4d5e6f', 'view-lv01', 'id-gemma-1'] as $viewId) {
+			$this->assertSame(Http::STATUS_OK, $controller->getView($viewId)->getStatus(), $viewId);
+		}
+	}//end testGetViewPassesUuidSlugAndArchimateIdsThrough()
+
+	/**
 	 * GET /api/views/{viewId} — the requested id is passed through to the
 	 * service and a successful envelope returns 200.
 	 *
@@ -246,7 +279,7 @@ class ViewControllerContractTest extends TestCase {
 
 		$this->viewService->expects($this->once())
 			->method('getView')
-			->with('view-42', $this->isType('array'))
+			->with('view-42', $this->isArray())
 			->willReturn(
 				[
 					'success' => true,

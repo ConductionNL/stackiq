@@ -29,6 +29,8 @@ use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,11 +40,11 @@ use ReflectionMethod;
  * 400 without a question, 503 without the assistant, the answer as given,
  * hermiq's own refusal codes passed on, rate limited per user.
  *
- * @covers \OCA\Stackiq\Controller\AskController
- * @uses   \OCA\Stackiq\Exception\AskUnavailableException
  *
  * @spec openspec/changes/archive/2026-11-24-insight-assistant-answers-and-action-trail/specs/assistant-insight/spec.md#requirement-req-ask-001-an-answer-lists-the-catalogue-entries-it-used
  */
+#[CoversClass(\OCA\Stackiq\Controller\AskController::class)]
+#[UsesClass(\OCA\Stackiq\Exception\AskUnavailableException::class)]
 class AskControllerTest extends TestCase {
 
 	/**
@@ -93,6 +95,21 @@ class AskControllerTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame($answer, $response->getData());
 	}//end testTheAnswerIsReturned()
+
+	/**
+	 * A blank session id starts a new conversation, and a padded one is trimmed.
+	 *
+	 * @return void
+	 */
+	public function testABlankSessionStartsANewConversation(): void {
+		$this->ask = $this->createMock(type: AskServiceInterface::class);
+		$this->ask->expects($this->exactly(count: 2))->method('ask')->willReturnCallback(
+			static fn (string $question, ?string $sessionId, string $userId): array => ['sessionId' => $sessionId]
+		);
+
+		$this->assertSame(expected: ['sessionId' => null], actual: $this->controller()->ask(question: 'zaak', sessionId: '   ')->getData());
+		$this->assertSame(expected: ['sessionId' => 's-2'], actual: $this->controller()->ask(question: 'zaak', sessionId: ' s-2 ')->getData());
+	}//end testABlankSessionStartsANewConversation()
 
 	/**
 	 * An empty or overlong question is a bad request and nothing is asked.

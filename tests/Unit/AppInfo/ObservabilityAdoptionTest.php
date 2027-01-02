@@ -25,15 +25,15 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IDBConnection;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionMethod;
 
 /**
  * Covers Application::registerObservabilityControllers(), the routes and the manifest block.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ObservabilityAdoptionTest extends TestCase {
 
 	/**
@@ -75,11 +75,11 @@ class ObservabilityAdoptionTest extends TestCase {
 				}
 
 				if ($id === 'OCP\\App\\IAppManager') {
-					return $this->createMock(originalClassName: IAppManager::class);
+					return $this->createMock(type: IAppManager::class);
 				}
 
 				if ($id === 'OCP\\IDBConnection') {
-					return $this->createMock(originalClassName: IDBConnection::class);
+					return $this->createMock(type: IDBConnection::class);
 				}
 
 				return $this->createMock($id);

@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -30,10 +31,10 @@ use Psr\Log\NullLogger;
 /**
  * The counting path a schema config value of `true` reaches.
  *
- * @covers \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 class SettingsObjectCountsTest extends TestCase {
 
 	/**
@@ -42,7 +43,7 @@ class SettingsObjectCountsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingCountStaysZero(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturnCallback(
 			function (array $query) {
 				if ($query['@self']['schema'] === 2) {
@@ -70,7 +71,7 @@ class SettingsObjectCountsTest extends TestCase {
 	 */
 	public function testCountsConfiguredSchemasStoredAsStrings(): void {
 		$queries = [];
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('countSearchObjects')->willReturnCallback(
 			function (array $query) use (&$queries) {
 				$queries[] = $query;
@@ -100,12 +101,12 @@ class SettingsObjectCountsTest extends TestCase {
 	 * @return SettingsObjectCounts
 	 */
 	private function counter(ObjectServiceInterface $objects, array $config): SettingsObjectCounts {
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getObjectService')->willReturn($objects);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 		return new SettingsObjectCounts(
 			settings: $settings,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: new NullLogger()
 		);
 

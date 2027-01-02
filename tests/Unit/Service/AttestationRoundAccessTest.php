@@ -23,6 +23,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\AttestationRoundAccess;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -30,9 +31,8 @@ use RuntimeException;
 
 /**
  * Who may start a confirmation round for an organisation.
- *
- * @covers \OCA\Stackiq\Service\AttestationRoundAccess
  */
+#[CoversClass(\OCA\Stackiq\Service\AttestationRoundAccess::class)]
 class AttestationRoundAccessTest extends TestCase {
 
 	/**
@@ -96,7 +96,7 @@ class AttestationRoundAccessTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonIterableMembershipAnswerIsNoMembership(): void {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(false);
 		$groups->method('isInGroup')->willReturn(true);
 
@@ -109,7 +109,7 @@ class AttestationRoundAccessTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')
 			->with('OCA\OpenRegister\Service\OrganisationService')
 			->willReturn($service);
@@ -128,7 +128,7 @@ class AttestationRoundAccessTest extends TestCase {
 	 * @return AttestationRoundAccess The access check.
 	 */
 	private function access(bool $isAdmin, bool $isMaintainer, ?array $organisations): AttestationRoundAccess {
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn($isAdmin);
 		$groups->method('isInGroup')->willReturn($isMaintainer);
 
@@ -151,7 +151,7 @@ class AttestationRoundAccessTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($service);
 
 		return new AttestationRoundAccess(groupManager: $groups, container: $container, logger: new NullLogger());
@@ -197,7 +197,7 @@ class AttestationRoundAccessTest extends TestCase {
 	 * @return IUser The user.
 	 */
 	private function user(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('maintainer-1');
 		return $user;
 	}//end user()

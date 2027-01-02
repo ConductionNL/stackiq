@@ -31,6 +31,8 @@ use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -44,11 +46,10 @@ use OCA\Stackiq\Portal\PortalSignIn;
  * mail carries the organisation that OpenRegister holds, a refused or failing
  * mail is logged without losing the account, and without a configured
  * register no mail is sent.
- *
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonHandler
- * @uses \OCA\Stackiq\Service\RoleGroupMap
- * @covers \OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators
  */
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonHandler::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
+#[CoversClass(\OCA\Stackiq\Service\Stackiq\ContactPersonCollaborators::class)]
 class ContactPersonHandlerCreationMailTest extends TestCase {
 
 	/**
@@ -263,7 +264,7 @@ class ContactPersonHandlerCreationMailTest extends TestCase {
 		$this->registers->method('getRegisterIdForObjectType')->willReturn(5);
 		$this->objects->method('find')->willReturn($this->stored(data: self::ORGANISATION));
 
-		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn = $this->createMock(type: PortalSignIn::class);
 		$signIn->method('portal')->willReturn('softwarecatalogus');
 		$signIn->expects($this->once())->method('grantAccount')->with($this->anna, 'org-7', 'supplier')->willReturn('granted');
 		$signIn->method('firstPasswordUrl')->with($this->anna)->willReturn('https://cloud.example/reset');

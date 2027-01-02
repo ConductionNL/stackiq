@@ -29,6 +29,7 @@ use OCA\Stackiq\Service\ContactpersoonService;
 use OCA\Stackiq\Service\OrganizationSyncService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -36,10 +37,10 @@ use Psr\Log\AbstractLogger;
 /**
  * Golden cases for ensuring a contact person has an account.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncContactAccountTest extends TestCase {
 
 	/**
@@ -89,7 +90,7 @@ class OrganizationSyncContactAccountTest extends TestCase {
 			}
 		};
 
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			function (string $uid) use ($plan) {
 				$this->trace[] = ['users.get', $uid];
@@ -98,13 +99,13 @@ class OrganizationSyncContactAccountTest extends TestCase {
 				}
 
 				if (in_array($uid, $plan['users'], true) === true) {
-					return $this->createMock(originalClassName: IUser::class);
+					return $this->createMock(type: IUser::class);
 				}
 
 				return null;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($users) {
 				$this->trace[] = ['container.get', $id];
@@ -112,7 +113,7 @@ class OrganizationSyncContactAccountTest extends TestCase {
 			}
 		);
 
-		$contacts = $this->createMock(originalClassName: ContactpersoonService::class);
+		$contacts = $this->createMock(type: ContactpersoonService::class);
 		$contacts->method('processContactpersoon')->willReturnCallback(
 			function ($contactPerson, $flag) use ($plan) {
 				$this->trace[] = ['processContactpersoon', $contactPerson->getId(), $flag];

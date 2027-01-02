@@ -29,17 +29,18 @@ use OCA\Stackiq\Service\Itsm\ItsmSendFrom;
 use OCA\Stackiq\Service\ItsmExchangeService;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The lifecycle threshold of the outbound flow.
- *
- * @covers \OCA\Stackiq\Service\ItsmExchangeService
- * @covers \OCA\Stackiq\Service\Itsm\ItsmSendFrom
- * @uses   \OCA\Stackiq\Service\PlaceholderTemplate
  */
+#[CoversClass(\OCA\Stackiq\Service\ItsmExchangeService::class)]
+#[CoversClass(\OCA\Stackiq\Service\Itsm\ItsmSendFrom::class)]
+#[UsesClass(\OCA\Stackiq\Service\PlaceholderTemplate::class)]
 class ItsmExchangeLifecycleThresholdTest extends TestCase {
 
 	/**
@@ -111,7 +112,7 @@ class ItsmExchangeLifecycleThresholdTest extends TestCase {
 	 * @return ItsmExchangeService
 	 */
 	private function service(): ItsmExchangeService {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => (string) ($this->settings[$key] ?? $default)
 		);
@@ -124,14 +125,14 @@ class ItsmExchangeLifecycleThresholdTest extends TestCase {
 		$config->method('setValueBool')->willReturn(true);
 		$config->method('getValueBool')->willReturn(false);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturn('https://cloud.example.nl/index.php/apps/stackiq');
 
 		return new ItsmExchangeService(
 			gateway: $this->gateway,
 			appConfig: $config,
 			urlGenerator: $urls,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end service()
 

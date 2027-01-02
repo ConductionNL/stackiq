@@ -22,15 +22,15 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 use OCA\Stackiq\EventListener\TestEventListener;
 use OCP\IUser;
 use OCP\User\Events\UserLoggedInEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for the error path of TestEventListener.
- *
- * @covers \OCA\Stackiq\EventListener\TestEventListener
  */
+#[CoversClass(\OCA\Stackiq\EventListener\TestEventListener::class)]
 final class TestEventListenerErrorTest extends TestCase {
 
 	/**
@@ -39,12 +39,12 @@ final class TestEventListenerErrorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingConfirmationIsLoggedAsAnError(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('jan');
-		$login = $this->createMock(originalClassName: UserLoggedInEvent::class);
+		$login = $this->createMock(type: UserLoggedInEvent::class);
 		$login->method('getUser')->willReturn($user);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('debug')->willThrowException(exception: new RuntimeException(message: 'log sink full'));
 		$errors = [];
 		$logger->expects($this->once())->method('error')->willReturnCallback(

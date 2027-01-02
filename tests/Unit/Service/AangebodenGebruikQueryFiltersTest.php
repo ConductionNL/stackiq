@@ -22,8 +22,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,9 +33,8 @@ use ReflectionMethod;
  * Pins the query filter mapping.
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
- *
- * @covers \OCA\Stackiq\Service\AangebodenGebruikService
  */
+#[CoversClass(\OCA\Stackiq\Service\AangebodenGebruikService::class)]
 class AangebodenGebruikQueryFiltersTest extends TestCase {
 
 	/**
@@ -114,7 +113,6 @@ class AangebodenGebruikQueryFiltersTest extends TestCase {
 	 */
 	private function filter(array $base, array $options): array {
 		$service = new AangebodenGebruikService(
-			config: $this->createMock(IAppConfig::class),
 			appManager: $this->createMock(IAppManager::class),
 			container: $this->createMock(ContainerInterface::class),
 			logger: $this->createMock(LoggerInterface::class),

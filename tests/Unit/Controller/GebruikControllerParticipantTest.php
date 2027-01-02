@@ -35,6 +35,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -80,13 +81,13 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @return GebruikController
 	 */
 	private function makeController(array $params = []): GebruikController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 
-		$this->gebruikService = $this->createMock(originalClassName: GebruikService::class);
-		$this->userSession    = $this->createMock(originalClassName: IUserSession::class);
-		$this->groupManager   = $this->createMock(originalClassName: IGroupManager::class);
-		$this->config         = $this->createMock(originalClassName: IConfig::class);
+		$this->gebruikService = $this->createMock(type: GebruikService::class);
+		$this->userSession    = $this->createMock(type: IUserSession::class);
+		$this->groupManager   = $this->createMock(type: IGroupManager::class);
+		$this->config         = $this->createMock(type: IConfig::class);
 
 		return new GebruikController(
 			appName: 'stackiq',
@@ -107,13 +108,13 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @return void
 	 */
 	private function login(array $groups, string $orgUuid): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$this->userSession->method('getUser')->willReturn($user);
 
 		$mocks = [];
 		foreach ($groups as $gid) {
-			$group = $this->createMock(originalClassName: IGroup::class);
+			$group = $this->createMock(type: IGroup::class);
 			$group->method('getGID')->willReturn($gid);
 			$mocks[] = $group;
 		}
@@ -154,9 +155,8 @@ class GebruikControllerParticipantTest extends TestCase {
 	 * @param string            $orgUuid Organisation uuid.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedConnectionsProvider
 	 */
+	#[DataProvider('refusedConnectionsProvider')]
 	public function testSharedConnectionsRefusesWithoutRoleOrOrganisation(array $groups, string $orgUuid): void {
 		$controller = $this->makeController();
 		$this->login(groups: $groups, orgUuid: $orgUuid);

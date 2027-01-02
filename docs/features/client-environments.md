@@ -173,6 +173,15 @@ Authorization: Bearer <token>
 
 Only the Nextcloud version and the apps are kept; anything else in the body is ignored, and the client, status and package stay as staff set them. A wrong token answers 401 and counts for Nextcloud's brute-force protection. One report per environment per hour is accepted (a second answers 429); a report older than 8 days reads as stale.
 
+The client does not have to write that request itself. With stackiq installed on its own Nextcloud, an administrator there sets the operator's report address and the token, and stackiq sends the report once a day:
+
+```
+occ config:app:set stackiq report_target_url --value="https://<operator>/index.php/apps/stackiq/api/environments/report"
+occ config:app:set stackiq report_target_token --value="<token>" --sensitive
+```
+
+Nothing is sent while either setting is empty. A refused or failed report is logged as a warning and sent again the next day.
+
 ### Back-ups of a Nextcloud AIO box
 
 Nextcloud AIO keeps its back-up result inside its master container, where integriq cannot read it. Until the box reports, its back-up reads as unknown. Give the instance environment a token and let a script on the box post each back-up:

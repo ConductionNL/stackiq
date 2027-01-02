@@ -28,6 +28,7 @@ The manifest MUST set:
   (concept-organisations, settings)
 
 #### Scenario: Manifest loads on app boot
+<!-- @e2e exclude covered in part by tests/vitest/entryPoints.spec.js 'mounts the app root with the resolved manifest, the app props and the t/n mixin' (vitest): the merged manifest, with its sentinels resolved, reaches the app root before it mounts. Spec drift for the rest: the app has no `/api/manifest` endpoint (src/main.js says so), so there is no async fetch to fall back from; the scenario needs rewriting to the in-memory load -->
 
 - GIVEN Stackiq is installed and OR is enabled
 - WHEN a user navigates to
@@ -58,6 +59,7 @@ The manifest MUST set:
   `CnDependencyMissing` if OR is disabled
 
 #### Scenario: Sidebar slot wiring
+<!-- @e2e exclude spec drift, no test can hold: the manifest declares no `slots.sidebar = "AppSidebar"` and `src/sidebars/` has no `AppSidebar.vue`; each page's sidebar is its own `sidebar` config and the SearchSideBar, DirectorySideBar and DashboardSideBar components. The scenario needs rewriting to that, or removing (story ConductionNL/stackiq#3027) -->
 
 - GIVEN the manifest declares
   `pages[id="apps-detail"].slots.sidebar = "AppSidebar"`
@@ -82,28 +84,43 @@ Non-register `getValueString` calls (sync intervals, retry policy,
 feature flags) MUST remain on `IAppConfig`.
 
 #### Scenario: ModuleComplianceService uses resolver
+@e2e exclude spec drift: ModuleComplianceService reads the compliance schema through RegisterConfigReaderInterface::getSchemaIdForObjectType and the voorzieningen config, and none of the five classes calls `resolveForObjectType`; only CatalogueLocator reaches the OpenRegister RegisterResolverService, with the legacy config as fallback (tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php, phpunit). The scenario cannot be asserted until it names that settings service
+
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php testGetSchemaIdRoutesThroughResolverWhenAvailable and testGetRegisterIdRoutesThroughResolverWhenAvailable (the settings service routes an object type through the resolver); the class still reads a register id from legacy config in places, tracked in ConductionNL/stackiq#3257 -->
 
 - GIVEN `ModuleComplianceService` checks compliance for the
   `modules` register
 - WHEN it resolves register / schema IDs
-- THEN it MUST call `$this->resolver->resolveForObjectType('modules')`
-- AND MUST NOT call `$this->config->getValueString(...)` for
-  the `_register` / `_schema` suffixes
+- THEN it MUST ask the settings service
+  (`RegisterConfigReaderInterface::getSchemaIdForObjectType` and
+  `getRegisterIdForObjectType`), which reaches
+  `RegisterResolverService` through `CatalogueLocator`
+- AND the settings service MUST fall back to the legacy
+  `IAppConfig` value only when the resolver has no answer
+<!-- partly covered: register ids are not on a page. The schema ids the service asks through the settings service (`getSchemaIdForObjectType('compliancy')`, `('module')`) take the resolver route covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdRoutesThroughResolverWhenAvailable and ::testGetRegisterIdRoutesThroughResolverWhenAvailable (phpunit). Not yet: the register id comes from `getVoorzieningenConfig()['register']`, which reads `voorzieningen_config` (or the legacy `voorzieningen_register` key) with IAppConfig::getValueString; ConductionNL/stackiq#3257 moves it to the resolver with its test. The service does not hold the resolver itself, so the wording above names the old design -->
 
 @e2e exclude covered by tests/Unit/Service/ModuleComplianceServiceNoObjectServiceTest.php, ModuleComplianceServiceUpdateFlowTest.php and ModuleComplianceBulkSyncGoldenTest.php (phpunit): the service asks the settings resolver for the compliancy register and never reads the voorzieningen config; each test fails when it does. The resolver call is `getRegisterIdForObjectType`, not `resolveForObjectType`.
 
 #### Scenario: Sync services use resolver
+@e2e exclude spec drift: GebruikSyncService and OrganizationSyncService read their registers and schemas through the settings service (RegisterConfigReaderInterface) and the voorzieningen config, not through RegisterResolverService directly; the resolver sits behind CatalogueLocator (tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php, phpunit), so no test can hold the sentence as written
+
+<!-- @e2e exclude covered by tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php testGetSchemaIdRoutesThroughResolverWhenAvailable and testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty (the settings service the sync services call routes through the resolver, with legacy fallback); the sync services' own register id still bypasses the resolver, tracked in ConductionNL/stackiq#3257 -->
 
 - GIVEN `GebruikSyncService` and `OrganizationSyncService` run
   their cron jobs
 - WHEN each resolves its target register / schema
-- THEN both MUST use `RegisterResolverService`
+- THEN both MUST ask the settings service
+  (`RegisterConfigReaderInterface`), which reaches
+  `RegisterResolverService` through `CatalogueLocator`
 - AND non-register tunables (cron interval, retry attempts,
   external feed URL) MUST remain on `IAppConfig`
+<!-- not covered yet: GebruikSyncService takes `amef_register`, `element_schema` and `gebruik_schema` from `getVoorzieningenConfig()`, which reads IAppConfig, not the resolver; ConductionNL/stackiq#3257 moves it to the resolver with its test. The wording above names the old design, where each sync service held the resolver -->
 
 @e2e exclude partly covered by tests/Unit/Service/GebruikSyncServiceAmefElementsTest.php, GebruikSyncServiceStatusDatesTest.php and GebruikSyncServiceFailurePathsTest.php (phpunit): GebruikSyncService takes the usage register and schema from the settings resolver; the AMEF register and element schema stay on the voorzieningen config, because the resolver returns the voorzieningen register for an element. OrganizationSyncService is not covered by this slice.
 
 #### Scenario: Resolver fallback during upgrade window
+
+@e2e exclude A constructor and lookup fallback with no page of its own. `CatalogueLocatorResolverWiringTest::testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty` and `::testGetSchemaIdSkipsResolverWhenOpenRegisterAbsent` (phpunit) show `CatalogueLocator` reading the legacy setting when the resolver gives nothing or OpenRegister is absent. Only `CatalogueLocator` is tested this way; the other four migrated classes the scenario names are not.
 
 - GIVEN OR is installed but the
   `RegisterResolverService` class is not yet present
@@ -112,6 +129,7 @@ feature flags) MUST remain on `IAppConfig`.
   null-check
 - AND MUST fall back to legacy `getValueString` path
 - AND MUST log a deprecation warning
+<!-- partly covered: the fallback is tested in tests/Unit/Service/Settings/CatalogueLocatorResolverWiringTest.php::testGetSchemaIdFallsBackToLegacyConfigWhenResolverEmpty and ::testGetSchemaIdSkipsResolverWhenOpenRegisterAbsent (phpunit); the deprecation warning is not logged yet, ConductionNL/stackiq#3227 builds it with its test -->
 
 ### Requirement: Stackiq OR fetches MUST pass `?_lang={user locale}`
 
@@ -141,11 +159,14 @@ tag stripped).
 
 Stackiq OR writes MUST stamp `X-Translation-Target-Language` when editing a non-default language. When a user edits a translatable property in a non-default language, the PATCH/PUT request MUST include `X-Translation-Target-Language: {target}`.
 
-When sync services write content known to be in a specific
-language (e.g. GitHub README content in English), they MUST also
-stamp the header.
+Sync services do not stamp the header yet: `GebruikSyncService`
+does not write translated content, so the sync half of this rule
+is not built. It is left to a separate build story, and the
+"Sync service stamps source language" scenario was removed until
+that story brings it back.
 
 #### Scenario: User edits English description on Dutch-default register
+@e2e exclude covered by tests/vitest/composables-orClient.spec.js::'stamps X-Translation-Target-Language when targetLang is set' and ::'does NOT stamp the translation header when targetLang is null' (vitest) — the write headers are built by a composable before the request leaves the page; the tests assert the header carries the target language, and goes absent without one
 
 - GIVEN an application object with translatable property
   `description` and `sourceLanguage: "nl"`
@@ -154,14 +175,6 @@ stamp the header.
 - THEN the body MUST be `{ "description": "..." }`
 - AND the request MUST include
   `X-Translation-Target-Language: en`
-
-#### Scenario: Sync service stamps source language
-
-- GIVEN `GebruikSyncService` pulls a README from GitHub (English)
-- WHEN it writes the content to OR
-- THEN the request MUST include
-  `X-Translation-Target-Language: en`
-- AND OR MUST store the value under the `en` slot
 
 ### Requirement: Stackiq lists MUST display "(translated from {lang})" badge when served language differs from source
 
@@ -196,6 +209,7 @@ canonical nc-vue badge style.
 Stackiq MUST consume `useTenantContext()` from nc-vue when surfacing tenant-scoped OR data. Once `useTenantContext()` is exported from a versioned nc-vue release, Stackiq views that surface OR data MUST adopt the composable.
 
 #### Scenario: Tenant switch refetches apps list
+<!-- @e2e exclude covered by tests/vitest/organisationSwitcherSwitch.spec.js 'allows a switch the server accepts and reloads' (vitest) — a switch the server accepts reloads the page (OrganisationSwitcher.vue), so every view boots again under the new session and refetches; the test asserts the set-active request for the new organisation and exactly one reload, and goes red when the reload is dropped; the data scoping itself is OpenRegister's -->
 
 - GIVEN the user is viewing the apps index in tenant A
 - WHEN the user switches to tenant B
@@ -205,6 +219,7 @@ Stackiq MUST consume `useTenantContext()` from nc-vue when surfacing tenant-scop
 - AND the rendered list MUST contain only apps scoped to B
 
 #### Scenario: Tenant switch on detail navigates back
+<!-- @e2e exclude spec drift, no test can hold: a switch reloads the page and keeps the current route (OrganisationSwitcher.vue calls window.location.reload() and nothing else), so no code navigates a detail view back to the index; the scenario needs rewriting to the reload, or the navigation adding (story ConductionNL/stackiq#3027) -->
 
 - GIVEN the user is viewing an application detail in tenant A
 - WHEN the user switches to tenant B
@@ -212,11 +227,15 @@ Stackiq MUST consume `useTenantContext()` from nc-vue when surfacing tenant-scop
 - AND the index MUST refetch with B's session
 
 #### Scenario: Pre-release fallback
+@e2e exclude spec drift: nothing in src/ imports `useTenantContext`, so there is no import to guard with try/catch; orClient.js takes the tenant value from its caller and stamps `X-OpenRegister-Organisation` only when it is not null (tests/vitest/composables-orClient.spec.js, 'does NOT stamp the organisation header when organisation is null', vitest), which is the single-tenant behaviour the scenario asks for
 
-- GIVEN nc-vue's exported version does not yet include
-  `useTenantContext`
-- WHEN Stackiq imports it (try/catch guarded)
-- THEN absence MUST NOT crash the app
+<!-- @e2e exclude covered by tests/vitest/composables-orClient.spec.js::'does NOT stamp the organisation header when organisation is null' (vitest) and 'does not mutate the base headers object' (vitest); `orClient.js` takes the organisation from its caller and stamps nothing without one, so no import of `useTenantContext` exists to be absent -->
+
+- GIVEN a caller of `orClient.js` passes no organisation
+  (nc-vue's tenant context is not available, or no tenant is active)
+- WHEN it builds the write headers
+- THEN `X-OpenRegister-Organisation` MUST NOT be stamped
+- AND the app MUST NOT crash
 - AND views MUST behave as single-tenant
 
 ### Requirement: Stackiq write paths MUST stamp `X-OpenRegister-Organisation` when a tenant is active
@@ -254,6 +273,7 @@ new warnings, and SHOULD fix any pre-existing warnings in the
 five files it touches.
 
 #### Scenario: Strict check passes
+<!-- @e2e exclude a build gate, not behaviour: `composer check:strict` is the quality gate the CI workflow runs on every push, and it fails the build itself; no scenario test can add to that -->
 
 - GIVEN the change is applied
 - WHEN `composer check:strict` runs in the Stackiq
@@ -271,6 +291,7 @@ docker exec -w /var/www/html/custom_apps/stackiq nextcloud \
 ```
 
 #### Scenario: Container test invocation
+<!-- @e2e exclude a developer procedure, not behaviour: running the unit tests in the container is what `composer test:unit` does in CI; the resolver-injection and fallback tests it runs are linked from the resolver scenarios -->
 
 - GIVEN the developer wants to run unit tests
 - WHEN they invoke the container command above

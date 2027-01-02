@@ -24,6 +24,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileWriter;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -36,12 +38,12 @@ use RuntimeException;
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service\Organisation
  *
- * @covers \OCA\Stackiq\Service\Organisation\OrganisationProfileWriter
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay
- * @uses \OCA\Stackiq\Service\Organisation\OrganisationProfilePlan
  */
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileWriter::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfileOverlay::class)]
+#[UsesClass(\OCA\Stackiq\Service\Organisation\OrganisationProfilePlan::class)]
 class OrganisationProfileWriterTest extends TestCase {
 
 	/**
@@ -71,9 +73,9 @@ class OrganisationProfileWriterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->reader  = $this->createMock(originalClassName: OrganisationProfileReader::class);
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
-		$config        = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$this->reader  = $this->createMock(type: OrganisationProfileReader::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
+		$config        = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$config->method('getObjectService')->willReturn($this->objects);
 		$this->writer = new OrganisationProfileWriter(reader: $this->reader, registerConfig: $config);
 	}//end setUp()
@@ -95,7 +97,7 @@ class OrganisationProfileWriterTest extends TestCase {
 					actual: $object
 				);
 				self::assertSame(expected: [2, 40, 'p-1'], actual: [$options->target->register, $options->target->schema, $options->uuid]);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -117,7 +119,7 @@ class OrganisationProfileWriterTest extends TestCase {
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				self::assertSame(expected: ['publicationDate' => null, 'organization' => 'org-1'], actual: $object);
 				self::assertNull(actual: $options->uuid);
-				return $this->createMock(originalClassName: ObjectEntity::class);
+				return $this->createMock(type: ObjectEntity::class);
 			}
 		);
 
@@ -144,7 +146,7 @@ class OrganisationProfileWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheObjectServiceTheWriteIsRefused(): void {
-		$config = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$config = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$config->method('getObjectService')->willReturn(null);
 		$this->reader->method('profileTarget')->willReturn(['register' => 2, 'schema' => 40]);
 		$writer = new OrganisationProfileWriter(reader: $this->reader, registerConfig: $config);

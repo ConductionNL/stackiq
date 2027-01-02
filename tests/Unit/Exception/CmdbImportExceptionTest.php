@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Exception;
 
 use OCA\Stackiq\Exception\CmdbImportException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for CmdbImportException.
- *
- * @covers \OCA\Stackiq\Exception\CmdbImportException
  */
+#[CoversClass(\OCA\Stackiq\Exception\CmdbImportException::class)]
 final class CmdbImportExceptionTest extends TestCase {
 
 	/**

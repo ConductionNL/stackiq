@@ -26,23 +26,24 @@ use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
 use OCA\Stackiq\Service\ProgressTracker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Stackiq\Service\ArchiMateImportService
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses \OCA\Stackiq\Service\ArchiMate\GemmaObjectReader
- * @uses \OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
- */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaObjectReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\GemmaStandardLinker::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateImportServiceConvertTest extends TestCase {
 	use BuildsArchiMateImportService;
 
@@ -71,7 +72,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function recordingObjects(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('saveObjects')->willReturnCallback(
 			function (array $batch): array {
 				foreach ($batch as $object) {
@@ -141,7 +142,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 			->importArchiMateFileFromPathOptimized(options: ['file_path' => self::FIXTURE]);
 		$this->assertTrue(condition: $result['success'], message: (string) ($result['error'] ?? ''));
 
-		$converted = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class))
+		$converted = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class))
 			->convertFileToObjects(filePath: self::FIXTURE);
 
 		$this->assertNotNull(actual: $converted);
@@ -162,7 +163,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheConversionSavesNothing(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObjects');
 
 		$converted = $this->importService(objectService: $objects)->convertFileToObjects(filePath: self::FIXTURE);
@@ -179,7 +180,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheModelIdentifierOfAFileMatchesTheConversion(): void {
-		$service = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class));
+		$service = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class));
 
 		$converted = $service->convertFileToObjects(filePath: self::FIXTURE);
 
@@ -193,7 +194,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheExportGeneratesWithTheSharedGeneration(): void {
-		$converted = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class))
+		$converted = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class))
 			->convertFileToObjects(filePath: self::FIXTURE);
 		$this->assertNotNull(actual: $converted);
 
@@ -204,7 +205,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 			$schemaIdMap[$object['@self']['schema']] = $object['section'];
 		}
 
-		$stored = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$stored = $this->createMock(type: ObjectServiceInterface::class);
 		$stored->method('searchObjects')->willReturnCallback(
 			fn (array $query): array => $bySchema[$query['@self']['schema']] ?? []
 		);
@@ -223,7 +224,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return void
 	 */
 	public function testACancelDuringParsingStopsTheConversion(): void {
-		$service = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [true]));
+		$service = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [true]));
 		$service->startTracking(options: ['operationId' => 'archimate_import_abc12345']);
 
 		$this->assertNull(actual: $service->convertFileToObjects(filePath: self::FIXTURE));
@@ -237,7 +238,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return void
 	 */
 	public function testACancelDuringTheTransformStopsTheConversion(): void {
-		$service = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [false, true]));
+		$service = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class), tracker: $this->cancellingTracker(answers: [false, true]));
 		$service->startTracking(options: ['operationId' => 'archimate_import_abc12345']);
 
 		$this->assertNull(actual: $service->convertFileToObjects(filePath: self::FIXTURE));
@@ -253,7 +254,7 @@ final class ArchiMateImportServiceConvertTest extends TestCase {
 	 * @return ProgressTracker
 	 */
 	private function cancellingTracker(array $answers): ProgressTracker {
-		$tracker = $this->createMock(originalClassName: ProgressTracker::class);
+		$tracker = $this->createMock(type: ProgressTracker::class);
 		$tracker->method('startOperation')->willReturn('archimate_import_abc12345');
 		$tracker->method('setPhase')->willReturnCallback(
 			function (string $phase, array $data = []): void {

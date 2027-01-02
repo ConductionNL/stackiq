@@ -33,18 +33,19 @@ use OCA\Stackiq\Service\ViewOpenRegisterAccess;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewGebruikLoader for the deelnames scenarios.
- *
- * @covers \OCA\Stackiq\Service\ViewGebruikLoader
- * @uses   \OCA\Stackiq\Service\ViewModuleExpander
- * @uses   \OCA\Stackiq\Service\ViewOpenRegisterAccess
- * @uses   \OCA\Stackiq\Service\SearchBounds
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewGebruikLoader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewModuleExpander::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
 	/**
@@ -76,7 +77,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 		?string $organisation='org-a',
 		bool $failWhenRbac=false
 	): ViewGebruikLoader {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (array $query=[], bool $_rbac=true, bool $_multitenancy=true) use ($rows, $failWhenRbac): array {
 				$this->searches[] = [$query, $_rbac, $_multitenancy];
@@ -92,9 +93,9 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 			}
 		);
 
-		$org = $this->createMock(originalClassName: Organisation::class);
+		$org = $this->createMock(type: Organisation::class);
 		$org->method('getUuid')->willReturn($organisation ?? '');
-		$organisationService = $this->createMock(originalClassName: OrganisationService::class);
+		$organisationService = $this->createMock(type: OrganisationService::class);
 		$active = $org;
 		if ($organisation === null) {
 			$active = null;
@@ -102,7 +103,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 
 		$organisationService->method('getActiveOrganisation')->willReturn($active);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $organisationService): object {
 				if ($id === ObjectServiceInterface::class) {
@@ -112,12 +113,12 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 				return $organisationService;
 			}
 		);
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$session = $this->createMock(type: IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: IUser::class));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		foreach (['debug', 'info', 'warning', 'error'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string $message) use ($level): void {
@@ -126,7 +127,7 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 			);
 		}
 
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 
 		return new ViewGebruikLoader(
@@ -205,6 +206,33 @@ class ViewGebruikLoaderDeelnamesTest extends TestCase {
 		$this->assertTrue(
 			condition: $this->wasLogged(level: 'warning', message: 'Failed to get deelnames gebruik data; view will render without deelnames')
 		);
+	}
+
+	/**
+	 * A failed deelnames query raises the failed flag; a later good read clears it.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeelnamesQueryRaisesTheFailedFlag(): void {
+		$loader = $this->loader(rows: new Exception('timeout'));
+		$this->assertFalse(condition: $loader->deelnamesFailed());
+
+		$loader->deelnamesData();
+
+		$this->assertTrue(condition: $loader->deelnamesFailed());
+	}
+
+	/**
+	 * A deelnames query that works leaves the failed flag down.
+	 *
+	 * @return void
+	 */
+	public function testAWorkingDeelnamesQueryLeavesTheFailedFlagDown(): void {
+		$loader = $this->loader(rows: [['elementRef' => 'el-1']]);
+
+		$loader->deelnamesData();
+
+		$this->assertFalse(condition: $loader->deelnamesFailed());
 	}
 
 	/**

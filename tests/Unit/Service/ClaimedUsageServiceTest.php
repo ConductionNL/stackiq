@@ -30,6 +30,8 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,12 +41,13 @@ use RuntimeException;
 /**
  * A supplier lists and answers the usages other organisations claim of its products.
  *
- * @covers \OCA\Stackiq\Service\ClaimedUsageService
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  *
  * @spec openspec/changes/archive/2026-11-24-supplier-accepts-claimed-usage/specs/aanbod-listings/spec.md#requirement-a-supplier-answers-the-usages-claimed-of-its-products-req-010
- * @uses   \OCA\Stackiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Stackiq\Service\ClaimedUsageService::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Stackiq\Service\SaveTarget::class)]
 class ClaimedUsageServiceTest extends TestCase {
 
 	private const SUPPLIER = 'org-centric';

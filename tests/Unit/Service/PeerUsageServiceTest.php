@@ -24,6 +24,8 @@ use OCA\Stackiq\Service\PortfolioReportDerivation;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Organisation\OrganisationProfileReader;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,12 +35,11 @@ use Psr\Log\LoggerInterface;
  * without a value), the counts of distinct organisations per application per
  * reference component, the "fewer than 3" rule, and that no other
  * organisation's id or name is in the answer.
- *
- * @covers \OCA\Stackiq\Service\PeerUsageService
- * @uses   \OCA\Stackiq\Service\PortfolioReportDerivation
- * @uses \OCA\Stackiq\Service\SearchSelection
- * @uses   \OCA\Stackiq\Service\Settings\UsageSource
  */
+#[CoversClass(\OCA\Stackiq\Service\PeerUsageService::class)]
+#[UsesClass(\OCA\Stackiq\Service\PortfolioReportDerivation::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\UsageSource::class)]
 final class PeerUsageServiceTest extends TestCase {
 
 	private const CONFIG = ['register' => 5, 'gebruik_schema' => 6, 'module_schema' => 7, 'organisatie_schema' => 8];
@@ -343,7 +344,7 @@ final class PeerUsageServiceTest extends TestCase {
 		$settings->method('getVoorzieningenConfig')->willReturn($config);
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(($config['organisationRegister'] ?? $config['register'] ?? null));
 		$settings->method('getSchemaIdForObjectType')->with('organization')->willReturn(($config['organisatie_schema'] ?? null));
-		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader = $this->createMock(type: OrganisationProfileReader::class);
 		$reader->method('join')->willReturnCallback(
 			static function (array $organisations) use ($profiles): array {
 				if ($profiles === null) {

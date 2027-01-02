@@ -82,7 +82,7 @@ class LifecycleInitialDefaultTest extends TestCase {
 			}
 		}
 
-		$this->assertGreaterThan(expected: 10, actual: $checked, message: 'the lifecycle schemas must be found');
+		$this->assertGreaterThan(minimum: 10, actual: $checked, message: 'the lifecycle schemas must be found');
 		$this->assertSame(expected: [], actual: $wrong);
 	}//end testEveryLifecycleStatusDefaultIsTheInitialState()
 

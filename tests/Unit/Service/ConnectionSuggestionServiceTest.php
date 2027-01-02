@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
  * Suggestions from the landscape and carried over from a replaced usage, accept and dismiss.
  */
 #[CoversClass(ConnectionSuggestionService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\ConnectionSuggestion\SuggestionShape::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
 class ConnectionSuggestionServiceTest extends TestCase {
 	/**
@@ -47,7 +48,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store = new ConnectionSuggestionStore();
-		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-2', 'koppelingen' => []]);
+		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-2', 'connections' => []]);
 		$this->store->put('u-y', 10, ['consumer' => 'org-a', 'module' => 'mod-y']);
 		$this->store->put('u-other-org', 10, ['consumer' => 'org-b', 'module' => 'mod-z']);
 		$this->store->put('c-xy', 20, ['name' => 'X to Y', 'moduleA' => 'mod-x', 'moduleB' => 'mod-y', 'type' => 'digikoppeling', 'dataExchangeDirection' => 'AtoB']);
@@ -89,7 +90,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testRecordedAndDismissedConnectionsAreLeftOut(): void {
-		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'koppelingen' => [['id' => 'c-xy']], 'dismissedConnectionSuggestions' => ['c-xn']]);
+		$this->store->put('u-x', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'connections' => [['id' => 'c-xy']], 'dismissedConnectionSuggestions' => ['c-xn']]);
 
 		$this->assertSame([], $this->suggestionsFor(uuid: 'u-x'));
 	}
@@ -100,7 +101,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testANewVersionCarriesOverTheOldConnections(): void {
-		$this->store->put('u-x1', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-1', 'koppelingen' => ['c-zx']]);
+		$this->store->put('u-x1', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-1', 'connections' => ['c-zx']]);
 
 		$carried = array_values(array_filter($this->suggestionsFor(uuid: 'u-x'), static fn (array $s): bool => $s['reason'] === ConnectionSuggestionService::REASON_CARRY_OVER));
 
@@ -119,7 +120,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	 * @spec openspec/specs/derived-connections/spec.md#requirement-req-dcn-002-a-replacing-usage-is-offered-the-connections-of-the-usage-it-replaces
 	 */
 	public function testACarriedOverConnectionKeepsThatReasonWhenItIsAlsoInTheLandscape(): void {
-		$this->store->put('u-x1', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-1', 'koppelingen' => ['c-xn', 'c-xy']]);
+		$this->store->put('u-x1', 10, ['consumer' => 'org-a', 'module' => 'mod-x', 'moduleVersion' => 'x-1', 'connections' => ['c-xn', 'c-xy']]);
 
 		$suggestions = $this->suggestionsFor(uuid: 'u-x');
 		$reasons = array_column($suggestions, 'reason', 'id');
@@ -135,7 +136,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testASuccessorGetsDraftConnections(): void {
-		$this->store->put('u-old', 10, ['consumer' => 'org-a', 'module' => 'mod-old', 'plannedReplacement' => ['id' => 'mod-x'], 'koppelingen' => ['c-old']]);
+		$this->store->put('u-old', 10, ['consumer' => 'org-a', 'module' => 'mod-old', 'plannedReplacement' => ['id' => 'mod-x'], 'connections' => ['c-old']]);
 		$this->store->put('c-old', 20, ['name' => 'Old to Q', 'moduleA' => 'mod-q', 'moduleB' => 'mod-old', 'type' => 'file transfer', 'status' => 'in use']);
 
 		$draft = array_values(array_filter($this->suggestionsFor(uuid: 'u-x'), static fn (array $s): bool => $s['draft'] === true));
@@ -152,7 +153,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 		$this->assertSame('in development', $created['data']['status']);
 		$this->assertSame('Carried over from connection Old to Q (c-old).', $created['data']['longDescription']);
 		$this->assertSame(['created-1'], $added);
-		$this->assertSame(['created-1'], $this->store->objects['u-x']['data']['koppelingen']);
+		$this->assertSame(['created-1'], $this->store->objects['u-x']['data']['connections']);
 	}
 
 	/**
@@ -166,7 +167,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 		$this->assertSame(['c-xy'], $added);
 		$this->assertCount(1, $this->store->saves);
 		$this->assertSame('u-x', $this->store->saves[0]['uuid']);
-		$this->assertSame(['c-xy'], $this->store->objects['u-x']['data']['koppelingen']);
+		$this->assertSame(['c-xy'], $this->store->objects['u-x']['data']['connections']);
 		$this->assertArrayNotHasKey('id', $this->store->saves[0]['data']);
 		$this->assertSame(['c-xn'], array_column($this->suggestionsFor(uuid: 'u-x'), 'id'));
 	}
@@ -231,7 +232,7 @@ class ConnectionSuggestionServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnreadableOrUnrelatedOldConnectionsGiveNoDraft(): void {
-		$this->store->put('u-old', 10, ['consumer' => 'org-a', 'module' => 'mod-old', 'plannedReplacement' => 'mod-x', 'koppelingen' => ['c-locked', 'c-elsewhere', 'c-old']]);
+		$this->store->put('u-old', 10, ['consumer' => 'org-a', 'module' => 'mod-old', 'plannedReplacement' => 'mod-x', 'connections' => ['c-locked', 'c-elsewhere', 'c-old']]);
 		$this->store->put('c-elsewhere', 20, ['name' => 'Q to R', 'moduleA' => 'mod-q', 'moduleB' => 'mod-r']);
 		$this->store->put('c-old', 20, ['name' => 'Old to Q', 'moduleA' => 'mod-old', 'moduleB' => 'mod-q']);
 		$this->store->findFailures = ['c-locked'];

@@ -29,9 +29,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- */
 #[CoversClass(ArchiMateExportService::class)]
 final class ArchiMateExportBaseXmlFailureTest extends TestCase {
 

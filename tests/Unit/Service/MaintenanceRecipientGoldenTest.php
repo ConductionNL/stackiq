@@ -30,26 +30,35 @@ use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\MaintenanceAnnouncerCheck;
 use OCA\Stackiq\Service\MaintenanceRecipientService;
+use OCA\Stackiq\Service\RelationReference;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\StackiqContactSyncService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\Stackiq\Service\MaintenanceOwnerLookup;
+use OCA\Stackiq\Service\MaintenanceWindowRecorder;
+use OCA\Stackiq\Service\WindowAddress;
 
 /**
  * Golden cases for resolving and recording the owners of a product's usages.
  *
- * @covers \OCA\Stackiq\Service\MaintenanceRecipientService
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
- * @uses \OCA\Stackiq\Service\SearchSelection
- * @covers \OCA\Stackiq\Service\ContactPersonUserResolver
- * @covers \OCA\Stackiq\Service\RelationReference
- * @uses   \OCA\Stackiq\Service\OptionalObjectService
  */
+#[CoversClass(\OCA\Stackiq\Service\MaintenanceRecipientService::class)]
+#[UsesClass(MaintenanceOwnerLookup::class)]
+#[UsesClass(MaintenanceWindowRecorder::class)]
+#[UsesClass(WindowAddress::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchSelection::class)]
+#[CoversClass(\OCA\Stackiq\Service\ContactPersonUserResolver::class)]
+#[CoversClass(\OCA\Stackiq\Service\RelationReference::class)]
+#[UsesClass(\OCA\Stackiq\Service\OptionalObjectService::class)]
 class MaintenanceRecipientGoldenTest extends TestCase {
 
 	/**
@@ -165,7 +174,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query, bool $_rbac, bool $_multitenancy, ?array $ids=null) {
 				$this->trace[] = ['searchObjects', $query, $_rbac, $_multitenancy, $ids];
@@ -197,7 +206,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 	 * @return MaintenanceRecipientService
 	 */
 	private function service(): MaintenanceRecipientService {
-		$locator = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$locator = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$locator->method('getRegisterIdForObjectType')->willReturnCallback(
 			function (string $type) {
 				$this->trace[] = ['registerId', $type];
@@ -211,7 +220,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$contacts = $this->createMock(originalClassName: StackiqContactSyncService::class);
+		$contacts = $this->createMock(type: StackiqContactSyncService::class);
 		$contacts->method('findContactByUid')->willReturnCallback(
 			function (string $uid) {
 				$this->trace[] = ['findContactByUid', $uid];
@@ -219,7 +228,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('userExists')->willReturnCallback(
 			function (string $uid) {
 				$this->trace[] = ['userExists', $uid];
@@ -231,7 +240,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 				$this->trace[] = ['getByEmail', $email];
 				$found = [];
 				foreach (($this->plan['byEmail'][$email] ?? []) as $uid) {
-					$user = $this->createMock(originalClassName: IUser::class);
+					$user = $this->createMock(type: IUser::class);
 					$user->method('getUID')->willReturn($uid);
 					$found[] = $user;
 				}
@@ -240,7 +249,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				$this->trace[] = ['container.get', $id];
@@ -252,7 +261,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			}
 		);
 
-		$announcers = $this->createMock(originalClassName: MaintenanceAnnouncerCheck::class);
+		$announcers = $this->createMock(type: MaintenanceAnnouncerCheck::class);
 		$announcers->method('mayAnnounce')->willReturnCallback(
 			function ($objectService, ObjectEntityInterface $window, string $moduleId) {
 				$this->trace[] = ['mayAnnounce', $window->getUuid(), $moduleId];
@@ -478,7 +487,7 @@ class MaintenanceRecipientGoldenTest extends TestCase {
 			[['name' => 'x'], null],
 		];
 		foreach ($cases as [$value, $expected]) {
-			$this->assertSame($expected, MaintenanceRecipientService::referenceId($value), var_export($value, true));
+			$this->assertSame($expected, (new RelationReference())->idOf(value: $value), var_export($value, true));
 		}
 
 	}//end testReferenceIdReadsPlainAndObjectRelations()

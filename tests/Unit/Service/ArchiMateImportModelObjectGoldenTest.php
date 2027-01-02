@@ -30,6 +30,7 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\ArchiMateImportService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -97,9 +98,8 @@ class ArchiMateImportModelObjectGoldenTest extends TestCase {
 	 * @param array<string, mixed> $metadata The model metadata.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testModelObjectMatchesTheRecording(string $method, array $metadata): void {
 		$this->trace = [];
 		$builder     = new \ReflectionMethod(objectOrMethod: ArchiMateImportService::class, method: $method);
@@ -119,7 +119,7 @@ class ArchiMateImportModelObjectGoldenTest extends TestCase {
 	private function service(): ArchiMateImportService {
 		$organisation = new Organisation();
 		$organisation->setUuid('org-default');
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('ensureDefaultOrganisation')->willReturnCallback(
 			function () use ($organisation): Organisation {
 				$this->trace[] = ['organisations.ensureDefaultOrganisation'];

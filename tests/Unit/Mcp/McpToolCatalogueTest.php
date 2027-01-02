@@ -18,15 +18,16 @@ use OCA\Stackiq\Mcp\McpDraftTools;
 use OCA\Stackiq\Mcp\McpReadTools;
 use OCA\Stackiq\Mcp\McpWriteTools;
 use OCA\Stackiq\Mcp\StackiqToolProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The descriptor table is the grant matrix of design.md §5, and every
  * descriptor dispatches to its own handler.
- *
- * @covers \OCA\Stackiq\Mcp\StackiqToolProvider
- * @uses   \OCA\Stackiq\Mcp\McpArgumentValidator
  */
+#[CoversClass(\OCA\Stackiq\Mcp\StackiqToolProvider::class)]
+#[UsesClass(\OCA\Stackiq\Mcp\McpArgumentValidator::class)]
 class McpToolCatalogueTest extends TestCase {
 
 	/**
@@ -152,7 +153,7 @@ class McpToolCatalogueTest extends TestCase {
 		$contract = $this->createMock(McpContractTools::class);
 		$read     = $this->createMock(McpReadTools::class);
 		$write    = $this->createMock(McpWriteTools::class);
-		$draft    = $this->createMock(originalClassName: McpDraftTools::class);
+		$draft    = $this->createMock(type: McpDraftTools::class);
 		$args     = ['probe' => 'x'];
 		$handlers = [
 			'getContractApprovalConfig'  => $contract,
@@ -191,7 +192,7 @@ class McpToolCatalogueTest extends TestCase {
 			contractTools: $this->createMock(McpContractTools::class),
 			readTools: $this->createMock(McpReadTools::class),
 			writeTools: $this->createMock(McpWriteTools::class),
-			draftTools: $this->createMock(originalClassName: McpDraftTools::class)
+			draftTools: $this->createMock(type: McpDraftTools::class)
 		);
 
 		$this->assertSame(StackiqToolProvider::TOOL_DESCRIPTORS, $provider->getTools());

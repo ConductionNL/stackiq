@@ -93,28 +93,7 @@ class ViewService implements ViewServiceInterface {
 		$this->logger->info('Getting all views', ['options' => $options]);
 
 		try {
-			// Get all view objects from OpenRegister.
-			$views = $this->reader->allViews();
-
-			// Transform views to include critical API fields.
-			$views = $this->enricher()->transformViews(views: $views);
-
-			// Apply enrichments based on options.
-			if (empty($options) === false) {
-				$views = $this->enricher()->enrichViews(views: $views, options: $options);
-			}
-
-			// Apply module-to-viewNode expansion if modules are enabled.
-			if (isset($options['include_modules']) === true && $options['include_modules'] === true) {
-				$views = $this->enricher()->expandModulesToViewNodes(views: $views);
-			}
-
-			return [
-				'success' => true,
-				'views' => $views,
-				'count' => count($views),
-				'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-			];
+			return $this->viewsAnswer(options: $options);
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to get all views', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -126,6 +105,50 @@ class ViewService implements ViewServiceInterface {
 			];
 		}//end try
 	}//end getAllViews()
+
+	/**
+	 * The successful answer of getAllViews: the enriched views, their count and the enrichments applied.
+	 *
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The answer.
+	 */
+	private function viewsAnswer(array $options): array {
+		$views = $this->enrichedViews(options: $options);
+
+		return [
+			'success' => true,
+			'views' => $views,
+			'count' => count($views),
+			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
+		];
+	}//end viewsAnswer()
+
+	/**
+	 * Every view from OpenRegister with the API fields and the enrichments the options ask for.
+	 *
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The views.
+	 */
+	private function enrichedViews(array $options): array {
+		$views = $this->reader->allViews();
+
+		// Transform views to include critical API fields.
+		$views = $this->enricher()->transformViews(views: $views);
+
+		// Apply enrichments based on options.
+		if (empty($options) === false) {
+			$views = $this->enricher()->enrichViews(views: $views, options: $options);
+		}
+
+		// Apply module-to-viewNode expansion if modules are enabled.
+		if (isset($options['include_modules']) === true && $options['include_modules'] === true) {
+			$views = $this->enricher()->expandModulesToViewNodes(views: $views);
+		}
+
+		return $views;
+	}//end enrichedViews()
 
 	/**
 	 * Get a specific view by ID.
@@ -195,12 +218,29 @@ class ViewService implements ViewServiceInterface {
 			];
 		}
 
-		return [
-			'success' => true,
-			'view' => $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options),
-			'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options),
-		];
+		return $this->foundViewResponse(view: $view, options: $options);
 	}//end viewResponse()
+
+	/**
+	 * The success envelope for a found view: enriched, timed and described.
+	 *
+	 * @param array $view The stored view.
+	 * @param array $options Query options including enrichment flags.
+	 *
+	 * @return array The envelope with `_meta` and `_enrichment`.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#requirement-enrichment-api-response-must-include-pagination-metadata-for-large-views
+	 */
+	private function foundViewResponse(array $view, array $options): array {
+		$started = hrtime(true);
+		$enriched = $this->enrichedView(view: $this->enricher()->transformView(view: $view), options: $options);
+		$meta = new ViewResponseMeta(organisation: $this->reader->access()->currentOrganisationSummary(), timestamp: gmdate('Y-m-d\TH:i:s\Z'));
+
+		return array_merge(
+			['success' => true, 'view' => $enriched, 'enrichments_applied' => $this->enricher()->getAppliedEnrichments(options: $options)],
+			$meta->describe(view: $enriched, processingTimeMs: intdiv(hrtime(true) - $started, 1000000))
+		);
+	}//end foundViewResponse()
 
 	/**
 	 * Apply the requested enrichments to one view, and expand its modules when asked.

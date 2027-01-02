@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -38,10 +39,10 @@ use RuntimeException;
 /**
  * The ensure run of the organisation sync reads the organisation with its profile joined on.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/shared-organisation/spec.md#requirement-readers-see-one-organisation-across-the-shared-organisation-and-its-profile-req-sso-104
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncSharedOrganisationTest extends TestCase {
 
 	/**
@@ -53,10 +54,10 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return OrganizationSyncService
 	 */
 	private function service(?OrganisationProfileReader $reader, ?IDBConnection $db = null): OrganizationSyncService {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '2', 'organisatie_schema' => '30']);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($reader === null) {
 			$container->method('get')->willThrowException(new RuntimeException('not wired'));
 		} else {
@@ -64,17 +65,17 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 		}
 
 		return new OrganizationSyncService(
-			organisationService: $this->createMock(originalClassName: OrganisatieService::class),
-			contactPersonService: $this->createMock(originalClassName: ContactpersoonService::class),
-			emailService: $this->createMock(originalClassName: SymfonyEmailService::class),
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			organisationService: $this->createMock(type: OrganisatieService::class),
+			contactPersonService: $this->createMock(type: ContactpersoonService::class),
+			emailService: $this->createMock(type: SymfonyEmailService::class),
+			config: $this->createMock(type: IAppConfig::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			settingsService: $settings,
-			db: ($db ?? $this->createMock(originalClassName: IDBConnection::class)),
-			contactpersonHandler: $this->createMock(originalClassName: ContactPersonHandler::class),
+			db: ($db ?? $this->createMock(type: IDBConnection::class)),
+			contactpersonHandler: $this->createMock(type: ContactPersonHandler::class),
 			container: $container,
-			objectService: $this->createMock(originalClassName: ObjectServiceInterface::class),
-			organisationMapper: $this->createMock(originalClassName: OrganisationMapper::class),
+			objectService: $this->createMock(type: ObjectServiceInterface::class),
+			organisationMapper: $this->createMock(type: OrganisationMapper::class),
 		);
 	}//end service()
 
@@ -86,7 +87,7 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return array<string, mixed> The run.
 	 */
 	private function ensureRun(OrganizationSyncService $service): array {
-		$organisation = $this->createMock(originalClassName: ObjectEntity::class);
+		$organisation = $this->createMock(type: ObjectEntity::class);
 		$organisation->method('getUuid')->willReturn('org-1');
 		$organisation->method('getObject')->willReturn(['name' => 'Gemeente A']);
 
@@ -99,7 +100,7 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRunCarriesTheProfilesStatus(): void {
-		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader = $this->createMock(type: OrganisationProfileReader::class);
 		$reader->expects($this->once())->method('joinObject')->with('org-1', ['name' => 'Gemeente A'])
 			->willReturn(['name' => 'Gemeente A', 'status' => 'Concept']);
 
@@ -126,9 +127,9 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheBatchQueriesNothingOnceOrganisationsAreShared(): void {
-		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader = $this->createMock(type: OrganisationProfileReader::class);
 		$reader->method('profileTarget')->willReturn(['register' => 2, 'schema' => 40]);
-		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db = $this->createMock(type: IDBConnection::class);
 		$db->expects($this->never())->method('getQueryBuilder');
 
 		$stats = $this->service(reader: $reader, db: $db)->performOrganizationsSync();
@@ -142,9 +143,9 @@ class OrganizationSyncSharedOrganisationTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheBatchQueriesTheLocalTableWhileOrganisationsAreLocal(): void {
-		$reader = $this->createMock(originalClassName: OrganisationProfileReader::class);
+		$reader = $this->createMock(type: OrganisationProfileReader::class);
 		$reader->method('profileTarget')->willReturn(null);
-		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db = $this->createMock(type: IDBConnection::class);
 		$db->expects($this->atLeastOnce())->method('getQueryBuilder')->willThrowException(new RuntimeException('queried'));
 
 		$this->expectExceptionMessage(message: 'queried');

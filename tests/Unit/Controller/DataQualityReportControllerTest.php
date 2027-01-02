@@ -26,6 +26,9 @@ use PHPUnit\Framework\TestCase;
  * REQ-CDQ-003: the data quality report is organisation-scoped and refused before any query.
  */
 final class DataQualityReportControllerTest extends TestCase {
+	/**
+	 * @spec openspec/specs/catalogue-data-quality/spec.md#scenario-a-user-cannot-read-another-organisations-data-quality
+	 */
 	public function testAnotherOrganisationIsRefusedBeforeAnyQuery(): void {
 		$service = $this->createMock(DataQualityReportService::class);
 		$service->expects($this->never())->method('build');

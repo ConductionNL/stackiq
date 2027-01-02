@@ -104,22 +104,26 @@ Deelnames gebruiksobjecten are owned by other organizations, so the query MUST b
 Gebruiksobjecten MUST have a `deelnemers` field that contains an array of participating organization identifiers.
 
 #### Scenario: Gebruiksobject with deelnemers array of UUIDs
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAParticipantListOfIdsSharesTheUsageWithEachOfThem (phpunit) - which usages a participant is given is a service result, not a page; the test shares a usage listing two organisation ids with each of them and with no third organisation.
 - GIVEN a gebruiksobject with `deelnemers: ["uuid-org-a", "uuid-org-b"]`
 - WHEN organization A queries for deelnames gebruik
 - THEN this gebruiksobject MUST be returned in the results
 
 #### Scenario: Gebruiksobject with deelnemers array of objects
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAParticipantListOfObjectsSharesTheUsageWithTheNamedOrganisation (phpunit) - which usages a participant is given is a service result, not a page; the test shares a usage whose participant is an organisation object with the organisation named by its id, and not by its name.
 - GIVEN a gebruiksobject with `deelnemers: [{"id": "uuid-org-a", "name": "Org A"}]`
 - WHEN organization A queries for deelnames gebruik
 - THEN this gebruiksobject MUST be returned in the results
 
 #### Scenario: Gebruiksobject without deelnemers field
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAUsageWithoutParticipantsIsSharedWithNobody (phpunit) - which usages a participant is given is a service result, not a page; the test asserts a usage with no participants field is shared with no organisation, owner included.
 - GIVEN a gebruiksobject without a `deelnemers` field
 - WHEN any organization queries for deelnames gebruik
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
 - AND it MAY still appear in regular gebruik results if the querying organization owns it
 
 #### Scenario: Gebruiksobject with empty deelnemers array
+@e2e exclude covered by tests/Unit/Service/SharedUsageScopeTest.php::testAUsageWithoutParticipantsIsSharedWithNobody (phpunit) - which usages a participant is given is a service result, not a page; the test asserts a usage with an empty participants list is shared with no organisation.
 - GIVEN a gebruiksobject with `deelnemers: []`
 - WHEN any organization queries for deelnames gebruik
 - THEN this gebruiksobject MUST NOT be returned in deelnames results
@@ -145,12 +149,14 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 - AND the node MUST include `_sourceOrganizationId` with the owning organization's UUID
 
 #### Scenario: Tooltip shows source organization for deelnames nodes
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN a rendered deelnames module node on a GEMMA view
 - WHEN the user hovers over the node
 - THEN the tooltip MUST display the source organization name
 - AND the tooltip MUST indicate this is a shared/deelnames application
 
 #### Scenario: Deelnames nodes are distinguishable in node lists
+<!-- @e2e exclude covered by tests/vitest/usageOverlay.spec.js 'lists the shared applications apart from the own ones, each naming its partner' (vitest) and tests/vitest/architectureViewEditorUsageOverlay.spec.js 'shows both kinds with both switches on, and the legend lists both' (vitest): the overlay lists own applications first and the shared ones after them, each shared entry carries its partner, and the legend names both kinds; dropping the partner from a shared node fails the first -->
 - GIVEN a view with both owned and deelnames module nodes
 - WHEN the node list or legend is displayed
 - THEN deelnames nodes MUST be listed separately from owned nodes
@@ -160,6 +166,7 @@ When deelnames gebruiksobjecten are converted to module overlay nodes, they MUST
 The frontend MUST provide a dedicated toggle for deelnames gebruik, separate from the regular gebruik toggle.
 
 #### Scenario: Deelnames toggle is independent from gebruik toggle
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN the view filter panel
 - WHEN the user sees the filter toggles
 - THEN there MUST be a separate "Deelnames" toggle
@@ -167,12 +174,14 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 - AND enabling/disabling one MUST NOT affect the other
 
 #### Scenario: Deelnames toggle triggers re-fetch with correct parameters
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN the deelnames toggle is currently disabled
 - WHEN the user enables the deelnames toggle
 - THEN a new API request MUST be made with `include_deelnames_gebruik=true`
 - AND the view MUST re-render with the additional deelnames nodes
 
 #### Scenario: Deelnames toggle disabled by default
+@e2e tests/e2e/spec-coverage/shared-usage-on-views.spec.ts
 - GIVEN a user navigates to a GEMMA view for the first time
 - THEN the deelnames toggle MUST be disabled by default
 - AND no deelnames query MUST be executed on initial load
@@ -181,6 +190,7 @@ The frontend MUST provide a dedicated toggle for deelnames gebruik, separate fro
 The development environment MUST have test data demonstrating the deelnames flow.
 
 #### Scenario: Test data exists for deelnames verification
+<!-- @e2e exclude covered in part by tests/vitest/deelnamesSeedData.spec.js 'has a usage owned by one organisation and shared with a different one' (vitest): the shipped seed register has a usage whose participants are all other organisations than its owner, and the test goes red when the seed loses it. The last clause, that the usage's module is linked to reference components on a view, is not asserted by any test; the seed data is a file, so there is no page to drive -->
 - GIVEN the development environment
 - WHEN a developer wants to test the deelnames feature
 - THEN there MUST be at least one gebruiksobject owned by organization X with `deelnemers` containing organization Y
@@ -188,11 +198,13 @@ The development environment MUST have test data demonstrating the deelnames flow
 - AND the gebruiksobject MUST reference a module linked to referentiecomponenten on at least one view
 
 #### Scenario: Test data covers multiple deelnemers per gebruiksobject
+<!-- @e2e exclude covered by tests/vitest/deelnamesSeedData.spec.js 'has a usage with two or more participants, each an organisation that exists' (vitest): the seed register has a usage with two participants and each resolves to an organisation object in the same file; seen failing with one participant pointed at an organisation that does not exist. The seed is a file, so there is no page to drive -->
 - GIVEN the development environment
 - THEN there MUST be at least one gebruiksobject with 2 or more organizations in the `deelnemers` array
 - AND each listed organization MUST be a valid, existing organization in the system
 
 #### Scenario: Test data includes organizations with only deelnames
+<!-- @e2e exclude covered by tests/vitest/deelnamesSeedData.spec.js 'has an organisation that owns no usage and takes part in one' (vitest): the seed register has an organisation that is a participant of a usage and the owner of none, and it exists as an organisation object. The seed is a file, so there is no page to drive -->
 - GIVEN the development environment
 - THEN there MUST be at least one organization that has zero owned gebruiksobjecten but appears as deelnemer in at least one gebruiksobject
 - AND this organization MUST be usable for testing the "deelnames only" scenario
@@ -201,18 +213,21 @@ The development environment MUST have test data demonstrating the deelnames flow
 After implementation, the system MUST be tested with the organization that has the highest number of applications and gebruiksobjecten set as active.
 
 #### Scenario: Performance test with largest organization
+@e2e exclude no test: nothing seeds the 388-node BBN view for the largest organisation and times the render, and tests/performance/budget.json budgets pages and routes, not this view with all flags on; the 3 second bound is unmeasured
 - GIVEN the organization with the most applications is set as active
 - WHEN the BBN poster view (388+ base nodes) is loaded with all enrichment flags enabled
 - THEN the total render time (including overlay nodes) MUST be under 3 seconds
 - AND the page MUST remain interactive (no browser freeze)
 
 #### Scenario: Performance test with large deelnames result set
+@e2e exclude no test: nothing creates 100 or more shared usages and times the deelnames query or the render, and ViewGebruikLoader caps the query at 500 rows (tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php covers the query's scope, not its time); the 2 and 5 second bounds are unmeasured
 - GIVEN an organization that appears as deelnemer in 100+ gebruiksobjecten
 - WHEN the view is loaded with deelnames enabled
 - THEN the deelnames query MUST complete within 2 seconds
 - AND the combined render time (base + owned + deelnames) MUST be under 5 seconds
 
 #### Scenario: Performance test with concurrent owned and deelnames queries
+@e2e exclude not built yet: ViewEnricher::usageEnrichmentData reads the owned gebruik and then the deelnames one after the other, so the retrieval time is the sum of both; the scenario says SHOULD, and no test times it
 - GIVEN both gebruik and deelnames toggles are enabled
 - WHEN the view data is fetched
 - THEN the owned gebruik query and deelnames query SHOULD execute in parallel where possible
@@ -248,11 +263,14 @@ When an organization both owns a gebruiksobject AND appears in another organizat
 If the deelnames query fails (e.g., network timeout, schema not found), the view MUST still render with available data.
 
 #### Scenario: Deelnames query fails with timeout
+<!-- @e2e exclude covered in part by tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingDeelnamesQueryIsLoggedAndAnswersNoDeelnames and ::testAFailingOwnedQueryDoesNotTakeTheDeelnamesWithIt (phpunit) — a failing deelnames query is logged as a warning and the view gets no deelnames, and the owned and shared queries fail independently; not covered: the non-blocking notification, no search in src/ names deelnames data that could not be loaded -->
 - GIVEN the deelnames query takes longer than the configured timeout
 - WHEN the view is being loaded
 - THEN the view MUST render with owned gebruik data (if available) and base GEMMA nodes
 - AND a warning MUST be logged indicating the deelnames query timed out
 - AND the frontend MUST display a non-blocking notification that deelnames data could not be loaded
+
+<!-- @e2e exclude covered by tests/vitest/architectureViewEditorUsageOverlay.spec.js (warns without blocking when the response says the deelnames failed) and tests/Unit/Service/ViewGebruikLoaderDeelnamesTest.php::testAFailingDeelnamesQueryRaisesTheFailedFlag (phpunit); a timing-out deelnames query cannot be induced from a browser session -->
 
 #### Scenario: Deelnames schema not configured
 
@@ -278,17 +296,22 @@ If the deelnames query fails (e.g., network timeout, schema not found), the view
 A user of an organisation listed in a usage's `participants` SHALL be able to read that usage and the connections it lists in `koppelingen`, through the same pages and API as the owner. The participant SHALL NOT be able to update or delete the usage or those connections. Organisations not listed SHALL see neither.
 
 #### Scenario: A participant opens Applications in use
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN Gemeente Zuiddrecht owns the usage of Mozard and lists Alblasserdam and Papendrecht as participants
 - WHEN a usage manager of Alblasserdam opens Applications in use
 - THEN Mozard is listed with Gedeeld "Drechtsteden-Zuid, 3", and the header counts it among the shared usages
 
 #### Scenario: A participant cannot change the shared usage
+
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN the same usage
 - WHEN the Alblasserdam user opens it
 - THEN the Deelnemers card shows the owner and the participants with the date they joined, and the edit and delete actions are not offered
 - AND a direct PUT on the usage from that user is refused
 
 #### Scenario: An outsider sees nothing
+
+@e2e tests/e2e/spec-coverage/shared-usage-participants.spec.ts
 - GIVEN Gemeente Oostmaas is not a participant
 - WHEN a usage manager of Oostmaas lists usages or reads the usage by id
 - THEN the usage is not returned
@@ -306,6 +329,7 @@ The Connections page SHALL show a column "Shared with" listing the participant o
 - THEN that connection shows "Alblasserdam, Papendrecht" under Shared with
 
 #### Scenario: The participant's list
+@e2e exclude covered in part by tests/Unit/Service/SharedUsageScopeTest.php::testConnectionsListWithWhomEachIsShared (phpunit): for a user of Papendrecht the connection is listed, with the owner and the other participant; that the connection then opens read only is not asserted by any test
 - GIVEN the same connection
 - WHEN a user of Papendrecht opens Connections
 - THEN the connection is listed and opens read only

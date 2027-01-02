@@ -27,14 +27,14 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Stackiq\Controller\ArchiMateRoundTripController
- * @uses \OCA\Stackiq\Service\AppConfigJson
- * @uses \OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck
- */
+#[CoversClass(\OCA\Stackiq\Controller\ArchiMateRoundTripController::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\LastRoundTripCheck::class)]
 final class ArchiMateRoundTripControllerTest extends TestCase {
 
 	/**
@@ -45,12 +45,12 @@ final class ArchiMateRoundTripControllerTest extends TestCase {
 	 * @return ArchiMateRoundTripController
 	 */
 	private function controller(string $stored = ''): ArchiMateRoundTripController {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturn($stored);
 
 		return new ArchiMateRoundTripController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			lastCheck: new LastRoundTripCheck(config: $config)
 		);
 	}//end controller()

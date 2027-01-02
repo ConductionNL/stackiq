@@ -22,6 +22,7 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\Settings\SettingsObjectCounts;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -30,10 +31,10 @@ use RuntimeException;
 /**
  * A failure escaping one side's statistics turns the whole answer into the failed statistics.
  *
- * @covers \OCA\Stackiq\Service\Settings\SettingsObjectCounts
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\SettingsObjectCounts::class)]
 class SettingsObjectCountsFailureTest extends TestCase {
 
 	/**
@@ -43,11 +44,11 @@ class SettingsObjectCountsFailureTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEscapingFailureAnswersTheFailedStatistics(): void {
-		$settings = $this->createMock(originalClassName: RegisterConfigReaderInterface::class);
+		$settings = $this->createMock(type: RegisterConfigReaderInterface::class);
 		$settings->method('getVoorzieningenConfig')->willThrowException(new RuntimeException('voorzieningen down'));
 		$settings->expects($this->never())->method('getAmefConfig');
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(
 			static function (string $message, array $context = []) use (&$logged): void {
 				$logged[] = [$message, $context];
@@ -58,7 +59,7 @@ class SettingsObjectCountsFailureTest extends TestCase {
 		);
 		$counts = new SettingsObjectCounts(
 			settings: $settings,
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: $logger
 		);
 

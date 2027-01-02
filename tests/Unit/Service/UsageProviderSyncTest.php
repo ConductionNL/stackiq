@@ -27,19 +27,20 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\UsageProviderSync;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers UsageProviderSync over a mocked object service.
- *
- * @covers \OCA\Stackiq\Service\UsageProviderSync
- * @uses   \OCA\Stackiq\Service\RelationRefs
- * @uses   \OCA\Stackiq\Service\SearchBounds
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
- * @uses   \OCA\Stackiq\Service\Settings\ObjectTypeTarget
  */
+#[CoversClass(\OCA\Stackiq\Service\UsageProviderSync::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\ObjectTypeTarget::class)]
 final class UsageProviderSyncTest extends TestCase {
 
 	/**
@@ -72,7 +73,7 @@ final class UsageProviderSyncTest extends TestCase {
 	 * @return UsageProviderSync
 	 */
 	private function sync(array $modules, mixed $usages=[], bool $saveFails=false, bool $readFails=false, array $schemas=['usage' => 12, 'module' => 13]): UsageProviderSync {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id) use ($modules, $readFails) {
 				$this->reads[$id] = ($this->reads[$id] ?? 0) + 1;
@@ -84,7 +85,7 @@ final class UsageProviderSyncTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($modules[$id]);
 				return $entity;
 			}
@@ -97,24 +98,24 @@ final class UsageProviderSyncTest extends TestCase {
 				}
 
 				$this->saves[] = ['object' => $object, 'schema' => $options->target->schema, 'uuid' => $options->uuid, 'rbac' => $_rbac];
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$orContainer = $this->createMock(originalClassName: ContainerInterface::class);
+		$orContainer = $this->createMock(type: ContainerInterface::class);
 		$orContainer->method('get')->willReturn($objects);
 		$lookup = new OpenRegisterLookup(
 			appManager: $apps,
 			container: $orContainer,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			userSession: $this->createMock(type: IUserSession::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => $schemas[$t] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(
 			function (string $message, array $context = []): void {
 				$this->warnings[] = [$message, $context];

@@ -80,6 +80,7 @@ The contact person page and the Name column of an organisation's contact person 
 
 #### Scenario: Without a name the page says why
 
+@e2e tests/e2e/workflows/usages.spec.ts
 - **GIVEN** a contact person whose name the signed-in user does not get
 - **WHEN** the user opens the contact person page
 - **THEN** a contact person without a contactsUid reads that it is not linked to a Nextcloud contact
@@ -92,6 +93,8 @@ The contact person page and the Name column of an organisation's contact person 
 The usage form SHALL let an organisation pick the connections it actually runs for that application. The usage page SHALL list those connections, each opening the connection page.
 
 #### Scenario: An information manager records a running connection
+
+@e2e exclude covered by tests/vitest/usageRunningConnections.spec.js (vitest): the usage schema takes a list of connections, the usage page lists them under Connections and services, and the connection detail page they open is declared; seen failing when the widget title was changed
 
 - **GIVEN** a usage of application X and a published connection between X and Y
 - **WHEN** the information manager edits the usage, picks that connection and saves

@@ -25,6 +25,8 @@ stackiq SHALL record a service with a name, its provider organisation, one or mo
 - THEN the save is refused and the provider field is marked required
 
 #### Scenario: The organisation page lists its services
+
+@e2e tests/e2e/workflows/organisation-services.spec.ts
 - GIVEN the supplier provides two services
 - WHEN a user opens the supplier's organisation page
 - THEN the Services list shows both

@@ -29,17 +29,20 @@ use OCA\Stackiq\Service\Settings\RoleGroupSettings;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Golden cases for the role group updates.
  *
- * @covers \OCA\Stackiq\Service\Settings\RoleGroupSettings
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses \OCA\Stackiq\Service\RoleGroupMap
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\RoleGroupSettings::class)]
+#[UsesClass(\OCA\Stackiq\Service\RoleGroupMap::class)]
 class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 
 	/**
@@ -79,10 +82,10 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 	 * @param array  $groups The groups to set.
 	 * @param bool   $fails  Whether the config write throws.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testRoleGroups(string $method, array $groups, bool $fails): void {
 		$service = $this->service(fails: $fails);
 		$result  = $service->$method($groups);
@@ -118,7 +121,7 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 			}
 		};
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value) use ($fails) {
 				$this->trace[] = ['config.set', $app, $key, $value];
@@ -132,8 +135,8 @@ class SettingsServiceRoleGroupsGoldenTest extends TestCase {
 
 		return new RoleGroupSettings(
 			config: $config,
-			appManager: $this->createMock(originalClassName: IAppManager::class),
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
+			appManager: $this->createMock(type: IAppManager::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
 			logger: $logger
 		);
 

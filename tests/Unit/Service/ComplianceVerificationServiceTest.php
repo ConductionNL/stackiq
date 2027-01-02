@@ -28,18 +28,19 @@ use OCA\Stackiq\Service\OpenRegisterLookup;
 use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCP\App\IAppManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ComplianceVerificationService over a mocked object service.
- *
- * @covers \OCA\Stackiq\Service\ComplianceVerificationService
- * @uses   \OCA\Stackiq\Service\ComplianceVerification
- * @uses   \OCA\Stackiq\Service\RelationRefs
- * @uses   \OCA\Stackiq\Service\OpenRegisterLookup
  */
+#[CoversClass(\OCA\Stackiq\Service\ComplianceVerificationService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ComplianceVerification::class)]
+#[UsesClass(\OCA\Stackiq\Service\RelationRefs::class)]
+#[UsesClass(\OCA\Stackiq\Service\OpenRegisterLookup::class)]
 final class ComplianceVerificationServiceTest extends TestCase {
 
 	/**
@@ -64,7 +65,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return ComplianceVerificationService
 	 */
 	private function service(array $stored, bool $saveFails = false, array $schemas = ['compliancy' => 20, 'module' => 21], ?LoggerInterface $logger = null): ComplianceVerificationService {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options) use ($stored) {
 				if ($id === 'unknown-to-openregister') {
@@ -75,7 +76,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 					return null;
 				}
 
-				$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+				$entity = $this->createMock(type: ObjectEntityInterface::class);
 				$entity->method('getObject')->willReturn($stored[$id]);
 				return $entity;
 			}
@@ -89,27 +90,27 @@ final class ComplianceVerificationServiceTest extends TestCase {
 
 				$this->saves[] = ['object' => $object, 'schema' => $options->target->schema, 'uuid' => $options->uuid, 'rbac' => $_rbac];
 				$this->writingDuringSave[] = ComplianceVerificationService::isWriting();
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$orContainer = $this->createMock(originalClassName: ContainerInterface::class);
+		$orContainer = $this->createMock(type: ContainerInterface::class);
 		$orContainer->method('get')->willReturn($objects);
 		$lookup = new OpenRegisterLookup(
 			appManager: $apps,
 			container: $orContainer,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			userSession: $this->createMock(type: IUserSession::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
-		$types = $this->createMock(originalClassName: ObjectTypeLocatorInterface::class);
+		$types = $this->createMock(type: ObjectTypeLocatorInterface::class);
 		$types->method('getSchemaIdForObjectType')->willReturnCallback(fn (string $t) => $schemas[$t] ?? null);
 		$types->method('getRegisterIdForObjectType')->willReturn(3);
 
 		return new ComplianceVerificationService(
 			lookup: $lookup,
 			types: $types,
-			logger: $logger ?? $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $logger ?? $this->createMock(type: LoggerInterface::class)
 		);
 	}//end service()
 
@@ -236,7 +237,7 @@ final class ComplianceVerificationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedWriteIs500AndLowersTheWritingFlag(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			'ComplianceVerificationService: could not mark the claim verified',
 			['id' => 'c1', 'exception' => 'register read-only']

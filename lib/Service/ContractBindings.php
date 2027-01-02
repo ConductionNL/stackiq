@@ -58,6 +58,7 @@ use OCA\Stackiq\Kernel\Contracts\IntakeServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ItsmExchangeServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\ItsmFileImportServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\LandscapeComparisonServiceInterface;
+use OCA\Stackiq\Kernel\Contracts\LicensePostureServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\LifecycleCalendarServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\MaintenanceRecipientServiceInterface;
 use OCA\Stackiq\Kernel\Contracts\MergeOrganisatieServiceInterface;
@@ -127,6 +128,7 @@ final class ContractBindings {
 	 * @spec openspec/specs/method-decomposition/spec.md
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerServiceAlias(LicensePostureServiceInterface::class, LicensePostureService::class);
 		$this->registerFirstHalf(context: $context);
 		$this->registerSecondHalf(context: $context);
 	}//end register()

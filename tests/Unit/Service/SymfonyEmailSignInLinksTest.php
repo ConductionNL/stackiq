@@ -23,7 +23,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Portal\PortalSignIn;
 use OCA\Stackiq\Service\Settings\EmailSettings;
 use OCA\Stackiq\Service\SymfonyEmailService;
-use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Envelope;
@@ -71,11 +72,11 @@ class SignInLinksRecordingTransport implements TransportInterface {
 /**
  * A new contact's mail leads to the portal sign-in and Nextcloud's first-password form.
  *
- * @covers \OCA\Stackiq\Service\SymfonyEmailService
- * @uses   \OCA\Stackiq\Service\NoticeEmail
  *
  * @spec openspec/specs/email-delivery/spec.md#requirement-a-new-contacts-mail-leads-to-the-portal-sign-in-and-a-first-password-req-012
  */
+#[CoversClass(\OCA\Stackiq\Service\SymfonyEmailService::class)]
+#[UsesClass(\OCA\Stackiq\Service\NoticeEmail::class)]
 class SymfonyEmailSignInLinksTest extends TestCase {
 
 	private const LOGIN = 'https://cloud.example/index.php/apps/portaliq/portal/api/session/nextcloud?portal=softwarecatalogus&x=1';
@@ -89,7 +90,7 @@ class SymfonyEmailSignInLinksTest extends TestCase {
 	 * @return SymfonyEmailService
 	 */
 	private function service(SignInLinksRecordingTransport $transport, array $templates = []): SymfonyEmailService {
-		$settings = $this->createMock(originalClassName: EmailSettings::class);
+		$settings = $this->createMock(type: EmailSettings::class);
 		$settings->method('getEmailSettings')->willReturn(
 			[
 				'enabled' => true,
@@ -101,12 +102,11 @@ class SymfonyEmailSignInLinksTest extends TestCase {
 				'templates' => $templates,
 			]
 		);
-		$signIn = $this->createMock(originalClassName: PortalSignIn::class);
+		$signIn = $this->createMock(type: PortalSignIn::class);
 		$signIn->method('loginUrl')->willReturn(self::LOGIN);
 
 		$service = new SymfonyEmailService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			emailSettings: $settings,
 			portalSignIn: $signIn
 		);

@@ -157,19 +157,35 @@ final class AttestationObjects {
 
 		$requests = [];
 		foreach ((array) $found as $object) {
-			if (($object instanceof ObjectEntityInterface) === false) {
-				continue;
-			}
-
-			$data = (array) $object->getObject();
-			$id   = (string) ($object->getUuid() ?? ($data['id'] ?? ''));
-			if ($id !== '') {
-				$requests[$id] = $data;
+			$request = $this->requestOf(object: $object);
+			if ($request !== null) {
+				$requests[$request[0]] = $request[1];
 			}
 		}
 
 		return $requests;
 	}//end requests()
+
+	/**
+	 * The id and data of a found object, or null when it is no entity or has no id.
+	 *
+	 * @param mixed $object One search result.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}|null
+	 */
+	private function requestOf(mixed $object): ?array {
+		if (($object instanceof ObjectEntityInterface) === false) {
+			return null;
+		}
+
+		$data = (array) $object->getObject();
+		$id   = (string) ($object->getUuid() ?? ($data['id'] ?? ''));
+		if ($id === '') {
+			return null;
+		}
+
+		return [$id, $data];
+	}//end requestOf()
 
 	/**
 	 * Save one object without RBAC and return it with its id.

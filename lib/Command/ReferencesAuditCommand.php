@@ -229,16 +229,12 @@ class ReferencesAuditCommand extends Command {
 	private function auditRow(ReferenceAuditRun $run, array $row): void {
 		$verdict = $this->classifyRow(row: $row, run: $run);
 		$run->counts[$verdict['outcome']]++;
-
 		if ($verdict['message'] !== '') {
 			$run->output->writeln($verdict['message']);
 		}
 
-		if ($verdict['outcome'] !== 'backfillable' || $run->write === false) {
-			return;
-		}
-
-		if ($this->backfill($run->objectService, $verdict['id'], $verdict['owner'], $run->output) === true) {
+		$backfills = $verdict['outcome'] === 'backfillable' && $run->write === true;
+		if ($backfills === true && $this->backfill($run->objectService, $verdict['id'], $verdict['owner'], $run->output) === true) {
 			$run->counts['written']++;
 		}
 	}//end auditRow()
@@ -366,6 +362,9 @@ class ReferencesAuditCommand extends Command {
 	/**
 	 * Index every owner record by the identity key both sides carry.
 	 *
+	 * An absent shillinq is a normal state, not a fault: with no owner register
+	 * there is nothing to resolve against, so the run says so and reports presence only.
+	 *
 	 * @param mixed $objectService The OpenRegister object service.
 	 * @param OutputInterface $output Console output.
 	 *
@@ -377,9 +376,6 @@ class ReferencesAuditCommand extends Command {
 				owners: (new ObjectPages(objectService: $objectService))->all(register: self::OWNER_REGISTER, schema: self::OWNER_SCHEMA)
 			);
 		} catch (Throwable $e) {
-			// An absent shillinq is a normal state, not a fault. Say so
-			// plainly: with no owner register there is nothing to resolve
-			// against, and reporting every reference as dangling would be a lie.
 			$output->writeln(
 				'<comment>shillinq is not readable ('.$e->getMessage().'). '
 				.'Nothing can be resolved or backfilled; reporting presence only.</comment>'
@@ -440,25 +436,24 @@ class ReferencesAuditCommand extends Command {
 	 */
 	private function report(OutputInterface $output, array $counts, bool $write): void {
 		$output->writeln('');
-		$output->writeln(
-			sprintf(
-				'%s.%s -> %s.%s via %s: %d set, %d dangling, %d backfillable, %d ambiguous, %d unmatched, %d written',
-				self::SATELLITE_SCHEMA,
-				self::REFERENCE_PROPERTY,
-				self::OWNER_REGISTER,
-				self::OWNER_SCHEMA,
-				self::IDENTITY_KEY,
-				$counts['set'],
-				$counts['dangling'],
-				$counts['backfillable'],
-				$counts['ambiguous'],
-				$counts['unmatched'],
-				$counts['written']
-			)
-		);
-
+		$output->writeln($this->summaryLine(counts: $counts));
 		if ($write === false && $counts['backfillable'] > 0) {
 			$output->writeln('Re-run with the write option to fill in the '.$counts['backfillable'].' unambiguous match(es).');
 		}
 	}//end report()
+
+	/**
+	 * The one-line summary of the per-outcome tally.
+	 *
+	 * @param array<string, int> $counts The per-outcome tally.
+	 *
+	 * @return string
+	 */
+	private function summaryLine(array $counts): string {
+		$format = '%s.%s -> %s.%s via %s: %d set, %d dangling, %d backfillable, %d ambiguous, %d unmatched, %d written';
+		$labels = [self::SATELLITE_SCHEMA, self::REFERENCE_PROPERTY, self::OWNER_REGISTER, self::OWNER_SCHEMA, self::IDENTITY_KEY];
+		$tally  = [$counts['set'], $counts['dangling'], $counts['backfillable'], $counts['ambiguous'], $counts['unmatched'], $counts['written']];
+
+		return sprintf($format, ...$labels, ...$tally);
+	}//end summaryLine()
 }//end class

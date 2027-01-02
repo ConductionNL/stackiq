@@ -15,14 +15,15 @@ use OCA\Stackiq\Service\EntryConfirmationRefused;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-CDQ-002: the Confirm this entry is current route.
- *
- * @covers \OCA\Stackiq\Controller\EntryConfirmationController
- * @uses \OCA\Stackiq\Service\EntryConfirmationRefused
  */
+#[CoversClass(\OCA\Stackiq\Controller\EntryConfirmationController::class)]
+#[UsesClass(\OCA\Stackiq\Service\EntryConfirmationRefused::class)]
 final class EntryConfirmationControllerTest extends TestCase {
 	/**
 	 * The controller.
@@ -33,17 +34,17 @@ final class EntryConfirmationControllerTest extends TestCase {
 	 * @return EntryConfirmationController
 	 */
 	private function controller(EntryConfirmationServiceInterface $service, bool $signedIn = true): EntryConfirmationController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($signedIn === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
 		return new EntryConfirmationController(
 			appName: 'stackiq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			confirmation: $service,
 			userSession: $session
 		);
@@ -55,7 +56,7 @@ final class EntryConfirmationControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRouteConfirmsTheEntry(): void {
-		$service = $this->createMock(originalClassName: EntryConfirmationServiceInterface::class);
+		$service = $this->createMock(type: EntryConfirmationServiceInterface::class);
 		$service->expects(self::once())->method('confirm')->with('usage', 'u-1')->willReturn(['lastConfirmedAt' => '2026-11-14T09:30:00+00:00']);
 
 		$response = $this->controller(service: $service)->confirm('usage', 'u-1');
@@ -70,7 +71,7 @@ final class EntryConfirmationControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRouteAnswersTheRefusal(): void {
-		$service = $this->createMock(originalClassName: EntryConfirmationServiceInterface::class);
+		$service = $this->createMock(type: EntryConfirmationServiceInterface::class);
 		$refusal = new EntryConfirmationRefused(reason: 'forbidden', status: 403, message: 'You may not change this entry.');
 		$service->method('confirm')->willThrowException($refusal);
 
@@ -86,7 +87,7 @@ final class EntryConfirmationControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutASessionNothingIsConfirmed(): void {
-		$service = $this->createMock(originalClassName: EntryConfirmationServiceInterface::class);
+		$service = $this->createMock(type: EntryConfirmationServiceInterface::class);
 		$service->expects(self::never())->method('confirm');
 
 		$response = $this->controller(service: $service, signedIn: false)->confirm(kind: 'module', id: 'm-1');

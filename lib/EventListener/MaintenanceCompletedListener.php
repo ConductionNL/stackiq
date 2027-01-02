@@ -75,36 +75,71 @@ class MaintenanceCompletedListener implements IEventListener {
 
 		$new = $event->getNewObject();
 		try {
-			$schemaId = $this->locator->getSchemaIdForObjectType('maintenanceWindow');
-			if ($schemaId === null || ((int) $new->getSchema()) !== $schemaId) {
-				return;
-			}
-
-			$old    = $event->getOldObject();
-			$before = [];
-			if ($old !== null) {
-				$before = $old->getObject();
-			}
-
-			$data    = $new->getObject();
-			$payload = (new MaintenanceCompletedEvent())->for(
-				old: $before,
-				new: $data,
-				now: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
-			);
-			if ($payload === null) {
-				return;
-			}
-
-			$client = null;
-			if (is_string($data['client'] ?? null) === true) {
-				$client = $data['client'];
-			}
-
-			$this->jobList->add(EnvironmentEventsJob::class, ['environment' => $data['environment'], 'client' => $client, 'events' => [$payload]]);
+			$this->queueCompleted(event: $event, new: $new);
 		} catch (Throwable $e) {
 			$context = ['uuid' => $new->getUuid(), 'error' => $e->getMessage()];
 			$this->logger->error('MaintenanceCompletedListener: could not queue the maintenance-completed event', $context);
 		}//end try
 	}//end handle()
+
+	/**
+	 * Queue the environment events when a maintenance window has just completed.
+	 *
+	 * @param ObjectUpdatedEvent $event The update.
+	 * @param object             $new   The updated object.
+	 *
+	 * @return void
+	 */
+	private function queueCompleted(ObjectUpdatedEvent $event, object $new): void {
+		$schemaId = $this->locator->getSchemaIdForObjectType('maintenanceWindow');
+		if ($schemaId === null || ((int) $new->getSchema()) !== $schemaId) {
+			return;
+		}
+
+		$data    = $new->getObject();
+		$payload = $this->completion(event: $event, data: $data);
+		if ($payload === null) {
+			return;
+		}
+
+		$arguments = ['environment' => $data['environment'], 'client' => self::clientOf(data: $data), 'events' => [$payload]];
+		$this->jobList->add(EnvironmentEventsJob::class, $arguments);
+	}//end queueCompleted()
+
+	/**
+	 * The completion event, or null when the update did not complete a window.
+	 *
+	 * @param ObjectUpdatedEvent   $event The update.
+	 * @param array<string, mixed> $data  The updated object's data.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function completion(ObjectUpdatedEvent $event, array $data): ?array {
+		$old    = $event->getOldObject();
+		$before = [];
+		if ($old !== null) {
+			$before = $old->getObject();
+		}
+
+		return (new MaintenanceCompletedEvent())->for(
+			old: $before,
+			new: $data,
+			now: $this->time->getDateTime()->format(DateTimeInterface::ATOM)
+		);
+	}//end completion()
+
+	/**
+	 * The window's client uuid, or null when it names none.
+	 *
+	 * @param array<string, mixed> $data The window's data.
+	 *
+	 * @return string|null
+	 */
+	private static function clientOf(array $data): ?string {
+		if (is_string($data['client'] ?? null) === true) {
+			return $data['client'];
+		}
+
+		return null;
+	}//end clientOf()
 }//end class

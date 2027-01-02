@@ -40,20 +40,22 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The views list and the single read keep only imported views.
- *
- * @covers \OCA\Stackiq\Service\ViewService
- * @covers \OCA\Stackiq\Service\ViewOrigin
- * @covers \OCA\Stackiq\Service\ViewEnricher
- * @covers \OCA\Stackiq\Service\ViewOpenRegisterAccess
- * @uses   \OCA\Stackiq\Service\ViewRegisterReader
- * @uses   \OCA\Stackiq\Service\ViewTransformer
  */
+#[CoversClass(\OCA\Stackiq\Service\ViewService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewEnricher::class)]
+#[CoversClass(\OCA\Stackiq\Service\ViewOpenRegisterAccess::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewRegisterReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewResponseMeta::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewTransformer::class)]
 final class ViewServiceDrawnViewTest extends TestCase {
 
 	/**

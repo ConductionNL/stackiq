@@ -32,7 +32,6 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -79,7 +78,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 		$service = new SettingsService(
 			$catalogue,
 			$this->createMock(IAppConfig::class),
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$container,
 			$this->createMock(IAppManager::class),
@@ -207,7 +205,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),
@@ -256,7 +253,6 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			$config,
-			$this->createMock(IRequest::class),
 			$this->createMock(RoleGroupSettings::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(IAppManager::class),
@@ -275,6 +271,55 @@ final class SettingsServiceRegisterVerificationTest extends TestCase {
 		$this->assertSame(['bioMeasure'], $status['missingSchemas']);
 		$this->assertNotNull($status['message']);
 	}//end testGetRegisterVerificationStatusSurfacesPersistedMismatch()
+
+	/**
+	 * getConfigurationStatus() itself carries a persisted mismatch under
+	 * registerVerification, beside the per-object-type entries.
+	 *
+	 * @return void
+	 */
+	public function testGetConfigurationStatusCarriesThePersistedMismatch(): void {
+		$persisted = json_encode(
+			[
+				'ok' => false,
+				'missingSchemas' => ['bioMeasure'],
+				'unresolvedObjectTypes' => ['contactPerson'],
+			]
+		);
+
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => ($key === 'register_verification_status') ? $persisted : $default
+		);
+
+		$catalogue = $this->createMock(CatalogueLocator::class);
+		$catalogue->method('getSchemaIdForObjectType')->willReturn(null);
+		$catalogue->method('getRegisterIdForObjectType')->willReturn(null);
+
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text) => $text);
+
+		$service = new SettingsService(
+			$catalogue,
+			$config,
+			$this->createMock(RoleGroupSettings::class),
+			$this->createMock(ContainerInterface::class),
+			$this->createMock(IAppManager::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(IGroupManager::class),
+			$l10n,
+			$this->createMock(EmailSettings::class),
+		);
+
+		$status = $service->getConfigurationStatus();
+
+		$this->assertSame(['organization', 'contact', 'registerVerification'], array_keys($status));
+		$this->assertFalse($status['registerVerification']['ok']);
+		$this->assertTrue($status['registerVerification']['checked']);
+		$this->assertSame(['bioMeasure'], $status['registerVerification']['missingSchemas']);
+		$this->assertSame(['contactPerson'], $status['registerVerification']['unresolvedObjectTypes']);
+		$this->assertFalse($status['organization']['configured']);
+	}//end testGetConfigurationStatusCarriesThePersistedMismatch()
 
 	/**
 	 * shouldLoadSettings() always returns true (register-import-reliability):

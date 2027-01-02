@@ -17,14 +17,14 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-CDQ-001: entries saved before the rules existed get a score once.
- *
- * @covers \OCA\Stackiq\Repair\RescoreDataQuality
  */
+#[CoversClass(\OCA\Stackiq\Repair\RescoreDataQuality::class)]
 final class RescoreDataQualityTest extends TestCase {
 	/** @var ObjectServiceInterface&MockObject */
 	private ObjectServiceInterface&MockObject $objects;
@@ -84,7 +84,7 @@ final class RescoreDataQualityTest extends TestCase {
 	 * @return ObjectEntityInterface
 	 */
 	private function entry(string $uuid, array $data): ObjectEntityInterface {
-		$entity = $this->createMock(originalClassName: ObjectEntityInterface::class);
+		$entity = $this->createMock(type: ObjectEntityInterface::class);
 		$entity->method('getUuid')->willReturn($uuid);
 		$entity->method('getObject')->willReturn($data);
 		return $entity;
@@ -98,10 +98,10 @@ final class RescoreDataQualityTest extends TestCase {
 	 * @return RescoreDataQuality
 	 */
 	private function step(bool $saveFails = false): RescoreDataQuality {
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 
-		$this->objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectServiceInterface::class);
 		$this->objects->method('setRegister')->willReturnSelf();
 		$this->objects->method('setSchema')->willReturnCallback(
 			function (string|int $schema): ObjectServiceInterface {
@@ -127,7 +127,7 @@ final class RescoreDataQualityTest extends TestCase {
 				}
 
 				$this->saves[] = ['schema' => $schema, 'uuid' => $uuid, 'object' => $object];
-				return $this->createMock(originalClassName: ObjectEntityInterface::class);
+				return $this->createMock(type: ObjectEntityInterface::class);
 			}
 		);
 
@@ -145,7 +145,7 @@ final class RescoreDataQualityTest extends TestCase {
 		);
 		$settings->method('getObjectService')->willReturnCallback(fn (): ?ObjectServiceInterface => $this->objectServiceAvailable === true ? $this->objects : null);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueBool')->willReturnCallback(
 			fn (string $app, string $key, bool $default = false): bool => ($this->settings[$key] ?? $default)
 		);
@@ -165,7 +165,7 @@ final class RescoreDataQualityTest extends TestCase {
 	 * @return IOutput
 	 */
 	private function upgradeOutput(): IOutput {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->method('info')->willReturnCallback(function (string $message): void {
 			$this->infos[] = $message;
 		});
@@ -284,7 +284,7 @@ final class RescoreDataQualityTest extends TestCase {
 		$rescore = array_search(RescoreDataQuality::class, $upgrade, true);
 		$this->assertIsInt(actual: $rescore);
 		$initialize = array_search(needle: 'OCA\Stackiq\Repair\InitializeSettings', haystack: $upgrade, strict: true);
-		$this->assertGreaterThan(expected: $initialize, actual: $rescore);
+		$this->assertGreaterThan(minimum: $initialize, actual: $rescore);
 
 		$install = array_map('strval', iterator_to_array($info->{'repair-steps'}->install->step, false));
 		$this->assertNotContains(needle: RescoreDataQuality::class, haystack: $install);

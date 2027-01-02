@@ -61,15 +61,12 @@ import ProcessStepFlow from './views/architecture/ProcessStepFlow.vue'
 import ProcessStepUsages from './views/architecture/ProcessStepUsages.vue'
 import ViewVersionCompare from './views/architecture/ViewVersionCompare.vue'
 import AskView from './views/AskView.vue'
-import AssistantActionsView from './views/AssistantActionsView.vue'
 import ComplianceMatrixView from './views/ComplianceMatrixView.vue'
 import FacetedCatalogIndexView from './views/FacetedCatalogIndexView.vue'
-import FeaturesRoadmapTabs from './views/FeaturesRoadmapTabs.vue'
 import KwetsbaarhedenView from './views/KwetsbaarhedenView.vue'
 import LicensePostureView from './views/LicensePostureView.vue'
 import LifecycleRoadmapView from './views/LifecycleRoadmapView.vue'
 import DataQualityReportView from './views/organisaties/DataQualityReport.vue'
-import GemmaPlateView from './views/organisaties/GemmaPlate.vue'
 import PortfolioReportView from './views/organisaties/PortfolioReport.vue'
 import CustomReportsView from './views/reports/CustomReportsView.vue'
 import StackiqSettingsPage from './views/settings/StackiqSettings.vue'
@@ -318,7 +315,6 @@ export default {
 	// cursor-paged audit trail filtered server side on `mcp.` / `stackiq.`.
 	// The audit list is not an OpenRegister object collection, so no index
 	// page type can read it.
-	AssistantActionsView,
 
 	// --- Lib gap: live GEMMA-dimension facet counts on the module/dienst index pages. ---
 	// CnIndexPage's own embedded `sidebar.enabled` facet machinery treats every
@@ -356,12 +352,6 @@ export default {
 	// organisation type, with Keep access / Remove role / Disable account per row.
 	// @spec openspec/changes/archive/2026-11-28-organisations-role-mapping-and-access-review/specs/role-mapping-and-access-review/spec.md#requirement-req-rma-003-a-functional-administrator-shall-review-the-access-of-their-organisations-people
 	AccessReviewView,
-	// --- Lib gap: the GEMMA plate. ---
-	// GET /api/reference-component-coverage joins one organisation's usages
-	// with the GEMMA reference components; a component nobody uses has no
-	// facet bucket, so no index or dashboard page can show the gaps.
-	// @spec openspec/specs/reference-component-coverage/spec.md#requirement-req-rcc-002-a-gemma-plate-shall-show-the-components-with-their-applications-with-filters-for-gaps-and-overlaps
-	GemmaPlateView,
 	// --- Lib gap: today's landscape next to the plan or a scenario. ---
 	// GET /api/landscape-comparison derives both landscapes from the usage
 	// dates and a scenario's change set; the scenario page also applies an
@@ -406,11 +396,4 @@ export default {
 	// endpoint per record and show its refusal, so it stays custom.
 	// @spec openspec/changes/archive/2026-11-24-publish-and-lock-from-the-list/specs/open-data-publishing/spec.md#requirement-an-entrys-page-publishes-or-withdraws-that-entry-req-odp-011
 	PublicationAction,
-
-	// --- Features and roadmap with its Extensions tab (features-roadmap-page). ---
-	// The library's roadmap and store pages are one page type each; this puts
-	// both under one page as two tabs, so the footer Store entry and the
-	// roadmap are one place. Both halves stay the library components.
-	// @spec openspec/changes/features-roadmap-page/specs/features-roadmap/spec.md#requirement-the-uitbreidingen-tab-lists-the-extensions-from-the-store-req-frm-002
-	FeaturesRoadmapTabs,
 }

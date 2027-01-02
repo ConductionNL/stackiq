@@ -26,14 +26,14 @@ use OCA\Stackiq\Service\ViewService;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers ViewController::getView for the enrichment API scenarios.
- *
- * @covers \OCA\Stackiq\Controller\ViewController
  */
+#[CoversClass(\OCA\Stackiq\Controller\ViewController::class)]
 final class ViewControllerEnrichmentApiTest extends TestCase {
 
 	/**
@@ -52,14 +52,14 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return ViewController
 	 */
 	private function controller(ViewService $views, array $params=[], ?ViewOpenRegisterAccess $organisations=null): ViewController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, $default=null) => ($params[$key] ?? $default)
 		);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$session = $this->createMock(type: IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: IUser::class));
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ViewController(
 			appName: 'stackiq',
@@ -77,7 +77,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAViewThatDoesNotExistAnswers404WithAnErrorMessage(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->method('getView')->willReturn(['success' => false, 'error' => 'View not found', 'view' => null]);
 
 		$response = $this->controller(views: $views)->getView(viewId: 'no-such-view');
@@ -92,7 +92,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingServiceAnswers500WithAMessageAndLogsTheError(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->method('getView')->willThrowException(new Exception('ObjectService unavailable'));
 
 		$controller = $this->controller(views: $views);
@@ -117,7 +117,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testSeveralEnrichmentParametersAllReachTheService(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with(
 			'id-gemma-1',
 			[
@@ -141,7 +141,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnknownQueryParameterIsIgnored(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with('id-gemma-1', ['include_modules' => true])
 			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1'], 'enrichments_applied' => ['modules']]);
 
@@ -160,7 +160,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testADisabledFilterReachesTheServiceAsFalse(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with('id-gemma-1', ['include_gebruik' => false, 'include_products' => false])
 			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1'], 'enrichments_applied' => []]);
 
@@ -176,7 +176,7 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testBooleanQueryParametersAcceptTrueOneAndYes(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with(
 			'id-gemma-1',
 			[
@@ -204,9 +204,9 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInvalidOrganizationUuidAnswers400(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->never())->method('getView');
-		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations = $this->createMock(type: ViewOpenRegisterAccess::class);
 		$organisations->expects($this->never())->method('useOrganisation');
 
 		$response = $this->controller($views, ['organization' => 'invalid', 'include_modules' => 'true'], $organisations)->getView(viewId: 'id-gemma-1');
@@ -221,9 +221,9 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnOrganizationWithoutAccessAnswers403(): void {
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->never())->method('getView');
-		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations = $this->createMock(type: ViewOpenRegisterAccess::class);
 		$organisations->method('useOrganisation')->willReturn(false);
 
 		$response = $this->controller($views, ['organization' => 'BBBBBBBB-0000-4000-8000-000000000002'], $organisations)->getView(viewId: 'id-gemma-1');
@@ -238,10 +238,10 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 */
 	public function testTheOrganizationParameterOverridesTheActiveOrganisation(): void {
 		$uuid = 'aaaaaaaa-0000-4000-8000-000000000001';
-		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations = $this->createMock(type: ViewOpenRegisterAccess::class);
 		$organisations->expects($this->once())->method('useOrganisation')->with($uuid)->willReturn(true);
 		$organisations->method('currentOrganisation')->willReturn($uuid);
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')
 			->with('id-gemma-1', ['include_modules' => true])
 			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
@@ -258,9 +258,9 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoOrganisationAnswersTheBaseViewWithAWarningHeader(): void {
-		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations = $this->createMock(type: ViewOpenRegisterAccess::class);
 		$organisations->method('currentOrganisation')->willReturn(null);
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->expects($this->once())->method('getView')->with('id-gemma-1', [])
 			->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
 
@@ -276,9 +276,9 @@ final class ViewControllerEnrichmentApiTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPlainRequestNeedsNoOrganisation(): void {
-		$organisations = $this->createMock(originalClassName: ViewOpenRegisterAccess::class);
+		$organisations = $this->createMock(type: ViewOpenRegisterAccess::class);
 		$organisations->expects($this->never())->method('currentOrganisation');
-		$views = $this->createMock(originalClassName: ViewService::class);
+		$views = $this->createMock(type: ViewService::class);
 		$views->method('getView')->willReturn(['success' => true, 'view' => ['id' => 'id-gemma-1']]);
 
 		$response = $this->controller($views, ['include_modules' => 'false'], $organisations)->getView(viewId: 'id-gemma-1');

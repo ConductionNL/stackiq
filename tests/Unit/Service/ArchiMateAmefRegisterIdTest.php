@@ -30,6 +30,7 @@ use OCA\Stackiq\Service\ArchiMateImportService;
 use OCA\Stackiq\Service\ArchiMateService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -72,13 +73,12 @@ class ArchiMateAmefRegisterIdTest extends TestCase {
 	 * @param array<int, string>    $reads      The legacy keys read, in order.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testBothServicesResolveThePinnedId(array $amefConfig, array $legacy, ?int $expected, array $reads): void {
 		foreach ([ArchiMateService::class, ArchiMateImportService::class] as $class) {
 			$asked   = new \ArrayObject();
-			$config  = $this->createMock(originalClassName: IAppConfig::class);
+			$config  = $this->createMock(type: IAppConfig::class);
 			$config->method('getValueString')->willReturnCallback(
 				static function (string $app, string $key, string $default = '') use ($asked, $legacy, $amefConfig): string {
 					if ($key === 'amef_config') {
@@ -89,7 +89,7 @@ class ArchiMateAmefRegisterIdTest extends TestCase {
 					return $legacy[$key] ?? $default;
 				}
 			);
-			$settings = $this->createMock(originalClassName: SettingsService::class);
+			$settings = $this->createMock(type: SettingsService::class);
 			$settings->method('getAmefConfig')->willReturn($amefConfig);
 
 			$service = (new \ReflectionClass(objectOrClass: $class))->newInstanceWithoutConstructor();

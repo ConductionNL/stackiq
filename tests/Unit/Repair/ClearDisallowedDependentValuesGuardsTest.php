@@ -22,13 +22,12 @@ use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\Repair\ClearDisallowedDependentValues
- */
+#[CoversClass(\OCA\Stackiq\Repair\ClearDisallowedDependentValues::class)]
 final class ClearDisallowedDependentValuesGuardsTest extends TestCase {
 
 	/**

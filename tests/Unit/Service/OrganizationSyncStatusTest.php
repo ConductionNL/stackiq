@@ -29,16 +29,17 @@ use OCA\Stackiq\Service\OrganizationSyncService;
 use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the sync status check.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationSyncStatusTest extends TestCase {
 
 	/**
@@ -130,7 +131,7 @@ class OrganizationSyncStatusTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) {
 				$updated       = isset($query['@self']['updated']);
@@ -192,7 +193,7 @@ class OrganizationSyncStatusTest extends TestCase {
 			}
 		};
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function () {
 				$this->trace[] = ['getVoorzieningenConfig'];
@@ -204,27 +205,19 @@ class OrganizationSyncStatusTest extends TestCase {
 			}
 		);
 
-		// The OpenRegister stub of the mapper does not declare the count query.
-		$mapper = $this->getMockBuilder(OrganisationMapper::class)
-			->disableOriginalConstructor()
-			->addMethods(['findAllWithUserCount'])
-			->getMockForAbstractClass();
-		if (method_exists(OrganisationMapper::class, 'findAllWithUserCount') === true) {
-			$mapper = $this->createMock(originalClassName: OrganisationMapper::class);
-		}
-
-		$mapper->method('findAllWithUserCount')->willReturnCallback(
-			function () {
-				$this->trace[] = ['findAllWithUserCount'];
-				if ($this->plan['entityThrows'] === true) {
-					throw new \RuntimeException('mapper down');
-				}
-
-				return array_fill(0, $this->plan['entities'], 'entity');
+		$countQuery = function () {
+			$this->trace[] = ['findAllWithUserCount'];
+			if ($this->plan['entityThrows'] === true) {
+				throw new \RuntimeException('mapper down');
 			}
-		);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+			return array_fill(0, $this->plan['entities'], 'entity');
+		};
+
+		$mapper = $this->createMock(type: OrganisationMapper::class);
+		$mapper->method('findAllWithUserCount')->willReturnCallback($countQuery);
+
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default) {
 				$this->trace[] = ['getValueString', $app, $key, $default];
@@ -232,7 +225,7 @@ class OrganizationSyncStatusTest extends TestCase {
 			}
 		);
 
-		$email = $this->createMock(originalClassName: SymfonyEmailService::class);
+		$email = $this->createMock(type: SymfonyEmailService::class);
 		$email->method('isEmailSystemConfigured')->willReturnCallback(
 			function () {
 				$this->trace[] = ['isEmailSystemConfigured'];

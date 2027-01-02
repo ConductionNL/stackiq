@@ -1102,6 +1102,61 @@
             }
         ],
         [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
+        ],
+        [
             "log.debug",
             "Organization status check",
             {
@@ -1456,6 +1511,61 @@
             }
         ],
         [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            false
+        ],
+        [
             "log.debug",
             "Organization status check",
             {
@@ -1533,6 +1643,36 @@
                 "organisatieSchemaId": 1,
                 "organisatieSchemaIdInt": 1,
                 "matches": true
+            }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.error",
+            "Stackiq: Failed to refetch organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "exception": "find failed",
+                "file": "(file)",
+                "line": "(line)"
             }
         ],
         [
@@ -1644,6 +1784,61 @@
                 "organisatieSchemaIdInt": 1,
                 "matches": true
             }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
         ],
         [
             "log.debug",
@@ -2420,6 +2615,10 @@
                     "organizationsProcessed": 1
                 }
             }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted organisation, sync fails": [
@@ -2488,6 +2687,10 @@
                 "file": "(file)",
                 "line": "(line)"
             }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationGroupCleanup"
         ]
     ],
     "deleted contact person": [
@@ -3159,6 +3362,61 @@
                 "organisatieSchemaIdInt": 1,
                 "matches": true
             }
+        ],
+        [
+            "settings.getVoorzieningenConfig"
+        ],
+        [
+            "container.get",
+            "OCA\\OpenRegister\\Service\\ObjectService"
+        ],
+        [
+            "objects.find",
+            {
+                "id": "obj-1",
+                "register": "5",
+                "schema": "1",
+                "_extend": [
+                    "contactpersonen"
+                ],
+                "_rbac": false,
+                "_multitenancy": false
+            }
+        ],
+        [
+            "log.info",
+            "Stackiq: Refetched organization with contactpersonen",
+            {
+                "objectId": "obj-1",
+                "contactpersonenCount": 2
+            }
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganizationHandler"
+        ],
+        [
+            "handler.getOrganizationBeheerders",
+            "obj-1"
+        ],
+        [
+            "container.get",
+            "OCA\\Stackiq\\Service\\Stackiq\\OrganisationAccountAccess"
+        ],
+        [
+            "access.switchAccounts",
+            [
+                {
+                    "email": "a@a.nl"
+                },
+                {
+                    "email": "b@a.nl"
+                }
+            ],
+            [
+                "beheerder-a"
+            ],
+            true
         ],
         [
             "log.debug",

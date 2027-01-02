@@ -33,6 +33,7 @@ use OCA\Stackiq\Service\Stackiq\OrganizationHandler;
 use OCP\App\IAppManager;
 use OCP\IGroup;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -40,12 +41,12 @@ use Psr\Log\AbstractLogger;
 /**
  * Cases for the owning organisation and the target group.
  *
- * @covers \OCA\Stackiq\Service\MergeOrganisatieService
- * @covers \OCA\Stackiq\Service\MergeGroupMembership
- * @covers \OCA\Stackiq\Service\Organisation\OwnershipMap
  *
  * @spec openspec/specs/organisation-merge/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\MergeOrganisatieService::class)]
+#[CoversClass(\OCA\Stackiq\Service\MergeGroupMembership::class)]
+#[CoversClass(\OCA\Stackiq\Service\Organisation\OwnershipMap::class)]
 class MergeOrganisatieLookupTest extends TestCase {
 
 	/**
@@ -129,7 +130,7 @@ class MergeOrganisatieLookupTest extends TestCase {
 			};
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, $options = null) use ($entity) {
 				// The organisation register, not the catalogue register 100 (REQ-SSO-104).
@@ -142,22 +143,22 @@ class MergeOrganisatieLookupTest extends TestCase {
 				return $entity;
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objects);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps = $this->createMock(type: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenRegisterId')->willReturn(100);
 		// The organisation is read from the register its schema lives in (REQ-SSO-104).
 		$settings->method('getRegisterIdForObjectType')->with('organization')->willReturn(7);
 		$settings->method('getSchemaIdForObjectType')->willReturn(1);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('get')->willReturnCallback(
 			function (string $gid) use ($existing) {
 				$this->trace[] = ['groups.get', $gid];
 				if (in_array($gid, $existing, true) === true) {
-					$group = $this->createMock(originalClassName: IGroup::class);
+					$group = $this->createMock(type: IGroup::class);
 					$group->method('getGID')->willReturn($gid);
 					return $group;
 				}
@@ -166,7 +167,7 @@ class MergeOrganisatieLookupTest extends TestCase {
 			}
 		);
 
-		$handler = $this->createMock(originalClassName: OrganizationHandler::class);
+		$handler = $this->createMock(type: OrganizationHandler::class);
 		$handler->method('ensureOrganizationGroup')->willReturnCallback(
 			function ($organizationObject, array $objectData) use ($ensured) {
 				$this->trace[] = ['ensureOrganizationGroup', $objectData];

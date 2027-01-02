@@ -152,6 +152,8 @@ GET /api/views/view-lv01?include_products=true&include_gebruik=true&include_deel
 }
 ```
 
+With `include_modules=true` each module node is drawn inside its referentiecomponent: 10 px from its sides, below a 20 px label strip, with the modules of one component stacked top to bottom 4 px apart and at most 30 px high.
+
 #### Error Response (View Not Found)
 
 ```json

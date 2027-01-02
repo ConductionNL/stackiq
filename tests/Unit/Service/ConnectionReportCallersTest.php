@@ -30,6 +30,8 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\Stackiq\Service\EolVersionWriter;
+use PHPUnit\Framework\Attributes\CoversClass;
+use OCA\Stackiq\Service\ConnectionOutcome;
 use PHPUnit\Framework\Attributes\UsesClass;
 use DateTime;
 use OCA\Stackiq\Service\ConnectionReportService;
@@ -49,11 +51,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the report call sites.
- *
- * @covers \OCA\Stackiq\Service\Federation\FederationService
- * @covers \OCA\Stackiq\Service\EolSyncService
  */
 #[UsesClass(EolVersionWriter::class)]
+#[CoversClass(\OCA\Stackiq\Service\Federation\FederationService::class)]
+#[CoversClass(\OCA\Stackiq\Service\EolSyncService::class)]
+#[UsesClass(ConnectionOutcome::class)]
 class ConnectionReportCallersTest extends TestCase {
 
 	/**
@@ -79,7 +81,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return FederationService
 	 */
 	private function federation(?ConnectionReportService $reports, bool $enabled = true): FederationService {
-		$this->federationConfig = $this->createMock(originalClassName: FederationConfig::class);
+		$this->federationConfig = $this->createMock(type: FederationConfig::class);
 		$this->federationConfig->method('isEnabled')->willReturn($enabled);
 		$this->federationConfig->method('getPeers')->willReturnCallback(fn (): array => $this->peers);
 		$this->federationConfig->method('getLocalFederationHosts')->willReturn([]);
@@ -89,16 +91,16 @@ class ConnectionReportCallersTest extends TestCase {
 			}
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn(['stackiq']);
 
 		return new FederationService(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			appManager: $appManager,
 			config: $this->federationConfig,
 			merger: new FederationMerger(),
-			settingsService: $this->createMock(originalClassName: SettingsService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			settingsService: $this->createMock(type: SettingsService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			connectionReports: $reports,
 		);
 	}//end federation()
@@ -109,7 +111,7 @@ class ConnectionReportCallersTest extends TestCase {
 	 * @return ConnectionReportService&MockObject
 	 */
 	private function reporter(): ConnectionReportService&MockObject {
-		return $this->createMock(originalClassName: ConnectionReportService::class);
+		return $this->createMock(type: ConnectionReportService::class);
 	}//end reporter()
 
 	/**
@@ -212,14 +214,14 @@ class ConnectionReportCallersTest extends TestCase {
 			'intervalSeconds' => 86400,
 		];
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('isOpenRegisterInstalled')->willReturn(false);
 
-		$eolSettings = $this->createMock(originalClassName: EolSyncSettings::class);
+		$eolSettings = $this->createMock(type: EolSyncSettings::class);
 		$eolSettings->method('getEolSyncConfig')->willReturn($config);
 		$eolSettings->method('updateEolSyncConfig')->willReturn(['success' => true, 'config' => $config]);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-09-14T12:00:00+00:00'));
 
 		return new EolSyncService(
@@ -227,7 +229,7 @@ class ConnectionReportCallersTest extends TestCase {
 			eolSyncSettings: $eolSettings,
 			matcher: new EolMatcherService(),
 			timeFactory: $time,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			connectionReports: $reports,
 		);
 	}//end eol()

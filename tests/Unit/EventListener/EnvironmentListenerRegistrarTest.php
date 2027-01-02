@@ -11,13 +11,13 @@ namespace OCA\Stackiq\Tests\Unit\EventListener;
 
 use OCA\Stackiq\EventListener\EnvironmentListenerRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The registrar wires every listener class to an existing event class.
- *
- * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
  */
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
 final class EnvironmentListenerRegistrarTest extends TestCase {
 
 	/**
@@ -37,8 +37,8 @@ final class EnvironmentListenerRegistrarTest extends TestCase {
 
 		(new EnvironmentListenerRegistrar())->register($context);
 
-		self::assertCount(10, $pairs);
-		self::assertCount(10, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
+		self::assertCount(12, $pairs);
+		self::assertCount(12, array_unique(array_map(static fn (array $p): string => $p[0].'|'.$p[1], $pairs)));
 		foreach ($pairs as [$event, $listener]) {
 			self::assertTrue(class_exists($event) || interface_exists($event), $event);
 			self::assertTrue(class_exists($listener), $listener);

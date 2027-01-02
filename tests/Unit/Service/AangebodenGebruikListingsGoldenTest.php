@@ -32,9 +32,9 @@ use OCA\OpenRegister\Service\OrganisationService;
 use OCA\Stackiq\Service\AangebodenGebruikService;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\App\IAppManager;
-use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -103,9 +103,8 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	 * @param array<string, mixed> $plan    The behaviour of the doubles.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testListingMatchesTheRecording(string $listing, array $plan): void {
 		$this->plan  = $plan;
 		$this->trace = [];
@@ -123,12 +122,12 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	 * @return AangebodenGebruikService
 	 */
 	private function service(): AangebodenGebruikService {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn(isset($this->plan['noOpenRegister']) === true ? ['files'] : ['openregister']);
 
 		$objectService       = $this->objectService();
 		$organisationService = $this->organisationService();
-		$container           = $this->createMock(originalClassName: ContainerInterface::class);
+		$container           = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objectService, $organisationService) {
 				$this->trace[] = ['container.get', $id];
@@ -148,7 +147,7 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturnCallback(
 			function (): array {
 				$this->trace[] = ['settings.getVoorzieningenConfig'];
@@ -156,13 +155,12 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 			}
 		);
 
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
-		$user        = $this->createMock(originalClassName: IUser::class);
+		$userSession = $this->createMock(type: IUserSession::class);
+		$user        = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('acting-user');
 		$userSession->method('getUser')->willReturn(isset($this->plan['noUser']) === true ? null : $user);
 
 		return new AangebodenGebruikService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: $this->logger(),
@@ -180,7 +178,7 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	private function organisationService(): OrganisationService {
 		$organisation = new Organisation();
 		$organisation->setUuid(self::ACTING_ORG);
-		$service = $this->createMock(originalClassName: OrganisationService::class);
+		$service = $this->createMock(type: OrganisationService::class);
 		$service->method('getActiveOrganisation')->willReturnCallback(
 			function () use ($organisation): ?Organisation {
 				$this->trace[] = ['organisations.getActiveOrganisation'];
@@ -198,7 +196,7 @@ class AangebodenGebruikListingsGoldenTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$objectService = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objectService = $this->createMock(type: ObjectServiceInterface::class);
 		$objectService->method('searchObjectsPaginated')->willReturnCallback(
 			function (...$args): array {
 				$this->trace[] = ['objects.searchObjectsPaginated', $args[0], $args[1], $args[2], $args[3] ?? null, $args[5] ?? null];

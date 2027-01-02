@@ -27,6 +27,8 @@ use OCA\Stackiq\Service\Settings\ObjectTypeLocatorInterface;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,12 +37,11 @@ use PHPUnit\Framework\TestCase;
  *
  * @category Test
  * @package  OCA\Stackiq\Tests\Unit\Service
- *
- * @covers \OCA\Stackiq\Service\ServiceRegistrar
- * @uses   \OCA\Stackiq\Service\ContractBindings
- * @uses   \OCA\Stackiq\Service\Registration\ServiceFactories
- * @uses   \OCA\Stackiq\Service\Registration\EolServiceFactories
  */
+#[CoversClass(\OCA\Stackiq\Service\ServiceRegistrar::class)]
+#[UsesClass(\OCA\Stackiq\Service\ContractBindings::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\ServiceFactories::class)]
+#[UsesClass(\OCA\Stackiq\Service\Registration\EolServiceFactories::class)]
 class ServiceRegistrarTest extends TestCase {
 
 	/**
@@ -52,7 +53,7 @@ class ServiceRegistrarTest extends TestCase {
 	 * @return IRegistrationContext
 	 */
 	private function recordingContext(array &$aliases, array &$services): IRegistrationContext {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			function (string $alias, string $target) use (&$aliases): void {
 				$aliases[$alias] = $target;
@@ -83,7 +84,7 @@ class ServiceRegistrarTest extends TestCase {
 		$this->assertSame(expected: CatalogueLocator::class, actual: $aliases[ObjectTypeLocatorInterface::class]);
 		$this->assertSame(expected: SettingsService::class, actual: $aliases[RegisterConfigReaderInterface::class]);
 		$this->assertSame(expected: SettingsService::class, actual: $aliases[SettingsServiceInterface::class]);
-		$this->assertCount(expectedCount: 66, haystack: $aliases);
+		$this->assertCount(expectedCount: 67, haystack: $aliases);
 		$this->assertSame(
 			expected: [
 				'OCA\Stackiq\Service\Stackiq\OrganizationHandler',

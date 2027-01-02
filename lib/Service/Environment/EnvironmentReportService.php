@@ -143,7 +143,7 @@ class EnvironmentReportService {
 	 */
 	public function environmentOf(string $token): ?string {
 		$parts = explode('.', trim($token), 2);
-		if (count($parts) !== 2 || preg_match(self::UUID, $parts[0]) !== 1 || strlen($parts[1]) < 32 || strlen($parts[1]) > 128) {
+		if (count($parts) !== 2 || preg_match(self::UUID, $parts[0]) !== 1 || preg_match('/^.{32,128}\z/s', $parts[1]) !== 1) {
 			return null;
 		}
 
@@ -358,16 +358,28 @@ class EnvironmentReportService {
 			return false;
 		}
 
-		if (is_string($app['id'] ?? null) === false || preg_match(self::APP_ID, $app['id']) !== 1) {
+		if (self::matches(value: ($app['id'] ?? null), pattern: self::APP_ID) === false) {
 			return false;
 		}
 
-		if (is_string($app['version'] ?? null) === false || preg_match(self::VERSION, $app['version']) !== 1) {
+		if (self::matches(value: ($app['version'] ?? null), pattern: self::VERSION) === false) {
 			return false;
 		}
 
 		return (isset($app['enabled']) === false || is_bool($app['enabled']) === true);
 	}//end isValidApp()
+
+	/**
+	 * Whether a reported value is a string that matches a pattern.
+	 *
+	 * @param mixed  $value   The reported value.
+	 * @param string $pattern The pattern.
+	 *
+	 * @return bool
+	 */
+	private static function matches(mixed $value, string $pattern): bool {
+		return is_string($value) === true && preg_match($pattern, $value) === 1;
+	}//end matches()
 
 	/**
 	 * The reported apps, keeping what stackiq itself set on an app it already knew

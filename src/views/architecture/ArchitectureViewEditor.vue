@@ -246,6 +246,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { showWarning } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
@@ -855,10 +856,29 @@ export default {
 					}
 					return
 				}
-				this.usageByNode = this.usageIndex(store.activeView)
+				this.usageByNode = this.loadedUsageIndex(store.activeView)
 			} finally {
 				this.usageLoading = false
 			}
+		},
+
+		/**
+		 * The usage index of a freshly loaded view; warns when the shared usage could not be read.
+		 *
+		 * @param {object|null} view The enriched view.
+		 * @return {{[nodeId: string]: {usage: Array, deelnamesGebruik: Array}}} The usage by node.
+		 * @spec openspec/specs/deelnames-gebruik/spec.md
+		 */
+		loadedUsageIndex(view) {
+			if (view?.deelnamesFailed === true) {
+				showWarning(
+					t(
+						'stackiq',
+						'The shared applications could not be loaded. The view shows only your own.',
+					),
+				)
+			}
+			return this.usageIndex(view)
 		},
 
 		/**
@@ -1017,19 +1037,29 @@ export default {
 	border: 1px solid var(--color-border-dark);
 	background-color: var(--color-main-background);
 	color: var(--color-main-text);
-	box-shadow: inset 4px 0 0 0 var(--color-border-dark);
+	position: relative;
 }
 
-.view-editor__node--business {
-	box-shadow: inset 4px 0 0 0 var(--color-warning);
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.view-editor__node::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 4px solid var(--color-border-dark);
+	pointer-events: none;
 }
 
-.view-editor__node--application {
-	box-shadow: inset 4px 0 0 0 var(--color-primary-element);
+.view-editor__node--business::before {
+	border-inline-start-color: var(--color-warning);
 }
 
-.view-editor__node--technology {
-	box-shadow: inset 4px 0 0 0 var(--color-success);
+.view-editor__node--application::before {
+	border-inline-start-color: var(--color-primary-element);
+}
+
+.view-editor__node--technology::before {
+	border-inline-start-color: var(--color-success);
 }
 
 .view-editor__usage {

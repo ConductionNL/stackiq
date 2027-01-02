@@ -74,7 +74,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objectService(): ObjectServiceInterface {
-		$service = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$service = $this->createMock(type: ObjectServiceInterface::class);
 		$service->method('searchObjects')->willReturnCallback(
 			static function (array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				if ($_rbac === true || $_multitenancy === true) {
@@ -111,7 +111,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 			'no create right' => ['user' => true, 'organisation' => 'org-9', 'mayCreate' => false],
 		];
 		foreach ($cases as $case => $arguments) {
-			$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+			$reader = $this->createMock(type: CmdbWorkbookReader::class);
 			$reader->expects($this->never())->method('assertXlsx');
 			$reader->expects($this->never())->method('read');
 			try {
@@ -207,7 +207,7 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePreviewReadsTheUploadAndDecidesItsRows(): void {
-		$reader = $this->createMock(originalClassName: CmdbWorkbookReader::class);
+		$reader = $this->createMock(type: CmdbWorkbookReader::class);
 		$reader->expects($this->once())->method('assertXlsx')->with('/tmp/upload-1', 'export.xlsx');
 		$reader->expects($this->once())->method('read')
 			->with('/tmp/upload-1', $this->callback(static fn (object $profile): bool => $profile->maxFileBytes() > 0))
@@ -226,6 +226,59 @@ class LegacyCatalogueMigrationServiceTest extends TestCase {
 		$this->assertSame(expected: 'create', actual: $preview['rows'][0]['supplier']['decision']);
 		$this->assertSame(expected: 1, actual: $preview['summary']['rows']);
 	}//end testThePreviewReadsTheUploadAndDecidesItsRows()
+
+	/**
+	 * Applying counts every row that is not written as skipped and lists it with its reason, without touching the writer.
+	 *
+	 * @return void
+	 */
+	public function testApplyListsTheRowsItSkipsWithTheirReasons(): void {
+		$reader = $this->createMock(CmdbWorkbookReader::class);
+		$reader->method('read')->willReturn(
+			[
+				'rows' => [
+					self::row(row: 4, cells: ['ID' => 'swc-1', 'Leverancier' => 'Ander Leverancier B.V.', 'Applicatie' => 'Burgerzaken']),
+					self::row(row: 5, cells: ['ID' => 'swc-1', 'Leverancier' => 'Ander Leverancier B.V.', 'Applicatie' => 'Burgerzaken']),
+				],
+				'warnings' => [],
+			]
+		);
+
+		$result = $this->service(options: ['reader' => $reader])->apply(path: '/tmp/upload-1', fileName: 'export.xlsx', leftOut: ['swc-1']);
+
+		$this->assertSame(expected: 0, actual: $result['created']);
+		$this->assertSame(expected: 0, actual: $result['updated']);
+		$this->assertSame(expected: 2, actual: $result['skipped']);
+		$this->assertSame(expected: [4, 5], actual: array_column($result['skippedRows'], 'row'));
+		$this->assertSame(expected: ['swc-1', 'swc-1'], actual: array_column($result['skippedRows'], 'legacyId'));
+		$this->assertSame(expected: ['left-out', 'left-out'], actual: array_column($result['skippedRows'], 'reason'));
+	}//end testApplyListsTheRowsItSkipsWithTheirReasons()
+
+	/**
+	 * A spreadsheet without the expected columns stops the preview and names the missing column.
+	 *
+	 * @return void
+	 */
+	public function testAFileWithoutTheExpectedColumnsStopsThePreview(): void {
+		$reader = $this->createMock(CmdbWorkbookReader::class);
+		$reader->expects($this->once())->method('assertXlsx');
+		$reader->expects($this->once())->method('read')->willThrowException(
+			new CmdbImportException(
+				errorCode: CmdbImportException::MISSING_COLUMN,
+				message: 'Sheet "Applicaties" has no column "Leverancier"',
+				details: ['sheet' => 'Applicaties', 'column' => 'Leverancier']
+			)
+		);
+
+		try {
+			$this->service(options: ['reader' => $reader])->preview(path: '/tmp/upload-2', fileName: 'not-an-export.xlsx');
+			$this->fail(message: 'a file without the expected columns must stop the preview');
+		} catch (CmdbImportException $exception) {
+			$this->assertSame(expected: CmdbImportException::MISSING_COLUMN, actual: $exception->getErrorCode());
+			$this->assertSame(expected: 422, actual: $exception->getHttpStatus());
+			$this->assertSame(expected: ['sheet' => 'Applicaties', 'column' => 'Leverancier'], actual: $exception->getDetails());
+		}
+	}//end testAFileWithoutTheExpectedColumnsStopsThePreview()
 
 	/**
 	 * The upload limit is the previous catalogue's profile limit.

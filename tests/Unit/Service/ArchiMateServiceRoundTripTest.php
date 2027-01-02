@@ -32,27 +32,27 @@ use OCA\Stackiq\Service\SettingsService;
 use OCA\Stackiq\Tests\Unit\Support\BuildsArchiMateImportService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
-use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Stackiq\Service\ArchiMateService
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\ArchiMateImportService
- * @uses \OCA\Stackiq\Service\ArchiMateModelComparator
- * @covers \OCA\Stackiq\Service\ArchiMateModelReader
- * @uses \OCA\Stackiq\Service\ArchiMateRoundTripService
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefConfigReader
- * @uses \OCA\Stackiq\Service\ArchiMate\AmefRegisterId
- * @uses \OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope
- * @uses \OCA\Stackiq\Service\ArchiMate\CamelCaseNames
- * @uses \OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
- */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateService::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateImportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateModelComparator::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateModelReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMateRoundTripService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefConfigReader::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\AmefRegisterId::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ArchiMateImportScope::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\CamelCaseNames::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\ObjectServiceLookup::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateServiceRoundTripTest extends TestCase {
 	use BuildsArchiMateImportService;
 
@@ -81,7 +81,7 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 			$bySchema[$object['@self']['schema']][] = $object;
 		}
 
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->never())->method('saveObjects');
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($bySchema): array {
@@ -90,9 +90,9 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 			}
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn(true);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($objects): ?ObjectServiceInterface {
 				if ($id === ObjectService::class) {
@@ -103,7 +103,7 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 			}
 		);
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getAmefConfig')->willReturn(['register' => '7']);
 		$settings->method('getSchemaIdForObjectType')->willReturnCallback(
 			function (string $type): ?int {
@@ -113,15 +113,14 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 		);
 
 		return new ArchiMateService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			config: $this->createMock(type: IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
 			logger: new NullLogger(),
 			settingsService: $settings,
-			importService: $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class)),
+			importService: $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class)),
 			exportService: new ArchiMateExportService(logger: new NullLogger()),
-			progressTracker: $this->createMock(originalClassName: ProgressTracker::class)
+			progressTracker: $this->createMock(type: ProgressTracker::class)
 		);
 	}//end service()
 
@@ -131,7 +130,7 @@ final class ArchiMateServiceRoundTripTest extends TestCase {
 	 * @return list<array<string, mixed>>
 	 */
 	private function storedObjects(): array {
-		$converted = $this->importService(objectService: $this->createMock(originalClassName: ObjectServiceInterface::class))
+		$converted = $this->importService(objectService: $this->createMock(type: ObjectServiceInterface::class))
 			->convertFileToObjects(filePath: self::FIXTURE);
 		$this->assertNotNull(actual: $converted);
 

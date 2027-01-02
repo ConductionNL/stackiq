@@ -25,6 +25,7 @@ use OCA\Stackiq\Portal\PortalAssertionVerifier;
 use OCA\Stackiq\Service\ClaimedUsageService;
 use OCP\IRequest;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,11 +34,11 @@ use Psr\Log\LoggerInterface;
  * Portaliq forwards a supplier's answer with its signed subject assertion; the
  * real verifier runs against a test secret.
  *
- * @covers \OCA\Stackiq\Controller\PortalClaimedUsageController
- * @covers \OCA\Stackiq\Portal\PortalAssertionVerifier
  *
  * @spec openspec/specs/portal-contribution/spec.md#requirement-a-supplier-answers-a-claimed-usage-from-the-portal-req-port-006
  */
+#[CoversClass(\OCA\Stackiq\Controller\PortalClaimedUsageController::class)]
+#[CoversClass(\OCA\Stackiq\Portal\PortalAssertionVerifier::class)]
 class PortalClaimedUsageControllerTest extends TestCase {
 
 	private const SECRET = 'a-test-secret-of-enough-length';
@@ -63,8 +64,8 @@ class PortalClaimedUsageControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->claims = $this->createMock(originalClassName: ClaimedUsageService::class);
-		$this->throttler = $this->createMock(originalClassName: IThrottler::class);
+		$this->claims = $this->createMock(type: ClaimedUsageService::class);
+		$this->throttler = $this->createMock(type: IThrottler::class);
 	}//end setUp()
 
 	/**
@@ -108,7 +109,7 @@ class PortalClaimedUsageControllerTest extends TestCase {
 	 * @return PortalClaimedUsageController
 	 */
 	private function controller(string $assertion, array $body = ['usageId' => 'usage-1']): PortalClaimedUsageController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getHeader')->willReturnMap([['X-Portal-Subject', $assertion]]);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => ($body[$key] ?? $default));
 		$request->method('getRemoteAddress')->willReturn('127.0.0.1');
@@ -118,7 +119,7 @@ class PortalClaimedUsageControllerTest extends TestCase {
 			verifier: new PortalAssertionVerifier(secretOverride: self::SECRET),
 			claims: $this->claims,
 			throttler: $this->throttler,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end controller()
 

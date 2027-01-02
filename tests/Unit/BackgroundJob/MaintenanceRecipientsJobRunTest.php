@@ -28,16 +28,17 @@ use OCA\Stackiq\Service\MaintenanceRecipientService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
 /**
  * Cases for the owner recording job.
  *
- * @covers \OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob
  *
  * @spec openspec/specs/maintenance-and-supplier-roadmap/spec.md#requirement-req-msr-003-the-owners-of-every-usage-are-notified
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\MaintenanceRecipientsJob::class)]
 class MaintenanceRecipientsJobRunTest extends TestCase {
 
 	/**
@@ -58,7 +59,7 @@ class MaintenanceRecipientsJobRunTest extends TestCase {
 	private function runJob(mixed $argument, ?\Throwable $failure): array {
 		$this->trace = [];
 
-		$recipients = $this->createMock(originalClassName: MaintenanceRecipientService::class);
+		$recipients = $this->createMock(type: MaintenanceRecipientService::class);
 		$recipients->method('recordRecipientsFor')->willReturnCallback(
 			function (string $uuid, $register, $schema) use ($failure) {
 				$this->trace[] = ['recordRecipientsFor', $uuid, $register, $schema];
@@ -70,14 +71,14 @@ class MaintenanceRecipientsJobRunTest extends TestCase {
 			}
 		);
 
-		$jobs = $this->createMock(originalClassName: IJobList::class);
+		$jobs = $this->createMock(type: IJobList::class);
 		$jobs->method('scheduleAfter')->willReturnCallback(
 			function (string $job, int $runAfter, $argument) {
 				$this->trace[] = ['scheduleAfter', $job, $runAfter, $argument];
 			}
 		);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1000);
 
 		$trace  = &$this->trace;

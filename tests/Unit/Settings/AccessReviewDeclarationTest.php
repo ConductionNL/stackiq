@@ -83,6 +83,7 @@ final class AccessReviewDeclarationTest extends TestCase {
 	 * Only an admin sets the review fields through the plain object API, so nobody marks themselves reviewed,
 	 * and only an admin sets username, so nobody puts an account of their choice into a contact person's role groups.
 	 *
+	 * @spec openspec/specs/role-mapping-and-access-review/spec.md#scenario-only-the-sync-and-an-admin-set-the-account-a-contact-person-signs-in-with
 	 * @return void
 	 */
 	public function testOnlyAnAdminWritesTheReviewDirectly(): void {

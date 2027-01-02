@@ -25,7 +25,6 @@ use OCA\Stackiq\Dashboard\ConceptOrganisatiesWidget;
 use OCA\Stackiq\Repair\RepointDashboardWidgetId;
 use OCP\IConfig;
 use OCP\IL10N;
-use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Migration\IOutput;
@@ -56,12 +55,12 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	private function userManagerYielding(array $userIds): IUserManager {
 		$users = [];
 		foreach ($userIds as $uid) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn(value: $uid);
 			$users[] = $user;
 		}
 
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$userManager = $this->createMock(type: IUserManager::class);
 		$userManager->method('callForSeenUsers')->willReturnCallback(
 			callback: static function (Closure $callback) use ($users): void {
 				foreach ($users as $user) {
@@ -83,7 +82,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 * @return IConfig
 	 */
 	private function configWith(array $layouts, array &$written): IConfig {
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			callback: static function (string $uid, string $app, string $key, string $default = '') use ($layouts): string {
 				if ($app !== self::APP || $key !== self::KEY) {
@@ -127,8 +126,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 */
 	public function testFrozenIdMatchesTheWidget(): void {
 		$widget = new ConceptOrganisatiesWidget(
-			l10n: $this->createMock(originalClassName: IL10N::class),
-			url: $this->createMock(originalClassName: IURLGenerator::class)
+			l10n: $this->createMock(type: IL10N::class)
 		);
 
 		$this->assertSame(expected: $widget->getId(), actual: self::FROZEN);
@@ -142,7 +140,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 * @return void
 	 */
 	public function testGetNameDescribesTheStep(): void {
-		$step = $this->step(config: $this->createMock(originalClassName: IConfig::class), userIds: []);
+		$step = $this->step(config: $this->createMock(type: IConfig::class), userIds: []);
 
 		$this->assertStringContainsString(needle: 'widget', haystack: $step->getName());
 	}//end testGetNameDescribesTheStep()
@@ -163,7 +161,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 			written: $written
 		);
 
-		$this->step(config: $config, userIds: ['alice', 'bob'])->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(config: $config, userIds: ['alice', 'bob'])->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(
 			expected: [
@@ -184,7 +182,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 		$written = [];
 		$config  = $this->configWith(layouts: ['alice' => self::FROZEN . ',activity,' . self::RENAMED], written: $written);
 
-		$this->step(config: $config, userIds: ['alice'])->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(config: $config, userIds: ['alice'])->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: ['alice/' . self::APP . '/' . self::KEY => self::FROZEN . ',activity'], actual: $written);
 	}//end testDoesNotDuplicateTheFrozenId()
@@ -207,7 +205,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 			written: $written
 		);
 
-		$this->step(config: $config, userIds: ['alice', 'bob', 'carol'])->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(config: $config, userIds: ['alice', 'bob', 'carol'])->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: [], actual: $written);
 	}//end testLeavesOtherLayoutsAlone()
@@ -220,7 +218,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 */
 	public function testOneUnreadableUserDoesNotAbortTheWalk(): void {
 		$written = [];
-		$config  = $this->createMock(originalClassName: IConfig::class);
+		$config  = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			callback: static function (string $uid, string $app, string $key, string $default = ''): string {
 				if ($uid === 'broken') {
@@ -240,7 +238,7 @@ class RepointDashboardWidgetIdTest extends TestCase {
 			}
 		);
 
-		$this->step(config: $config, userIds: ['broken', 'alice'])->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(config: $config, userIds: ['broken', 'alice'])->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(
 			expected: ['alice/' . self::APP . '/' . self::KEY => self::FROZEN],
@@ -256,13 +254,13 @@ class RepointDashboardWidgetIdTest extends TestCase {
 	 * @return void
 	 */
 	public function testUserEnumerationFailureIsWarnedNotThrown(): void {
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->expects($this->never())->method('setUserValue');
 
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$userManager = $this->createMock(type: IUserManager::class);
 		$userManager->method('callForSeenUsers')->willThrowException(exception: new RuntimeException(message: 'no backend'));
 
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->atLeastOnce())->method('warning');
 
 		(new RepointDashboardWidgetId(config: $config, userManager: $userManager, logger: new NullLogger()))->run(output: $output);

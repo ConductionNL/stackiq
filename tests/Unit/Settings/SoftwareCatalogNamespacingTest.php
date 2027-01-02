@@ -25,13 +25,13 @@ namespace OCA\Stackiq\Tests\Unit\Settings;
 
 use OCA\Stackiq\Repair\RenameCollidingSchemaSlugs;
 use OCA\Stackiq\Repair\RenameDutchSchemaSlugs;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The contract facet points at shillinq, the service is namespaced, and the Dutch pass runs before the colliding pass.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class SoftwareCatalogNamespacingTest extends TestCase {
 
 	/**
@@ -113,7 +113,7 @@ class SoftwareCatalogNamespacingTest extends TestCase {
 			$collides = array_search(needle: RenameCollidingSchemaSlugs::class, haystack: $steps, strict: true);
 			$this->assertIsInt(actual: $dutch, message: "Dutch pass in <{$block}>");
 			$this->assertIsInt(actual: $collides, message: "colliding pass in <{$block}>");
-			$this->assertLessThan(expected: $collides, actual: $dutch, message: "order in <{$block}>");
+			$this->assertLessThan(maximum: $collides, actual: $dutch, message: "order in <{$block}>");
 		}
 	}//end testTheDutchPassRunsBeforeTheCollidingPass()
 }//end class

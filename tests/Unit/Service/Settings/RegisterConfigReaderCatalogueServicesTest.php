@@ -28,6 +28,7 @@ use OCA\Stackiq\Service\GebruikSyncService;
 use OCA\Stackiq\Service\MergeOrganisatieService;
 use OCA\Stackiq\Service\Settings\RegisterConfigReaderInterface;
 use OCA\Stackiq\Service\SettingsService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -37,10 +38,10 @@ use ReflectionNamedType;
  * These services only read configuration, so they depend on the register
  * configuration reader instead of the settings service.
  *
- * @coversNothing
  *
  * @spec openspec/specs/settings-service/spec.md
  */
+#[CoversNothing]
 class RegisterConfigReaderCatalogueServicesTest extends TestCase {
 
 	/**

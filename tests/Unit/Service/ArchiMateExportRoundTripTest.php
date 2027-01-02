@@ -20,6 +20,8 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Contract\ObjectServiceInterface;
 use OCA\Stackiq\Service\ArchiMateExportService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -29,12 +31,12 @@ use SimpleXMLElement;
  * Feeds the objects the golden import of tests/data/archimate_golden.xml saved
  * (pinned in golden/archiMateImport.json) back through the export, and checks
  * the model that comes out against the source document.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateExportService
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttribute
- * @uses \OCA\Stackiq\Service\ArchiMate\XmlAttributeRun
- * @uses \OCA\Stackiq\Service\ViewOrigin
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateExportService::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttribute::class)]
+#[UsesClass(\OCA\Stackiq\Service\ArchiMate\XmlAttributeRun::class)]
+#[UsesClass(\OCA\Stackiq\Service\ViewOrigin::class)]
+#[UsesClass(\OCA\Stackiq\Service\SearchBounds::class)]
 final class ArchiMateExportRoundTripTest extends TestCase {
 
 	private const ARCHIMATE_NS = 'http://www.opengroup.org/xsd/archimate/3.0/';
@@ -94,7 +96,7 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	 * @return ArchiMateExportService
 	 */
 	private function service(): ArchiMateExportService {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(
 			function (string|\Stringable $message): void {
 				$this->warnings[] = (string) $message;
@@ -112,7 +114,7 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	 * @return ObjectServiceInterface
 	 */
 	private function objects(array $failing = []): ObjectServiceInterface {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->method('searchObjects')->willReturnCallback(
 			function (array $query) use ($failing): array {
 				$this->queries[] = $query;
@@ -247,7 +249,7 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutASchemaMapTheRegisterIsReadWhole(): void {
-		$objects = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$objects = $this->createMock(type: ObjectServiceInterface::class);
 		$objects->expects($this->once())->method('searchObjects')
 			->with(['@self' => ['register' => 7], '_limit' => 10000], false, false)
 			->willReturn([['identifier' => 'whole-register', 'section' => 'element']]);
@@ -256,7 +258,7 @@ final class ArchiMateExportRoundTripTest extends TestCase {
 			actual: $this->service()->getObjectsFromDatabase(objectService: $objects, registerId: 7)
 		);
 
-		$failing = $this->createMock(originalClassName: ObjectServiceInterface::class);
+		$failing = $this->createMock(type: ObjectServiceInterface::class);
 		$failing->method('searchObjects')->willThrowException(new RuntimeException('register gone'));
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('Failed to retrieve objects from database: register gone');

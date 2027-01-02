@@ -38,6 +38,7 @@ use OCA\Stackiq\EventListener\FacetCacheInvalidationListener;
 use OCA\Stackiq\EventListener\LifecycleCalendarListener;
 use OCA\Stackiq\EventListener\ListenerRegistrar;
 use OCA\Stackiq\EventListener\EnvironmentChangeListener;
+use OCA\Stackiq\EventListener\MaintenanceAgreementListener;
 use OCA\Stackiq\EventListener\MaintenanceCompletedListener;
 use OCA\Stackiq\EventListener\EnvironmentHealthRowGuard;
 use OCA\Stackiq\EventListener\EnvironmentAvailabilityListener;
@@ -58,16 +59,16 @@ use OCA\Stackiq\EventListener\UserChangedContactSyncListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\User\Events\UserChangedEvent;
 use OCP\User\Events\UserLoggedInEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The event-to-listener wiring the AppInfo bootstrap delegates to.
- *
- * @covers \OCA\Stackiq\EventListener\ListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\CatalogueListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\EnvironmentListenerRegistrar
- * @covers \OCA\Stackiq\EventListener\ObjectGuardRegistrar
  */
+#[CoversClass(\OCA\Stackiq\EventListener\ListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\CatalogueListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\EnvironmentListenerRegistrar::class)]
+#[CoversClass(\OCA\Stackiq\EventListener\ObjectGuardRegistrar::class)]
 final class ListenerRegistrarTest extends TestCase {
 
 	/**
@@ -142,6 +143,8 @@ final class ListenerRegistrarTest extends TestCase {
 				[ObjectCreatingEvent::class, EnvironmentAvailabilityListener::class],
 				[ObjectUpdatingEvent::class, EnvironmentAvailabilityListener::class],
 				[ObjectUpdatedEvent::class, MaintenanceCompletedListener::class],
+				[ObjectCreatedEvent::class, MaintenanceAgreementListener::class],
+				[ObjectUpdatedEvent::class, MaintenanceAgreementListener::class],
 				[ObjectUpdatedEvent::class, EnvironmentChangeListener::class],
 				[ObjectsMergedEvent::class, CatalogueMergeRelinker::class],
 				[ObjectCreatedEvent::class, ModuleVersionPublicationListener::class],

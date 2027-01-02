@@ -27,14 +27,14 @@ use DOMDocument;
 use DOMXPath;
 use InvalidArgumentException;
 use OCA\Stackiq\Service\ArchiMateModelComparator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Compares exchange files.
- *
- * @covers \OCA\Stackiq\Service\ArchiMateModelComparator
- * @covers \OCA\Stackiq\Service\ArchiMateModelReader
  */
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateModelComparator::class)]
+#[CoversClass(\OCA\Stackiq\Service\ArchiMateModelReader::class)]
 class ArchiMateModelComparatorTest extends TestCase {
 
 	/**

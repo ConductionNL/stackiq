@@ -18,16 +18,16 @@ use OCA\Stackiq\Service\ModuleStandardsPreview;
 use OCA\Stackiq\Service\StandardsOverdueRecord;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Stackiq\BackgroundJob\StandardsOverdueJob
- * @uses \OCA\Stackiq\Service\StandardsOverdueRecord
- * @uses \OCA\Stackiq\Service\AppConfigJson
- */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\StandardsOverdueJob::class)]
+#[UsesClass(\OCA\Stackiq\Service\StandardsOverdueRecord::class)]
+#[UsesClass(\OCA\Stackiq\Service\AppConfigJson::class)]
 final class StandardsOverdueJobTest extends TestCase {
 
 	/**
@@ -46,7 +46,7 @@ final class StandardsOverdueJobTest extends TestCase {
 	 * @return StandardsOverdueJob
 	 */
 	private function runJob(ModuleStandardsPreview $preview, LoggerInterface $logger): StandardsOverdueJob {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
 				$this->written[$key] = $value;
@@ -54,7 +54,7 @@ final class StandardsOverdueJobTest extends TestCase {
 			}
 		);
 		$job = new StandardsOverdueJob(
-			timeFactory: $this->createMock(originalClassName: ITimeFactory::class),
+			timeFactory: $this->createMock(type: ITimeFactory::class),
 			preview: $preview,
 			record: new StandardsOverdueRecord(config: $config),
 			logger: $logger
@@ -70,10 +70,10 @@ final class StandardsOverdueJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheDailyDryRunKeepsTheCount(): void {
-		$preview = $this->createMock(originalClassName: ModuleStandardsPreview::class);
+		$preview = $this->createMock(type: ModuleStandardsPreview::class);
 		$preview->expects($this->once())->method('bulkSyncModuleStandards')->willReturn(['modulesUpdated' => 17, 'errors' => []]);
 
-		$job = $this->runJob(preview: $preview, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$job = $this->runJob(preview: $preview, logger: $this->createMock(type: LoggerInterface::class));
 
 		$this->assertSame(expected: 86400, actual: $job->getInterval());
 		$this->assertSame(expected: 17, actual: json_decode($this->written[StandardsOverdueRecord::CONFIG_KEY], true)['overdue']);
@@ -85,9 +85,9 @@ final class StandardsOverdueJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureWritesNothing(): void {
-		$failing = $this->createMock(originalClassName: ModuleStandardsPreview::class);
+		$failing = $this->createMock(type: ModuleStandardsPreview::class);
 		$failing->method('bulkSyncModuleStandards')->willThrowException(new RuntimeException('ObjectService not available'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
 		$this->runJob(preview: $failing, logger: $logger);

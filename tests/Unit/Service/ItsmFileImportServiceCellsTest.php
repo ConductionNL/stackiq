@@ -13,7 +13,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-006-a-file-feeds-the-same-import
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,15 +26,15 @@ namespace OCA\Stackiq\Tests\Unit\Service;
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
 use OCA\Stackiq\Service\ItsmFileImportService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Pins the XLSX cell reading and the missing-reader refusal.
- *
- * @covers \OCA\Stackiq\Service\ItsmFileImportService
  */
+#[CoversClass(\OCA\Stackiq\Service\ItsmFileImportService::class)]
 final class ItsmFileImportServiceCellsTest extends TestCase {
 
 	/**

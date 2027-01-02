@@ -35,6 +35,31 @@ use Psr\Log\LoggerInterface;
 class ViewModuleExpander {
 
 	/**
+	 * The space between a module node and the edge of its referentiecomponent.
+	 */
+	private const MODULE_PADDING = 10;
+
+	/**
+	 * The geometry of a module node before layoutModuleNodes() places it.
+	 */
+	private const UNPLACED_BOX = ['x' => 0, 'y' => 0, 'width' => 0, 'height' => 0];
+
+	/**
+	 * The space left at the top of a referentiecomponent for its own label.
+	 */
+	private const MODULE_HEADER = 20;
+
+	/**
+	 * The space between two stacked module nodes.
+	 */
+	private const MODULE_GAP = 4;
+
+	/**
+	 * The height of a module node when its referentiecomponent has room for it.
+	 */
+	private const MODULE_MAX_HEIGHT = 30;
+
+	/**
 	 * The module fields that can hold referentiecomponent relationships, in lookup order.
 	 */
 	private const REFERENCE_COMPONENT_FIELDS = [
@@ -141,9 +166,51 @@ class ViewModuleExpander {
 
 		// Update the view with expanded nodes.
 		$view['viewNodes'] = $this->expandNodesWithModules(nodes: $originalNodes, modulesData: $modulesData);
+		$view = $this->withSpecializations(view: $view, addedNodes: array_slice($view['viewNodes'], count($originalNodes)));
 		$this->logAddedModuleNodes(view: $view, originalNodes: $originalNodes);
 		return $view;
 	}//end expandViewModules()
+
+	/**
+	 * Tie every added module node to its referentiecomponent node by a synthetic specialization relationship.
+	 *
+	 * @param array $view       The view, with the module nodes already in its viewNodes.
+	 * @param array $addedNodes The module nodes the expansion added.
+	 *
+	 * @return array The view with one extra viewRelationship per added module node; unchanged when none were added.
+	 */
+	private function withSpecializations(array $view, array $addedNodes): array {
+		if ($addedNodes === []) {
+			return $view;
+		}
+
+		$relationships = (array)($view['viewRelationships'] ?? []);
+		foreach ($addedNodes as $node) {
+			$relationships[] = $this->specialization(node: $node);
+		}
+
+		$view['viewRelationships'] = $relationships;
+		return $view;
+	}//end withSpecializations()
+
+	/**
+	 * The synthetic specialization relationship from a module node to its referentiecomponent node.
+	 *
+	 * @param array $node The added module node.
+	 *
+	 * @return array The viewRelationship.
+	 */
+	private function specialization(array $node): array {
+		return [
+			'viewRelationshipId' => 'module-rel-' . $node['viewNodeId'],
+			'modelRelationshipId' => null,
+			'sourceId' => $node['viewNodeId'],
+			'targetId' => $node['parent'],
+			'type' => 'Specialization',
+			'bendpoints' => [],
+			'_isModuleExpansion' => true,
+		];
+	}//end specialization()
 
 	/**
 	 * Append a node for every module under its referentiecomponent nodes.
@@ -162,8 +229,76 @@ class ViewModuleExpander {
 			$expandedNodes = $this->expandModuleToNodes(module: $module, existingNodes: $expandedNodes, nodesByModelId: $nodesByModelId);
 		}
 
-		return $expandedNodes;
+		return $this->layoutModuleNodes(nodes: $expandedNodes, nodesByModelId: $nodesByModelId);
 	}//end expandNodesWithModules()
+
+	/**
+	 * Place every module node inside its referentiecomponent, stacked from the top.
+	 *
+	 * Each module node gets the width of its referentiecomponent minus the padding
+	 * on both sides, and the modules of one referentiecomponent share its height
+	 * below the label, so they never overlap and never leave its bounds.
+	 *
+	 * @param array $nodes The view nodes with the added module nodes.
+	 * @param array $nodesByModelId The original nodes, keyed by modelNodeId.
+	 *
+	 * @return array The nodes, with the geometry of each module node set.
+	 *
+	 * @spec openspec/specs/view-enrichment-api/spec.md#scenario-module-node-positioning-is-calculated-server-side
+	 */
+	private function layoutModuleNodes(array $nodes, array $nodesByModelId): array {
+		$groups = [];
+		foreach ($nodes as $index => $node) {
+			if (($node['_isModuleExpansion'] ?? false) === true) {
+				$groups[(string) $node['_parentReferentieComponent']][] = $index;
+			}
+		}
+
+		foreach ($groups as $parentId => $indexes) {
+			$geometry = $this->moduleGeometry(parentNode: $nodesByModelId[$parentId] ?? [], count: count($indexes));
+			foreach ($indexes as $position => $index) {
+				$nodes[$index] = array_merge($nodes[$index], $geometry[$position]);
+			}
+		}
+
+		return $nodes;
+	}//end layoutModuleNodes()
+
+	/**
+	 * The position and size of each of a referentiecomponent's module nodes, top to bottom.
+	 *
+	 * @param array $parentNode The referentiecomponent node.
+	 * @param int $count The number of modules it holds.
+	 *
+	 * @return array<int, array{x: int, y: int, width: int, height: int}> One geometry per module.
+	 */
+	private function moduleGeometry(array $parentNode, int $count): array {
+		$left = (int) ($parentNode['x'] ?? 0) + self::MODULE_PADDING;
+		$top = (int) ($parentNode['y'] ?? 0) + self::MODULE_HEADER;
+		$width = max(1, (int) ($parentNode['width'] ?? 100) - (2 * self::MODULE_PADDING));
+		$height = $this->moduleHeight(parentHeight: (int) ($parentNode['height'] ?? 60), count: $count);
+
+		$geometry = [];
+		for ($position = 0; $position < $count; $position++) {
+			$geometry[] = ['x' => $left, 'y' => $top + ($position * ($height + self::MODULE_GAP)), 'width' => $width, 'height' => $height];
+		}
+
+		return $geometry;
+	}//end moduleGeometry()
+
+	/**
+	 * The height each of a referentiecomponent's modules gets: an equal share below its label, at most the maximum.
+	 *
+	 * @param int $parentHeight The referentiecomponent's height.
+	 * @param int $count The number of modules it holds.
+	 *
+	 * @return int The height of one module node, at least 1.
+	 */
+	private function moduleHeight(int $parentHeight, int $count): int {
+		$available = $parentHeight - self::MODULE_HEADER - self::MODULE_PADDING - (($count - 1) * self::MODULE_GAP);
+
+		return max(1, min(self::MODULE_MAX_HEIGHT, intdiv(max($available, 0), max($count, 1))));
+	}//end moduleHeight()
 
 	/**
 	 * Create a lookup of existing nodes by modelNodeId for quick parent matching.
@@ -324,25 +459,58 @@ class ViewModuleExpander {
 	 */
 	private function createModuleNode(array $parts): array {
 		$moduleId = $parts['module']['id'] ?? $parts['module']['identifier'] ?? uniqid('module_');
-		$moduleName = $parts['module']['name'] ?? 'Unnamed Module';
-
-		// Position the module node relative to parent (slightly offset).
-		$parentX = $parts['parentNode']['x'] ?? 0;
-		$parentY = $parts['parentNode']['y'] ?? 0;
-		$parentWidth = $parts['parentNode']['width'] ?? 100;
 
 		return [
 			'modelNodeId' => $moduleId,
 			'viewNodeId' => 'module-' . $moduleId . '-' . uniqid(),
-			// Position to the right of parent.
-			'x' => $parentX + $parentWidth + 20,
-			'y' => $parentY,
-			'width' => 150,
-			'height' => 50,
+			// The geometry is set by layoutModuleNodes() once every module of the parent is known.
+			...self::UNPLACED_BOX,
 			'parent' => $parts['parentNode']['viewNodeId'] ?? null,
-			'name' => $moduleName,
+			...self::moduleText(module: $parts['module']),
+			...$this->moduleLook(),
+			...self::moduleReference(module: $parts['module'], moduleId: $moduleId),
+			'_isModuleExpansion' => true,
+			'_parentReferentieComponent' => $parts['referenceComponentId'],
+			'_moduleData' => $parts['module'],
+		];
+	}//end createModuleNode()
+
+	/**
+	 * The name and type a module node shows.
+	 *
+	 * @param array $module The module data.
+	 *
+	 * @return array{name: string, type: string}
+	 */
+	private static function moduleText(array $module): array {
+		return [
+			'name' => $module['name'] ?? 'Unnamed Module',
 			'type' => 'module',
-			// Light green for modules.
+		];
+	}//end moduleText()
+
+	/**
+	 * The description and element reference a module node carries after its look.
+	 *
+	 * @param array  $module   The module data.
+	 * @param mixed  $moduleId The module's id.
+	 *
+	 * @return array{description: string|null, elementRef: mixed}
+	 */
+	private static function moduleReference(array $module, mixed $moduleId): array {
+		return [
+			'description' => $module['description'] ?? $module['omschrijving'] ?? null,
+			'elementRef' => $moduleId,
+		];
+	}//end moduleReference()
+
+	/**
+	 * Colours and font of a module node: light green with a darker green border.
+	 *
+	 * @return array The color, borderColor and font.
+	 */
+	private function moduleLook(): array {
+		return [
 			'color' => 'rgb(200, 255, 200)',
 			'borderColor' => 'rgb(0, 150, 0)',
 			'font' => [
@@ -351,11 +519,6 @@ class ViewModuleExpander {
 				'style' => 'normal',
 				'color' => 'rgb(0, 0, 0)',
 			],
-			'description' => $parts['module']['description'] ?? $parts['module']['omschrijving'] ?? null,
-			'elementRef' => $moduleId,
-			'_isModuleExpansion' => true,
-			'_parentReferentieComponent' => $parts['referenceComponentId'],
-			'_moduleData' => $parts['module'],
 		];
-	}//end createModuleNode()
+	}//end moduleLook()
 }//end class

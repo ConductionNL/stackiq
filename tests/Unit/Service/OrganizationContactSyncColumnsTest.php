@@ -26,14 +26,14 @@ use OCA\Stackiq\Service\SettingsService;
 use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Covers performContactSync() and performUserSync() against the current contactPerson table.
- *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
 class OrganizationContactSyncColumnsTest extends TestCase {
 
 	/**
@@ -74,19 +74,19 @@ class OrganizationContactSyncColumnsTest extends TestCase {
 	 * @return OrganizationSyncService
 	 */
 	private function service(DbException $error): OrganizationSyncService {
-		$qb = $this->createMock(originalClassName: IQueryBuilder::class);
+		$qb = $this->createMock(type: IQueryBuilder::class);
 		foreach (['select', 'from', 'innerJoin', 'leftJoin', 'where', 'andWhere', 'orderBy', 'setMaxResults'] as $fluent) {
 			$qb->method($fluent)->willReturnSelf();
 		}
 
 		$qb->method('executeQuery')->willThrowException($error);
 
-		$db = $this->createMock(originalClassName: IDBConnection::class);
+		$db = $this->createMock(type: IDBConnection::class);
 		$db->method('getQueryBuilder')->willReturn($qb);
 		$db->method('getDatabasePlatform')->willReturn(new class {
 		});
 
-		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings = $this->createMock(type: SettingsService::class);
 		$settings->method('getVoorzieningenConfig')->willReturn(['register' => '26', 'contactpersoon_schema' => '45']);
 
 		$reflection = new \ReflectionClass(OrganizationSyncService::class);

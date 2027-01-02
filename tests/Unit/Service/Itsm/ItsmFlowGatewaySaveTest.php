@@ -14,7 +14,7 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link      https://github.com/ConductionNL/stackiq
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,16 +25,17 @@ declare(strict_types=1);
 namespace OCA\Stackiq\Tests\Unit\Service\Itsm;
 
 use OCA\Stackiq\Service\Itsm\ItsmFlowGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Cases for saving and publishing a flow.
  *
- * @covers \OCA\Stackiq\Service\Itsm\ItsmFlowGateway
  *
- * @spec openspec/changes/sharing-itsm-exchange/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
+ * @spec openspec/specs/itsm-exchange/spec.md#requirement-req-itx-001-an-administrator-sets-up-the-exchange-without-stackiq-holding-a-credential
  */
+#[CoversClass(\OCA\Stackiq\Service\Itsm\ItsmFlowGateway::class)]
 class ItsmFlowGatewaySaveTest extends TestCase {
 
 	/**
@@ -118,7 +119,7 @@ class ItsmFlowGatewaySaveTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $class) use ($flows, $versions) {
 				$this->trace[] = ['get', substr($class, strrpos($class, '\\') + 1)];

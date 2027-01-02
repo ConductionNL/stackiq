@@ -34,6 +34,8 @@ use OCA\Stackiq\Service\Stackiq\ContactPersonHandler;
 use OCA\Stackiq\Service\SymfonyEmailService;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -43,11 +45,11 @@ use RuntimeException;
 /**
  * Cases for the sync entry points.
  *
- * @covers \OCA\Stackiq\Service\OrganizationSyncService
- * @uses   \OCA\Stackiq\Service\SyncProgress
  *
  * @spec openspec/specs/organization-sync/spec.md
  */
+#[CoversClass(\OCA\Stackiq\Service\OrganizationSyncService::class)]
+#[UsesClass(\OCA\Stackiq\Service\SyncProgress::class)]
 class OrganizationSyncOrchestrationTest extends TestCase {
 
 	/**
@@ -326,7 +328,7 @@ class OrganizationSyncOrchestrationTest extends TestCase {
 	public function testAScheduledRunKeepsItsLastResult(): void {
 		$this->settings->method('getVoorzieningenConfig')->willReturn([]);
 		$kept = null;
-		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isType('array'))
+		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isArray())
 			->willReturnCallback(function (string $app, string $key, array $value) use (&$kept): bool {
 				$kept = $value;
 				return true;
@@ -367,7 +369,7 @@ class OrganizationSyncOrchestrationTest extends TestCase {
 			->method('setValueString')
 			->with('stackiq', 'last_sync_time', $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/'));
 		$kept = null;
-		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isType('array'))
+		$this->config->expects($this->once())->method('setValueArray')->with('stackiq', 'last_sync_result', $this->isArray())
 			->willReturnCallback(function (string $app, string $key, array $value) use (&$kept): bool {
 				$kept = $value;
 				return true;

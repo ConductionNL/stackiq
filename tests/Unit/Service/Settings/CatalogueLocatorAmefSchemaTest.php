@@ -23,6 +23,8 @@ namespace OCA\Stackiq\Tests\Unit\Service\Settings;
 use OCA\Stackiq\Service\Settings\CatalogueLocator;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -31,17 +33,17 @@ use Psr\Log\LoggerInterface;
  * Schema ids resolved from the AMEF JSON config, the result cache and the
  * shared organisation projection that answers nothing.
  *
- * @covers \OCA\Stackiq\Service\Settings\CatalogueLocator
- * @uses   \OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer
- * @uses   \OCA\Stackiq\Service\Settings\SharedOrganisationSchema
  *
  * @spec openspec/specs/settings-service/spec.md
- * @uses   \OCA\Stackiq\Service\Settings\CatalogueConfigs
- * @covers \OCA\Stackiq\Service\Settings\CatalogueSchemaIds
- * @covers \OCA\Stackiq\Service\Settings\ConfiguredSchemaIds
- * @covers \OCA\Stackiq\Service\Settings\LegacyConfiguredId
- * @covers \OCA\Stackiq\Service\Settings\OpenRegisterServices
  */
+#[CoversClass(\OCA\Stackiq\Service\Settings\CatalogueLocator::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\VoorzieningenConfigNormalizer::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\SharedOrganisationSchema::class)]
+#[UsesClass(\OCA\Stackiq\Service\Settings\CatalogueConfigs::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\CatalogueSchemaIds::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\ConfiguredSchemaIds::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\LegacyConfiguredId::class)]
+#[CoversClass(\OCA\Stackiq\Service\Settings\OpenRegisterServices::class)]
 class CatalogueLocatorAmefSchemaTest extends TestCase {
 
 	/**
@@ -78,7 +80,7 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 	 * @return CatalogueLocator
 	 */
 	private function locator(): CatalogueLocator {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				$this->reads[$key] = (($this->reads[$key] ?? 0) + 1);
@@ -86,11 +88,11 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 			}
 		);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturnCallback(fn (): array => $this->installed);
 		$appManager->method('getAppVersion')->willReturn('1.0.0');
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->services[$id]) === false) {
@@ -105,7 +107,7 @@ class CatalogueLocatorAmefSchemaTest extends TestCase {
 			config: $config,
 			appManager: $appManager,
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end locator()
 

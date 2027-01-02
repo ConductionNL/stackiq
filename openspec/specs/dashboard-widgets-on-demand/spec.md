@@ -14,12 +14,14 @@ and the registrar that registers the widget id with `OCA.Dashboard`.
 
 #### Scenario: The widget is not on the layout
 
+@e2e tests/e2e/spec-coverage/dashboard-widgets-on-demand.spec.ts
 - **GIVEN** a user whose Dashboard layout does not hold the concept-organisaties widget
 - **WHEN** the Dashboard loads
 - **THEN** stackiq-shared-nc-vue.js and stackiq-shared-vendor.js are not requested
 
 #### Scenario: The widget is on the layout
 
+@e2e tests/e2e/spec-coverage/dashboard-widgets-on-demand.spec.ts
 - **GIVEN** a user whose Dashboard layout holds the concept-organisaties widget
 - **WHEN** the Dashboard draws it
 - **THEN** its chunk loads and the widget renders as before

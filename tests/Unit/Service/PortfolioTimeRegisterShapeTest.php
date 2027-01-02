@@ -5,7 +5,7 @@
  *
  * Asserts the three additive `gebruik` schema properties are well-formed
  * and OPTIONAL (so an import over existing data is non-destructive), and
- * that `cloudDienstverleningsmodel` (the existing Hosting field) is reused
+ * that `cloudServiceModel` (the existing Hosting field) is reused
  * for the cloud-transition metric rather than a new deployment-model field
  * being introduced (design.md Decision 1).
  *
@@ -126,7 +126,7 @@ class PortfolioTimeRegisterShapeTest extends TestCase {
 
 	/**
 	 * design.md Decision 1: no competing `deploymentModel` field was added —
-	 * the existing `cloudDienstverleningsmodel` (Hosting) field remains the
+	 * the existing `cloudServiceModel` (Hosting) field remains the
 	 * sole deployment-model source, still facetable.
 	 *
 	 * @return void
@@ -135,7 +135,7 @@ class PortfolioTimeRegisterShapeTest extends TestCase {
 		$props = $this->gebruikSchema()['properties'];
 
 		$this->assertArrayNotHasKey('deploymentModel', $props);
-		$this->assertArrayHasKey('cloudDienstverleningsmodel', $props);
-		$this->assertTrue($props['cloudDienstverleningsmodel']['facetable']);
+		$this->assertArrayHasKey('cloudServiceModel', $props);
+		$this->assertTrue($props['cloudServiceModel']['facetable']);
 	}//end testNoCompetingDeploymentModelFieldWasAdded()
 }//end class

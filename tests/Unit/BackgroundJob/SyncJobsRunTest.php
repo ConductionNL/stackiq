@@ -28,15 +28,15 @@ use OCA\Stackiq\Service\EolSyncService;
 use OCA\Stackiq\Service\Federation\FederationConfig;
 use OCA\Stackiq\Service\Federation\FederationService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for EolSyncJob::run() and FederationSyncJob::run().
- *
- * @covers \OCA\Stackiq\BackgroundJob\EolSyncJob
- * @covers \OCA\Stackiq\BackgroundJob\FederationSyncJob
  */
+#[CoversClass(\OCA\Stackiq\BackgroundJob\EolSyncJob::class)]
+#[CoversClass(\OCA\Stackiq\BackgroundJob\FederationSyncJob::class)]
 class SyncJobsRunTest extends TestCase {
 
 	/**

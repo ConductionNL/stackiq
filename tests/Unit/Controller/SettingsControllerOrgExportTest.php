@@ -44,6 +44,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -53,11 +55,11 @@ use RuntimeException;
 /**
  * The organisation ArchiMate export's scope guard.
  *
- * @covers \OCA\Stackiq\Controller\SettingsController
- * @uses   \OCA\Stackiq\Service\OrganisationReportAccess
  *
  * @spec openspec/changes/archive/2026-11-25-insight-exports-and-custom-reports/specs/catalogue-exports-and-reports/spec.md#requirement-req-cer-003-a-member-of-an-organisation-must-be-able-to-export-that-organisation-as-archimate-from-its-detail-page-and-only-that-organisation
  */
+#[CoversClass(\OCA\Stackiq\Controller\SettingsController::class)]
+#[UsesClass(\OCA\Stackiq\Service\OrganisationReportAccess::class)]
 final class SettingsControllerOrgExportTest extends TestCase {
 
 	/**
@@ -293,7 +295,7 @@ final class SettingsControllerOrgExportTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAccessProbeRefusesWithoutASessionOrARule(): void {
-		$broken = $this->createMock(originalClassName: ContainerInterface::class);
+		$broken = $this->createMock(type: ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('not registered'));
 		$noRule = $this->controller(groups: [], organisation: 'org-a', access: null, container: $broken);
 		$this->assertSame(expected: ['mayExport' => false], actual: $noRule->orgExportAccess(organizationUuid: 'org-a')->getData());
