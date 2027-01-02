@@ -79,6 +79,9 @@ vi.mock('../../src/components/api/ApiDocumentationWidget.vue', () => ({
 vi.mock('../../src/components/CatalogPanels.vue', () => ({
 	default: { name: 'CatalogPanels' },
 }))
+vi.mock('../../src/components/portfolio/PortfolioValueFitWidget.vue', () => ({
+	default: { name: 'PortfolioValueFitWidget' },
+}))
 vi.mock('../../src/components/maintenance/UpcomingMaintenanceWidget.vue', () => ({
 	default: { name: 'UpcomingMaintenanceWidget' },
 }))
@@ -174,6 +177,13 @@ describe('main.js', () => {
 				'CatalogPanels',
 				'Catalogue panels',
 				'DatabaseOutline',
+				true,
+			],
+			[
+				'portfolio-value-fit',
+				'PortfolioValueFitWidget',
+				'Business value against technical fit',
+				'ChartBoxOutline',
 				true,
 			],
 			[
